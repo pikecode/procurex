@@ -2,7 +2,8 @@ const api = require('../../utils/api');
 const view = require('../../utils/store-view');
 
 function stage(order) {
-  if (order.status === 'REJECTED' || order.status === 'CANCELED') return 'closed';
+  if (order.status === 'REJECTED') return 'rejected';
+  if (order.status === 'CANCELED') return 'closed';
   if (order.deliveryState === 'COMPLETED' || order.status === 'COMPLETED' || (!order.deliveryState && order.fulfillmentStatus === 'COMPLETED')) return 'completed';
   if (order.pendingReceiptCount > 0) return 'receiving';
   if (order.openReceiptExceptionCount > 0) return 'exception';
@@ -17,21 +18,21 @@ function stage(order) {
 
 const tabs = [{ value: 'all', label: '全部' }, { value: 'receiving', label: '待收货' }, { value: 'confirm', label: '待整单确认' },
   { value: 'exception', label: '异常处理' }, { value: 'pending', label: '待发货' }, { value: 'shipping', label: '发货中' },
-  { value: 'completed', label: '已完成' }, { value: 'closed', label: '已关闭 / 拒单' }];
+  { value: 'completed', label: '已完成' }, { value: 'rejected', label: '供应商拒单' }, { value: 'closed', label: '已关闭' }];
 function orderView(order) {
   const current = stage(order);
   const exceptionLabel = order.deliveryState === 'DISPUTED' || order.pendingSupplierReceiptExceptionCount > 0 ? '待供应商处理'
     : order.deliveryState === 'REPLENISHING' || order.pendingReplenishmentCount > 0 ? '待供应商补发'
-      : order.deliveryState === 'DECLINED' ? '补发被拒 · 待门店确认'
+      : order.deliveryState === 'DECLINED' ? '按实收结算待确认'
         : order.openReceiptExceptionCount > 0 && order.pendingSupplierReceiptExceptionCount === 0 ? '待门店确认异常'
           : order.openReceiptExceptionCount > 0 || order.receiptExceptionCount > 0 ? '收货差异待处理' : '';
   const displayStatus = { pending: '待发货', receiving: '待核对收货', confirm: '待整单确认', shipping: '发货中', completed: '已完成',
     exception: exceptionLabel || '收货差异待处理',
-    closed: order.status === 'REJECTED' ? '供应商拒单' : '已关闭' }[current];
-  return { ...order, stage: current, displayStatus, exceptionLabel: ['closed', 'completed'].includes(current) ? '' : exceptionLabel, createdText: view.dateText(order.createdAt) };
+    rejected: '供应商拒单', closed: '已关闭' }[current];
+  return { ...order, stage: current, displayStatus, exceptionLabel: ['rejected', 'closed', 'completed'].includes(current) ? '' : exceptionLabel, createdText: view.dateText(order.createdAt) };
 }
 function sortOrders(orders) {
-  const priorities = { receiving: 0, confirm: 1, exception: 2, pending: 3, shipping: 4, completed: 5, closed: 6 };
+  const priorities = { receiving: 0, confirm: 1, exception: 2, pending: 3, shipping: 4, completed: 5, rejected: 6, closed: 7 };
   return orders.map((order, index) => ({ order, index })).sort((a, b) => {
     const priority = priorities[a.order.stage] - priorities[b.order.stage];
     if (priority) return priority;
@@ -53,7 +54,9 @@ Component({
   },
   data: { orders: [], visible: [], selected: null, selectedId: '', loading: false, detailing: false,
     tabs: tabs.map(tab => ({ ...tab, count: 0 })), statusExpanded: false, statusScrollTarget: 'store-status-all',
-    error: '', detailError: '', search: '', filter: 'all', from: '', to: '', dateError: '', limit: 10, total: 0, more: false, showPrices: false,
+    error: '', detailError: '', search: '', filter: 'all', supplierOptions: [{ id: '', name: '全部供应商' }], supplierId: '', supplierIndex: 0, supplierName: '全部供应商',
+    storeOptions: [{ id: '', name: '全部门店' }], storeId: '', storeIndex: 0,
+    from: '', to: '', dateError: '', limit: 10, total: 0, more: false, showPrices: false,
     deliveryBusy: false, pendingDelivery: false, objectionOpen: false, objectionReason: '', objectionItems: [], deliveryError: '', detailTab: 'products', orderInfoOpen: false },
   observers: {
     'active, revision': function(active) {
@@ -80,14 +83,25 @@ Component({
       const actor = (api.currentUser() || {}).id;
       if (actor !== this.actor) {
         this.actor = actor;
+        this.setData({ storeOptions: [{ id: '', name: '全部门店' }], storeId: '', storeIndex: 0 });
         this.detailSequence = (this.detailSequence || 0) + 1;
-        this.setData({ orders: [], visible: [], selected: null, selectedId: '', search: '', filter: 'all', statusExpanded: false, statusScrollTarget: 'store-status-all', from: '', to: '', dateError: '', detailError: '', detailing: false, showPrices: false });
+        this.setData({ orders: [], visible: [], selected: null, selectedId: '', search: '', filter: 'all', supplierOptions: [{ id: '', name: '全部供应商' }], supplierId: '', supplierIndex: 0, supplierName: '全部供应商', statusExpanded: false, statusScrollTarget: 'store-status-all', from: '', to: '', dateError: '', detailError: '', detailing: false, showPrices: false });
       }
       this.setData({ loading: true, error: '' });
       try {
         const orders = await api.request('/supplier-orders');
         if (sequence !== this.sequence || actor !== (api.currentUser() || {}).id || !this.data.active) return;
-        this.setData({ orders: sortOrders(orders.map(orderView)) });
+        const sorted = sortOrders(orders.map(orderView));
+        const storeOptions = [{ id: '', name: '全部门店' }, ...new Map(sorted.filter(order => order.storeId && order.storeName).map(order => [order.storeId, { id: order.storeId, name: order.storeName }])).values()];
+        const storeIndex = Math.max(0, storeOptions.findIndex(store => store.id === this.data.storeId));
+        this.setData({ storeOptions, storeIndex, storeId: storeOptions[storeIndex].id });
+        const suppliers = [...new Map(sorted
+          .filter(order => order.supplierId && order.supplierName)
+          .map(order => [order.supplierId, { id: order.supplierId, name: order.supplierName }])).values()]
+          .sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'));
+        const supplierOptions = [{ id: '', name: '全部供应商' }, ...suppliers];
+        const supplierIndex = Math.max(0, supplierOptions.findIndex(option => option.id === this.data.supplierId));
+        this.setData({ orders: sorted, supplierOptions, supplierId: supplierOptions[supplierIndex].id, supplierIndex, supplierName: supplierOptions[supplierIndex].name });
         this.filterRows();
       } catch (error) { if (sequence === this.sequence) this.setData({ error: error.message, orders: [], visible: [], total: 0, more: false }); }
       finally { if (sequence === this.sequence) this.setData({ loading: false }); }
@@ -95,12 +109,26 @@ Component({
     filterRows(limit = 10) {
       const search = this.data.search.trim().toLowerCase();
       const searched = this.data.orders.filter(order => (!this.data.from || order.createdText.slice(0, 10) >= this.data.from) && (!this.data.to || order.createdText.slice(0, 10) <= this.data.to)
+        && (!this.data.supplierId || order.supplierId === this.data.supplierId)
+        && (!this.data.storeId || order.storeId === this.data.storeId)
         && [order.supplierOrderNo, order.requestNo, order.storeName, order.supplierName, order.productSummary].some(value => String(value || '').toLowerCase().includes(search)));
       const rows = searched.filter(order => this.data.filter === 'all' || order.stage === this.data.filter);
       this.setData({ visible: rows.slice(0, limit), total: rows.length, limit, more: rows.length > limit,
         tabs: tabs.map(tab => ({ ...tab, count: searched.filter(order => tab.value === 'all' || order.stage === tab.value).length })) });
     },
     onSearch(event) { this.setData({ search: event.detail.value }); this.filterRows(); },
+    chooseStore(event) {
+      const storeIndex = Number(event.detail.value) || 0;
+      const store = this.data.storeOptions[storeIndex] || this.data.storeOptions[0];
+      this.setData({ storeIndex, storeId: store.id });
+      this.filterRows();
+    },
+    chooseSupplier(event) {
+      const supplierIndex = Number(event.detail.value) || 0;
+      const selected = this.data.supplierOptions[supplierIndex] || this.data.supplierOptions[0];
+      this.setData({ supplierIndex, supplierId: selected.id, supplierName: selected.name });
+      this.filterRows();
+    },
     chooseDate(event) {
       const key = event.currentTarget.dataset.field;
       if (!['from', 'to'].includes(key)) return;
@@ -154,6 +182,9 @@ Component({
         const top = () => { if (sequence === this.detailSequence && this.data.active) this.top(); };
         if (wx.nextTick) wx.nextTick(top); else top();
       } }
+      if (event.currentTarget.dataset.promptFinalize && sequence === this.detailSequence && this.data.selected?.canFinalize && this.data.canReceive) {
+        await this.finalize({ currentTarget: { dataset: {} } });
+      }
     },
     async loadImage(item, sequence = this.detailSequence) {
       let imageUrl = '', imageFailed = false;
@@ -229,8 +260,8 @@ Component({
       const items = this.data.objectionItems.filter(item => item.checked).map(item => ({ orderItemId: item.id, quantity: item.objectionQuantity }));
       const reason = this.data.objectionReason.trim();
       if (objection && (!reason || !items.length)) { this.setData({ deliveryError: '请选择异议商品并填写原因' }); return; }
-      const confirmed = await new Promise(resolve => wx.showModal({ title: objection ? '提交订单异议' : '确认整单收货',
-        content: objection ? '将通知供应商处理所选商品的缺量，处理并经门店确认前不能完成订单。' : this.data.selected.deliveryState === 'DECLINED' ? '供应商已说明不再补发。确认即接受剩余数量不再补发，按最终实收结算并完成订单；不接受请继续提出异议。' : '全部收货及异常处理已核对，按双方确认的实际收货数量结算本单。确认后订单完成。', success: value => resolve(value.confirm), fail: () => resolve(false) }));
+      const confirmed = await new Promise(resolve => wx.showModal({ title: objection ? '提交订单异议' : '全部批次已收货', confirmText: objection ? '提交异议' : '完成整单', cancelText: '稍后处理',
+        content: objection ? '将通知供应商处理所选商品的缺量，处理并经门店确认前不能完成订单。' : this.data.selected.deliveryState === 'DECLINED' ? '供应商提出按实收结算。请确认双方协商结果，确认后按实际收货数量结算并完成整单；未达成一致可继续提出异议。' : '全部收货及异常处理已核对，按双方确认的实际收货数量结算本单。确认后订单完成。', success: value => resolve(value.confirm), fail: () => resolve(false) }));
       if (!confirmed) return;
       const order = this.data.selected;
       const actor = api.currentUser()?.id;

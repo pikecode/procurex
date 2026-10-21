@@ -22,6 +22,10 @@ import { DiscrepanciesService } from '../../apps/api/src/discrepancies/discrepan
 import { DiscrepanciesController } from '../../apps/api/src/discrepancies/discrepancies.controller.js';
 import { StoresService } from '../../apps/api/src/stores/stores.service.js';
 import { effectivePriceVersion } from '../../apps/api/src/pricing/effective-price.js';
+import { StoreStatementsService } from '../../apps/api/src/store-statements/store-statements.service.js';
+import { SupplierStatementsService } from '../../apps/api/src/supplier-statements/supplier-statements.service.js';
+import { SupplierStoreStatementsService } from '../../apps/api/src/supplier-store-statements/supplier-store-statements.service.js';
+import { DirectStatementsService } from '../../apps/api/src/direct-statements/direct-statements.service.js';
 
 const connectionString = process.env.DATABASE_URL ?? 'postgresql://procurex:procurex_local_only@127.0.0.1:55438/procurex?schema=public';
 type Mode = 'STORED_VALUE' | 'CREDIT' | 'COMPANY_TERM' | 'SUPPLIER_TERM';
@@ -664,13 +668,139 @@ async function alternate(f: Awaited<ReturnType<typeof fixture>>, mode: Mode = f.
   return { supplier, shipping: new SupplierOrdersService(database) };
 }
 
-test('purchase quantity editing rejects increases beyond the store request without changing funds', () => withFixture('CREDIT', async f => {
+test('non-default supplier price notice persists through order creation and later template changes', () => withFixture('COMPANY_TERM', async f => {
+  await f.db.templateItemSupplier.updateMany({ where: { templateItem: { templateId: f.template.id } }, data: { priority: 1 } });
+  const alt = await alternate(f);
   const draft = await f.service.create(f.input);
-  const before = await state(f);
-  await assert.rejects(() => f.service.replaceItems(draft.id, draft.version,
-    [{ productId: f.product.id, supplierId: f.supplier.id, quantity: '12' }]),
-  error => error instanceof ConflictException && /不能超过/.test(error.message));
+  const changed = await f.service.replaceItems(draft.id, draft.version, [{ productId: f.product.id, supplierId: alt.supplier.id, quantity: '10' }]);
+  const confirmed = await f.service.confirm(draft.id, changed.version);
+  const orderId = confirmed.supplierOrderIds[0]!;
+  assert.equal((await f.db.supplierOrder.findUniqueOrThrow({ where: { id: orderId } })).nonDefaultSupplier, true);
+  assert.equal((await f.service.get(draft.id)).nonDefaultSupplier, true);
+  await f.db.templateItemSupplier.updateMany({ where: { supplierId: alt.supplier.id }, data: { priority: 0 } });
+  const shipping = new SupplierOrdersService({ client: f.db } as never);
+  assert.equal((await shipping.get(orderId)).nonDefaultSupplier, true);
+  await f.db.supplierOrder.update({ where: { id: orderId }, data: { status: 'COMPLETED', firstShippedAt: new Date() } });
+  const database = { client: f.db } as never;
+  const statements = new StoreStatementsService(database);
+  const summary = (await statements.list({ storeId: f.store.id }))[0]!;
+  assert.equal(summary.nonDefaultSupplier, true);
+  assert.equal((await statements.get(summary.id)).lines[0]!.nonDefaultSupplier, true);
+  for (const mode of ['CREDIT', 'SUPPLIER_TERM'] as const) {
+    await f.db.supplierOrder.update({ where: { id: orderId }, data: { settlementMode: mode } });
+    const services = mode === 'CREDIT' ? [new SupplierStatementsService(database), new SupplierStoreStatementsService(database)] : [new DirectStatementsService(database)];
+    for (const service of services) {
+      const result = (await service.list({ supplierId: alt.supplier.id }))[0]!;
+      assert.equal(result.nonDefaultSupplier, true);
+      assert.equal((await service.get(result.id)).lines[0]!.nonDefaultSupplier, true);
+    }
+  }
+}));
+
+test('purchasing can increase requested quantity and funding follows the updated quantity', () => withFixture('CREDIT', async f => {
+  const draft = await f.service.create(f.input);
+  const changed = await f.service.replaceItems(draft.id, draft.version, [{ productId: f.product.id, supplierId: f.supplier.id, quantity: '12' }]);
+  assert.equal(changed.items[0]!.quantity, '12');
+  assert.equal(changed.salesGoodsAmount, '144.00');
+  assert.equal((await state(f)).account.creditUsed.toString(), '144');
+}));
+
+for (const mode of ['STORED_VALUE', 'CREDIT', 'COMPANY_TERM', 'SUPPLIER_TERM'] as const) {
+  test(`procurement withdrawal ${mode} preserves history, releases funds, replays safely and allows reconfirmation`, () => withFixture(mode, async f => {
+    await f.db.store.update({ where: { id: f.store.id }, data: { contactName: '门店联系人', contactPhone: '13800000001', receiptAddress: '收货地址', receiptContactName: '收货人', receiptContactPhone: '13900000001' } });
+    const draft = await f.service.create(f.input);
+    const confirmation = await f.service.confirm(draft.id, draft.version);
+    const detail = await f.service.get(draft.id);
+    assert.equal(detail.canWithdraw, true);
+    assert.equal(detail.receiptContactName, '收货人');
+    assert.equal(detail.receiptContactPhone, '13900000001');
+    const command = { auth: f.auth, headers: { 'idempotency-key': `${f.code}-withdraw` } } as never;
+    const body = { expectedVersion: detail.version, reason: '调整订货数量' };
+    const withdrawn = await f.controller.withdraw(command, f.auth, draft.id, body);
+    assert.equal(withdrawn.status, 'PENDING_PROCUREMENT');
+    assert.equal(withdrawn.procurementConfirmedAt, null);
+    assert.equal(withdrawn.supplierOrders.length, 0);
+    assert.equal(withdrawn.withdrawnOrders?.length, 1);
+    const account = await f.db.storeAccount.findUniqueOrThrow({ where: { storeId: f.store.id } });
+    assert.equal(account.balance.toString(), '500'); assert.equal(account.reservedBalance.toString(), '0'); assert.equal(account.creditUsed.toString(), '0');
+    assert.equal((await f.controller.withdraw(command, f.auth, draft.id, body)).version, withdrawn.version);
+    const changed = await f.service.replaceItems(draft.id, withdrawn.version, [{ productId: f.product.id, supplierId: f.supplier.id, quantity: '12' }]);
+    const repeated = await f.service.confirm(draft.id, changed.version);
+    assert.notEqual(repeated.supplierOrderIds[0], confirmation.supplierOrderIds[0]);
+    const active = await f.db.supplierOrder.findUniqueOrThrow({ where: { id: repeated.supplierOrderIds[0] }, include: { items: true } });
+    assert.equal(active.items[0]!.quantity.toString(), '12');
+    const shipping = new SupplierOrdersService({ client: f.db } as never);
+    await assert.rejects(shipping.shipmentPreview(active.id, active.version, { freight: '0', items: [{ orderItemId: active.items[0]!.id, shipQuantity: '13', permanentlyReduceQuantity: '0', gapAllocations: [] }] }));
+    assert.equal((await f.service.get(draft.id)).supplierOrders.length, 1);
+    assert.equal((await f.service.list({ storeId: f.store.id }))[0]!.supplierCount, 1);
+  }));
+}
+
+test('withdrawal is refused once any supplier shipment exists, without releasing funding', () => withFixture('STORED_VALUE', async f => {
+  const draft = await f.service.create(f.input);
+  const result = await f.service.confirm(draft.id, draft.version);
+  const order = await f.db.supplierOrder.findUniqueOrThrow({ where: { id: result.supplierOrderIds[0] }, include: { items: true } });
+  await new SupplierOrdersService({ client: f.db } as never).createShipment(order.id, order.version, { freight: '0', completeDelivery: true,
+    items: [{ orderItemId: order.items[0]!.id, shipQuantity: '10', permanentlyReduceQuantity: '0', gapAllocations: [] }] });
+  const detail = await f.service.get(draft.id); const before = await state(f);
+  assert.equal(detail.canWithdraw, false);
+  await assert.rejects(f.service.withdraw(draft.id, detail.version, '已发货不能撤回'), /不能撤回/);
   assert.deepEqual(await state(f), before);
+}));
+
+test('returned requests stay visible with reason, cannot be confirmed by purchasing, and can be resubmitted by the store', () => withFixture('STORED_VALUE', async f => {
+  const draft = await f.service.create(f.input);
+  await f.service.reject(draft.id, draft.version, '门店需调整数量');
+  const returned = await f.service.get(draft.id);
+  assert.equal(returned.returnedToStore, true); assert.equal(returned.rejectedReason, '门店需调整数量');
+  assert.equal((await f.service.list({ storeId: f.store.id }))[0]!.returnedToStore, true);
+  await assert.rejects(f.service.confirm(draft.id, returned.version));
+  const changed = await f.db.$transaction(tx => f.service.replaceStoreItems(draft.id, returned.version, { storeId: f.store.id, items: [{ productId: f.product.id, quantity: '12' }] }, tx));
+  assert.equal(changed.returnedToStore, false); assert.equal(changed.status, 'PENDING_PROCUREMENT');
+  assert.equal(changed.requestNo, draft.requestNo); assert.equal(changed.items[0]!.quantity, '12');
+  assert.equal(changed.rejectedReason, null);
+  assert.equal((await f.service.confirm(draft.id, changed.version)).supplierOrderIds.length, 1);
+}));
+
+test('failed withdrawal audit rolls back order status and funds atomically', () => withFixture('CREDIT', async f => {
+  const draft = await f.service.create(f.input); await f.service.confirm(draft.id, draft.version);
+  const detail = await f.service.get(draft.id); const before = await state(f);
+  inject(f, 'audit');
+  await assert.rejects(f.controller.withdraw({ auth: f.auth, headers: { 'idempotency-key': `${f.code}-rollback-withdraw` } } as never, f.auth, draft.id, { expectedVersion: detail.version, reason: '故障注入' }));
+  assert.deepEqual(await state(f), before);
+}));
+
+test('withdrawal and first shipment racing on the same request cannot both succeed', () => withFixture('CREDIT', async f => {
+  const draft = await f.service.create(f.input); const result = await f.service.confirm(draft.id, draft.version);
+  const detail = await f.service.get(draft.id);
+  const order = await f.db.supplierOrder.findUniqueOrThrow({ where: { id: result.supplierOrderIds[0] }, include: { items: true } });
+  const results = await Promise.allSettled([
+    f.service.withdraw(draft.id, detail.version, '并发撤回'),
+    new SupplierOrdersService({ client: f.db } as never).createShipment(order.id, order.version, { freight: '0', completeDelivery: true, items: [{ orderItemId: order.items[0]!.id, shipQuantity: '10', permanentlyReduceQuantity: '0', gapAllocations: [] }] }),
+  ]);
+  assert.equal(results.filter(result => result.status === 'fulfilled').length, 1);
+  const fresh = await f.db.supplierOrder.findUniqueOrThrow({ where: { id: order.id } });
+  assert.equal(await f.db.shipment.count({ where: { supplierOrderId: order.id } }), fresh.withdrawnAt ? 0 : 1);
+}));
+
+test('withdrawal rejects settled orders and cannot be invoked across assigned-store scope', () => withFixture('COMPANY_TERM', async f => {
+  const draft = await f.service.create(f.input); const result = await f.service.confirm(draft.id, draft.version);
+  const detail = await f.service.get(draft.id);
+  const otherAuth = { user: { id: f.user.id, roles: ['PURCHASE_FOLLOWER'], scope: { type: 'MULTI_STORE', storeIds: ['00000000-0000-4000-8000-000000000000'] } } } as never;
+  await assert.rejects(f.controller.withdraw({ auth: otherAuth, headers: { 'idempotency-key': `${f.code}-scope` } } as never, otherAuth, draft.id, { expectedVersion: detail.version, reason: '越权' }));
+  await f.db.settlementItemSnapshot.create({ data: { settlementItemId: `${f.code}-snapshot`, supplierOrderId: result.supplierOrderIds[0]!, kind: 'SUPPLIER_PAYABLE', goodsAmount: '120', freightAmount: '0', totalAmount: '120', sourceVersion: 1 } });
+  try {
+    await assert.rejects(f.service.withdraw(draft.id, detail.version, '已结算'), /不能撤回/);
+    assert.equal((await f.service.get(draft.id)).canWithdraw, false);
+  } finally { await f.db.settlementItemSnapshot.deleteMany({ where: { supplierOrderId: result.supplierOrderIds[0] } }); }
+}));
+
+test('increasing procurement quantity still cannot generate orders when funds are insufficient', () => withFixture('STORED_VALUE', async f => {
+  const draft = await f.service.create(f.input);
+  const changed = await f.service.replaceItems(draft.id, draft.version, [{ productId: f.product.id, supplierId: f.supplier.id, quantity: '100' }]);
+  assert.equal(changed.status, 'PENDING_FUNDS'); assert.equal(changed.salesGoodsAmount, '1200.00');
+  await assert.rejects(f.service.confirm(draft.id, changed.version), /储值不足/);
+  assert.equal(await f.db.supplierOrder.count({ where: { requestId: draft.id } }), 0);
 }));
 
 for (const mode of ['STORED_VALUE', 'CREDIT', 'COMPANY_TERM', 'SUPPLIER_TERM'] as const) {

@@ -454,6 +454,19 @@ export class PurchaseRequestsController {
       return result;
     });
   }
+
+  @Post(':id/withdraw')
+  @AllowAssignedStores()
+  @RequireRoles('ADMIN', 'PURCHASER', 'PURCHASE_FOLLOWER')
+  async withdraw(@Req() request: AuthenticatedRequest, @CurrentAuth() auth: AuthenticatedSession, @Param('id') id: string, @Body() body: RejectBody) {
+    const input = parseRejectBody(id, body);
+    requireIdempotencyKey(request.headers);
+    if (!isCompanyUser(auth.user)) await this.purchaseRequestsService.get(id, auth.user.scope);
+    return this.editCommand(request, auth, 'purchase-request.withdraw', id, body, async tx => {
+      if (!isCompanyUser(auth.user)) await this.purchaseRequestsService.get(id, auth.user.scope, tx);
+      return this.purchaseRequestsService.withdraw(id, input.expectedVersion, input.reason, tx);
+    });
+  }
 }
 
 function storeScope(request: AuthenticatedRequest): { type: string; storeId?: string } | undefined {

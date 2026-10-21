@@ -1,4 +1,4 @@
-import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
+import { CanActivate, ExecutionContext, ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { AuthService, tokenHash, type AuthenticatedSession } from './auth.service.js';
 import { headerValue, type TraceableRequest } from '../common/request-context.js';
 
@@ -31,6 +31,16 @@ export class AuthGuard implements CanActivate {
 
     const testUserId = headerValue(request.headers, 'x-test-user-id');
     request.auth = testUserId ? { ...authenticated, user: await this.authService.testIdentity(authenticated, testUserId) } : authenticated;
+    const storeId = headerValue(request.headers, 'x-store-id');
+    if (storeId && request.auth.user.roles.includes('REGION_CHEF')) {
+      const scope = request.auth.user.scope;
+      if (scope?.type !== 'MULTI_STORE' || !scope.storeIds?.includes(storeId.toLowerCase())) {
+        throw new ForbiddenException({ code: 'SCOPE_MISMATCH', message: '该门店不在当前授权范围内，请重新选择门店' });
+      }
+      // Narrow the existing store workflow; never grant purchasing or finance capabilities.
+      request.auth.user = { ...request.auth.user, roles: [...new Set([...request.auth.user.roles, 'STORE'])],
+        scope: { ...scope, type: 'STORE', storeId: storeId.toLowerCase() } };
+    }
     const key = headerValue(request.headers, 'idempotency-key');
     if (testUserId && key) request.headers['idempotency-key'] = `test-${tokenHash(`${testUserId}:${key}`)}`;
     return true;

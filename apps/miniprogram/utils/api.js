@@ -2,11 +2,13 @@ const tokenKey = 'procurexToken';
 const userKey = 'procurexUser';
 let activeRequests = 0;
 
-function authHeaders(testControl = false) {
+function authHeaders(testControl = false, storeContext = true) {
   const token = wx.getStorageSync(tokenKey);
-  const identity = currentUser()?.testIdentity;
+  const user = currentUser();
+  const identity = user?.testIdentity;
   return { ...(token ? { authorization: `Bearer ${token}` } : {}),
-    ...(!testControl && identity ? { 'x-test-user-id': identity.userId } : {}) };
+    ...(!testControl && identity ? { 'x-test-user-id': identity.userId } : {}),
+    ...(!testControl && storeContext && user?.roles?.includes('REGION_CHEF') && user.scope?.storeId ? { 'x-store-id': user.scope.storeId } : {}) };
 }
 
 function apiBase() {
@@ -25,7 +27,7 @@ function request(path, options = {}) {
       timeout: options.timeout || 10000,
       header: {
         ...(options.data ? { 'content-type': 'application/json' } : {}),
-        ...authHeaders(options.testControl),
+        ...authHeaders(options.testControl, !['/me', '/auth/store-options', '/auth/logout'].includes(path)),
         ...(options.header || {})
       },
       success(response) {
@@ -121,7 +123,20 @@ async function switchTestIdentity(userId) {
 }
 
 function currentUser() {
-  return wx.getStorageSync(userKey);
+  const user = wx.getStorageSync(userKey);
+  if (!user?.roles?.includes('REGION_CHEF')) return user;
+  const storeId = wx.getStorageSync(`procurex-active-store-${user.id}`);
+  return { ...user, roles: [...new Set([...user.roles.filter(role => role !== 'STORE'), ...(storeId ? ['STORE'] : [])])],
+    scope: { ...user.scope, type: 'MULTI_STORE', storeId: storeId || undefined } };
+}
+
+function selectStore(storeId, options) {
+  const user = currentUser();
+  if (!user?.roles.includes('REGION_CHEF') || (storeId && !options.some(store => store.id === storeId && store.status === 'ACTIVE'))) throw new Error('请选择授权范围内启用的门店');
+  if (activeRequests || roleFlights.size) throw new Error('请等待当前操作完成后再切换门店');
+  if (roleCommandState('store').pending) throw new Error('请先核对原提交结果，再切换门店');
+  for (const kind of ['order', 'receipt']) if (user.scope?.storeId && wx.getStorageSync(`procurex-${kind}-${user.id}-${user.scope.storeId}`)) throw new Error('请先核对待确认的订货或收货，再切换门店');
+  wx.setStorageSync(`procurex-active-store-${user.id}`, storeId || '');
 }
 
 const roleFlights = new Set();
@@ -161,7 +176,7 @@ function roleCommand(workspace, path, options) {
   const action = path.split('/').pop();
   const subject = path.startsWith('/purchase-requests/') ? '采购' : path.startsWith('/payment-records/') ? '收款'
     : path.startsWith('/freight-confirmations/') ? '运费' : path.startsWith('/supplier-orders/') ? '供货' : '';
-  const operation = ({ confirm: '确认', reject: '驳回', reallocate: '改派', shipments: '发货', resolve: '差异处理', 'freight-confirmations': '申请运费' })[action] || '业务提交';
+  const operation = ({ confirm: '确认', reject: '驳回', withdraw: '撤回确认', reallocate: '改派', shipments: '发货', resolve: '差异处理', 'freight-confirmations': '申请运费' })[action] || '业务提交';
   const accountTitle = /^\/stores\/[^/]+\/(recharges|clearings|credit-limit)$/.test(path)
     ? ({ recharges: '门店充值', clearings: '门店销账', 'credit-limit': '挂账额度调整' })[action] : '';
   const title = accountTitle || (path === '/price-changes' ? '价格发布' : /^\/jobs\/[^/]+\/process$/.test(path) ? '价格重算' : `${subject}${operation}`);
@@ -182,11 +197,11 @@ function workspaceNames(user) {
   // Business and master-data work must use an explicit target identity or the desktop admin.
   if (roles.includes('ADMIN') && !user.testIdentity) return [];
   const workspaces = [];
-  if (roles.includes('STORE') || roles.includes('STORE_FINANCE')) workspaces.push('store');
+  if (roles.includes('STORE') || roles.includes('STORE_FINANCE') || roles.includes('REGION_CHEF')) workspaces.push('store');
   if (roles.includes('SUPPLIER')) workspaces.push('supplier');
   if (roles.includes('PURCHASER') || roles.includes('ADMIN')) workspaces.push('purchaser');
   if (roles.includes('HQ_FINANCE') || roles.includes('ADMIN')) workspaces.push('finance');
-  if (user.scope?.type === 'MULTI_STORE' && user.scope.storeIds?.length && roles.some(role => ['REGION_MANAGER', 'REGION_FINANCE', 'PURCHASE_FOLLOWER'].includes(role))) workspaces.push('region');
+  if (user.scope?.type === 'MULTI_STORE' && (user.scope.storeIds?.length || user.scope.storeGroupIds?.length) && roles.some(role => ['REGION_MANAGER', 'REGION_FINANCE', 'PURCHASE_FOLLOWER'].includes(role))) workspaces.push('region');
   return workspaces;
 }
 
@@ -291,6 +306,7 @@ module.exports = {
   login,
   restoreSession,
   currentUser,
+  selectStore,
   switchTestIdentity,
   authHeaders,
   roleCommand,

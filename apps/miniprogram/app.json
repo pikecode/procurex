@@ -19,7 +19,7 @@
     "navigationBarTextStyle": "white",
     "backgroundColor": "#f7f9f8"
   },
-  "usingComponents": { "test-context": "/components/test-context/index" },
+  "usingComponents": { "test-context": "/components/test-context/index", "supplier-price-notice": "/components/supplier-price-notice/index" },
   "tabBar": {
     "custom": true,
     "color": "#7f8b85",

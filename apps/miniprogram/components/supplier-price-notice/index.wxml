@@ -1,0 +1,1 @@
+<view wx:if="{{visible}}" class="supplier-price-notice">不同供应商，价格可能有浮动，以最终结算单价格为准</view>

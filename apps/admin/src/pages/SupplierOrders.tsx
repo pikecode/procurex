@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { SupplierPriceNotice } from '../components/SupplierPriceNotice';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Alert, App, Button, Descriptions, Modal, Popconfirm, Spin, Table, Tooltip } from 'antd';
 import { Check, Coins, Eye, RotateCcw, Truck, X } from 'lucide-react';
@@ -56,6 +57,7 @@ export default function SupplierOrders({ user }: { user: User }) {
       {!editor && !receiving && recoveryNotice}
       {!editor && !receiving && command.error && <Alert type="error" title={command.error} showIcon />}
       {loading ? <Spin /> : error ? <Alert type="error" title={error} action={<Button onClick={() => setRevision(value => value + 1)}>重试</Button>} /> : detail && <>
+        <SupplierPriceNotice record={detail} />
         <Descriptions size="small" column={{ xs: 1, sm: 2, lg: 3 }} items={[
           { key: 'store', label: '门店', children: detail.storeName || stores.rows.find(row => row.id === detail.storeId)?.name || '-' }, { key: 'supplier', label: '供应商', children: detail.supplierName || supplierChoices.find(row => row.id === detail.supplierId)?.name || '-' }, { key: 'status', label: '状态', children: workflowName(detail.status) }, { key: 'fulfillment', label: '履约状态', children: workflowName(detail.fulfillmentStatus) }, { key: 'sales', label: '销售金额', children: detail.salesGoodsAmount }, { key: 'supply', label: '供货金额', children: detail.supplyGoodsAmount }, { key: 'contact', label: '收货联系人', children: detail.destination?.contactName || '-' }, { key: 'phone', label: '联系电话', children: detail.destination?.contactPhone || '-' }, { key: 'address', label: '收货地址', children: detail.destination?.address || '-' },
         ]} />

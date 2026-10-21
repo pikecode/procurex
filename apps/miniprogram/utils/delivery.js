@@ -32,6 +32,7 @@ function shipmentLines(order) {
 }
 
 function supplierOrderLabel(order) {
+  if (order.withdrawnAt) return '已关闭 · 采购撤回';
   const state = supplierOrderState(order);
   return ({ pending: '待发货', PARTIAL_SHIPPED: '发货中', SHIPPED: '待收货', WAITING_STORE_CONFIRM: '待门店确认',
     DISPUTED: '待处理异常', REPLENISHING: '待补发', COMPLETED: '已完成', REJECTED: '已关闭 · 已拒单', CANCELED: '已关闭 · 已取消' })[state] || state;

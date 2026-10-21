@@ -19,6 +19,7 @@ type CreateSupplierBody = Record<string, unknown> & {
   contactName?: unknown;
   contactPhone?: unknown;
   deliveryContactPhone?: unknown;
+  deliveryContactName?: unknown;
   deliveryMode?: unknown;
   defaultSettlementMode?: unknown;
   defaultSettlementCycle?: unknown;

@@ -33,6 +33,7 @@ function moneyText(value) {
 }
 
 function orderStage(order) {
+  if (order.returnedToStore) return 'returned';
   if (['pending', 'receive', 'completed', 'canceled'].includes(order.fulfillmentStage)) return order.fulfillmentStage;
   if (['CANCELED', 'CANCELLED', 'REJECTED'].includes(order.status)) return 'canceled';
   if (order.rejectedSupplierCount > 0) return 'pending';
@@ -42,7 +43,7 @@ function orderStage(order) {
 }
 
 // Tones mirror labels.wxs: green for settled, amber for in flight, red for blocked, grey for inactive.
-const STAGE_TONES = { pending: 'progress', receive: 'progress', completed: 'done', canceled: 'muted' };
+const STAGE_TONES = { pending: 'progress', receive: 'progress', completed: 'done', canceled: 'muted', returned: 'fail' };
 function orderStageTone(order) {
   if (order.rejectedSupplierCount > 0) return 'fail';
   return STAGE_TONES[orderStage(order)] || 'muted';

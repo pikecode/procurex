@@ -1,7 +1,28 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { parseStoreProfile, parseSupplierProfile, profileText, storeDestination } from '../../apps/api/src/common/master-data-profile.js';
+import { parseStoreProfile, parseSupplierProfile, profileText, storeMobile, storeDestination } from '../../apps/api/src/common/master-data-profile.js';
 import type { ValidationIssue } from '../../packages/domain/src/validation.js';
+
+test('store mobile and independent receipt mobile validate format without changing requiredness', () => {
+  const issues: ValidationIssue[] = [];
+  assert.equal(storeMobile('contactPhone', ' 13800000001 ', true, false, issues), '13800000001');
+  assert.equal(storeMobile('contactPhone', undefined, false, false, issues), undefined);
+  assert.equal(storeMobile('receiptContactPhone', null, false, true, issues), null);
+  assert.equal(issues.length, 0);
+  for (const value of ['123', '12800000001', '1380000000x', '138000000012']) storeMobile('contactPhone', value, true, false, issues);
+  assert.equal(issues.filter(issue => issue.code === 'INVALID_MOBILE').length, 4);
+  parseStoreProfile({ receiptAddress: 'Address', receiptContactName: 'Receiver', receiptContactPhone: '123' }, false, issues);
+  assert.ok(issues.some(issue => issue.field === 'receiptContactPhone' && issue.code === 'INVALID_MOBILE'));
+});
+
+test('supplier delivery contact is independent, optional and clearable', () => {
+  const issues: ValidationIssue[] = [];
+  assert.equal(parseSupplierProfile({ deliveryContactName: ' 配送员 ' }, false, issues).deliveryContactName, '配送员');
+  assert.equal(parseSupplierProfile({ deliveryContactName: null }, false, issues).deliveryContactName, null);
+  assert.equal(issues.length, 0);
+  parseSupplierProfile({ deliveryContactName: 'x'.repeat(121) }, false, issues);
+  assert.equal(issues[0]?.field, 'deliveryContactName');
+});
 
 test('store receipt profile is an atomic triple, with explicit reset to store contact details', () => {
   let issues: ValidationIssue[] = [];

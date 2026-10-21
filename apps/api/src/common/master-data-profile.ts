@@ -8,6 +8,7 @@ export type StoreProfile = {
   receiptContactPhone?: string | null;
 };
 export type SupplierProfile = {
+  deliveryContactName?: string | null;
   address?: string | null;
   bankName?: string | null;
   bankAccountName?: string | null;
@@ -28,6 +29,14 @@ export function profileText(field: string, value: unknown, max: number, required
     return undefined;
   }
   return value.trim();
+}
+
+export function storeMobile(field: string, value: unknown, required: boolean, nullable: boolean, issues: ValidationIssue[]) {
+  const phone = profileText(field, value, 32, required, nullable, issues);
+  if (typeof phone === 'string' && !/^1[3-9]\d{9}$/.test(phone)) {
+    issues.push({ field, code: 'INVALID_MOBILE', message: '请填写正确的11位手机号码' });
+  }
+  return phone;
 }
 
 function choice(field: string, value: unknown, choices: string[], required: boolean, nullable: boolean, issues: ValidationIssue[]): string | null | undefined {
@@ -52,13 +61,14 @@ export function parseStoreProfile(body: Record<string, unknown>, create: boolean
       issues.push({ field: 'receiptAddress', code: 'INCOMPLETE_RECEIPT_PROFILE', message: 'Provide all three receipt fields or clear all three to use store contact details' });
     }
     receiptFields.forEach((key, index) => { result[key] = values[index]; });
+    if (typeof result.receiptContactPhone === 'string') storeMobile('receiptContactPhone', result.receiptContactPhone, false, false, issues);
   }
   return result;
 }
 
 export function parseSupplierProfile(body: Record<string, unknown>, create: boolean, issues: ValidationIssue[]): SupplierProfile {
   const result: SupplierProfile = {};
-  const optionalFields = { address: 300, bankName: 200, bankAccountName: 200, bankAccount: 80, taxpayerId: 80, invoiceTitle: 200 } as const;
+  const optionalFields = { deliveryContactName: 120, address: 300, bankName: 200, bankAccountName: 200, bankAccount: 80, taxpayerId: 80, invoiceTitle: 200 } as const;
   for (const key of Object.keys(optionalFields) as (keyof typeof optionalFields)[]) {
     result[key] = profileText(key, typeof body[key] === 'string' && !body[key].trim() ? null : body[key], optionalFields[key], false, true, issues);
   }

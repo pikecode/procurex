@@ -4,13 +4,19 @@
   <view class="notice notice-error" wx:if="{{error}}">{{error}}</view>
   <view class="notice" wx:if="{{pending}}">上次提交结果待确认<button size="mini" loading="{{submitting}}" bindtap="submitPending">核对保存结果</button></view>
   <input class="search" placeholder="搜索模板商品" value="{{search}}" bindinput="onSearch" />
+  <view class="list-switch">
+    <button class="{{listMode === 'selected' ? 'active' : ''}}" data-mode="selected" bindtap="switchList">已选商品 {{count}}</button>
+    <button class="{{listMode === 'catalog' ? 'active' : ''}}" data-mode="catalog" bindtap="switchList">添加商品</button>
+  </view>
   <view class="loading-state" wx:if="{{loading}}">加载中</view>
   <view class="edit-row" wx:for="{{visibleRows}}" wx:key="id">
     <product-card product="{{item}}" variant="compact"><view class="row-heading"><text>{{item.name}}</text><text>¥{{labels.money(item.salesPrice)}}</text></view>
       <text class="secondary-text">{{item.unitName}}<text wx:if="{{!item.available}}"> · 已不可订</text></text>
-      <view class="quantity-row"><text>数量</text><input type="digit" value="{{item.quantity}}" data-id="{{item.id}}" bindinput="changeQuantity" disabled="{{!editable || submitting || pending || !item.available}}" /><button size="mini" data-id="{{item.id}}" bindtap="removeItem" disabled="{{!editable || submitting || pending}}">移除</button></view>
+      <view class="quantity-row" wx:if="{{listMode === 'selected'}}"><text>数量</text><input type="digit" value="{{item.quantity}}" data-id="{{item.id}}" bindinput="changeQuantity" disabled="{{!editable || submitting || pending || !item.available}}" /><button size="mini" data-id="{{item.id}}" bindtap="removeItem" disabled="{{!editable || submitting || pending}}">移除</button></view>
+      <view class="quantity-row" wx:else><text>起订 {{item.minOrderQty}}{{item.unitName}}</text><button size="mini" class="add-button" data-id="{{item.id}}" bindtap="addItem" disabled="{{!editable || submitting || pending}}">加入</button></view>
     </product-card>
   </view>
-  <view class="empty-state" wx:if="{{!loading && !visibleRows.length}}">暂无商品</view>
+  <view class="empty-state" wx:if="{{!loading && !visibleRows.length && listMode === 'selected'}}">没有已选商品，可到“添加商品”中选择</view>
+  <view class="empty-state" wx:if="{{!loading && !visibleRows.length && listMode === 'catalog'}}">没有可添加的模板商品</view>
 </view>
-<view class="edit-footer"><view><text>{{count}} 种商品</text><text class="money">¥{{total}}</text></view><button class="primary" loading="{{submitting}}" disabled="{{!editable || loading || submitting || pending || !count}}" bindtap="save">保存修改</button></view>
+<view class="edit-footer"><view><text>{{count}} 种商品</text><text class="money">¥{{total}}</text></view><button class="primary" loading="{{submitting}}" disabled="{{!editable || loading || submitting || pending || !count}}" bindtap="save">{{detail.returnedToStore ? '修改并重新提交' : '保存修改'}}</button></view>

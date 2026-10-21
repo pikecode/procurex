@@ -55,7 +55,7 @@ test('shipment revision capacity aggregates normal batches while exempting autho
   assert.throws(() => assertShipmentRevisionCapacity(ordered, 'top-up', new Decimal('0.5')), /authorized replenishment allocation/);
 });
 
-test('shipment revisions require shortage evidence and reject quantities above the order', async () => {
+test('submitted shipment revisions stay locked for shortages and attempted increases', async () => {
   const orderItem = { id: 'order-item', quantity: new Decimal('5'), shipmentItems: [
     { id: 'shipment-item', quantity: new Decimal('5'), permanentlyReduced: new Decimal('0'), gapAllocations: [] },
   ] };
@@ -70,11 +70,11 @@ test('shipment revisions require shortage evidence and reject quantities above t
   await assert.rejects(service.reviseShipment('order', 'shipment', {
     expectedOrderVersion: 3, expectedRevision: 1, note: '少发', items: revised,
   }, { type: 'SUPPLIER', supplierId: 'supplier' }), (error: unknown) =>
-    (error as { getResponse(): { code: string } }).getResponse().code === 'SHIPMENT_SHORTAGE_EVIDENCE_REQUIRED');
+    (error as { getResponse(): { code: string } }).getResponse().code === 'SHIPMENT_QUANTITY_LOCKED');
   await assert.rejects(service.reviseShipment('order', 'shipment', {
     expectedOrderVersion: 3, expectedRevision: 1, items: [{ shipmentItemId: 'shipment-item', quantity: '6' }],
   }, { type: 'SUPPLIER', supplierId: 'supplier' }), (error: unknown) =>
-    (error as { getResponse(): { code: string } }).getResponse().code === 'INVALID_SHIPMENT_QUANTITY');
+    (error as { getResponse(): { code: string } }).getResponse().code === 'SHIPMENT_QUANTITY_LOCKED');
 });
 
 test('shipment revisions stop once a receipt row has a final decision', async () => {
@@ -93,5 +93,5 @@ test('shipment revisions stop once a receipt row has a final decision', async ()
   await assert.rejects(service.reviseShipment('order', 'shipment', {
     expectedOrderVersion: 3, expectedRevision: 1, items: [{ shipmentItemId: 'shipment-item', quantity: '4' }],
   }, { type: 'SUPPLIER', supplierId: 'supplier' }), (error: unknown) =>
-    (error as { getResponse(): { code: string } }).getResponse().code === 'SHIPMENT_ALREADY_RECEIVED');
+    (error as { getResponse(): { code: string } }).getResponse().code === 'SHIPMENT_QUANTITY_LOCKED');
 });

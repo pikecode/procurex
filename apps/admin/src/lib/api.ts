@@ -82,7 +82,7 @@ const messages: Record<string, string> = {
   PRICE_VERSION_NOT_FOUND: '尚未设置当前生效价格。', COMMAND_PROCESSING: '提交仍在处理中，请保留原提交记录并稍后恢复查询。',
   IDEMPOTENCY_KEY_REUSED: '提交标识与原请求不一致，请核查原提交记录。',
   PURCHASE_REQUEST_NOT_FOUND: '采购申请不存在，请刷新列表。', PURCHASE_REQUEST_ITEMS_NOT_EDITABLE: '申请已进入履约流程，不能修改明细。',
-  PURCHASE_REQUEST_NOT_CONFIRMABLE: '申请当前状态不能确认采购，请刷新核对。', PURCHASE_REQUEST_NOT_REJECTABLE: '申请当前状态不能取消，请刷新核对。',
+  PURCHASE_REQUEST_NOT_CONFIRMABLE: '申请当前状态不能确认采购，请刷新核对。', PURCHASE_REQUEST_NOT_REJECTABLE: '当前下货单不能直接退回，已生成订单的请先撤回采购确认。',
   PRODUCT_NOT_IN_CATALOG: '商品已不在门店有效目录，请重新读取。', PRICE_NOT_AVAILABLE: '商品尚无生效供货价格，请先维护价格。',
   INVALID_ITEM_QUANTITY: '数量须满足起订量和订货倍数，请检查所选单位。', SUPPLIER_NOT_ALLOWED_FOR_PRODUCT: '供应商未关联此模板商品，请重新选择。',
   STORE_TEMPLATE_NOT_FOUND: '门店尚未关联有效订货模板。', SUPPLIER_ORDER_NOT_FOUND: '供应商订单不存在，请刷新列表。',

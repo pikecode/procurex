@@ -19,6 +19,7 @@ export type DirectStatementLineView = {
   settlementItemId: string;
   supplierOrderId: string;
   supplierOrderNo: string;
+  nonDefaultSupplier?: boolean;
   goodsAmount: string;
   freightAmount: string;
   totalAmount: string;
@@ -32,6 +33,7 @@ export type DirectStatementSummaryView = {
   type: 'DIRECT';
   storeId: string;
   supplierId: string;
+  supplierName: string;
   cycle: SettlementCycle;
   periodKey: string;
   periodStart: string;
@@ -47,6 +49,7 @@ export type DirectStatementSummaryView = {
   adjustmentSettlementItemIds: string[];
   adjustmentItems: Array<{ settlementItemId: string; amount: string }>;
   lineCount: number;
+  nonDefaultSupplier?: boolean;
 };
 
 export type DirectStatementDetailView = DirectStatementSummaryView & { lines: DirectStatementLineView[] };
@@ -99,7 +102,7 @@ export class DirectStatementsService {
       const key = `${order.storeId}:${order.supplierId}:${periodKey}${cycle === 'IMMEDIATE' ? `:${order.id}` : ''}`;
       const group = groups.get(key) ?? {
         id: encodeStatementId({ storeId: order.storeId, supplierId: order.supplierId, cycle, periodStart: period.startDate, periodEndExclusive, orderId: cycle === 'IMMEDIATE' ? order.id : undefined }),
-        type: 'DIRECT', storeId: order.storeId, supplierId: order.supplierId, cycle, periodKey,
+        type: 'DIRECT', storeId: order.storeId, supplierId: order.supplierId, supplierName: order.supplier?.name ?? order.supplierId, cycle, periodKey,
         periodStart: period.startDate, periodEndExclusive, lines: [], paymentSummary: { pendingAmount: new Decimal(0), confirmedAmount: new Decimal(0) }, adjustmentAmount: new Decimal(0), adjustmentSettlementItemIds: [], adjustmentItems: [],
       };
       group.lines.push(toLineView(order, snapshotsById.get(encodeSettlementItemId(order.id))));
@@ -107,7 +110,7 @@ export class DirectStatementsService {
     }
     const adjustmentOrders = await this.database.client.supplierOrder.findMany({ where: {
       storeId: storeFilter(input.storeId, input.storeIds), supplierId: input.supplierId, settlementMode: 'SUPPLIER_TERM',
-    }, select: { id: true } });
+    }, select: { id: true, supplier: { select: { name: true } } } });
     const adjustmentDocuments = await this.database.client.adjustmentDocument?.findMany({ where: {
       storeId: storeFilter(input.storeId, input.storeIds), supplierId: input.supplierId, side: 'STORE', supplierOrderId: { in: adjustmentOrders.map(order => order.id) },
     } }) ?? [];
@@ -117,7 +120,7 @@ export class DirectStatementsService {
       const key = `${document.storeId}:${document.supplierId}:${document.settlementPeriodKey}${period.cycle === 'IMMEDIATE' ? `:${document.supplierOrderId}` : ''}`;
       const group = groups.get(key) ?? {
         id: encodeStatementId({ storeId: document.storeId, supplierId: document.supplierId, cycle: period.cycle, periodStart: period.periodStart, periodEndExclusive: period.periodEndExclusive, orderId: period.cycle === 'IMMEDIATE' ? document.supplierOrderId : undefined }),
-        type: 'DIRECT', storeId: document.storeId, supplierId: document.supplierId, cycle: period.cycle, periodKey: document.settlementPeriodKey,
+        type: 'DIRECT', storeId: document.storeId, supplierId: document.supplierId, supplierName: adjustmentOrders.find(order => order.id === document.supplierOrderId)?.supplier?.name ?? document.supplierId, cycle: period.cycle, periodKey: document.settlementPeriodKey,
         periodStart: period.periodStart, periodEndExclusive: period.periodEndExclusive, lines: [], paymentSummary: { pendingAmount: new Decimal(0), confirmedAmount: new Decimal(0) }, adjustmentAmount: new Decimal(0), adjustmentSettlementItemIds: [], adjustmentItems: [],
       };
       group.adjustmentAmount = group.adjustmentAmount.plus(document.amount);
@@ -139,6 +142,7 @@ function toLineView(order: StatementOrder, snapshot?: { goodsAmount: import('dec
   const freightAmount = snapshot?.freightAmount ?? order.shipments.reduce((sum, shipment) => sum.plus(shipment.freight), new Decimal(0));
   return {
     settlementItemId: encodeSettlementItemId(order.id), supplierOrderId: order.id, supplierOrderNo: order.supplierOrderNo,
+    nonDefaultSupplier: order.nonDefaultSupplier,
     goodsAmount: goodsAmount.toFixed(2), freightAmount: freightAmount.toFixed(2), totalAmount: (snapshot?.totalAmount ?? goodsAmount.plus(freightAmount)).toFixed(2),
     sourceRevision: snapshot?.sourceVersion ?? order.version, firstShippedAt: order.firstShippedAt!.toISOString(),
     priceAdjustments: (order.priceChangeRuns ?? []).flatMap(({ runId, adjustment }) => adjustment ? [{ id: adjustment.id, runId, orderItemId: adjustment.orderItemId, salesDelta: adjustment.salesDelta.toFixed(2), supplyDelta: adjustment.supplyDelta.toFixed(2), createdAt: adjustment.createdAt.toISOString() }] : []),
@@ -146,10 +150,11 @@ function toLineView(order: StatementOrder, snapshot?: { goodsAmount: import('dec
 }
 
 function toSummaryView(group: StatementGroup): DirectStatementSummaryView {
+  const notice = { nonDefaultSupplier: group.lines.some(line => line.nonDefaultSupplier) };
   const goodsAmount = group.lines.reduce((sum, line) => sum.plus(line.goodsAmount), new Decimal(0));
   const freightAmount = group.lines.reduce((sum, line) => sum.plus(line.freightAmount), new Decimal(0));
   const totalAmount = goodsAmount.plus(freightAmount).toFixed(2);
-  return { ...group, settlementStatus: toSettlementStatus(group), goodsAmount: goodsAmount.toFixed(2), freightAmount: freightAmount.toFixed(2), totalAmount, adjustmentAmount: group.adjustmentAmount.toFixed(2), adjustmentItems: group.adjustmentItems, confirmedPaidAmount: group.paymentSummary.confirmedAmount.toFixed(2), pendingPaymentAmount: group.paymentSummary.pendingAmount.toFixed(2), payableAmount: Decimal.max(new Decimal(totalAmount).plus(Decimal.max(group.adjustmentAmount, 0)).minus(group.paymentSummary.confirmedAmount).minus(group.paymentSummary.pendingAmount), 0).toFixed(2), lineCount: group.lines.length };
+  return { ...group, ...notice, settlementStatus: toSettlementStatus(group), goodsAmount: goodsAmount.toFixed(2), freightAmount: freightAmount.toFixed(2), totalAmount, adjustmentAmount: group.adjustmentAmount.toFixed(2), adjustmentItems: group.adjustmentItems, confirmedPaidAmount: group.paymentSummary.confirmedAmount.toFixed(2), pendingPaymentAmount: group.paymentSummary.pendingAmount.toFixed(2), payableAmount: Decimal.max(new Decimal(totalAmount).plus(Decimal.max(group.adjustmentAmount, 0)).minus(group.paymentSummary.confirmedAmount).minus(group.paymentSummary.pendingAmount), 0).toFixed(2), lineCount: group.lines.length };
 }
 
 function parsePeriodKey(value: string): { cycle: SettlementCycle; periodStart: string; periodEndExclusive: string } | null {

@@ -272,10 +272,19 @@ export class TemplatesService {
         }
         keys.add(key);
       }
+      const configured = [...rows];
+      for (const binding of bindings) for (const link of links) {
+        const supplier = link.supplier;
+        const key = `${binding.storeId}:${supplier.id}`;
+        if (!keys.has(key) && !supplier.isArchived && ['SUPPLIER_TERM', 'COMPANY_TERM'].includes(supplier.defaultSettlementMode)) {
+          configured.push({ storeId: binding.storeId, supplierId: supplier.id, settlementCycle: supplier.defaultSettlementCycle });
+          keys.add(key);
+        }
+      }
       await tx.templateStoreSupplierCycle.deleteMany({ where: { templateId } });
-      if (rows.length) await tx.templateStoreSupplierCycle.createMany({ data: rows.map(row => ({ ...row, templateId })) });
+      if (configured.length) await tx.templateStoreSupplierCycle.createMany({ data: configured.map(row => ({ ...row, templateId })) });
       const updated = await this.touchTemplate(tx, templateId, expectedVersion);
-      return { templateId, version: templateVersion(updated), cycleOverrides: rows };
+      return { templateId, version: templateVersion(updated), cycleOverrides: configured };
     }, transaction);
   }
 

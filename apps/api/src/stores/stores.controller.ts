@@ -23,7 +23,7 @@ import {
   type StoreView,
 } from './stores.service.js';
 import { StoreStatus } from '../../../../packages/backend/generated/prisma/enums.js';
-import { parseStoreProfile, profileText, type StoreProfile } from '../common/master-data-profile.js';
+import { parseStoreProfile, profileText, storeMobile, type StoreProfile } from '../common/master-data-profile.js';
 import {
   validateDecimalString,
   validateExpectedVersion,
@@ -388,7 +388,7 @@ function parseCreateStoreBody(body: CreateStoreBody): StoreProfile & {
   const code = profileText('code', body.code, 80, false, false, issues) ?? undefined;
   const name = requiredTrimmedString('name', body.name, issues);
   const contactName = profileText('contactName', body.contactName, 120, true, false, issues) ?? undefined;
-  const contactPhone = profileText('contactPhone', body.contactPhone, 32, true, false, issues) ?? undefined;
+  const contactPhone = storeMobile('contactPhone', body.contactPhone, true, false, issues) ?? undefined;
   const address = profileText('address', body.address, 300, true, false, issues) ?? undefined;
   const profile = parseStoreProfile(body, true, issues);
   profileText('name', body.name, 200, true, false, issues);
@@ -413,7 +413,7 @@ function parsePatchStoreBody(id: string, body: PatchStoreBody): StoreProfile & {
 
   const name = optionalTrimmedString('name', body.name, issues);
   const contactName = profileText('contactName', body.contactName, 120, false, false, issues);
-  const contactPhone = profileText('contactPhone', body.contactPhone, 32, false, false, issues);
+  const contactPhone = storeMobile('contactPhone', body.contactPhone, false, false, issues);
   const address = profileText('address', body.address, 300, false, false, issues);
   const profile = parseStoreProfile(body, false, issues);
   profileText('name', body.name, 200, false, false, issues);

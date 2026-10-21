@@ -57,7 +57,7 @@ Page({
       const previous = clearings.get(row.sourceId);
       clearings.set(row.sourceId, { id: row.sourceId, kind: 'clearings', title: '销账', amount: ((previous ? Math.round(Number(previous.amount) * 100) : 0) + Math.round(Number(row.amount) * 100)) / 100, dateText: view.dateText(row.occurredAt) });
     }
-    this.setData({ account, credits: credits.map(row => ({ ...row, dateText: view.dateText(row.occurredAt), date: view.dateText(row.occurredAt, false) })),
+    this.setData({ account, creditPriceNotice: credits.some(row => row.nonDefaultSupplier), credits: credits.map(row => ({ ...row, dateText: view.dateText(row.occurredAt), date: view.dateText(row.occurredAt, false) })),
       suppliers: ['全部供应商', ...new Set(credits.map(row => row.supplierName).filter(Boolean))], history: [...history, ...clearings.values()].sort((a, b) => b.dateText.localeCompare(a.dateText)), chosen: [], selectedTotal: 0, preview: null, supplierIndex: 0 });
     this.setData({ stores: this.data.stores.map(row => row.id === store.id ? { ...row, account } : row) });
     this.onSearch({ detail: { value: this.data.search } });

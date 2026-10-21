@@ -227,6 +227,7 @@ model UserScope {
   store      Store?        @relation(fields: [storeId], references: [id])
   supplier   Supplier?     @relation(fields: [supplierId], references: [id])
   stores     UserScopeStore[]
+  storeGroups UserScopeStoreGroup[]
 
   @@index([storeId])
   @@index([supplierId])
@@ -240,6 +241,16 @@ model UserScopeStore {
 
   @@id([scopeId, storeId])
   @@index([storeId])
+}
+
+model UserScopeStoreGroup {
+  scopeId String @db.Uuid
+  groupId String @db.Uuid
+  scope   UserScope @relation(fields: [scopeId], references: [id], onDelete: Cascade)
+  group   StoreGroup @relation(fields: [groupId], references: [id], onDelete: Restrict)
+
+  @@id([scopeId, groupId])
+  @@index([groupId])
 }
 
 model ExportJob {
@@ -382,6 +393,7 @@ model StoreGroup {
   version   Int         @default(1)
   createdAt DateTime    @default(now()) @db.Timestamptz(6)
   stores    Store[]
+  assignedUserScopes UserScopeStoreGroup[]
 }
 
 model Store {
@@ -421,6 +433,7 @@ model Supplier {
   contactName              String?                   @db.VarChar(120)
   contactPhone             String?                   @db.VarChar(32)
   deliveryContactPhone     String?                   @db.VarChar(32)
+  deliveryContactName      String?                   @db.VarChar(120)
   address                  String?                   @db.VarChar(300)
   bankName                 String?                   @db.VarChar(200)
   bankAccountName          String?                   @db.VarChar(200)
@@ -745,6 +758,7 @@ model AdjustmentDocumentItem {
 }
 
 model PurchaseRequest {
+  returnedToStore Boolean @default(false)
   procurementConfirmedAt DateTime? @db.Timestamptz(6)
   financeReviewedAt DateTime? @db.Timestamptz(6)
   financeReturnedReason String? @db.VarChar(300)
@@ -800,6 +814,9 @@ model RequestItem {
 }
 
 model SupplierOrder {
+  nonDefaultSupplier Boolean @default(false)
+  withdrawnAt DateTime? @db.Timestamptz(6)
+  withdrawnReason String? @db.VarChar(300)
   id                      String                   @id @default(uuid()) @db.Uuid
   supplierOrderNo         String                   @unique @db.VarChar(80)
   requestId               String                   @db.Uuid

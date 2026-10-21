@@ -25,6 +25,71 @@ function page(role, request = async () => ({}), apiOverrides = {}, wxOverrides =
 
 const tap = (id, extra = {}) => ({ currentTarget: { dataset: { id, ...extra } } });
 
+test('purchaser edited preview refreshes a funding-only version change without losing draft quantities', async () => {
+  let previews = 0;
+  const original = { id: 'r', version: 1, items: [{ productId: 'p', supplierId: 's', quantity: '2' }], supplierOrders: [] };
+  const purchaser = page('purchaser', async (path, options) => {
+    if (path.endsWith('/items-preview')) {
+      if (++previews === 1) { const error = new Error('Purchase request version has changed'); error.code = 'VERSION_CONFLICT'; throw error; }
+      assert.equal(options.data.expectedVersion, 2);
+      assert.equal(options.data.items[0].quantity, '6');
+      return { version: 2, funding: { canConfirm: true } };
+    }
+    return { ...original, version: 2 };
+  });
+  purchaser.data.requestId = 'r'; purchaser.data.selectedRequest = original;
+  const body = { expectedVersion: 1, items: [{ productId: 'p', supplierId: 's', quantity: '6' }] };
+  const result = await purchaser.previewEditedRequest(body);
+  assert.equal(result.version, 2); assert.equal(previews, 2); assert.equal(body.expectedVersion, 2);
+  const changed = page('purchaser', async path => {
+    if (path.endsWith('/items-preview')) { const error = new Error('conflict'); error.code = 'VERSION_CONFLICT'; throw error; }
+    return { ...original, version: 2, items: [{ productId: 'p', supplierId: 's', quantity: '3' }] };
+  });
+  changed.data.requestId = 'r'; changed.data.selectedRequest = original;
+  await assert.rejects(changed.previewEditedRequest(body), /商品或处理状态已变化/);
+});
+
+test('supplier copies the complete delivery destination in one action', () => {
+  let copied;
+  const supplier = page('supplier', undefined, {}, { setClipboardData: value => { copied = value.data; } });
+  supplier.data.selectedOrder = { destination: { name: '门店1', address: '深圳市南山区1号', contactName: '店长1', contactPhone: '13800000001' } };
+  supplier.copyDestination();
+  assert.equal(copied, '门店1\n深圳市南山区1号\n店长1 13800000001');
+});
+
+test('purchaser returned-list shortcut keeps rejected requests accessible with reasons', () => {
+  const purchaser = page('purchaser');
+  purchaser.data.requests = [{ id: 'returned', returnedToStore: true, status: 'CANCELED', rejectedReason: '调整数量' }, { id: 'pending', status: 'PENDING_PROCUREMENT' }];
+  purchaser.showReturnedRequests();
+  assert.equal(purchaser.data.recordType, 'requests');
+  assert.equal(purchaser.data.statusFilter, 'RETURNED');
+  assert.equal(purchaser.data.visibleRequests.length, 1);
+  assert.equal(purchaser.data.visibleRequests[0].rejectedReason, '调整数量');
+});
+
+test('purchaser withdrawal requires a reason, submits the current version, and refreshes both lists and detail', async () => {
+  const calls = [];
+  const purchaser = page('purchaser', async (path, options) => { calls.push({ path, options }); return {}; }, {},
+    { showModal: options => options.success({ confirm: true, content: '重新调整数量' }) });
+  purchaser.data.requestId = 'r'; purchaser.data.selectedRequest = { id: 'r', version: 4, canWithdraw: true };
+  let refreshed = 0; purchaser.loadRequests = async () => { refreshed++; }; purchaser.loadRequestDetail = async () => { refreshed++; };
+  await purchaser.withdrawRequest();
+  assert.equal(calls.length, 1); assert.equal(calls[0].path, '/purchase-requests/r/withdraw');
+  assert.equal(calls[0].options.data.expectedVersion, 4); assert.equal(calls[0].options.data.reason, '重新调整数量');
+  assert.equal(refreshed, 2); assert.equal(purchaser.data.withdrawingRequest, false);
+  purchaser.data.selectedRequest.canWithdraw = false; await purchaser.withdrawRequest(); assert.equal(calls.length, 1);
+});
+
+test('returned store requests can open the edit-and-resubmit flow and have their own filter stage', () => {
+  let destination;
+  const store = page('store', undefined, {}, { navigateTo: value => { destination = value.url; } });
+  store.data.selectedRequest = { id: 'r', status: 'CANCELED', returnedToStore: true, supplierOrders: [] };
+  store.editRequest(); assert.equal(destination, '/pages/store-request-edit/index?id=r');
+  store.data.requests = [{ id: 'r', returnedToStore: true, status: 'CANCELED' }, { id: 'other', status: 'CONFIRMED' }];
+  store.data.orderFilter = 'returned'; store.data.fundingFilter = 'all'; store.data.orderSearch = '';
+  store.refreshOrders(); assert.equal(store.data.filteredRequests.length, 1); assert.equal(store.data.filteredRequests[0].id, 'r');
+});
+
 test('purchaser request status picker shares expand, select and reset behavior', () => {
   const purchaser = page('purchaser');
   purchaser.data.requests = [];
@@ -155,9 +220,10 @@ test('store abnormal receipt requires a remark and submits it with the receipt',
   assert.equal(payload.note, '破损一件');
 });
 
-test('supplier ending delivery cannot submit with only evidence or only remark', async () => {
+test('supplier ending short delivery requires a remark and allows no image evidence', async () => {
   let writes = 0;
-  const supplier = page('supplier', async () => { writes++; return {}; });
+  const supplier = page('supplier', async () => { writes++; return {}; }, {}, { showModal: options => options.success({ confirm: true }) });
+  supplier.loadOrders = async () => {}; supplier.loadOrder = async () => {};
   supplier.data.selectedOrder = { id: 'order', version: 1 };
   supplier.data.shipmentItems = [{ remainingQuantity: '2' }];
   supplier.data.revisionEvidence = [{ id: 'proof' }];
@@ -166,8 +232,8 @@ test('supplier ending delivery cannot submit with only evidence or only remark',
   assert.equal(supplier.data.finishNeedsMaterials, true);
   supplier.data.revisionNote = '库存不足'; supplier.data.revisionEvidence = [];
   await supplier.deliveryAction(tap('', { action: 'finish-delivery' }));
-  assert.match(supplier.data.error, /上传发货差异凭证/);
-  assert.equal(writes, 0);
+  assert.equal(supplier.data.error, '');
+  assert.equal(writes, 1);
 });
 
 test('supplier reducing a batch requires remark and evidence in the explicit workflow', async () => {
@@ -495,13 +561,13 @@ test('company finance labels a fully reserved supplier bill as awaiting supplier
   vm.runInNewContext(readFileSync('apps/miniprogram/utils/labels.wxs', 'utf8'), { module: labels });
   assert.equal(labels.exports.status(finance.data.supplierStatements[0].status), '待供应商确认收款');
 });
-test('shipping navigation, clickable recipient phone and account statement labels avoid ambiguous duplicate controls', () => {
+test('shipping navigation, clickable recipient phone and unified account reconciliation avoid duplicate controls', () => {
   const supplier = readFileSync('apps/miniprogram/pages/supplier/index.wxml', 'utf8');
   assert.ok(supplier.includes("!statementReturnId && orderMode === 'detail'"));
   assert.ok(supplier.includes('class="contact-phone" bindtap="callContact"'));
   assert.equal(supplier.includes('联系收货人</button>'), false);
   const store = readFileSync('apps/miniprogram/pages/store/index.wxml', 'utf8');
-  assert.ok(store.includes('返回我的')); assert.ok(store.includes('暂无公司账期账单'));
+  assert.ok(store.includes('返回我的')); assert.ok(store.includes('按月查看供应商账单与结算历史'));
   const finance = readFileSync('apps/miniprogram/pages/finance/index.wxml', 'utf8');
   assert.ok(finance.includes("=== 'OPEN' ? '待结清'"));
 });
@@ -757,7 +823,7 @@ test('confirmed procurement folds order products independently and original requ
   purchaser.toggleOriginalRequest();
   assert.equal(purchaser.data.showOriginalRequest, false);
   const markup = readFileSync('apps/miniprogram/pages/purchaser/index.wxml', 'utf8');
-  assert.ok(markup.includes('!selectedRequest.supplierOrders.length || showOriginalRequest'));
+  assert.ok(markup.includes('!selectedRequest.supplierOrders.length || selectedRequest.canGenerateRemaining || showOriginalRequest'));
   assert.ok(markup.includes('wx:if="{{expandedOrders[item.id]}}"'));
 });
 test('mini-program master data routes and purchaser maintenance commands are retired', () => {
@@ -1032,6 +1098,54 @@ test('store receipt tasks use the scoped pending batch endpoint rather than noti
   assert.deepEqual(reads, ['/shipments/pending-receipts']);
   assert.equal(workspace.data.shipmentTodos.length, 25);
   assert.match(workspace.data.shipmentTodos[24].title, /重新核对/);
+});
+
+test('store home todo summary counts distinct receipt and exception orders', () => {
+  const workspace = page('store');
+  workspace.data.shipmentTodos = [{ id: 'batch1', supplierOrderId: 'order1' }, { id: 'batch2', supplierOrderId: 'order1' }, { id: 'batch3', supplierOrderId: 'order2' }];
+  workspace.data.discrepancies = [{ id: 'd1', supplierOrderNo: 'SO1' }, { id: 'd2', supplierOrderNo: 'SO1' }, { id: 'd3', supplierOrderNo: 'SO2' }];
+  workspace.refreshStoreTodoCounts();
+  assert.equal(workspace.data.receiptTodoOrderCount, 2);
+  assert.equal(workspace.data.exceptionTodoOrderCount, 2);
+});
+
+test('store reconciliation combines supplier and company term bills and filters by month and settlement status', async () => {
+  const markup = readFileSync('apps/miniprogram/pages/store/index.wxml', 'utf8');
+  assert.ok(markup.includes('供应商对账'));
+  assert.ok(markup.includes('待结算'));
+  assert.ok(markup.includes('已结算'));
+  const reads = [];
+  const bills = [
+    { id: 'supplier-open', supplierId: 's1', supplierName: '供应商1', cycle: 'MONTHLY', periodStart: '2026-10-01', periodEndExclusive: '2026-11-01', settlementStatus: 'OPEN', totalAmount: '30.00', payableAmount: '30.00', lineCount: 2 },
+    { id: 'supplier-settled', supplierId: 's2', supplierName: '供应商2', cycle: 'MONTHLY', periodStart: '2026-10-01', periodEndExclusive: '2026-11-01', settlementStatus: 'SETTLED', totalAmount: '40.00', confirmedPaidAmount: '40.00', payableAmount: '0.00', lineCount: 1 },
+    { id: 'old', supplierId: 's3', supplierName: '供应商3', cycle: 'MONTHLY', periodStart: '2026-09-01', periodEndExclusive: '2026-10-01', settlementStatus: 'OPEN', totalAmount: '50.00', payableAmount: '50.00', lineCount: 1 }
+  ];
+  const workspace = page('store', async path => {
+    reads.push(path);
+    if (path === '/direct-statements/supplier-open') return { ...bills[0], type: 'DIRECT', lines: [{ supplierOrderId: 'o1', supplierOrderNo: 'SO001', totalAmount: '30.00' }] };
+    if (path.startsWith('/direct-statements')) return [bills[0], bills[2]];
+    if (path.startsWith('/store-statements?')) return [bills[1]];
+    return [];
+  });
+  workspace.data.storeId = 'store-id';
+  workspace.data.reconciliationMonth = '2026-10';
+  await workspace.loadReconciliationStatements();
+  assert.deepEqual(reads, ['/direct-statements?storeId=store-id', '/store-statements?storeId=store-id']);
+  assert.equal(workspace.data.reconciliationStatements.length, 3);
+  assert.equal(workspace.data.visibleReconciliationStatements.map(item => item.id).join(','), 'supplier-open');
+  assert.equal(workspace.data.reconciliationTotal, '30.00');
+  workspace.changeReconciliationFilter(tap('', { filter: 'ALL' }));
+  assert.equal(workspace.data.visibleReconciliationStatements.map(item => item.id).join(','), 'supplier-open,supplier-settled');
+  workspace.changeReconciliationFilter(tap('', { filter: 'SETTLED' }));
+  assert.equal(workspace.data.visibleReconciliationStatements.map(item => item.id).join(','), 'supplier-settled');
+  workspace.changeReconciliationFilter(tap('', { filter: 'ALL' }));
+  assert.equal(workspace.data.visibleReconciliationStatements.length, 2);
+  workspace.changeReconciliationMonth({ detail: { value: '2026-09-20' } });
+  assert.equal(workspace.data.reconciliationMonth, '2026-09');
+  assert.equal(workspace.data.visibleReconciliationStatements.map(item => item.id).join(','), 'old');
+  await workspace.selectReconciliationStatement(tap('supplier-open', { type: 'DIRECT' }));
+  assert.equal(reads.at(-1), '/direct-statements/supplier-open');
+  assert.equal(workspace.data.selectedReconciliationStatement.lines[0].supplierOrderNo, 'SO001');
 });
 
 test('store batch receipt returns to its originating order, request or pending batch list', async () => {
@@ -1780,7 +1894,7 @@ test('supplier order detail preserves document numbers and separates shipment hi
   assert.ok(markup.includes('bindtap="beginShipmentRevision">修改发货数量'));
 });
 
-test('supplier freight choices follow the order snapshot and legacy unknown remains compatible', async () => {
+test('legacy freight approval data remains readable without restoring the approval UI', async () => {
   let snapshot = false; let writes = 0;
   const supplier = page('supplier', async (_path, options) => {
     if (options?.method === 'POST') { writes++; return {}; }
@@ -1796,6 +1910,36 @@ test('supplier freight choices follow the order snapshot and legacy unknown rema
     assert.equal(supplier.data.selectedOrder.canRequestFreight, true);
     assert.equal(supplier.data.freightChoices.length, 2);
   }
+});
+
+test('supplier delivery defaults rank first without restricting alternatives and freight is sent directly', async () => {
+  for (const defaultDeliveryMode of ['SELF', 'LOGISTICS']) {
+    const submissions = [];
+    const supplier = page('supplier', async (path, options) => {
+      if (path.endsWith('/shipment-preview')) { submissions.push(options.data); return { totals: {} }; }
+      if (path.endsWith('/shipments')) { submissions.push(options.data); return {}; }
+      if (path === '/supplier-orders') return [];
+      return { id: 'order', version: 1, defaultDeliveryMode, requiresFreightSnapshot: false, status: 'PUSHED', items: [{ id: 'item', quantity: '2', shippedQuantity: '0' }], shipments: [] };
+    });
+    await supplier.loadOrder('order');
+    assert.equal(supplier.data.deliveryChoices[0].value, defaultDeliveryMode);
+    supplier.selectDelivery({ detail: { value: '1' } });
+    assert.notEqual(supplier.data.deliveryMode, defaultDeliveryMode);
+    supplier.data.carrierId = 'carrier'; supplier.data.freightRequestAmount = '6.50';
+    await supplier.shipOrder();
+    assert.equal(submissions.length, 2);
+    assert.equal(submissions[1].freight, '6.50');
+    assert.equal(submissions[1].freightConfirmationId, undefined);
+    assert.equal(submissions[1].deliveryMode, defaultDeliveryMode === 'SELF' ? 'LOGISTICS' : 'SELF');
+    assert.equal(submissions[1].carrierId, defaultDeliveryMode === 'SELF' ? 'carrier' : undefined);
+    await supplier.loadOrder('order'); supplier.data.freightRequestAmount = '-1';
+    if (supplier.data.deliveryMode === 'LOGISTICS') supplier.data.carrierId = 'carrier';
+    await supplier.shipOrder(); assert.equal(submissions.length, 2); assert.match(supplier.data.error, /运费/);
+  }
+  const markup = readFileSync('apps/miniprogram/pages/supplier/index.wxml', 'utf8');
+  assert.ok(markup.includes('本批运费（元）'));
+  assert.equal(markup.includes('提交采购确认'), false);
+  assert.equal(markup.includes('deliveryIndex === 1'), false);
 });
 
 function commandApi() {
@@ -1814,6 +1958,63 @@ function commandApi() {
   return { storage, calls, reload, handle: value => { handler = value; } };
 }
 const commandOptions = () => ({ method: 'POST', data: { expectedVersion: 7, items: [{ id: 'line', quantity: '2' }] }, header: { 'idempotency-key': 'original-key' } });
+
+test('regional chef uses a store context header and cannot switch with an uncertain submission', () => {
+  const harness = commandApi();
+  harness.storage.set('procurexUser', { id: 'chef', roles: ['REGION_CHEF'], scope: { type: 'MULTI_STORE', storeIds: ['a', 'b'] } });
+  const api = harness.reload(), options = [{ id: 'a', status: 'ACTIVE' }, { id: 'b', status: 'ACTIVE' }];
+  assert.deepEqual(plain(api.workspaceNames(api.currentUser())), ['store']);
+  api.selectStore('a', options);
+  assert.equal(api.authHeaders()['x-store-id'], 'a'); assert.equal(api.currentUser().scope.storeId, 'a');
+  assert.equal(api.currentUser().roles.includes('STORE'), true);
+  assert.throws(() => api.selectStore('other', options), /授权范围/);
+  harness.storage.set('procurex-order-chef-a', { key: 'pending' });
+  assert.throws(() => api.selectStore('b', options), /待确认/);
+  assert.equal(api.authHeaders()['x-store-id'], 'a');
+  harness.storage.delete('procurex-order-chef-a'); api.selectStore('b', options);
+  assert.equal(api.authHeaders()['x-store-id'], 'b');
+  assert.equal(api.authHeaders(true)['x-store-id'], undefined);
+});
+
+test('regional chef can refresh identity and store choices without a revoked selected-store context', async () => {
+  const harness = commandApi();
+  harness.storage.set('procurexUser', { id: 'chef', roles: ['REGION_CHEF'], scope: { type: 'MULTI_STORE', storeIds: ['a'] } });
+  harness.storage.set('procurex-active-store-chef', 'removed-store');
+  harness.handle(options => options.success({ statusCode: 200, data: { data: [] } }));
+  const api = harness.reload();
+  for (const path of ['/me', '/auth/store-options', '/auth/logout']) {
+    await api.request(path);
+    assert.equal(harness.calls.at(-1).header['x-store-id'], undefined);
+  }
+  await api.request('/purchase-requests');
+  assert.equal(harness.calls.at(-1).header['x-store-id'], 'removed-store');
+});
+
+test('regional chef selects only enabled authorized stores and clears previous store data', async () => {
+  let user = { id: 'chef', roles: ['REGION_CHEF'], scope: { type: 'MULTI_STORE', storeIds: ['a', 'b'] } };
+  const store = page('store', async path => {
+    assert.equal(path, '/auth/store-options');
+    return [{ id: 'a', name: '门店1', status: 'ACTIVE' }, { id: 'b', name: '门店2', status: 'ACTIVE' }, { id: 'disabled', name: '停用门店', status: 'DISABLED' }];
+  }, { openWorkspace: () => user, currentUser: () => user,
+    selectStore: id => { user = { ...user, roles: ['REGION_CHEF', 'STORE'], scope: { ...user.scope, storeId: id } }; } },
+  { getStorageSync: () => '', showModal: options => options.success({ confirm: true }) });
+  await store.onShow();
+  assert.equal(store.data.storeId, 'a'); assert.equal(store.data.storeOptions.length, 2); assert.equal(store.data.roleText, '区域厨政经理');
+  store.data.cart = [{ productId: 'old' }]; store.data.account = { availableBalance: '100' }; store.data.selectedRequest = { id: 'old' };
+  await store.chooseStore({ detail: { value: '1' } });
+  assert.equal(store.data.storeId, 'b'); assert.equal(store.data.cart.length, 0);
+  assert.equal(store.data.account, null); assert.equal(store.data.selectedRequest, null);
+});
+
+test('old account responses cannot overwrite a newly selected store', async () => {
+  let done; const response = new Promise(resolve => { done = resolve; });
+  const store = page('store', async path => path.endsWith('/account') ? response : []);
+  store.data.user = { id: 'chef' }; store.data.storeId = 'a'; store.data.account = null;
+  const reading = store.loadAccount(); store.data.storeId = 'b'; done({ availableBalance: '100' });
+  await reading; assert.equal(store.data.account, null);
+  const markup = readFileSync('apps/miniprogram/pages/store/index.wxml', 'utf8');
+  for (const field of ['availableBalance', 'reservedBalance', 'creditAvailable', 'creditReserved', 'creditUnsettled']) assert.ok(markup.includes(`account.${field}`));
+});
 
 test('finance account credit recovery preserves PATCH and the original body and key', async () => {
   const harness = commandApi(), api = harness.reload();
@@ -2458,8 +2659,8 @@ test('purchaser blocks adjusted confirmation on shortage and generates orders af
   purchaser.editInput({ currentTarget: { dataset: { field: 'editReason' } }, detail: { value: '门店确认核减' } });
   purchaser.changeEditQuantity({ currentTarget: { dataset: { id: 'p1' } }, detail: { value: '4' } });
   purchaser.changeEditQuantity({ currentTarget: { dataset: { id: 'p1' } }, detail: { value: '6' } });
-  assert.match(purchaser.data.error, /不能超过门店原下单数量 5 斤/);
-  assert.equal(purchaser.data.editItems[0].quantity, '4');
+  assert.equal(purchaser.data.error, '');
+  assert.equal(purchaser.data.editItems[0].quantity, '6');
   await purchaser.confirmRequestEdit();
   assert.equal(calls.length, 1);
   assert.equal(purchaser.data.error, '');
@@ -2468,13 +2669,13 @@ test('purchaser blocks adjusted confirmation on shortage and generates orders af
   assert.equal(purchaser.data.fundingFailure.suppliers[0].settlementLabel, '储值支付');
   purchaser.closeFundingFailure();
   assert.equal(purchaser.data.fundingFailure, null);
-  assert.equal(purchaser.data.editItems[0].quantity, '4');
+  assert.equal(purchaser.data.editItems[0].quantity, '6');
   assert.equal(purchaser.data.editingRequest, true);
   preview.funding.canConfirm = true;
   calls.length = 0;
   await purchaser.confirmRequestEdit();
   assert.equal(calls[0].path, '/purchase-requests/request/items-preview');
-  assert.equal(calls[0].options.data.items[0].quantity, '4');
+  assert.equal(calls[0].options.data.items[0].quantity, '6');
   assert.equal(calls[1].path, '/purchase-requests/request/confirm-adjusted');
   assert.equal(calls[1].options.method, 'POST');
   assert.equal(calls[1].options.data.items[0].expectedPriceVersionId, 'sale-1');
@@ -2482,7 +2683,7 @@ test('purchaser blocks adjusted confirmation on shortage and generates orders af
   assert.equal(purchaser.data.editingRequest, false);
   const markup = readFileSync('apps/miniprogram/pages/purchaser/index.wxml', 'utf8');
   assert.equal(purchaser.data.result.status, 'CONFIRMED');
-  for (const label of ['调整下货单', '取消调整', '确认并生成订单', '供应商价格', '门店原下单量', '待充值金额', '待补挂账额度', '保存调整']) assert.ok(markup.includes(label));
+  for (const label of ['调整下货单', '取消调整', '确认并生成订单', '供应商价格', '待充值金额', '待补挂账额度', '保存调整']) assert.ok(markup.includes(label));
   assert.equal(markup.includes('核对调整'), false);
   for (const handler of ['chooseEditPrimaryCategory', 'stepEditProduct', 'setEditProductQuantity', 'changeEditSupplier']) assert.ok(markup.includes(`bindtap="${handler}"`) || markup.includes(`bindblur="${handler}"`) || markup.includes(`bindchange="${handler}"`));
   assert.equal(markup.includes('>编辑商品</button>'), false);
@@ -2777,6 +2978,29 @@ function prepareCart(store) {
   store.data.cart = [{ productId: 'p1', name: '大米', quantity: '2' }];
 }
 
+for (const confirm of [false, true]) {
+  test(`store shortage modal ${confirm ? 'confirms submission' : 'cancels without writing or pending command'}`, async () => {
+    let writes = 0, modal;
+    const preview = orderPreview();
+    preview.funding.stored.shortfall = '10.00'; preview.funding.stored.available = '14';
+    preview.funding.credit = { required: '30', available: '5', shortfall: '25.00' };
+    const store = page('store', async path => {
+      if (path.endsWith('/preview')) return preview;
+      if (path === '/purchase-requests') { writes++; return { id: 'created' }; }
+      return {};
+    }, {}, { showModal: options => { modal = options; assert.equal(writes, 0); options.success({ confirm }); }, setStorageSync() {}, removeStorageSync() {} });
+    prepareCart(store);
+    store.loadRequests = async () => {}; store.selectRequest = async () => {};
+    await store.previewOrder(); await store.submitOrder();
+    assert.match(modal.content, /储值余额不足，需补充 ¥10.00/);
+    assert.match(modal.content, /挂账额度不足，需补充 ¥25.00/);
+    assert.equal(modal.confirmText, '确认提交');
+    assert.equal(writes, confirm ? 1 : 0);
+    assert.equal(Boolean(store.data.pendingOrder), false);
+    assert.equal(store.data.submitting, false);
+  });
+}
+
 test('store checkout groups suppliers and requires a second review when prices change', async () => {
   let calls = 0, writes = 0;
   const store = page('store', async path => {
@@ -2832,7 +3056,7 @@ test('credit shortfall permits a request submission and retains the funding shor
     if (path === '/purchase-requests' && options?.method === 'POST') { writes++; return { id: 'pending', status: 'PENDING_FUNDS' }; }
     if (path === '/purchase-requests/pending') return { items: [], supplierOrders: [], status: 'PENDING_FUNDS' };
     return [];
-  });
+  }, {}, { showModal: options => options.success({ confirm: true }) });
   prepareCart(store); await store.previewOrder(); await store.submitOrder();
   assert.equal(writes, 1); assert.equal(store.data.created.status, 'PENDING_FUNDS');
   assert.equal(store.data.pendingOrder, null);
@@ -3078,8 +3302,7 @@ test('supplier partial shipment uses remaining quantities and omits zero rows', 
   supplier.onShipQuantity(input('i2', '0')); await supplier.shipOrder();
   assert.equal(payload, undefined); assert.match(supplier.data.error, /异常发货备注/);
   supplier.data.revisionNote = '库存不足，分批发货'; await supplier.shipOrder();
-  assert.equal(payload, undefined); assert.match(supplier.data.error, /上传发货差异凭证/);
-  supplier.data.revisionEvidence = [{ id: 'proof', path: '/proof.jpg' }]; await supplier.shipOrder();
+  assert.ok(payload);
   assert.equal(payload.expectedVersion, 9);
   assert.equal(payload.note, '库存不足，分批发货');
   assert.deepEqual(plain(payload.items), [{ orderItemId: 'i1', shipQuantity: '0.1', permanentlyReduceQuantity: '0' }]);
@@ -3232,7 +3455,7 @@ test('custom navigation refreshes account permissions and guards workspace switc
   assert.equal(bar.data.visible, false);
 });
 
-test('supplier allocates replenishment gaps and uses only confirmed unused freight', async () => {
+test('supplier allocates replenishment gaps and declares freight without an approval', async () => {
   let payload;
   let previews = 0;
   const supplier = page('supplier', async (path, options) => {
@@ -3247,8 +3470,8 @@ test('supplier allocates replenishment gaps and uses only confirmed unused freig
     ] };
   });
   await supplier.loadOrder('o1'); assert.equal(supplier.data.freightChoices.length, 2);
-  supplier.selectFreight({ detail: { value: '1' } }); await supplier.shipOrder();
-  assert.equal(payload.freight, '8.50'); assert.equal(payload.freightConfirmationId, 'f1');
+  supplier.data.freightRequestAmount = '8.50'; await supplier.shipOrder();
+  assert.equal(payload.freight, '8.50'); assert.equal(payload.freightConfirmationId, undefined);
   assert.equal(supplier.data.result, null);
   assert.deepEqual(plain(payload.items[0].gapAllocations), [{ gapId: 'g1', quantity: '2' }]);
   await supplier.loadOrder('o1'); supplier.onShipQuantity(input('i1', '5'));
@@ -3346,6 +3569,36 @@ test('purchaser reviews selected freight version and blocks repeated review', as
   purchaser.selectFreight(tap('f1')); await purchaser.reviewFreight(tap('', { action: 'confirm' }));
   assert.deepEqual(plain(payload), { expectedVersion: 3 }); assert.equal(purchaser.data.selectedFreight.supplierOrderNo, 'O1');
   payload = null; await purchaser.reviewFreight(tap('', { action: 'confirm' })); assert.equal(payload, null);
+});
+
+test('store catalog pull refresh requests current goods once and always ends the indicator', async () => {
+  const store = page('store');
+  store.setData({ storeId: 'store' });
+  let finish;
+  let calls = 0;
+  store.loadCatalog = () => { calls++; return new Promise(resolve => { finish = resolve; }); };
+  const first = store.refreshOrderCatalog();
+  assert.equal(store.data.catalogRefreshing, true);
+  await store.refreshOrderCatalog();
+  assert.equal(calls, 1);
+  finish(); await first;
+  assert.equal(store.data.catalogRefreshing, false);
+  store.loadCatalog = async () => { throw new Error('offline'); };
+  await assert.rejects(store.refreshOrderCatalog(), /offline/);
+  assert.equal(store.data.catalogRefreshing, false);
+});
+
+test('store catalog removes delisted cart lines but preserves uncertain submissions', async () => {
+  const store = page('store', async () => ({ items: [], store: {} }));
+  store.setData({ cart: [{ productId: 'old', quantity: '1' }], preview: { items: [] } });
+  await store.loadCatalog();
+  assert.equal(store.data.cart.length, 0);
+  assert.equal(store.data.preview, null);
+  const pending = { key: 'uncertain' };
+  store.setData({ pendingOrder: pending, cart: [{ productId: 'old', quantity: '1' }] });
+  await store.loadCatalog();
+  assert.equal(store.data.cart.length, 1);
+  assert.equal(store.data.pendingOrder, pending);
 });
 
 test('store without an active template clears stale goods and blocks new requests', async () => {

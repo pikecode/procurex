@@ -37,6 +37,7 @@ export type SupplierStatementSummaryView = {
   adjustmentItems: Array<{ settlementItemId: string; amount: string; adjustmentId?: string; supplierOrderId?: string }>;
   storeCount: number;
   lineCount: number;
+  nonDefaultSupplier?: boolean;
 };
 
 export type SupplierStatementDetailView = SupplierStatementSummaryView & {
@@ -47,6 +48,7 @@ export type SupplierStatementLineView = {
   settlementItemId: string;
   supplierOrderId: string;
   supplierOrderNo: string;
+  nonDefaultSupplier?: boolean;
   storeId: string;
   goodsAmount: string;
   freightAmount: string;
@@ -219,6 +221,7 @@ function toLineView(order: StatementOrder, snapshot?: { goodsAmount: import('dec
     settlementItemId: encodeSettlementItemId('SUPPLIER_PAYABLE', order.id),
     supplierOrderId: order.id,
     supplierOrderNo: order.supplierOrderNo,
+    nonDefaultSupplier: order.nonDefaultSupplier,
     storeId: order.storeId,
     goodsAmount: goodsAmount.toFixed(2),
     freightAmount: freightAmount.toFixed(2),
@@ -264,6 +267,7 @@ function toSummaryView(group: StatementGroup): SupplierStatementSummaryView {
     adjustmentItems: group.adjustmentItems,
     storeCount: group.storeIds.size,
     lineCount: group.lines.length,
+    nonDefaultSupplier: group.lines.some(line => line.nonDefaultSupplier),
   };
 }
 

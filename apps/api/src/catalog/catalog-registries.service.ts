@@ -24,6 +24,15 @@ export async function requireUniqueUnitName(tx: Prisma.TransactionClient, name: 
   return normalized;
 }
 
+export async function requireUniqueProductName(tx: Prisma.TransactionClient, name: string, excludeId?: string) {
+  const normalized = name.trim();
+  const rows = await tx.product.findMany({ select: { id: true, name: true } });
+  if (rows.some(row => row.id !== excludeId && row.name.trim().toLocaleLowerCase() === normalized.toLocaleLowerCase())) {
+    throw new ConflictException({ code: 'PRODUCT_NAME_EXISTS', message: '商品名称已存在，请使用其他名称' });
+  }
+  return normalized;
+}
+
 export async function validateCategoryParent(tx: Prisma.TransactionClient, parentId?: string | null, id?: string) {
   if (!parentId) return;
   const parent = await tx.category.findUnique({ where: { id: parentId } });

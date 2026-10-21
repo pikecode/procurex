@@ -1,5 +1,41 @@
 # 接口详细设计
 
+## 2026-10-21 门店分组与区域厨政
+
+- 用户创建和编辑的多门店范围支持 `storeIds`、`storeGroupIds`，至少一个非空；配置查询返回直接授权关系，认证返回动态展开并去重的 `scope.storeIds`，分组配置另带 `directStoreIds` 和 `storeGroupIds`。分组停用或门店移出会撤销由分组贡献的权限，直接授权不受影响。
+- 新角色 `REGION_CHEF` 使用 `GET /auth/store-options` 读取授权门店。业务请求通过 `x-store-id` 选择门店，认证层验证该门店仍在当前动态授权内，再将本次请求收窄为原STORE工作流权限；持久化角色不变。不选门店不能执行门店业务，不能借此获得采购或财务写权限。身份读取和获取门店选项不发送门店上下文，以便旧门店授权撤销后重新选店。
+- `GET /stores/:id/account` 新增 `creditReserved`（已生成但未整单完成订单的未销账挂账占用）与 `creditUnsettled`（已完成订单未销账挂账）。二者按订单状态直接汇总，不将无订单的历史占用误记为已完成欠款。原 `creditUsed`、`creditAvailable` 口径不变；账户与汇总在一致性事务内读取。
+
+## 2026-10-21 直接运费与拒单查询
+
+- `shipment-preview` / `shipments` 的 `freight` 可直接填写非负两位小数，默认0；不再要求采购运费审批或 `requiresFreightSnapshot=true`。如显式传旧 `freightConfirmationId`，仍校验归属、状态、金额及是否已使用。
+- `deliveryMode` 接受SELF/LOGISTICS，供应商默认值不构成限制；LOGISTICS仍校验启用物流公司。运费和发货记录在同一事务落库，原有资金同步及冻结账单调整逻辑保持，分批累加，不重复计费。
+- `supplier-orders?status=REJECTED` 保留门店数据范围限制并返回拒单记录；列表和详情增加 `rejectedReason`，门店独立“供应商拒单”筛选使用原订单编号，不使用下货单退回状态代替。
+
+## 2026-10-21 分批生成与发货锁定
+
+- `confirmation-preview` 和 `items-preview` 返回 `supplierPlans`（supplierId/mode/amount/canGenerate/available/shortfall），`funding.canGenerateSome` 表示存在足额供应商。按供应商 ID 固定顺序分配共享储值/挂账预算。
+- `confirm` / `confirm-adjusted` 原子生成本次足额供应商订单，返回 `supplierOrderIds`、`pendingSupplierIds` 与 `PARTIAL_PUSHED`（有剩余）或 `CONFIRMED`（已全部生成）。后续 `confirm` 接受 `PARTIAL_PUSHED`，跳过已有订单；列表/详情增加 `pendingSupplierCount`。无可生成供应商返回409 `PURCHASE_REQUEST_FUNDING_SHORTFALL`，不新增订单。
+- 发货少发必须有备注，图片凭证选填；提交后 `canRevise=false`，原发货修订接口返回409 `SHIPMENT_QUANTITY_LOCKED`。少发及收货差异进入原有异常协商/补发流程。
+- 异议接口保留 `DECLINE` 兼容值，界面业务含义为供应商提出“按实收结算”，说明必填，门店确认后才按实收结单。
+
+## 2026-10-18 采购增量、撤回与退回
+
+- 采购 `items-preview`、`PATCH items`、`confirm-adjusted` 不再拒绝超过门店原数量的有效调整；原数量仅作为快照，不作为上限。起订/倍数、模板供应商、商品及价格版本、资金要求不变；供应商发货仍不能超过最终 OrderItem.quantity。
+- `POST /purchase-requests/:id/withdraw`：ADMIN/PURCHASER/PURCHASE_FOLLOWER，跟单受授权门店范围限制。body `{ expectedVersion, reason }`（原因1～300字），幂等头必填，命令与审计为同一事务。仅 CONFIRMED 且全部当前订单未发货、未付款、未销账、无结算快照时开放；否则409 `PURCHASE_REQUEST_NOT_WITHDRAWABLE` 或 `PURCHASE_REQUEST_ALREADY_EXECUTED`。与发货共用资金/下货单/订单锁，不能并发双成功。
+- 撤回将原供应商订单置 CANCELED，写入 `withdrawnAt/withdrawnReason` 并递增版本，不物理删除；释放本单资金，下货单回到 PENDING_PROCUREMENT，清空采购/财务确认时间。后续资金计算、生成和履约统计排除历史撤回订单；再次确认创建新订单编号。供应商仍可查看历史关闭记录，不能再操作发货。
+- 下货单详情增加 `canWithdraw`、`withdrawnOrders`（历史订单编号/撤回时间/原因）；列表与详情增加 `storeName/receiptContactName/receiptContactPhone`，独立收货信息优先。
+- 采购 `reject` 继续使用底层 CANCELED，但以 `returnedToStore=true` 明确表示退回门店，返回和列表保留拒单原因；不得直接确认。门店 `PATCH store-items` 允许自己的已退回单修改并重新提交，重新按有效模板及规则报价、计算资金；清除退回标记和当前拒单原因，原编号不变，旧原因保留审计。普通取消单不获得重提权限。
+- 迁移增加下货单退回标记和供应商订单撤回字段；仅将历史无供应商订单、有采购拒单时间与原因的 CANCELED 单补为退回门店，不改普通取消或已履约记录。
+
+## 2026-10-18 基础资料维护
+
+- `POST /products` 和 `PATCH /products/:id` 在目录锁内校验去首尾空格、忽略大小写后的名称唯一，冲突返回409 `PRODUCT_NAME_EXISTS`，不排除停用商品。
+- `DELETE /products/:id`：ADMIN/PURCHASER，body为 `{ expectedVersion }`。版本冲突返回409；关联供应商、模板、价格、下货单或订单时返回409 `PRODUCT_IN_USE`，无关联时清除自身换算并删除商品，保留审计及附件，返回 `{ id, deleted: true }`。
+- 门店创建、更新的 `contactPhone` 及非空 `receiptContactPhone` 校验 `/^1[3-9]\d{9}$/`，无效返回验证错误 `INVALID_MOBILE`。
+- 供应商创建、更新、读取增加 `deliveryContactName`（可选、可清空，最长120字），不自动复制业务联系人，不变更历史订单。
+- `PUT /templates/:id/settlement-cycles` 对有效绑定门店和商品涉及的账期供应商补齐缺失周期，采用供应商当前默认；显式传入的门店周期优先。返回完整保存的 `cycleOverrides`；与默认相同也持久化，后续供应商默认修改不覆盖该配置。
+
 ## 2026-10-17 数量异常统一与双方结单校验
 
 本节覆盖下方旧的“数量差异需二次提交整单异议”“REGISTERED可直接确认解决”“旧客户端可无备注提交少收”约定。

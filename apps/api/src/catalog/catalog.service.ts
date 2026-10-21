@@ -9,7 +9,7 @@ import { PricingService } from '../pricing/pricing.service.js';
 import { lockPricePublication } from '../pricing/price-checkpoint.js';
 import { effectivePriceVersion } from '../pricing/effective-price.js';
 import { Decimal } from 'decimal.js';
-import { lockCatalog, requireUniqueUnitName, validateCategoryParent } from './catalog-registries.service.js';
+import { lockCatalog, requireUniqueProductName, requireUniqueUnitName, validateCategoryParent } from './catalog-registries.service.js';
 import { purchaseUnitPrice, validatePurchaseUnitConversion } from '../../../../packages/domain/src/unit-conversion.js';
 import type { ProductUnitConversion } from '../../../../packages/backend/generated/prisma/client.js';
 
@@ -193,7 +193,8 @@ export class CatalogService {
       await this.requireImage(tx, input.imageFileId, actorUserId);
       const brand = await this.resolveBrand(tx, input);
       const { supplierIds, purchaseUnitConversion, supplierPurchasePrices, ...fields } = input;
-      const created = await tx.product.create({ data: { ...fields, ...brand } });
+      const name = await requireUniqueProductName(tx, input.name);
+      const created = await tx.product.create({ data: { ...fields, ...brand, name } });
       await this.saveProductConfiguration(tx, created, supplierIds, purchaseUnitConversion);
       await this.savePurchasePrices(tx, created.id, supplierPurchasePrices);
       return tx.product.findUniqueOrThrow({ where: { id: created.id }, include: { suppliers: { where: { supplyEnabled: true } }, imageFile: true, brandRecord: true, conversion: true } });
@@ -226,6 +227,7 @@ export class CatalogService {
       await lockCatalog(tx);
       await this.requireProductReferences(tx, input.categoryId, input.baseUnitId);
       await this.requireAvailableSku(tx, input.sku, id);
+      const name = input.name === undefined ? undefined : await requireUniqueProductName(tx, input.name, id);
       if (input.baseUnitId && input.baseUnitId !== existing.baseUnitId && (await tx.requestItem.count({ where: { productId: id } }) || await tx.orderItem.count({ where: { productId: id } }) || await tx.productUnitConversion.count({ where: { productId: id } }))) {
         throw new ConflictException({ code: 'UNIT_HISTORY_SNAPSHOT_REQUIRED', message: 'Cannot change the unit of a traded product without historical snapshots' });
       }
@@ -234,7 +236,7 @@ export class CatalogService {
       const changed = await tx.product.updateMany({
         where: { id, updatedAt: { gte: new Date(version), lt: new Date(version + 1) } },
         data: {
-          name: input.name,
+          name,
           sku: input.sku,
           defaultSalesPrice: input.defaultSalesPrice,
           categoryId: input.categoryId,
@@ -257,6 +259,25 @@ export class CatalogService {
       return tx.product.findUniqueOrThrow({ where: { id }, include: { suppliers: { where: { supplyEnabled: true } }, imageFile: true, brandRecord: true, conversion: true } });
     });
     return (await this.withPurchasePrices(this.database.client, [toProductView(updated)]))[0]!;
+  }
+
+  async deleteProduct(id: string, expectedVersion: number, context?: MasterDataAuditContext) {
+    return auditedMasterDataTransaction(this.database, this.audit, context, 'product.delete', 'Product', async tx => {
+      await lockPricePublication(tx, true);
+      await lockCatalog(tx);
+      const product = await tx.product.findUnique({ where: { id } });
+      if (!product) throw new NotFoundException({ code: 'PRODUCT_NOT_FOUND', message: '商品不存在' });
+      if (productVersion(product) !== expectedVersion) throw new ConflictException({ code: 'VERSION_CONFLICT', message: '商品已变更，请刷新后重试' });
+      const linked = await tx.requestItem.count({ where: { productId: id } })
+        || await tx.orderItem.count({ where: { productId: id } })
+        || await tx.templateItem.count({ where: { productId: id } })
+        || await tx.supplierProduct.count({ where: { productId: id } })
+        || await tx.priceScope.count({ where: { productId: id } });
+      if (linked) throw new ConflictException({ code: 'PRODUCT_IN_USE', message: '商品已关联供应商、模板、价格或订单，不能删除；请先解除关联，已有交易的商品请停用' });
+      await tx.productUnitConversion.deleteMany({ where: { productId: id } });
+      await tx.product.delete({ where: { id } });
+      return { id, deleted: true };
+    });
   }
 
   private async withPurchasePrices(tx: Prisma.TransactionClient, products: ProductView[]): Promise<ProductView[]> {

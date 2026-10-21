@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { SupplierPriceNotice } from '../components/SupplierPriceNotice';
 import { Alert, Button, Descriptions, Form, Input, Modal, Result, Select, Table, Tabs, Tooltip } from 'antd';
 import { Eye, Check, Plus } from 'lucide-react';
 import { modalWidth } from '../lib/theme';
@@ -87,12 +88,14 @@ function BillingWorkspace({ user, scoped, supplier }: { user: User; scoped: bool
       filters={[{ key: 'status', label: '结算状态', options: (tab === 'payments' ? ['PENDING', 'CONFIRMED', 'REJECTED', 'CANCELLED'] : ['OPEN', 'PENDING_SETTLEMENT_CONFIRMATION', 'SETTLED']).map(value => ({ value, label: states[value] })) }]}
       columns={tab === 'payments' ? [{ title: '付款编号', dataIndex: 'name' }, { title: '方向', dataIndex: 'direction', render: value => directions[value] || value }, { title: '日期', dataIndex: 'businessDate' }, { title: '金额', dataIndex: 'amount' }, { title: '状态', dataIndex: 'status', render: value => states[value] || value }, { title: '操作', align: 'right' as const, width: 112, render: (_, row) => <RowActions actions={[{ key: 'view', label: '付款详情', icon: <Eye size={15} />, onClick: () => open(row.id) }]} /> }] : [{ title: '账期', dataIndex: 'name' }, { title: '总额', dataIndex: 'totalAmount' }, { title: '待付', dataIndex: 'payableAmount' }, { title: '待确认', dataIndex: 'pendingPaymentAmount' }, { title: '已付', dataIndex: 'confirmedPaidAmount' }, { title: '状态', dataIndex: 'status', render: value => states[value] || value }, { title: '操作', align: 'right' as const, width: 112, render: (_, row) => <RowActions actions={[{ key: 'view', label: '账单详情', icon: <Eye size={15} />, onClick: () => open(row.id) }]} /> }]} />
     <Modal title="账单明细" open={Boolean(statement)} width={modalWidth.full} footer={null} closable={!blocked} keyboard={!blocked} maskClosable={false} onCancel={() => { setStatement(undefined); setIds([]); }}>
+      <SupplierPriceNotice record={statement} />
       {!preview && notice}<Descriptions size="small" column={{ xs: 1, sm: 2 }} items={[{ key: 'period', label: '账期', children: statement?.periodKey }, { key: 'amount', label: '待付金额', children: statement?.payableAmount }, { key: 'pending', label: '待确认付款', children: statement?.pendingPaymentAmount }, { key: 'paid', label: '已确认付款', children: statement?.confirmedPaidAmount }]} />
       {statementAwaitingConfirmation && <Alert type="info" showIcon title="付款已登记，等待供应商确认收款。确认前不能重复登记；如款项未实际支付，请到付款记录中处理或撤销该笔登记。" />}
       {!readonly && !supplier && <div className="actions workflow-actions"><Button type="primary" icon={<Plus size={16} />} disabled={blocked || !ids.length || !statementHasPayable} onClick={prepare}>登记付款（{ids.length}）</Button></div>}
       <Table rowKey="settlementItemId" size="small" scroll={{ x: 600 }} dataSource={lines} rowSelection={readonly || supplier ? undefined : { selectedRowKeys: ids, onChange: keys => setIds(keys.map(String)), getCheckboxProps: () => ({ disabled: blocked || Boolean(preview) || !statementHasPayable }) }} pagination={{ defaultPageSize: 10, showSizeChanger: true, pageSizeOptions: [10, 20, 50, 100] }} columns={[{ title: '订单', render: (_, row) => row.supplierOrderNo || row.supplierOrderId || '价格调整' }, { title: '商品金额', dataIndex: 'goodsAmount' }, { title: '运费', dataIndex: 'freightAmount' }, { title: '结算金额', render: (_, row) => row.totalAmount || row.amount }]} />
     </Modal>
     <Modal title="付款登记" open={Boolean(preview)} width={modalWidth.standard} zIndex={1400} footer={null} closable={!blocked} keyboard={!blocked} maskClosable={false} onCancel={() => setPreview(undefined)}>
+      <SupplierPriceNotice record={statement} />
       {notice}<Descriptions size="small" items={[{ key: 'direction', label: '方向', children: directions[preview?.direction || ''] }, { key: 'amount', label: '本次付款', children: preview?.totalPayableAmount }]} />
       <Table rowKey="settlementItemId" size="small" dataSource={preview?.items || []} pagination={false} columns={[{ title: '订单', dataIndex: 'supplierOrderNo' }, { title: '本次金额', dataIndex: 'payableAmount' }]} />
       <Form form={form} layout="vertical" className="compact-form finance-form" disabled={blocked} onFinish={register}>

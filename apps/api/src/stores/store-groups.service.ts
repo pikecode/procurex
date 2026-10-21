@@ -56,6 +56,7 @@ export class StoreGroupsService {
       const row = await tx.storeGroup.findUnique({ where: { id } });
       assertVersion(row, expectedVersion);
       if (await tx.store.count({ where: { groupName: row.name } })) throw new ConflictException({ code: 'STORE_GROUP_IN_USE', message: 'Store group is referenced by stores' });
+      if (await tx.userScopeStoreGroup.count({ where: { groupId: id } })) throw new ConflictException({ code: 'STORE_GROUP_IN_USE', message: '该分组已用于用户授权，请先解除授权' });
       await tx.storeGroup.delete({ where: { id } });
       return { id, deleted: true };
     });

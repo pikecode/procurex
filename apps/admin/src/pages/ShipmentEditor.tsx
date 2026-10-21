@@ -5,10 +5,11 @@ import { modalWidth } from '../lib/theme';
 import { request } from '../lib/api';
 import { decimalRule } from '../lib/catalogTypes';
 import { useUnsavedGuard } from '../lib/useUnsavedGuard';
+import { useRows } from '../lib/useRows';
 import type { useWorkflowCommand } from '../lib/useWorkflowCommand';
 import type { ShippingOrder, ShipmentInput, ShipmentPreview } from '../lib/workflowTypes';
 
-type Draft = { deliveryMode: 'SELF' | 'LOGISTICS'; trackingNo?: string; freightConfirmationId?: string; items: { orderItemId: string; shipQuantity: string; permanentlyReduceQuantity: string; gapAllocations: { gapId: string; quantity: string }[] }[] };
+type Draft = { deliveryMode: 'SELF' | 'LOGISTICS'; carrierId?: string; trackingNo?: string; freight?: string; items: { orderItemId: string; shipQuantity: string; permanentlyReduceQuantity: string; gapAllocations: { gapId: string; quantity: string }[] }[] };
 const positive = (value: string) => /[1-9]/.test(value);
 export function ShipmentEditor({ orderId, supplierId, onRecover, command, onClose, onSaved }: { orderId: string; supplierId?: string; onRecover?: () => Promise<void>; command: ReturnType<typeof useWorkflowCommand>; onClose: () => void; onSaved: () => void }) {
   const [order, setOrder] = useState<ShippingOrder | null>(null); const [revision, setRevision] = useState(0); const [loading, setLoading] = useState(true); const [error, setError] = useState('');
@@ -17,6 +18,7 @@ export function ShipmentEditor({ orderId, supplierId, onRecover, command, onClos
   const guard = useUnsavedGuard(form);
   const drafts = Form.useWatch('items', form) as Draft['items'] | undefined;
   const deliveryMode = Form.useWatch('deliveryMode', form);
+  const carriers = useRows<{ id: string; name: string; isActive: boolean }>('/logistics-companies');
   useEffect(() => {
     const controller = new AbortController(); setOrder(null); setLoading(true); setError(''); invalidate(); form.resetFields();
     request<ShippingOrder>(`/supplier-orders/${orderId}`, { signal: controller.signal }).then(value => {
@@ -32,9 +34,7 @@ export function ShipmentEditor({ orderId, supplierId, onRecover, command, onClos
     const items = values.items.filter(item => positive(item.shipQuantity) || positive(item.permanentlyReduceQuantity) || item.gapAllocations.some(gap => positive(gap.quantity))).map(item => ({ orderItemId: item.orderItemId, shipQuantity: item.shipQuantity, permanentlyReduceQuantity: item.permanentlyReduceQuantity,
       ...(item.gapAllocations.some(gap => positive(gap.quantity)) ? { gapAllocations: item.gapAllocations.filter(gap => positive(gap.quantity)) } : {}) }));
     if (!items.length) throw new Error('至少填写一项发货数量或永久减量。');
-    const confirmation = order.freightConfirmations?.find(row => row.id === values.freightConfirmationId && row.status === 'CONFIRMED' && !row.usedAt);
-    if (values.freightConfirmationId && !confirmation) throw new Error('运费确认已失效，请重新读取订单。');
-    return { expectedVersion: order.version, deliveryMode: values.deliveryMode, items, freight: confirmation?.amount || '0.00', ...(confirmation ? { freightConfirmationId: confirmation.id } : {}), ...(values.deliveryMode === 'LOGISTICS' && values.trackingNo?.trim() ? { trackingNo: values.trackingNo.trim() } : {}) };
+    return { expectedVersion: order.version, deliveryMode: values.deliveryMode, items, freight: values.freight || '0.00', ...(values.deliveryMode === 'LOGISTICS' ? { carrierId: values.carrierId, ...(values.trackingNo?.trim() ? { trackingNo: values.trackingNo.trim() } : {}) } : {}) };
   }
   async function readPreview() {
     if (lock.current || command.blocked) return; lock.current = true; setBusy(true); setError(''); invalidate();
@@ -62,9 +62,10 @@ export function ShipmentEditor({ orderId, supplierId, onRecover, command, onClos
     {command.pending && !supplierId && <Alert type="warning" showIcon title={`待确认提交：${command.pending.label}`} action={<Button loading={command.busy} onClick={async () => { if (await command.recover()) { message.success('原提交已确认'); onSaved(); } }}>恢复原提交</Button>} />}
     {loading ? <Spin /> : order && <Form form={form} layout="vertical" className="compact-form" disabled={busy || command.blocked} onValuesChange={invalidate}>
       <Descriptions size="small" column={{ xs: 1, sm: 2 }} items={[{ key: 'no', label: '供应商订单', children: order.supplierOrderNo }, { key: 'dest', label: '收货地址', children: order.destination?.address || '-' }]} />
-      <div className="form-grid"><Form.Item label="配送方式" name="deliveryMode" rules={[{ required: true, message: '请选择配送方式' }]}><Select aria-label="配送方式" options={[{ value: 'SELF', label: '自配送' }, { value: 'LOGISTICS', label: '物流' }]} /></Form.Item>
+      <div className="form-grid"><Form.Item label="配送方式" name="deliveryMode" rules={[{ required: true, message: '请选择配送方式' }]}><Select aria-label="配送方式" options={[{ value: 'SELF', label: '自配送' }, { value: 'LOGISTICS', label: '物流' }].sort((a, b) => Number(b.value === order.defaultDeliveryMode) - Number(a.value === order.defaultDeliveryMode))} /></Form.Item>
+        {deliveryMode === 'LOGISTICS' && <Form.Item label="物流公司" name="carrierId" rules={[{ required: true, message: '请选择物流公司' }]} validateStatus={carriers.error ? 'error' : undefined} help={carriers.error || undefined}><Select aria-label="物流公司" loading={carriers.loading} options={carriers.rows.filter(row => row.isActive).map(row => ({ value: row.id, label: row.name }))} /></Form.Item>}
         {deliveryMode === 'LOGISTICS' && <Form.Item label="物流单号" name="trackingNo" rules={[{ max: 100, message: '最多100字' }]}><Input maxLength={100} /></Form.Item>}
-        <Form.Item label="运费确认" name="freightConfirmationId"><Select aria-label="运费确认" allowClear placeholder="无运费" disabled={order.requiresFreightSnapshot === false || busy || command.blocked} options={(order.freightConfirmations || []).filter(row => row.status === 'CONFIRMED' && !row.usedAt && positive(row.amount)).map(row => ({ value: row.id, label: `${row.amount} 元 · ${row.reason}` }))} /></Form.Item></div>
+        <Form.Item label="本批运费（元）" name="freight" rules={[decimalRule('运费', false, true)]}><InputNumber aria-label="本批运费" stringMode min="0" precision={2} controls={false} placeholder="0.00" /></Form.Item></div>
       <Form.List name="items">{fields => fields.map(field => { const item = order.items[field.name]; return <div className="shipping-item" key={field.key}>
         <strong>{item.productName || item.productId}</strong><div className="template-price">销售单位：{item.unitName || item.unitSnapshot?.salesUnitName || '历史未核定'}；待发货：{item.remainingToShipQuantity ?? '-'}；已发货：{item.shippedQuantity ?? '-'}</div>
         <Form.Item name={[field.name, 'orderItemId']} hidden><Input /></Form.Item>

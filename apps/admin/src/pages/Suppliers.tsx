@@ -18,7 +18,7 @@ const delivery = choices({ SELF: '自配送', LOGISTICS: '物流' });
 const settlement = choices({ STORED_VALUE: '储值余额', CREDIT: '挂账', SUPPLIER_TERM: '供应商账期结算', COMPANY_TERM: '公司账期结算' });
 const cycle = choices({ IMMEDIATE: '现结', WEEKLY: '周结', HALF_MONTHLY: '半月结', MONTHLY: '月结' });
 const supplierTypes = choices({ HEADQUARTERS: '总部对接', DIRECT: '直送门店' });
-const fields = [['name', '供应商名称', 200], ['contactName', '业务联系人', 120], ['contactPhone', '业务联系号码', 32], ['deliveryContactPhone', '配送联系号码', 32], ['address', '地址', 300], ['bankName', '开户行', 200], ['bankAccountName', '开户名', 200], ['bankAccount', '银行账户', 80], ['taxpayerId', '纳税人识别号', 80], ['invoiceTitle', '发票抬头', 200]] as const;
+const fields = [['name', '供应商名称', 200], ['contactName', '业务联系人', 120], ['contactPhone', '业务联系号码', 32], ['deliveryContactName', '配送联系人', 120], ['deliveryContactPhone', '配送联系号码', 32], ['address', '地址', 300], ['bankName', '开户行', 200], ['bankAccountName', '开户名', 200], ['bankAccount', '银行账户', 80], ['taxpayerId', '纳税人识别号', 80], ['invoiceTitle', '发票抬头', 200]] as const;
 export default function Suppliers({ user }: { user: User }) {
   const screens = Grid.useBreakpoint();
   const data = useRows<Supplier>('/suppliers'); const products = useRows<Product>('/products'); const writable = hasRole(user, 'ADMIN', 'PURCHASER');
@@ -43,7 +43,7 @@ export default function Suppliers({ user }: { user: User }) {
       const body = Object.fromEntries(Object.entries(values).map(([key, value]) => [key, typeof value === 'string' ? value.trim() : value]));
       delete body.code;
       if (!needsCycle) delete body.defaultSettlementCycle;
-      for (const key of ['contactName', 'contactPhone', 'deliveryContactPhone', 'address', 'bankName', 'bankAccountName', 'bankAccount', 'taxpayerId', 'invoiceTitle']) body[key] = body[key] || null;
+      for (const key of ['contactName', 'contactPhone', 'deliveryContactName', 'deliveryContactPhone', 'address', 'bankName', 'bankAccountName', 'bankAccount', 'taxpayerId', 'invoiceTitle']) body[key] = body[key] || null;
       for (const key of ['supplierType', 'remark', 'settlementCycleDescription']) body[key] = body[key] || null;
       await request(`/suppliers${editing ? `/${editing.id}` : ''}`, { method: editing ? 'PATCH' : 'POST', body: { ...body, ...(editing ? { expectedVersion: editing.version } : {}) } });
       setEditing(undefined); data.reload(); message.success('供应商已保存');
@@ -114,10 +114,12 @@ export default function Suppliers({ user }: { user: User }) {
   };
   return <>
     <ListPage title="供应商管理" searchPlaceholder="供应商名称、联系人" {...data} rows={data.rows.filter(row => !row.isArchived)} create={writable ? () => edit(null) : undefined} filters={[{ key: 'status', label: '状态', options: statusOptions }, { key: 'supplierType', label: '供应商类别', options: supplierTypes }]} columns={[
-      { title: '供应商名称', dataIndex: 'name', width: 320 },
-      { title: '供应商类别', dataIndex: 'supplierType', width: 180, render: value => supplierTypes.find(item => item.value === value)?.label || '-' },
-      { title: '结算周期', dataIndex: 'defaultSettlementCycle', width: 180, render: (value, row) => ['SUPPLIER_TERM', 'COMPANY_TERM'].includes(row.defaultSettlementMode) ? cycle.find(item => item.value === value)?.label || value || '-' : '-' },
-      { title: '操作', fixed: 'right', align: 'right' as const, width: 116, render: (_, row) => <RowActions ariaLabel={row.name} actions={[
+      { title: '供应商名称', dataIndex: 'name', width: 220, ellipsis: true },
+      { title: '供应商类别', dataIndex: 'supplierType', width: 120, render: value => supplierTypes.find(item => item.value === value)?.label || '-' },
+      { title: '结算周期', dataIndex: 'defaultSettlementCycle', width: 100, render: (value, row) => ['SUPPLIER_TERM', 'COMPANY_TERM'].includes(row.defaultSettlementMode) ? cycle.find(item => item.value === value)?.label || value || '-' : '-' },
+      { title: '配送联系人', dataIndex: 'deliveryContactName', width: 120, ellipsis: true, render: value => value || '-' },
+      { title: '配送联系号码', dataIndex: 'deliveryContactPhone', width: 150, render: value => value || '-' },
+      { title: '操作', fixed: screens.lg ? 'right' : undefined, align: 'right' as const, width: 270, render: (_, row) => <RowActions expand ariaLabel={row.name} actions={[
      { key: 'edit', label: writable ? '编辑' : '查看', icon: <Pencil size={15} />, disabled: row.isArchived, disabledReason: row.isArchived ? '已归档供应商不可编辑' : undefined, onClick: () => edit(row) },
      { key: 'links', label: '关联商品', icon: <Link2 size={15} />, disabled: row.isArchived, disabledReason: row.isArchived ? '已归档供应商不可维护商品' : undefined, onClick: () => openLinks(row) },
      writable && { key: 'delete', label: '删除', icon: <Trash2 size={15} />, danger: true, disabled: row.isArchived,

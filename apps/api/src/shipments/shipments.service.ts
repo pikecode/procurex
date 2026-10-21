@@ -54,6 +54,7 @@ export type ReceiptItemView = {
 };
 
 export type ShipmentDetailView = {
+  nonDefaultSupplier?: boolean;
   receiptExceptionStatus: string | null;
   receiptHasException: boolean;
   receiptNote: string | null;
@@ -396,6 +397,7 @@ function toShipmentDetailView(shipment: Shipment & {
     shipmentNo: shipment.shipmentNo,
     supplierOrderId: shipment.supplierOrderId,
     supplierOrderNo: shipment.supplierOrder.supplierOrderNo,
+    nonDefaultSupplier: shipment.supplierOrder.nonDefaultSupplier,
     supplierOrderVersion: shipment.supplierOrder.version,
     deliveryState: shipment.supplierOrder.deliveryState,
     kind: shipment.kind,

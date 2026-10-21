@@ -4,6 +4,10 @@
   <block wx:if="{{!selectedId}}">
     <view class="controls">
       <input placeholder="搜索订单号、下货单号、门店或供应商" value="{{search}}" bindinput="onSearch" confirm-type="search" />
+      <picker wx:if="{{mode === 'purchaser'}}" class="supplier-picker" range="{{storeOptions}}" range-key="name" value="{{storeIndex}}" bindchange="chooseStore"><view class="supplier-picker-value"><text class="supplier-picker-label">门店</text><text class="supplier-picker-name">{{storeOptions[storeIndex].name}}</text><text class="supplier-picker-chevron">⌄</text></view></picker>
+      <picker wx:if="{{mode === 'store'}}" class="supplier-picker" range="{{supplierOptions}}" range-key="name" value="{{supplierIndex}}" bindchange="chooseSupplier">
+        <view class="supplier-picker-value"><text class="supplier-picker-label">供应商</text><text class="supplier-picker-name">{{supplierName}}</text><text class="supplier-picker-chevron">⌄</text></view>
+      </picker>
       <view class="status-bar">
         <scroll-view class="status-scroll" scroll-x scroll-with-animation scroll-into-view="{{statusScrollTarget}}" show-scrollbar="{{false}}"><view class="status-track"><text id="store-status-{{item.value}}" wx:for="{{tabs}}" wx:key="value" class="status-tab {{filter === item.value ? 'is-selected' : ''}}" data-filter="{{item.value}}" bindtap="chooseFilter">{{item.label}} {{item.count}}</text></view></scroll-view>
         <button class="status-toggle {{statusExpanded ? 'is-expanded' : ''}}" bindtap="toggleStatusExpanded" aria-label="{{statusExpanded ? '收起状态筛选' : '展开全部状态'}}"><view class="status-chevron" /></button>
@@ -21,9 +25,11 @@
       <text class="meta" wx:if="{{mode === 'purchaser'}}">{{item.supplierName}}</text>
       <view class="number">订单号 <document-no value="{{item.supplierOrderNo}}" /></view>
       <text class="summary">{{item.productSummary || '查看商品清单'}}</text>
+      <text class="meta" wx:if="{{item.status === 'REJECTED' && item.rejectedReason}}">拒单原因：{{item.rejectedReason}}</text>
+      <supplier-price-notice visible="{{item.nonDefaultSupplier}}" />
       <view class="row"><text class="meta">{{item.createdText}}</text><text class="money">¥{{labels.money(item.salesGoodsAmount)}} ›</text></view>
     </view>
-    <view class="empty" wx:if="{{!loading && !error && !visible.length}}">{{search || filter !== 'all' ? '没有符合条件的订单' : '暂无正式订单'}}</view>
+    <view class="empty" wx:if="{{!loading && !error && !visible.length}}">{{search || filter !== 'all' || supplierId || from || to ? '没有符合条件的订单' : '暂无正式订单'}}</view>
     <button class="more" wx:if="{{more && !loading && !error}}" bindtap="more">加载更多订单</button>
   </block>
   <block wx:else>
@@ -31,6 +37,7 @@
     <view class="empty" wx:if="{{detailing}}">正在读取订单</view>
     <view class="error" wx:if="{{detailError}}">{{detailError}}<button bindtap="open">重试</button></view>
     <block wx:if="{{selected}}">
+      <supplier-price-notice visible="{{selected.nonDefaultSupplier}}" />
       <view class="band order-overview">
         <view class="row"><text class="overview-name">{{mode === 'store' ? selected.supplierName : selected.storeName}}</text><text class="detail-status {{selected.openReceiptExceptionCount ? 'status-warning' : ''}}">{{selected.displayStatus}}</text></view>
         <text class="meta" wx:if="{{mode === 'purchaser'}}">{{selected.supplierName}}</text>
@@ -38,6 +45,8 @@
         <view class="overview-total"><text>{{selected.items.length}} 种商品 · {{selected.shipments.length}} 批发货</text><text class="overview-amount">¥{{labels.money(selected.salesGoodsAmount)}}</text></view>
       </view>
       <view class="receipt-notice" wx:if="{{receiptNotice && receiptNotice.supplierOrderId === selected.id}}">{{receiptNotice.detail}}</view>
+      <view class="receipt-notice" wx:if="{{selected.status === 'REJECTED'}}">供应商已拒单，等待采购调整。{{selected.rejectedReason ? '原因：' + selected.rejectedReason : ''}}</view>
+      <view class="finalize-reminder" wx:if="{{canReceive && selected.canFinalize}}"><view><text>全部批次已核对</text><text>请确认整单完成，生成最终结算数据</text></view><button type="primary" bindtap="finalize" disabled="{{deliveryBusy}}">完成整单</button></view>
       <view class="detail-tabs">
         <view class="detail-tab {{detailTab === 'products' ? 'tab-active' : ''}}" data-tab="products" bindtap="chooseDetailTab">商品<text>{{selected.items.length}}</text></view>
         <view class="detail-tab {{detailTab === 'shipments' ? 'tab-active' : ''}}" data-tab="shipments" bindtap="chooseDetailTab">发货<text>{{selected.shipments.length}}</text></view>

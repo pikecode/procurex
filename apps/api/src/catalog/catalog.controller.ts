@@ -166,6 +166,13 @@ export class CatalogController {
     return this.catalogService.updateProduct(id, parsePatchProductBody(id, body), request.auth?.user.id, masterDataAuditContext(request));
   }
 
+  @Delete('products/:id')
+  @RequireRoles('ADMIN', 'PURCHASER')
+  deleteProduct(@Param('id') id: string, @Body() body: { expectedVersion?: unknown }, @Req() request: AuthenticatedRequest) {
+    throwIfInvalid([...validateUuid('id', id), ...validateExpectedVersion('expectedVersion', body.expectedVersion)]);
+    return this.catalogService.deleteProduct(id, body.expectedVersion as number, masterDataAuditContext(request));
+  }
+
   @Get('stores/:id/catalog')
   @RequireRoles('ADMIN', 'PURCHASER', 'HQ_FINANCE', 'STORE', 'STORE_FINANCE')
   readStoreCatalog(@Param('id') id: string, @Req() request: AuthenticatedRequest): Promise<StoreCatalogView> {

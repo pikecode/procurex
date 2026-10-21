@@ -50,3 +50,6 @@ skills-lock.json
 /var/react-admin-stored-value-recheck/
 /var/react-admin-final-acceptance/
 /var/supplier-price-visibility/
+/var/user-group-authorization/
+/var/admin-master-data-updates/
+/var/procurement-withdrawal-ui/

@@ -23,6 +23,10 @@ type LoginResponse = {
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
+  @Get('auth/store-options')
+  @UseGuards(AuthGuard)
+  storeOptions(@CurrentAuth() auth: AuthenticatedSession) { return this.authService.storeOptions(auth); }
+
   @Post('auth/login')
   async login(@Body() body: LoginBody): Promise<LoginResponse> {
     const input = parseLoginBody(body);

@@ -100,7 +100,6 @@ export async function transitionDelivery(tx: Prisma.TransactionClient, id: strin
     if (!order.shipments.length || (order.deliveryState && !['IN_PROGRESS', 'REPLENISHING'].includes(order.deliveryState))) fail('DELIVERY_NOT_FINISHABLE', '没有可结束的发货，请刷新订单');
     const hasShortage = order.items.some(item => remainingNormalShipmentQuantity(item).gt(0) || item.replenishmentGaps.some(gap => ['PENDING', 'PARTIAL_FILLED'].includes(gap.status) && new Decimal(gap.remainingQuantity).gt(0)));
     if (hasShortage && !input.reason?.trim()) fail('DELIVERY_REASON_REQUIRED', '仍有未发数量，请说明不再发货的原因');
-    if (hasShortage && !input.evidenceFileIds?.length) fail('SHIPMENT_SHORTAGE_EVIDENCE_REQUIRED', '异常发货必须填写备注并上传发货凭证');
     if (input.evidenceFileIds?.length) {
       if (!actorUserId || input.evidenceFileIds.length > 6 || new Set(input.evidenceFileIds).size !== input.evidenceFileIds.length) fail('SHIPMENT_EVIDENCE_INVALID', '发货凭证无效');
       const lastShipment = order.shipments[order.shipments.length - 1]!;
@@ -127,8 +126,8 @@ export async function transitionDelivery(tx: Prisma.TransactionClient, id: strin
     data = { ...data, deliveryState: 'DISPUTED', deliveryReview: { reason: input.reason!, requestedAt: now.toISOString(), items } };
   } else if (action === 'respond-objection') {
     if (order.deliveryState !== 'DISPUTED' || !review) fail('OBJECTION_NOT_PENDING', '当前没有待处理的门店异议');
-    if (input.response === 'DECLINE' && !input.reason?.trim()) fail('DECLINE_REASON_REQUIRED', '请填写拒绝补发原因');
-    if (!['REPLENISH', 'DECLINE'].includes(input.response ?? '')) fail('INVALID_RESPONSE', '请选择安排补发或拒绝补发');
+    if (input.response === 'DECLINE' && !input.reason?.trim()) fail('DECLINE_REASON_REQUIRED', '请填写按实收结算的协商说明');
+    if (!['REPLENISH', 'DECLINE'].includes(input.response ?? '')) fail('INVALID_RESPONSE', '请选择安排补发或按实收结算');
     // Replacing an earlier plan cancels only its unconsumed gaps; shipped batches stay intact.
     await tx.replenishmentGap.updateMany({ where: { orderItem: { supplierOrderId: id }, status: { in: ['PENDING', 'PARTIAL_FILLED'] } }, data: { status: 'CANCELED', remainingQuantity: 0, version: { increment: 1 } } });
     if (input.response === 'REPLENISH') for (const line of review!.items) {

@@ -19,7 +19,7 @@ export interface RowAction {
 // 三个及以上时只把最高频的那个留在外面，其余收进「更多」。
 const FLAT_LIMIT = 2;
 
-export function RowActions({ actions, ariaLabel }: { actions: (RowAction | false | null | undefined)[]; ariaLabel?: string }) {
+export function RowActions({ actions, ariaLabel, expand = false }: { actions: (RowAction | false | null | undefined)[]; ariaLabel?: string; expand?: boolean }) {
   const items = actions.filter((action): action is RowAction => Boolean(action));
   if (!items.length) return <span className="row-actions-empty">—</span>;
   const run = (action: RowAction) => {
@@ -32,14 +32,16 @@ export function RowActions({ actions, ariaLabel }: { actions: (RowAction | false
     }
     action.onClick();
   };
-  const flat = items.length <= FLAT_LIMIT ? items : items.slice(0, 1);
+  const flat = expand || items.length <= FLAT_LIMIT ? items : items.slice(0, 1);
   const overflow = items.slice(flat.length);
   const menuItems: MenuProps['items'] = overflow.map(action => ({
     key: action.key, label: action.label, icon: action.icon, danger: action.danger, disabled: action.disabled }));
   const link = (action: RowAction) => {
-    const button = <Button type="link" icon={action.icon} disabled={action.disabled} danger={action.danger}
-      aria-label={ariaLabel ? `${action.label}${ariaLabel}` : action.label} onClick={() => run(action)}>{action.label}</Button>;
-    return action.disabled && action.disabledReason ? <Tooltip key={action.key} title={action.disabledReason}>{button}</Tooltip> : <span key={action.key}>{button}</span>;
+    const iconOnly = Boolean(action.icon) && ['查看', '编辑', '删除'].includes(action.label);
+    const button = <Button type="link" className={iconOnly ? 'row-action-icon' : undefined} icon={action.icon} disabled={action.disabled} danger={action.danger}
+      aria-label={ariaLabel ? `${action.label}${ariaLabel}` : action.label} onClick={() => run(action)}>{iconOnly ? null : action.label}</Button>;
+    const hint = action.disabled && action.disabledReason ? action.disabledReason : iconOnly ? action.label : undefined;
+    return hint ? <Tooltip key={action.key} title={hint}><span>{button}</span></Tooltip> : <span key={action.key}>{button}</span>;
   };
   return <div className="row-actions">
     {flat.map(link)}

@@ -46,6 +46,9 @@ export type ListSupplierOrdersInput = {
 };
 
 export type SupplierOrderSummaryView = {
+  nonDefaultSupplier?: boolean;
+  withdrawnAt?: string | null;
+  withdrawnReason?: string | null;
   openReceiptExceptionCount?: number;
   pendingSupplierReceiptExceptionCount?: number;
   pendingReplenishmentCount?: number;
@@ -70,6 +73,7 @@ export type SupplierOrderSummaryView = {
   pushedAt: string | null;
   firstShippedAt: string | null;
   rejectedAt: string | null;
+  rejectedReason?: string | null;
   version: number;
   createdAt: string;
   updatedAt: string;
@@ -337,9 +341,7 @@ export class SupplierOrdersService {
           return [{ productName: order.items.find(product => product.id === item.orderItemId)?.product.name ?? '商品', shippedQuantity: item.quantity.toString(), receivedQuantity: line.receivedQuantity.toString(), missingQuantity: item.quantity.minus(line.receivedQuantity).toString() }];
         });
         const review = readDeliveryReview(order.deliveryReview);
-        const canRevise = !currentReceipt?.exceptionStatus && !(review && shipment.shippedAt <= new Date(review.requestedAt)) && !['COMPLETED', 'DISPUTED', 'DECLINED'].includes(order.deliveryState ?? '') && (!currentReceipt || (currentReceipt.items.length > 0 && currentReceipt.items.every(item =>
-          item.discrepancy?.status === DiscrepancyStatus.OPEN ||
-          (item.discrepancy?.status === DiscrepancyStatus.RESOLVED && Boolean(item.discrepancy.returnRecord)))));
+        const canRevise = false;
         return { ...toShipmentView(shipment), revision: shipment.revisions[0]?.revision ?? 0,
           note: shipment.revisions[0]?.note ?? null,
           receiptNote: currentReceipt?.note ?? null,
@@ -402,10 +404,10 @@ export class SupplierOrdersService {
       });
     }
 
-    if (order.requiresFreightSnapshot === false && new Decimal(input.freight).gt(0)) {
-      throw new ConflictException({ code: 'FREIGHT_NOT_ALLOWED', message: 'This order does not allow freight charges' });
-    }
-    const freightConfirmationId = await this.validateFreightConfirmation(order.id, input.freight, input.freightConfirmationId);
+    // New shipments declare freight directly; explicit legacy approvals remain validated.
+    const freightConfirmationId = input.freightConfirmationId
+      ? await this.validateFreightConfirmation(order.id, input.freight, input.freightConfirmationId)
+      : null;
     const orderItemsById = new Map(order.items.map((item) => [item.id, item]));
     const requestedGapIds = input.items.flatMap((item) => item.gapAllocations?.map((allocation) => allocation.gapId) ?? []);
     if (new Set(requestedGapIds).size !== requestedGapIds.length) {
@@ -564,8 +566,8 @@ export class SupplierOrdersService {
     const shortShipment = order.deliveryState === 'REPLENISHING' && review
       ? review.items.some(line => new Decimal(line.quantity).gt(new Decimal(orderItemsById.get(line.orderItemId)!.shippedQuantity).minus(line.shippedBefore).plus(quantities.get(line.orderItemId) ?? 0)))
       : hasRemainingAfter;
-    if (shortShipment && (!batchWorkflow || input.completeDelivery) && (!input.note?.trim() || !input.evidenceFileIds?.length)) {
-      throw new ConflictException({ code: 'SHIPMENT_SHORTAGE_EVIDENCE_REQUIRED', message: '异常发货必须填写备注并上传发货凭证' });
+    if (shortShipment && (!batchWorkflow || input.completeDelivery) && !input.note?.trim()) {
+      throw new ConflictException({ code: 'SHIPMENT_SHORTAGE_NOTE_REQUIRED', message: '异常发货必须填写备注，图片凭证选填' });
     }
     if (input.note && input.note.trim().length > 500) throw new ConflictException({ code: 'INVALID_SHIPMENT_NOTE', message: '说明最多500字' });
 
@@ -756,93 +758,14 @@ export class SupplierOrdersService {
     return toShipmentView(shipment);
   }
 
-  async reviseShipment(id: string, shipmentId: string, input: ShipmentRevisionInput, scope?: { type: string; supplierId?: string }, transaction?: Prisma.TransactionClient, actorUserId?: string) {
-    const shipment = await this.database.client.shipment.findFirst({
+  async reviseShipment(id: string, shipmentId: string, input: ShipmentRevisionInput, scope?: { type: string; supplierId?: string }, transaction?: Prisma.TransactionClient, actorUserId?: string): Promise<never> {
+    const client = transaction ?? (this.database.client as Prisma.TransactionClient);
+    const shipment = await client.shipment.findFirst({
       where: { id: shipmentId, supplierOrderId: id, supplierOrder: { supplierId: scope?.type === 'SUPPLIER' ? scope.supplierId : undefined } },
-      include: {
-        supplierOrder: { include: { items: { include: { shipmentItems: { include: { gapAllocations: true } } } } } },
-        items: { include: { gapAllocations: true, receiptItems: { include: { discrepancy: { include: { returnRecord: true } } } } } },
-        revisions: { orderBy: { revision: 'desc' }, take: 1 },
-        receipts: { where: { isCurrent: true }, include: { items: true }, orderBy: { revision: 'desc' }, take: 1 },
-      },
+      select: { id: true },
     });
-    if (!shipment) throw new NotFoundException({ code: 'SHIPMENT_NOT_FOUND', message: 'Shipment was not found' });
-    if (shipment.receipts[0]?.exceptionStatus) throw new ConflictException({ code: 'SHIPMENT_ALREADY_RECEIVED', message: '门店异常收货已提交，本批发货数量已锁定，请处理异常或安排补发' });
-    const deliveryReview = readDeliveryReview(shipment.supplierOrder.deliveryReview);
-    if (deliveryReview && shipment.shippedAt <= new Date(deliveryReview.requestedAt)) throw new ConflictException({ code: 'SHIPMENT_ALREADY_REVIEWED', message: '门店已基于本批提出整单异议，本批数量已锁定' });
-    if (shipment.supplierOrder.version !== input.expectedOrderVersion) throw new ConflictException({ code: 'VERSION_CONFLICT', message: 'Supplier order version has changed' });
-    const currentRevision = shipment.revisions[0]?.revision ?? 0;
-    if (input.expectedRevision !== currentRevision) throw new ConflictException({ code: 'SHIPMENT_REVISION_CONFLICT', message: 'Shipment has a newer revision', details: { currentRevision } });
-    if (shipment.items.some(item => new Decimal(item.permanentlyReduced).gt(0))) throw new ConflictException({ code: 'SHIPMENT_REVISION_NOT_ALLOWED', message: 'Previously finalized quantity reductions cannot be revised' });
-    const itemById = new Map(shipment.items.map(item => [item.id, item]));
-    if (input.items.length !== shipment.items.length || new Set(input.items.map(item => item.shipmentItemId)).size !== shipment.items.length) {
-      throw new ConflictException({ code: 'INVALID_SHIPMENT_REVISION_ITEMS', message: 'Revision must include each shipment item exactly once' });
-    }
-    const orderItemById = new Map(shipment.supplierOrder.items.map(item => [item.id, item]));
-    const revisedItems = input.items.map(line => {
-      const shipmentItem = itemById.get(line.shipmentItemId);
-      if (!shipmentItem) throw new ConflictException({ code: 'SHIPMENT_ITEM_NOT_FOUND', message: 'Shipment item does not belong to this shipment' });
-      const orderItem = orderItemById.get(shipmentItem.orderItemId)!;
-      const quantity = new Decimal(line.quantity);
-      if (quantity.lt(0) || quantity.gt(orderItem.quantity)) throw new ConflictException({ code: 'INVALID_SHIPMENT_QUANTITY', message: 'Shipment quantity cannot exceed the original ordered quantity', details: { shipmentItemId: shipmentItem.id, orderedQuantity: orderItem.quantity.toString() } });
-      assertShipmentRevisionCapacity(orderItem, shipmentItem.id, quantity);
-      const isLocked = shipmentItem.receiptItems.some(receiptItem => {
-        const discrepancy = receiptItem.discrepancy;
-        return !discrepancy || (discrepancy.status !== DiscrepancyStatus.OPEN && !(discrepancy.status === DiscrepancyStatus.RESOLVED && discrepancy.returnRecord));
-      });
-      if (isLocked) throw new ConflictException({ code: 'SHIPMENT_ALREADY_RECEIVED', message: 'A shipment with finally confirmed receipt cannot be revised' });
-      return { shipmentItem, orderItem, quantity };
-    });
-    const explicitDelivery = Boolean(shipment.supplierOrder.deliveryState);
-    const needsEvidence = revisedItems.some(item => item.quantity.lt(explicitDelivery ? item.shipmentItem.quantity : item.orderItem.quantity));
-    if (needsEvidence && (!input.note?.trim() || !input.evidenceFileIds?.length)) throw new ConflictException({ code: 'SHIPMENT_SHORTAGE_EVIDENCE_REQUIRED', message: '异常发货必须填写备注并上传发货凭证' });
-    if (input.evidenceFileIds?.length && !actorUserId) throw new ConflictException({ code: 'SHIPMENT_EVIDENCE_INVALID', message: '缺少发货凭证上传账号' });
-    if (input.note && input.note.trim().length > 500) throw new ConflictException({ code: 'INVALID_SHIPMENT_NOTE', message: '备注最多500字' });
-    if (input.evidenceFileIds && (input.evidenceFileIds.length > 6 || new Set(input.evidenceFileIds).size !== input.evidenceFileIds.length)) throw new ConflictException({ code: 'SHIPMENT_EVIDENCE_INVALID', message: '最多上传6张不同凭证' });
-
-    const execute = async (tx: Prisma.TransactionClient) => {
-      await lockPricePublication(tx);
-      await lockFundingRequest(tx, shipment.supplierOrder.storeId, shipment.supplierOrder.requestId);
-      await tx.$queryRaw`SELECT id FROM "SupplierOrder" WHERE id = ${id}::uuid FOR UPDATE`;
-      const currentOrder = await tx.supplierOrder.findUniqueOrThrow({ where: { id } });
-      const latest = await tx.shipmentRevision.findFirst({ where: { shipmentId }, orderBy: { revision: 'desc' } });
-      if (currentOrder.version !== input.expectedOrderVersion || (latest?.revision ?? 0) !== input.expectedRevision) throw new ConflictException({ code: 'VERSION_CONFLICT', message: '发货或收货信息已更新，请刷新后重试' });
-      const created = await tx.shipmentRevision.create({ data: { shipmentId, revision: currentRevision + 1, expectedOrderVersion: input.expectedOrderVersion, note: input.note?.trim() || null, actorUserId: actorUserId ?? null } });
-      if (input.evidenceFileIds?.length) {
-        const attached = await tx.fileObject.updateMany({
-          where: { id: { in: input.evidenceFileIds }, ownerId: actorUserId, purpose: 'SHIPMENT_ADJUSTMENT', status: 'READY', shipmentRevisionId: null, receiptId: null, paymentId: null },
-          data: { shipmentRevisionId: created.id },
-        });
-        if (attached.count !== input.evidenceFileIds.length) throw new ConflictException({ code: 'SHIPMENT_EVIDENCE_INVALID', message: '发货凭证无效、未完成上传、已使用或不属于当前账号' });
-      }
-      if (needsEvidence && !explicitDelivery && (!actorUserId || !input.evidenceFileIds?.length)) throw new ConflictException({ code: 'SHIPMENT_EVIDENCE_INVALID', message: '缺少发货差异凭证' });
-      await tx.shipmentRevisionItem.createMany({ data: revisedItems.map(item => ({ shipmentRevisionId: created.id, shipmentItemId: item.shipmentItem.id, quantity: item.quantity.toDecimalPlaces(6).toString() })) });
-      for (const item of revisedItems) {
-        const delta = item.quantity.minus(item.shipmentItem.quantity);
-        await tx.shipmentItem.update({ where: { id: item.shipmentItem.id }, data: {
-          quantity: item.quantity.toDecimalPlaces(6).toString(),
-          salesLineAmount: lineAmount(item.quantity, item.shipmentItem.salesPriceSnapshot),
-          supplyLineAmount: lineAmount(item.quantity, item.shipmentItem.supplyPriceSnapshot),
-        } });
-        await tx.orderItem.update({ where: { id: item.orderItem.id }, data: { shippedQuantity: { increment: delta.toDecimalPlaces(6).toString() } } });
-      }
-      const receipt = shipment.receipts[0];
-      if (receipt) {
-        await tx.receipt.update({ where: { id: receipt.id }, data: { isCurrent: false } });
-        for (const receiptItem of receipt.items) {
-          await tx.orderItem.update({ where: { id: itemById.get(receiptItem.shipmentItemId)!.orderItemId }, data: { receivedQuantity: { decrement: receiptItem.receivedQuantity } } });
-        }
-        await tx.discrepancy.updateMany({ where: { receiptItem: { receiptId: receipt.id }, status: DiscrepancyStatus.OPEN }, data: { status: DiscrepancyStatus.SUPERSEDED } });
-      }
-      const orderItems = await tx.orderItem.findMany({ where: { supplierOrderId: id }, include: { shipmentItems: true, discrepancies: { include: { replenishmentGap: true, returnRecord: true } } } });
-      if (['COMPLETED', 'DISPUTED', 'DECLINED'].includes(currentOrder.deliveryState ?? '')) throw new ConflictException({ code: 'SHIPMENT_REVISION_NOT_ALLOWED', message: '当前订单不允许修改发货数量' });
-      const status = resolveSupplierOrderFulfillmentStatus(orderItems, currentOrder.deliveryState);
-      await tx.supplierOrder.update({ where: { id }, data: { version: { increment: 1 }, fulfillmentStatus: status, status: status === FulfillmentStatus.COMPLETED ? SupplierOrderStatus.COMPLETED : status === FulfillmentStatus.SHIPPED ? SupplierOrderStatus.SHIPPED : SupplierOrderStatus.PARTIAL_SHIPPED, completedAt: status === FulfillmentStatus.COMPLETED ? new Date() : null } });
-      const recipients = await tx.user.findMany({ where: { status: UserStatus.ACTIVE, scopes: { some: { scopeType: UserScopeType.STORE, storeId: shipment.supplierOrder.storeId } }, roles: { some: { role: { code: { in: ['STORE', 'STORE_FINANCE'] } } } } }, select: { id: true } });
-      if (recipients.length) await tx.notification.createMany({ data: recipients.map(recipient => ({ recipientId: recipient.id, eventKey: `SHIPMENT_REVISED:${created.id}`, channel: 'IN_APP', title: '供应商更新发货数量', body: `供应商订单 ${shipment.supplierOrder.supplierOrderNo} 的发货数量已更新，请重新核对。`, payload: { type: 'SHIPMENT_REVISED', route: '/main-flow-demo.html', supplierOrderId: id, shipmentId, revision: created.revision } })), skipDuplicates: true });
-      return { shipmentId, revision: created.revision, supplierOrderVersion: currentOrder.version + 1, items: revisedItems.map(item => ({ shipmentItemId: item.shipmentItem.id, quantity: item.quantity.toDecimalPlaces(6).toString() })), evidenceFileIds: input.evidenceFileIds ?? [], note: created.note };
-    };
-    return transaction ? execute(transaction) : this.database.client.$transaction(execute);
+    if (!shipment) throw new NotFoundException({ code: 'SHIPMENT_NOT_FOUND', message: '发货记录不存在' });
+    throw new ConflictException({ code: 'SHIPMENT_QUANTITY_LOCKED', message: '发货已提交，数量不能修改；请通过收货异常协商处理或补发' });
   }
 
   async deliveryAction(id: string, action: DeliveryAction, input: DeliveryInput, tx: Prisma.TransactionClient, scope?: { type: string; storeId?: string; supplierId?: string }, actorUserId?: string) {
@@ -1101,6 +1024,9 @@ function toReconcileSupplierOrderFundingResult(
 
 function toSupplierOrderSummaryView(order: SupplierOrder): SupplierOrderSummaryView {
   return {
+    nonDefaultSupplier: order.nonDefaultSupplier,
+    withdrawnAt: order.withdrawnAt?.toISOString() ?? null,
+    withdrawnReason: order.withdrawnReason,
     deliveryState: order.deliveryState,
     deliveryCompletedAt: order.deliveryCompletedAt?.toISOString() ?? null,
     id: order.id,
@@ -1115,6 +1041,7 @@ function toSupplierOrderSummaryView(order: SupplierOrder): SupplierOrderSummaryV
     pushedAt: order.pushedAt?.toISOString() ?? null,
     firstShippedAt: order.firstShippedAt?.toISOString() ?? null,
     rejectedAt: order.rejectedAt?.toISOString() ?? null,
+    rejectedReason: order.rejectedReason,
     version: order.version,
     createdAt: order.createdAt.toISOString(),
     updatedAt: order.updatedAt.toISOString(),

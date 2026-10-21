@@ -16,7 +16,7 @@ test('fulfilled reallocation ignores historical rejection but preserves active r
     { status: 'REJECTED', supplierId: 'original', items: [{ productId: 'product' }] },
     { status: 'COMPLETED', supplierId: 'backup', items: [{ productId: 'product' }] },
   ] };
-  assert.deepEqual(requestProgress(request), { supplierCount: 1, completedSupplierCount: 1, canceledSupplierCount: 0, rejectedSupplierCount: 0, fulfillmentStage: 'completed' });
+  assert.deepEqual(requestProgress(request), { pendingSupplierCount: 0, supplierCount: 1, completedSupplierCount: 1, canceledSupplierCount: 0, rejectedSupplierCount: 0, fulfillmentStage: 'completed' });
   assert.equal(requestProgress({ ...request, items: [{ productId: 'product', supplierId: 'original' }] }).fulfillmentStage, 'pending');
 });
 

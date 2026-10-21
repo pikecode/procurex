@@ -2,13 +2,13 @@
   <view class="confirmation-funds">
     <view class="funds-heading"><text>资金核验</text><button wx:if="{{!isFailure}}" class="funds-refresh" size="mini" bindtap="refreshConfirmationFunding" disabled="{{fundingLoading || savingRequest || confirming}}">{{fundingLoading ? '核验中' : '重新核验'}}</button></view>
     <block wx:if="{{fundingView}}">
-      <view class="funds-grid funds-table-heading"><text>支付方式</text><text>本单所需</text><text>本单可用</text></view>
+      <view class="funds-grid funds-table-heading"><text>支付方式</text><text>本次所需</text><text>当前可用</text></view>
       <view class="funds-grid funds-table-row"><text>储值</text><text>¥{{fundingView.stored.required}}</text><text>¥{{fundingView.stored.available}}</text></view>
       <view class="funds-grid funds-table-row"><text>挂账</text><text>¥{{fundingView.credit.required}}</text><text>¥{{fundingView.credit.available}}</text></view>
       <view class="funding-suppliers" wx:if="{{!editingRequest && fundingSupplierRows.length}}">
         <view class="funding-suppliers-title">供应商结算方式</view>
         <view class="funding-supplier-row" wx:for="{{fundingSupplierRows}}" wx:key="supplierId">
-          <view><text class="funding-supplier-name">{{item.supplierName}}</text><text class="funding-supplier-meta">{{item.settlementLabel}} · ¥{{item.amount}}</text></view>
+          <view><text class="funding-supplier-name">{{item.supplierName}}</text><text class="funding-supplier-meta">{{item.settlementLabel}} · ¥{{item.amount}}</text><text wx:if="{{item.plan}}" class="funding-supplier-meta">{{item.plan.canGenerate ? '本次可生成订单' : '待补资金 ¥' + item.plan.shortfall}}</text></view>
         </view>
       </view>
       <view class="funds-gap" wx:if="{{!fundingView.canConfirm}}">
@@ -23,7 +23,7 @@
 </template>
 <test-context wx:if="{{activeView === 'mine'}}" />
 <wxs src="../../utils/labels.wxs" module="labels" />
-<view class="page {{workspaceTabbarVisible ? 'has-workspace-tabbar' : ''}}{{user.testWorkbenchEnabled && !user.testIdentity ? 'has-test-workbench-root' : ''}} {{requestId && selectedRequest && (activeView === 'rejections' || selectedRequest.status === 'PENDING_PROCUREMENT' || selectedRequest.status === 'PENDING_FUNDS' || selectedRequest.status === 'PENDING_FINANCE') || activeView === 'freight' && selectedFreight.status === 'PENDING' ? 'has-action-bar' : ''}}">
+<view class="page {{workspaceTabbarVisible ? 'has-workspace-tabbar' : ''}}{{user.testWorkbenchEnabled && !user.testIdentity ? 'has-test-workbench-root' : ''}} {{requestId && selectedRequest && (activeView === 'rejections' || selectedRequest.status === 'PENDING_PROCUREMENT' || selectedRequest.status === 'PENDING_FUNDS' || selectedRequest.status === 'PENDING_FINANCE' || selectedRequest.canGenerateRemaining) || activeView === 'freight' && selectedFreight.status === 'PENDING' ? 'has-action-bar' : ''}}">
   <view class="business-heading" wx:if="{{!requestId && !selectedFreight}}"><view><text class="business-title">采购管理</text><text class="muted">{{user.displayName}}</text></view><view class="heading-actions" wx:if="{{!requestId && activeView !== 'reports' && (activeView !== 'orders' || recordType === 'requests')}}"><button class="ghost" bindtap="loadWork" loading="{{loading}}" disabled="{{loading}}">刷新</button></view></view>
   <view class="workspace-loading" wx:if="{{loading}}">正在更新采购信息</view>
   <view wx:if="{{error && !detailError}}" class="error-banner"><text>{{error}}</text><button class="ghost" bindtap="loadWork" disabled="{{loading || confirming || reallocating || freightReviewing}}">刷新数据</button></view>
@@ -36,12 +36,13 @@
       <view class="procurement-tab {{taskType === 'freight' ? 'selected' : ''}}" data-type="freight" bindtap="changeTaskType"><text class="task-count {{loading || error || !pendingFreight.length ? 'is-empty' : ''}}">{{loading || error ? '—' : pendingFreight.length}}</text><text>运费审核</text></view>
     </view>
     <view class="procurement-list">
-      <view class="procurement-list-title">{{taskType === 'requests' ? '待确认下货单' : taskType === 'rejections' ? '待改派订单' : '待审核运费'}}</view>
+      <view class="procurement-list-title">{{taskType === 'requests' ? '待确认下货单' : taskType === 'rejections' ? '待改派订单' : '待审核运费'}}<text wx:if="{{taskType === 'requests'}}" class="returned-record-link" bindtap="showReturnedRequests">已退回门店 ›</text></view>
       <block wx:if="{{taskType === 'requests'}}">
         <view class="procurement-task" wx:for="{{procurementTasks}}" wx:key="id" data-id="{{item.id}}" bindtap="openTaskRequest">
           <view class="procurement-task-top"><text class="procurement-store">{{item.storeName || '门店订货'}}</text><text class="procurement-amount">¥{{labels.money(item.salesGoodsAmount)}}</text></view>
+          <view class="procurement-task-meta" wx:if="{{item.receiptContactName || item.receiptContactPhone}}"><text>收货人 {{item.receiptContactName || '未填写'}}</text><text>{{item.receiptContactPhone}}</text></view>
           <view class="procurement-task-meta"><view>下货单号 <document-no value="{{item.requestNo}}" /></view><text>{{item.submittedText}}</text></view>
-          <view class="procurement-task-bottom"><text class="procurement-state {{item.status === 'PENDING_FUNDS' ? 'warning' : ''}}">{{item.status === 'PENDING_FUNDS' ? '资金待补足' : '待采购确认'}}</text><text class="procurement-command">查看并处理 ›</text></view>
+          <view class="procurement-task-bottom"><text class="procurement-state {{item.status === 'PENDING_FUNDS' ? 'warning' : ''}}">{{item.status === 'PARTIAL_PUSHED' ? '部分已生成，剩余待补资金' : item.status === 'PENDING_FUNDS' ? '资金待补足' : '待采购确认'}}</text><text class="procurement-command">查看并处理 ›</text></view>
         </view>
       </block>
       <block wx:if="{{taskType === 'rejections'}}">
@@ -99,11 +100,15 @@
   </view>
 
   <view class="card" wx:if="{{(activeView === 'orders' || activeView === 'rejections') && requestId && !editingRequest}}">
-    <view class="task-detail-toolbar"><text class="back-link" bindtap="backToList">‹ {{sourceOrderReturn ? '返回订单详情' : taskOrigin ? '返回待办' : '返回列表'}}</text><text>{{activeView === 'rejections' && rejectedOrderId ? '拒单改派' : selectedRequest.supplierOrders.length ? '采购确认结果' : '下货单确认'}}</text></view>
+    <view class="task-detail-toolbar"><text class="back-link" bindtap="backToList">‹ {{sourceOrderReturn ? '返回订单详情' : taskOrigin ? '返回待办' : '返回列表'}}</text><text>{{activeView === 'rejections' && rejectedOrderId ? '拒单改派' : selectedRequest.canGenerateRemaining ? '下货单确认' : selectedRequest.supplierOrders.length ? '采购确认结果' : '下货单确认'}}</text></view>
     <block wx:if="{{selectedRequest}}">
+    <supplier-price-notice visible="{{selectedRequest.nonDefaultSupplier}}" />
     <view class="document-kind-label">门店下货单</view>
-    <view class="task-detail-identity"><text class="request-store">{{selectedRequest.storeName || '门店'}}</text><text class="status {{selectedRequest.paymentStatus === 'SHORTFALL' ? 'tone-warn' : selectedRequest.status === 'CONFIRMED' ? 'tone-brand' : ''}}">{{labels.status(selectedRequest.status)}}</text></view>
-    <view class="task-detail-metric"><text>订货金额</text><text>¥{{labels.money(selectedRequest.salesGoodsAmount)}}</text></view>
+    <view class="task-detail-identity"><text class="request-store">{{selectedRequest.storeName || '门店'}}</text><text class="status {{selectedRequest.returnedToStore || selectedRequest.paymentStatus === 'SHORTFALL' ? 'tone-warn' : selectedRequest.status === 'CONFIRMED' ? 'tone-brand' : ''}}">{{selectedRequest.returnedToStore ? '已退回门店' : labels.status(selectedRequest.status)}}</text></view>
+    <view class="request-receipt-contact" wx:if="{{selectedRequest.receiptContactName || selectedRequest.receiptContactPhone}}"><text>收货人 {{selectedRequest.receiptContactName || '未填写'}}</text><text class="receipt-phone" data-phone="{{selectedRequest.receiptContactPhone}}" bindtap="callReceiptContact">{{selectedRequest.receiptContactPhone}}</text></view>
+    <view class="notice notice-error" wx:if="{{selectedRequest.returnedToStore}}">退回原因：{{selectedRequest.rejectedReason}}<text> · 等待门店修改后重新提交</text></view>
+    <view class="withdraw-request" wx:if="{{selectedRequest.canWithdraw}}"><button class="secondary" bindtap="withdrawRequest" loading="{{withdrawingRequest}}" disabled="{{withdrawingRequest || confirming || pendingCommand}}">撤回采购确认</button></view>
+    <view class="task-detail-metric"><text>{{selectedRequest.supplierOrders.length && selectedRequest.canGenerateRemaining ? '剩余待生成金额' : '订货金额'}}</text><text>¥{{labels.money(selectedRequest.supplierOrders.length && selectedRequest.canGenerateRemaining ? selectedRequest.pendingAmount : selectedRequest.salesGoodsAmount)}}</text></view>
     <view class="task-detail-facts"><view><text>下货单号</text><document-no value="{{selectedRequest.requestNo}}" /></view><view><text>资金状态</text><text>{{labels.status(selectedRequest.paymentStatus)}}</text></view></view>
     <view class="task-rejection-note" wx:if="{{activeView === 'rejections' && rejectedOrderId}}"><text>供应商拒单</text><text>{{rejectionContext.supplierName}}</text><text>{{rejectionContext.reason || '未填写拒单原因'}}</text></view>
     </block>
@@ -145,11 +150,11 @@
       <text class="muted">拒单后整张下货单取消，并释放尚未扣除的资金占用。</text>
       <view class="field"><text class="field-label">拒单原因</text><textarea value="{{rejectReason}}" data-field="rejectReason" bindinput="editInput" maxlength="500" placeholder="必填，请说明拒单原因" auto-height disabled="{{confirming}}" /></view>
     </view>
-    <template is="confirmationFunds" data="{{fundingView, fundingLoading, savingRequest, confirming, canReallocate, editingRequest, fundingSupplierRows}}" wx:if="{{activeView === 'orders' && !selectedRequest.supplierOrders.length && !editingRequest && (selectedRequest.status === 'PENDING_PROCUREMENT' || selectedRequest.status === 'PENDING_FUNDS' || selectedRequest.status === 'PENDING_FINANCE')}}" />
-    <view class="button-row action-bar confirmation-actions" wx:if="{{activeView === 'orders' && (selectedRequest.status === 'PENDING_PROCUREMENT' || selectedRequest.status === 'PENDING_FUNDS' || selectedRequest.status === 'PENDING_FINANCE') && !selectedRequest.supplierOrders.length && !editingRequest && !rejectingRequest}}">
-      <button wx:if="{{canReallocate}}" class="secondary action-secondary" disabled="{{confirming || detailing || reallocating || recovering || pendingCommand || detailError}}" bindtap="startRequestEdit">调整商品</button>
-      <button class="danger action-secondary" disabled="{{confirming || detailing || reallocating || recovering || pendingCommand || detailError}}" bindtap="startRequestReject">拒单</button>
-      <button class="primary" disabled="{{confirming || detailing || reallocating || recovering || pendingCommand || detailError || fundingLoading || !fundingView || !fundingView.canConfirm}}" loading="{{confirming}}" bindtap="confirmRequest">确认并生成订单</button>
+    <template is="confirmationFunds" data="{{fundingView, fundingLoading, savingRequest, confirming, canReallocate, editingRequest, fundingSupplierRows}}" wx:if="{{activeView === 'orders' && selectedRequest.canGenerateRemaining && !editingRequest}}" />
+    <view class="button-row action-bar confirmation-actions" wx:if="{{activeView === 'orders' && selectedRequest.canGenerateRemaining && !editingRequest && !rejectingRequest}}">
+      <button wx:if="{{canReallocate && !selectedRequest.supplierOrders.length}}" class="secondary action-secondary" disabled="{{confirming || detailing || reallocating || recovering || pendingCommand || detailError}}" bindtap="startRequestEdit">调整商品</button>
+      <button wx:if="{{!selectedRequest.supplierOrders.length}}" class="danger action-secondary" disabled="{{confirming || detailing || reallocating || recovering || pendingCommand || detailError}}" bindtap="startRequestReject">拒单</button>
+      <button class="primary" disabled="{{confirming || detailing || reallocating || recovering || pendingCommand || detailError || fundingLoading || !fundingView || (!fundingView.canConfirm && !fundingView.canGenerateSome)}}" loading="{{confirming}}" bindtap="confirmRequest">{{fundingView.canConfirm ? '确认并生成订单' : '生成可下单部分'}}</button>
     </view>
     <view class="button-row action-bar" wx:if="{{activeView === 'orders' && rejectingRequest}}">
       <button class="secondary action-secondary" disabled="{{confirming}}" bindtap="cancelRequestReject">取消</button>
@@ -180,7 +185,7 @@
                 <text class="request-product-meta" wx:if="{{item.specification}}">{{item.specification}}</text>
                 <picker wx:if="{{item.cartQuantity !== '0'}}" range="{{item.suppliers}}" range-key="supplierName" value="{{item.supplierIndex}}" data-id="{{item.id}}" bindchange="changeEditSupplier" disabled="{{savingRequest}}"><view class="request-supplier-select">供应商：{{item.supplierName}} ▾</view></picker>
                 <view class="request-price-detail" wx:if="{{item.cartQuantity !== '0'}}"><text>供应商价格 ¥{{labels.money(item.displaySupplyPrice)}} / {{item.displayUnitName}}</text></view>
-                <view class="request-product-bottom"><text wx:if="{{item.maxRequestedQuantity}}">最多 {{item.maxRequestedQuantity}} {{item.displayUnitName}}（门店原下单量）</text><text wx:else>起订 {{item.minOrderQty}} · 倍数 {{item.orderMultiple}}</text><view class="quantity-stepper"><button class="step-button" data-id="{{item.id}}" data-direction="-1" bindtap="stepEditProduct" disabled="{{item.cartQuantity === '0' || savingRequest}}">−</button><input class="quantity-input" type="digit" value="{{item.cartQuantity}}" data-id="{{item.id}}" bindblur="setEditProductQuantity" disabled="{{savingRequest}}" /><button class="step-button step-add" data-id="{{item.id}}" data-direction="1" bindtap="stepEditProduct" disabled="{{!item.canOrder || item.atOriginalMaximum || savingRequest}}">+</button></view></view>
+                <view class="request-product-bottom"><text>起订 {{item.minOrderQty}} · 倍数 {{item.orderMultiple}}</text><view class="quantity-stepper"><button class="step-button" data-id="{{item.id}}" data-direction="-1" bindtap="stepEditProduct" disabled="{{item.cartQuantity === '0' || savingRequest}}">−</button><input class="quantity-input" type="digit" value="{{item.cartQuantity}}" data-id="{{item.id}}" bindblur="setEditProductQuantity" disabled="{{savingRequest}}" /><button class="step-button step-add" data-id="{{item.id}}" data-direction="1" bindtap="stepEditProduct" disabled="{{!item.canOrder || savingRequest}}">+</button></view></view>
               </view>
             </view>
             <view class="empty-state" wx:if="{{!visibleEditProducts.length}}">没有匹配的商品</view>
@@ -200,8 +205,8 @@
 
   <view class="sheet-mask" wx:if="{{editingRequest && editCartOpen}}" bindtap="toggleEditCart"><view class="request-cart-sheet" catchtap="keepEditCartOpen"><view class="section-head"><text class="card-title">下货清单 · {{editItems.length}} 种</text><button class="ghost" bindtap="toggleEditCart">关闭</button></view><scroll-view scroll-y><view class="request-cart-line" wx:for="{{editItems}}" wx:key="productId"><view><text>{{item.productName}}</text><text class="muted">{{item.quantity}} {{item.unitName}} · {{item.supplierIndex >= 0 ? item.suppliers[item.supplierIndex].supplierName : '请选择有效供应商'}}</text></view><button class="ghost" data-id="{{item.productId}}" bindtap="removeEditCartItem">移除</button></view></scroll-view><view class="request-cart-total">预估 ¥{{labels.money(editEstimatedAmount)}}</view></view></view>
 
-  <view class="card" wx:if="{{(activeView === 'orders' || activeView === 'rejections') && requestId && selectedRequest && !editingRequest && (!selectedRequest.supplierOrders.length || showOriginalRequest)}}">
-    <view class="product-list-toolbar"><text class="card-title">{{selectedRequest.supplierOrders.length ? '原下货单清单' : '待审核商品清单'}}</text><view class="price-details-control"><text>价格明细</text><switch aria-label="显示价格明细" checked="{{showPriceDetails}}" bindchange="togglePriceDetails" color="#167e5a" /></view></view>
+  <view class="card" wx:if="{{(activeView === 'orders' || activeView === 'rejections') && requestId && selectedRequest && !editingRequest && (!selectedRequest.supplierOrders.length || selectedRequest.canGenerateRemaining || showOriginalRequest)}}">
+    <view class="product-list-toolbar"><text class="card-title">{{selectedRequest.canGenerateRemaining ? '待生成订单的商品' : '原下货单清单'}}</text><view class="price-details-control"><text>价格明细</text><switch aria-label="显示价格明细" checked="{{showPriceDetails}}" bindchange="togglePriceDetails" color="#167e5a" /></view></view>
     <view class="procurement-summary"><text>{{selectedRequest.items.length}} 种商品</text><text wx:if="{{showPriceDetails}}">供应商金额 ¥{{labels.money(selectedRequest.supplyGoodsAmount)}}</text></view>
     <view class="list">
       <view class="assignment-caption" wx:if="{{assignmentGroups.length}}">供货分组 · {{assignmentGroups.length}} 家供应商</view>
@@ -248,7 +253,8 @@
     </view>
     <view class="list">
       <view wx:for="{{visibleRequests}}" wx:key="id" class="row pressable" bindtap="selectRequest" data-id="{{item.id}}">
-        <view class="row-title"><text wx:if="{{item.storeName}}">{{item.storeName}}</text><document-no wx:else value="{{item.requestNo || item.id}}" /><text class="status {{item.paymentStatus === 'SHORTFALL' ? 'tone-warn' : item.status === 'CONFIRMED' ? 'tone-brand' : ''}}">{{labels.status(item.status)}}</text></view>
+        <view class="row-title"><text wx:if="{{item.storeName}}">{{item.storeName}}</text><document-no wx:else value="{{item.requestNo || item.id}}" /><text class="status {{item.returnedToStore || item.paymentStatus === 'SHORTFALL' ? 'tone-warn' : item.status === 'CONFIRMED' ? 'tone-brand' : ''}}">{{item.returnedToStore ? '已退回门店' : labels.status(item.status)}}</text></view>
+        <view class="muted" wx:if="{{item.returnedToStore}}">退回原因：{{item.rejectedReason}}</view>
         <view class="muted" wx:if="{{item.storeName}}"><document-no value="{{item.requestNo}}" /></view>
         <view class="muted">资金 {{labels.status(item.paymentStatus)}}</view>
         <view class="request-list-total">订货金额 <text>¥{{labels.money(item.salesGoodsAmount)}}</text></view>

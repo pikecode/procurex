@@ -37,7 +37,7 @@ Page({
     statusExpanded: false,
     statusScrollTarget: 'request-status-all',
     requestStatusTabs: [{ value: 'all', label: '全部' }, { value: 'PENDING_PROCUREMENT', label: '待确认' },
-      { value: 'PENDING_FUNDS', label: '待补款' }, { value: 'PENDING_FINANCE', label: '待采购处理' }, { value: 'CONFIRMED', label: '已生成订单' }],
+      { value: 'PENDING_FUNDS', label: '待补款' }, { value: 'PENDING_FINANCE', label: '待采购处理' }, { value: 'PARTIAL_PUSHED', label: '部分已生成' }, { value: 'CONFIRMED', label: '已生成订单' }, { value: 'RETURNED', label: '已退回门店' }],
     visibleRequests: [],
     user: {},
     roleText: '未登录',
@@ -73,6 +73,8 @@ Page({
     savingRequest: false,
     rejectingRequest: false,
     rejectReason: '',
+    withdrawingRequest: false,
+    withdrawReason: '',
     showPriceDetails: false,
     expandedOrders: {},
     showOriginalRequest: false,
@@ -169,6 +171,11 @@ Page({
     const taskType = event.currentTarget.dataset.type;
     if (['requests', 'rejections', 'freight'].includes(taskType)) this.setData({ taskType });
   },
+  showReturnedRequests() {
+    this.backToList();
+    this.setData({ activeView: 'orders', recordType: 'requests', taskOrigin: false, statusFilter: 'RETURNED', statusScrollTarget: 'request-status-RETURNED' });
+    this.refreshList();
+  },
   changeRecordType(event) {
     if (this.data.confirming || this.data.reallocating || this.data.savingRequest || this.data.freightReviewing) return;
     this.sourceOrderId = ''; this.backToList(); this.setData({ recordType: event.currentTarget.dataset.type });
@@ -261,7 +268,7 @@ Page({
   refreshList(limit = 10) {
     const search = this.data.search.trim().toLowerCase();
     const filtered = this.data.requests.filter(item =>
-      (this.data.statusFilter === 'all' || item.status === this.data.statusFilter) &&
+      (this.data.statusFilter === 'all' || (this.data.statusFilter === 'RETURNED' ? item.returnedToStore : item.status === this.data.statusFilter)) &&
       [item.requestNo, item.storeName].some(value => String(value || '').toLowerCase().includes(search)));
     this.setData({ visibleRequests: filtered.slice(0, limit), orderLimit: limit, orderTotal: filtered.length, moreOrders: filtered.length > limit });
   },
@@ -329,7 +336,7 @@ Page({
       if (this.data.user.id !== actorId) return;
       const names = new Map((Array.isArray(stores) ? stores : []).map(item => [item.id, item.name]));
       const rows = Array.isArray(requests) ? requests.map(item => ({ ...item, storeName: item.storeName || names.get(item.storeId) || '', submittedText: view.dateText(item.submittedAt) })) : [];
-      this.setData({ requests: rows, procurementTasks: rows.filter(item => ['PENDING_PROCUREMENT', 'PENDING_FUNDS', 'PENDING_FINANCE'].includes(item.status)), reportStoreOptions: [{ id: '', name: '全部门店' }, ...(Array.isArray(stores) ? stores : []).map(row => ({ id: row.id, name: row.name }))] });
+      this.setData({ requests: rows, procurementTasks: rows.filter(item => (['PENDING_PROCUREMENT', 'PENDING_FUNDS', 'PENDING_FINANCE'].includes(item.status) || item.status === 'PARTIAL_PUSHED' && item.pendingSupplierCount > 0)), reportStoreOptions: [{ id: '', name: '全部门店' }, ...(Array.isArray(stores) ? stores : []).map(row => ({ id: row.id, name: row.name }))] });
       this.refreshList();
     } catch (error) {
       this.setData({ error: error.message });
@@ -414,6 +421,10 @@ Page({
       }));
       if (this.data.requestId !== id || sequence !== this.detailRequestSequence) return;
       const sameRequest = this.data.selectedRequest?.id === selectedRequest.id;
+      const generatedSupplierIds = new Set(selectedRequest.supplierOrders.map(order => order.supplierId));
+      selectedRequest.pendingItems = (selectedRequest.items || []).filter(item => !generatedSupplierIds.has(item.supplierId));
+      selectedRequest.pendingAmount = (selectedRequest.pendingItems.reduce((sum, item) => sum + Math.round(Number(item.salesLineAmount || 0) * 100), 0) / 100).toFixed(2);
+      selectedRequest.canGenerateRemaining = ['PENDING_PROCUREMENT', 'PENDING_FUNDS', 'PENDING_FINANCE', 'PARTIAL_PUSHED'].includes(selectedRequest.status) && selectedRequest.pendingItems.length > 0;
       this.setData({ selectedRequest, assignmentItems: [], assignmentGroups: [], editCatalog: null,
         ...(!sameRequest ? { expandedOrders: this.data.rejectedOrderId ? { [this.data.rejectedOrderId]: true } : {}, showOriginalRequest: false } : {}) });
       if (['PENDING_PROCUREMENT', 'PENDING_FUNDS', 'PENDING_FINANCE'].includes(selectedRequest.status) && !(selectedRequest.supplierOrders || []).length) {
@@ -426,7 +437,11 @@ Page({
         this.setData({ editCatalog: catalog, assignmentItems, assignmentGroups: groupAssignments(assignmentItems) });
       }
       this.loadProductImages(selectedRequest, sequence);
-      if (!selectedRequest.supplierOrders.length && ['PENDING_PROCUREMENT', 'PENDING_FUNDS', 'PENDING_FINANCE'].includes(selectedRequest.status)) await this.refreshConfirmationFunding();
+      if (selectedRequest.supplierOrders.length && selectedRequest.canGenerateRemaining) {
+        const assignmentItems = selectedRequest.pendingItems.map(item => ({ ...item, options: [] }));
+        this.setData({ assignmentItems, assignmentGroups: groupAssignments(assignmentItems) });
+      }
+      if (selectedRequest.canGenerateRemaining) await this.refreshConfirmationFunding();
     } catch (error) {
       if (this.data.requestId === id && sequence === this.detailRequestSequence) this.setData({ detailError: error.message, error: error.message });
     } finally {
@@ -450,7 +465,7 @@ Page({
     const update = item => (item.imageFile?.id || item.imageFileId) === fileId ? { ...item, ...imageState } : item;
     const current = this.data.selectedRequest;
     if (!current) return;
-    this.setData({ selectedRequest: { ...current, items: (current.items || []).map(update),
+    this.setData({ selectedRequest: { ...current, items: (current.items || []).map(update), pendingItems: (current.pendingItems || []).map(update),
       supplierOrders: (current.supplierOrders || []).map(order => ({ ...order, items: (order.items || []).map(update) })) },
       assignmentItems: this.data.assignmentItems.map(update),
       assignmentGroups: this.data.assignmentGroups.map(group => ({ ...group, items: group.items.map(update) })) });
@@ -596,17 +611,17 @@ Page({
       this.setData({ selectedRequest: detail });
       const review = await api.request(`/purchase-requests/${this.data.requestId}/confirmation-preview`);
       this.setData({ fundingView: review.funding });
-      if (!review.funding?.canConfirm) { this.showFundingFailure(review); return; }
+      if (!review.funding?.canConfirm && !await this.confirmPartialGeneration(review)) return;
       const confirmed = await this.submitCommand(`/purchase-requests/${this.data.requestId}/confirm`, {
         method: 'POST',
-        data: { expectedVersion: detail.version },
+        data: { expectedVersion: review.version ?? detail.version },
         header: { 'idempotency-key': `mini-purchaser-confirm-${Date.now()}` }
       });
       this.setData({
         result: {
           title: '采购确认成功',
           status: confirmed.status || 'CONFIRMED',
-          detail: `已生成 ${(confirmed.supplierOrderIds || []).length} 张供应商订单`
+          detail: `已生成 ${(confirmed.supplierOrderIds || []).length} 张供应商订单${confirmed.pendingSupplierIds?.length ? '，剩余 ' + confirmed.pendingSupplierIds.length + ' 家供应商保留待办' : ''}`
         }
       });
       await this.loadWork();
@@ -622,9 +637,56 @@ Page({
     }
   },
 
+  callReceiptContact(event) {
+    const phone = event.currentTarget.dataset.phone;
+    if (phone) wx.makePhoneCall({ phoneNumber: phone });
+  },
+
+  async withdrawRequest() {
+    const detail = this.data.selectedRequest;
+    if (!detail?.canWithdraw || this.data.confirming || this.data.pendingCommand || this.data.withdrawingRequest) return;
+    this.setData({ withdrawingRequest: true, error: '' });
+    try {
+      const decision = await new Promise(resolve => wx.showModal({ title: '撤回确认并关闭原订单', editable: true, placeholderText: '请填写撤回原因（必填）',
+        content: '', confirmText: '确认撤回', success: resolve, fail: () => resolve({}) }));
+      if (!decision.confirm) return;
+      const reason = String(decision.content || '').trim();
+      if (!reason || reason.length > 300) throw new Error('请填写撤回原因，最多300字');
+      this.setData({ confirming: true });
+      await this.submitCommand(`/purchase-requests/${detail.id}/withdraw`, { method: 'POST', data: { expectedVersion: detail.version, reason },
+        header: { 'idempotency-key': `mini-procurement-withdraw-${detail.id}-${detail.version}` } });
+      this.setData({ result: null, orderRevision: this.data.orderRevision + 1 });
+      await this.loadRequests(); await this.loadRequestDetail(detail.id);
+    } catch (error) { this.setData({ error: error.message }); }
+    finally { this.setData({ withdrawingRequest: false, confirming: false }); }
+  },
+
   fundingSuppliers(review) {
     const supplierNames = new Map((this.data.editCatalog?.items || []).flatMap(item => item.suppliers.map(supplier => [supplier.supplierId, supplier.supplierName])));
-    return (review.settlementGroups || []).map(group => ({ ...group, supplierName: group.supplierName || supplierNames.get(group.supplierId) || '供应商', settlementLabel: settlementLabels[group.mode] || '结算方式待核验' }));
+    return (review.settlementGroups || []).map(group => ({ ...group, plan: review.supplierPlans?.find(plan => plan.supplierId === group.supplierId), supplierName: group.supplierName || supplierNames.get(group.supplierId) || '供应商', settlementLabel: settlementLabels[group.mode] || '结算方式待核验' }));
+  },
+  async confirmPartialGeneration(review) {
+    if (!review.funding?.canGenerateSome) { this.showFundingFailure(review); return false; }
+    const suppliers = this.fundingSuppliers(review);
+    const ready = suppliers.filter(row => row.plan?.canGenerate).map(row => `${row.supplierName} ¥${row.amount}`).join('、');
+    const blocked = suppliers.filter(row => row.plan && !row.plan.canGenerate).map(row => `${row.supplierName}（${row.settlementLabel}，缺 ¥${row.plan.shortfall}）`).join('、');
+    const choice = await new Promise(resolve => wx.showModal({ title: '先生成资金充足的订单', content: `本次生成：${ready}\n保留待办：${blocked}`, confirmText: '先生成订单', cancelText: '返回核对', success: resolve, fail: () => resolve({}) }));
+    return Boolean(choice.confirm);
+  },
+  async previewEditedRequest(body) {
+    const path = `/purchase-requests/${this.data.requestId}/items-preview`;
+    try { return await api.request(path, { method: 'POST', data: body }); }
+    catch (error) {
+      if (error.code !== 'VERSION_CONFLICT') throw error;
+      const latest = await api.request(`/purchase-requests/${this.data.requestId}`);
+      const signature = request => JSON.stringify((request.items || []).map(item => [item.productId, item.supplierId, item.quantity, item.priceVersionId, item.supplyPriceVersionId]).sort((a, b) => String(a[0]).localeCompare(String(b[0]))));
+      if (signature(latest) !== signature(this.data.selectedRequest) || latest.procurementConfirmedAt || latest.supplierOrders?.length) {
+        throw new Error('下货单商品或处理状态已变化，请取消调整后重新核对；当前调整内容已保留');
+      }
+      this.setData({ selectedRequest: latest });
+      body.expectedVersion = latest.version;
+      return api.request(path, { method: 'POST', data: body });
+    }
   },
 
   showFundingFailure(review) {
@@ -643,7 +705,7 @@ Page({
     this.setData({ fundingLoading: true });
     try {
       const review = this.data.editingRequest
-        ? await api.request(`/purchase-requests/${id}/items-preview`, { method: 'POST', data: this.requestEditBody(true) })
+        ? await this.previewEditedRequest(this.requestEditBody(true))
         : await api.request(`/purchase-requests/${id}/confirmation-preview`);
       if (id === this.data.requestId && revision === this.data.editRevision) {
         const fundingGroups = review.settlementGroups || [];
@@ -664,6 +726,7 @@ Page({
     this.setData({ savingRequest: true, error: '' });
     try {
       const body = this.requestEditBody();
+      await this.previewEditedRequest(body);
       await this.submitCommand(`/purchase-requests/${this.data.requestId}/items`, { method: 'PATCH', data: body,
         header: { 'idempotency-key': `procurement-save-${Date.now()}` } });
       this.setData({ editingRequest: false });
@@ -690,14 +753,12 @@ Page({
       const supplierIndex = line ? line.supplierIndex : 0;
       const supplier = supplierIndex >= 0 ? row.suppliers[supplierIndex] || {} : {};
       const purchase = line?.unitId && line.unitId === row.product.purchaseUnitConversion?.purchaseUnitId;
-      const maxRequestedQuantity = original ? String(original.unitSnapshot?.originalInputQuantity || original.unitSnapshot?.inputQuantity || original.quantity) : '';
       const mode = (this.data.fundingGroups || []).find(group => group.supplierId === supplier.supplierId)?.mode;
       return { ...row.product, settlementMode: mode || '', settlementLabel: settlementLabels[mode] || '结算方式待核验', imageUrl: visual.imageUrl || '', imageLoading: !!visual.imageLoading, imageFailed: !!visual.imageFailed,
         suppliers: row.suppliers, supplierIndex, supplierId: supplier.supplierId || '', supplierName: supplierIndex < 0 ? '请选择有效供应商' : supplier.supplierName || '暂无有效供应商',
         cartQuantity: line?.quantity || '0', usesPurchaseUnit: !!purchase, displayUnitName: purchase ? row.product.purchaseUnitName : row.product.unitName,
         displaySalesPrice: purchase ? supplier.purchaseSalesPrice : supplier.salesPrice,
         displaySupplyPrice: purchase ? supplier.purchaseSupplyPrice : supplier.supplyPrice,
-        maxRequestedQuantity, atOriginalMaximum: !!maxRequestedQuantity && Number(line?.quantity || 0) >= Number(maxRequestedQuantity),
         canOrder: !!supplier.priceVersionId && !!supplier.supplyPriceVersionId };
     });
     const categories = [{ id: '', name: '全部商品' }];
@@ -728,16 +789,10 @@ Page({
     if (this.data.savingRequest || !product) return;
     try {
       let amount;
-      try {
+      {
         amount = quantity.validate(String(value).trim(), { allowZero: true,
-          max: product.maxRequestedQuantity || undefined,
           min: Number(value) === 0 ? undefined : product.usesPurchaseUnit ? '1' : product.minOrderQty,
           multiple: Number(value) === 0 || product.usesPurchaseUnit ? undefined : product.orderMultiple });
-      } catch (error) {
-        if (product.maxRequestedQuantity && error.message === '数量不能超过待处理数量') {
-          throw new Error(`${product.name} 数量不能超过门店原下单数量 ${product.maxRequestedQuantity} ${product.displayUnitName}`);
-        }
-        throw error;
       }
       const existing = this.data.editItems.find(item => item.productId === product.id);
       const original = (this.data.selectedRequest?.items || []).find(item => item.productId === product.id);
@@ -904,12 +959,7 @@ Page({
       items: this.data.editItems.map(item => {
         if (item.unavailable) throw new Error(`${item.productName} 已失效，请移除后再保存`);
         if (!item.supplierId) throw new Error(`请为 ${item.productName} 选择有效供应商`);
-        let checkedQuantity;
-        try { checkedQuantity = quantity.validate(item.quantity, { max: item.originalRequestedQuantity || undefined }); }
-        catch (error) {
-          if (item.originalRequestedQuantity && error.message === '数量不能超过待处理数量') throw new Error(`${item.productName} 数量不能超过门店原下单数量 ${item.originalRequestedQuantity} ${item.unitName}`);
-          throw error;
-        }
+        const checkedQuantity = quantity.validate(item.quantity);
         return { productId: item.productId, supplierId: item.supplierId, quantity: checkedQuantity, unitId: item.unitId,
           expectedProductVersion: item.expectedProductVersion };
       })
@@ -930,10 +980,10 @@ Page({
     const requestId = this.data.requestId;
     this.setData({ savingRequest: true, error: '' });
     try {
-      const preview = await api.request(`/purchase-requests/${requestId}/items-preview`, { method: 'POST', data: body });
+      const preview = await this.previewEditedRequest(body);
       if (requestId !== this.data.requestId || revision !== this.data.editRevision) return;
       this.setData({ fundingView: preview.funding });
-      if (!preview.funding?.canConfirm) { this.showFundingFailure(preview); return; }
+      if (!preview.funding?.canConfirm && !await this.confirmPartialGeneration(preview)) return;
       const prices = new Map((preview.items || []).map(item => [item.productId, item]));
       body.items = body.items.map(item => {
         const priced = prices.get(item.productId);
@@ -943,7 +993,7 @@ Page({
       const confirmed = await this.submitCommand(`/purchase-requests/${requestId}/confirm-adjusted`, { method: 'POST', data: body,
         header: { 'idempotency-key': `mini-purchaser-confirm-adjusted-${Date.now()}` } });
       this.setData({ editingRequest: false, editItems: [], addableProducts: [], editReason: '',
-        result: { title: '调整并确认成功', status: confirmed.status || 'CONFIRMED', detail: `已生成 ${(confirmed.supplierOrderIds || []).length} 张供应商订单` } });
+        result: { title: '调整并确认成功', status: confirmed.status || 'CONFIRMED', detail: `已生成 ${(confirmed.supplierOrderIds || []).length} 张供应商订单${confirmed.pendingSupplierIds?.length ? '，剩余 ' + confirmed.pendingSupplierIds.length + ' 家供应商保留待办' : ''}` } });
       await this.loadWork();
       await this.loadRequestDetail(this.data.requestId);
       if (wx.pageScrollTo && (this.data.selectedRequest?.supplierOrders || []).length) {
@@ -970,13 +1020,13 @@ Page({
     if (!detail || this.data.confirming || this.data.savingRequest) return;
     if (!reason) { this.setData({ error: '请填写采购拒单原因' }); return; }
     const decision = await new Promise((resolve, reject) => wx.showModal({ title: '确认采购拒单',
-      content: `拒单后下货单将取消，并释放未扣的资金占用。\n原因：${reason}`, confirmText: '确认拒单', confirmColor: '#b42318', success: resolve, fail: reject }));
+      content: `下货单将退回门店修改，释放未扣的资金占用；门店可修改后重新提交。\n原因：${reason}`, confirmText: '退回门店', confirmColor: '#b42318', success: resolve, fail: reject }));
     if (!decision.confirm) return;
     this.setData({ confirming: true, error: '' });
     try {
       const result = await this.submitCommand(`/purchase-requests/${detail.id}/reject`, { method: 'POST', data: { expectedVersion: detail.version, reason },
         header: { 'idempotency-key': `mini-purchaser-reject-${Date.now()}` } });
-      this.setData({ rejectingRequest: false, rejectReason: '', result: { title: '采购已拒单', status: result.status || 'CANCELED', detail: reason } });
+      this.setData({ rejectingRequest: false, rejectReason: '', result: { title: '已退回门店', status: result.status || 'CANCELED', detail: reason } });
       await this.loadRequests();
       await this.loadRequestDetail(detail.id);
     } catch (error) { this.setData({ error: error.message }); }

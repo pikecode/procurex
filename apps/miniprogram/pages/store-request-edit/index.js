@@ -2,7 +2,7 @@ const api = require('../../utils/api');
 const view = require('../../utils/store-view');
 
 Page({
-  data: { detail: null, rows: [], visibleRows: [], search: '', total: '0.00', count: 0, loading: false, submitting: false, error: '', pending: null, editable: false },
+  data: { detail: null, rows: [], visibleRows: [], listMode: 'selected', search: '', total: '0.00', count: 0, loading: false, submitting: false, error: '', pending: null, editable: false },
   onLoad(options) { this.id = options.id; },
   onShow() {
     const user = api.currentUser();
@@ -18,7 +18,7 @@ Page({
     try {
       const [detail, catalog] = await Promise.all([api.request(`/purchase-requests/${this.id}`), api.request(`/stores/${this.storeId}/catalog`)]);
       if (api.currentUser()?.id !== this.userId) return;
-      const editable = !detail.procurementConfirmedAt && ['PENDING_PROCUREMENT', 'PENDING_FUNDS'].includes(detail.status) && !detail.supplierOrders.length && catalog.templateId === detail.templateId;
+      const editable = !detail.procurementConfirmedAt && (detail.returnedToStore || ['PENDING_PROCUREMENT', 'PENDING_FUNDS'].includes(detail.status)) && !detail.supplierOrders.length && catalog.templateId === detail.templateId;
       const rows = catalog.items.map(item => {
         const old = detail.items.find(row => row.productId === item.product.id);
         return { ...item.product, quantity: old ? view.decimalText(old.quantity) : '0', salesPrice: item.suppliers[0]?.salesPrice,
@@ -38,9 +38,13 @@ Page({
     finally { this.setData({ loading: false }); }
   },
   onSearch(event) { this.setData({ search: event.detail.value }); this.refresh(); },
+  switchList(event) { this.setData({ listMode: event.currentTarget.dataset.mode }); this.refresh(); },
   refresh() {
     const chosen = this.data.rows.filter(row => Number(row.quantity) > 0);
-    this.setData({ visibleRows: this.data.rows.filter(row => row.name.includes(this.data.search.trim())), count: chosen.length,
+    const query = this.data.search.trim();
+    const visibleRows = this.data.rows.filter(row => this.data.listMode === 'selected' ? Number(row.quantity) > 0 : Number(row.quantity) <= 0 && row.available)
+      .filter(row => row.name.includes(query));
+    this.setData({ visibleRows, count: chosen.length,
       total: chosen.reduce((sum, row) => sum + (Number.isFinite(Number(row.quantity)) ? Number(row.quantity) : 0) * Number(row.salesPrice || 0), 0).toFixed(2) });
   },
   changeQuantity(event) {
@@ -48,6 +52,12 @@ Page({
     this.setData({ rows: this.data.rows.map(row => row.id === event.currentTarget.dataset.id ? { ...row, quantity: event.detail.value } : row) }); this.refresh();
   },
   removeItem(event) { this.changeQuantity({ currentTarget: event.currentTarget, detail: { value: '0' } }); },
+  addItem(event) {
+    if (!this.data.editable || this.data.submitting || this.data.pending) return;
+    const id = event.currentTarget.dataset.id;
+    this.setData({ listMode: 'selected', rows: this.data.rows.map(row => row.id === id ? { ...row, quantity: row.minOrderQty || '1' } : row) });
+    this.refresh();
+  },
   async save() {
     if (!this.data.editable || this.data.submitting || this.data.pending) return;
     const selected = this.data.rows.filter(row => Number(row.quantity) > 0);
@@ -55,7 +65,7 @@ Page({
     if (this.data.rows.some(row => !/^\d+(\.\d+)?$/.test(String(row.quantity)) || Number(row.quantity) < 0) || selected.some(row => !row.available)) {
       this.setData({ error: '请填写有效数量，并移除已不可订的商品' }); return;
     }
-    const result = await new Promise(resolve => wx.showModal({ title: '保存下货单修改', content: `${selected.length}种商品，金额以保存时模板销售价格为准。`, success: resolve, fail: () => resolve({}) }));
+    const result = await new Promise(resolve => wx.showModal({ title: this.data.detail.returnedToStore ? '修改并重新提交' : '保存下货单修改', content: `${selected.length}种商品，金额以保存时模板销售价格为准。`, success: resolve, fail: () => resolve({}) }));
     if (!result.confirm || this.data.submitting || this.data.pending) return;
     const pending = { key: `request-edit-${Date.now()}-${Math.random().toString(36).slice(2)}`, body: {
       expectedVersion: this.data.detail.version, expectedTemplateId: this.data.detail.templateId,

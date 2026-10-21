@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Alert, App, Button, Descriptions, Input, Modal, Popconfirm, Result, Table, Tabs, Tag } from 'antd';
-import { Eye, EyeOff, PackageCheck, Truck, X, Coins } from 'lucide-react';
+import { Eye, EyeOff, PackageCheck, Truck, X } from 'lucide-react';
 import { modalWidth } from '../lib/theme';
 import { request, type User } from '../lib/api';
 import { useRows } from '../lib/useRows';
@@ -9,7 +9,6 @@ import { useWorkflowCommand } from '../lib/useWorkflowCommand';
 import { workflowName, workflowTime, type ShippingOrder } from '../lib/workflowTypes';
 import { ListPage } from '../components/ListPage';
 import { ShipmentEditor } from './ShipmentEditor';
-import { FreightEditor } from './FreightEditor';
 
 const rejectable = (order: ShippingOrder) => ['PUSHED', 'ACCEPTED'].includes(order.status) && order.fulfillmentStatus === 'PENDING' && !order.firstShippedAt;
 export default function SupplierWorkspace({ user }: { user: User }) {
@@ -20,7 +19,7 @@ function Workspace({ user, supplierId }: { user: User; supplierId: string }) {
   const list = useRows<ShippingOrder>(`/supplier-orders?supplierId=${encodeURIComponent(supplierId)}`);
   const command = useWorkflowCommand(user.id); const { message } = App.useApp();
   const [order, setOrder] = useState<ShippingOrder>(); const [error, setError] = useState(''); const [reading, setReading] = useState(false);
-  const [editor, setEditor] = useState<'ship' | 'freight' | 'reject'>(); const [reason, setReason] = useState('');
+  const [editor, setEditor] = useState<'ship' | 'reject'>(); const [reason, setReason] = useState('');
   const [params] = useSearchParams(); const linkedOrder = params.get('order');
   useEffect(() => {
     if (!linkedOrder) return;
@@ -60,15 +59,13 @@ function Workspace({ user, supplierId }: { user: User; supplierId: string }) {
         <Descriptions size="small" column={{ xs: 1, sm: 2 }} items={[{ key: 'status', label: '订单状态', children: workflowName(order.status) }, { key: 'amount', label: '供货金额', children: order.supplyGoodsAmount }, { key: 'address', label: '收货地址', children: order.destination?.address || '-' }, { key: 'contact', label: '收货联系人', children: `${order.destination?.contactName || '-'} ${order.destination?.contactPhone || ''}` }]} />
         <div className="actions workflow-actions">
           {['PUSHED', 'ACCEPTED', 'PARTIAL_SHIPPED', 'SHIPPED'].includes(order.status) && <Button icon={<Truck size={16} />} disabled={command.blocked} onClick={() => setEditor('ship')}>发货与补发</Button>}
-          {!['REJECTED', 'CANCELED'].includes(order.status) && order.requiresFreightSnapshot !== false && <Button icon={<Coins size={16} />} disabled={command.blocked} onClick={() => setEditor('freight')}>申请运费</Button>}
           {rejectable(order) && <Button danger icon={<X size={16} />} disabled={command.blocked} onClick={() => { setReason(''); setEditor('reject'); }}>拒单</Button>}
         </div>
         <Table rowKey="id" size="small" pagination={false} scroll={{ x: 650 }} dataSource={order.items} columns={[{ title: '商品', dataIndex: 'productName' }, { title: '订货数量', dataIndex: 'quantity' }, { title: '单位', render: (_, row) => row.unitName || row.unitSnapshot?.salesUnitName || '-' }, { title: '已发货', dataIndex: 'shippedQuantity' }, { title: '已收货', dataIndex: 'receivedQuantity' }, { title: '待发货', dataIndex: 'remainingToShipQuantity' }, { title: '供货金额', dataIndex: 'supplyLineAmount' }]} />
-        <h2>运费申请</h2><Table rowKey="id" size="small" pagination={false} dataSource={order.freightConfirmations || []} columns={[{ title: '金额', dataIndex: 'amount' }, { title: '原因', dataIndex: 'reason' }, { title: '状态', dataIndex: 'status', render: workflowName }]} />
+        {Boolean(order.freightConfirmations?.length) && <><h2>历史运费申请</h2><Table rowKey="id" size="small" pagination={false} dataSource={order.freightConfirmations || []} columns={[{ title: '金额', dataIndex: 'amount' }, { title: '原因', dataIndex: 'reason' }, { title: '状态', dataIndex: 'status', render: workflowName }]} /></>}
       </>}
     </Modal>
     {order && editor === 'ship' && <ShipmentEditor orderId={order.id} supplierId={supplierId} onRecover={recover} command={command} onClose={() => setEditor(undefined)} onSaved={saved} />}
-    {order && editor === 'freight' && <FreightEditor orderId={order.id} supplierId={supplierId} onRecover={recover} command={command} onClose={() => setEditor(undefined)} onSaved={saved} />}
     <Modal open={editor === 'reject'} zIndex={1200} title="确认拒单" maskClosable={false} closable={!command.busy} onCancel={() => setEditor(undefined)} footer={<Button danger type="primary" loading={command.busy} disabled={command.blocked || !reason.trim()} onClick={async () => {
       if (!order || command.blocked) return;
       try { const current = await read(order.id); if (!rejectable(current) || current.version !== order.version) { setOrder(current); setEditor(undefined); throw new Error('订单已变化，请重新核对后操作。'); }

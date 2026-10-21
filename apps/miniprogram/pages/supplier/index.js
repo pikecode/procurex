@@ -53,6 +53,12 @@ function oldestFirst(items) {
 }
 
 Page({
+  copyDestination() {
+    const destination = this.data.selectedOrder?.destination;
+    if (!destination) return;
+    const data = [destination.name, destination.address, [destination.contactName, destination.contactPhone].filter(Boolean).join(' ')].filter(Boolean).join('\n');
+    if (data) wx.setClipboardData({ data });
+  },
   data: {
     activeView: 'tasks',
     shippingTasks: [],
@@ -121,6 +127,7 @@ Page({
     logisticsCompanies: [],
     deliveryIndex: 0,
     deliveryChoices: [{ value: 'SELF', label: '自配送' }, { value: 'LOGISTICS', label: '物流' }],
+    deliveryMode: 'SELF',
     rejectionReason: '',
     freightChoices: [],
     freightIndex: 0,
@@ -513,7 +520,9 @@ Page({
       if (this.data.supplierOrderId !== id || this.data.user.id !== actorId) return;
       const shipmentItems = delivery.shipmentLines(selectedOrder);
       this.setData({ completeDelivery: true, deliveryBusy: false, finishNeedsMaterials: false });
-      this.setData({ deliveryIndex: selectedOrder.defaultDeliveryMode === 'LOGISTICS' ? 1 : 0, selectedOrder: { ...selectedOrder,
+      const deliveryChoices = [{ value: 'SELF', label: '自配送' }, { value: 'LOGISTICS', label: '物流' }]
+        .sort((a, b) => Number(b.value === selectedOrder.defaultDeliveryMode) - Number(a.value === selectedOrder.defaultDeliveryMode));
+      this.setData({ deliveryChoices, deliveryIndex: 0, deliveryMode: deliveryChoices[0].value, selectedOrder: { ...selectedOrder,
         listState: delivery.supplierOrderState(selectedOrder), displayStatus: delivery.supplierOrderLabel(selectedOrder),
         canRequestFreight: selectedOrder.requiresFreightSnapshot !== false,
         shipments: (selectedOrder.shipments || []).map(shipment => {
@@ -594,9 +603,8 @@ Page({
     if (finishingShort) {
       this.setData({ finishNeedsMaterials: true, error: '' });
       if (!this.data.revisionNote.trim()) { this.setData({ error: '请填写异常发货备注' }); return; }
-      if (!this.data.revisionEvidence.length) { this.setData({ error: '请上传发货差异凭证' }); return; }
     }
-    const prompt = await new Promise(resolve => wx.showModal({ title: action === 'finish-delivery' ? '结束本单发货' : action === 'REPLENISH' ? '确认安排补发' : '拒绝补发',
+    const prompt = await new Promise(resolve => wx.showModal({ title: action === 'finish-delivery' ? '结束本单发货' : action === 'REPLENISH' ? '确认安排补发' : '按实收结算',
       content: finishingShort ? this.data.revisionNote.trim() : needsReason ? '' : '确认后将通知门店。', editable: needsReason && !finishingShort, placeholderText: '填写原因（必填）', success: resolve, fail: () => resolve({ confirm: false }) }));
     if (!prompt.confirm) return;
     const reason = finishingShort ? this.data.revisionNote.trim() : (prompt.content || '').trim();
@@ -667,7 +675,7 @@ Page({
     if (this.data.shipping || this.data.rejecting) return;
     const index = Number(event.detail.value);
     if (index !== 0 && index !== 1) return;
-    this.setData({ deliveryIndex: index, trackingNo: '', carrierId: '', carrierIndex: 0 });
+    this.setData({ deliveryIndex: index, deliveryMode: this.data.deliveryChoices[index].value, trackingNo: '', carrierId: '', carrierIndex: 0 });
   },
 
   selectCarrier(event) {
@@ -943,7 +951,8 @@ Page({
 
   async shipOrder() {
     if (this.data.shipping || this.data.rejecting || this.data.freightRequesting || this.data.revisionUploading || !this.data.selectedOrder) return;
-    if (this.data.deliveryIndex === 1 && !this.data.carrierId) {
+    const logistics = this.data.deliveryChoices[this.data.deliveryIndex].value === 'LOGISTICS';
+    if (logistics && !this.data.carrierId) {
       this.setData({ error: this.data.logisticsCompanies.length ? '请选择物流公司' : '暂无启用的物流公司，请联系管理员配置' });
       return;
     }
@@ -954,11 +963,12 @@ Page({
       if (!items.length) throw new Error('至少填写一项发货数量');
       const shortShipment = delivery.needsExplanation(this.data.shipmentItems, this.data.completeDelivery);
       if (shortShipment && !this.data.revisionNote.trim()) throw new Error('请填写异常发货备注');
-      if (shortShipment && !this.data.revisionEvidence.length) throw new Error('请上传发货差异凭证');
-      const freight = this.data.freightChoices[this.data.freightIndex] || { amount: '0.00' };
+      const amount = String(this.data.freightRequestAmount || '').trim() || '0';
+      if (!/^\d{1,14}(\.\d{1,2})?$/.test(amount)) throw new Error('运费请输入非负金额，最多14位整数、两位小数');
+      const freight = { amount: Number(amount).toFixed(2) };
       const preview = await api.request(`/supplier-orders/${this.data.supplierOrderId}/shipment-preview`, {
         method: 'POST',
-        data: { expectedVersion: order.version, completeDelivery: this.data.completeDelivery, items, freight: freight.amount, deliveryMode: this.data.deliveryChoices[this.data.deliveryIndex].value, ...(freight.id ? { freightConfirmationId: freight.id } : {}), ...(this.data.deliveryIndex === 1 ? { carrierId: this.data.carrierId } : {}) }
+        data: { expectedVersion: order.version, completeDelivery: this.data.completeDelivery, items, freight: freight.amount, deliveryMode: this.data.deliveryChoices[this.data.deliveryIndex].value, ...(logistics ? { carrierId: this.data.carrierId } : {}) }
       });
       await this.submitCommand(`/supplier-orders/${this.data.supplierOrderId}/shipments`, {
         method: 'POST',
@@ -969,9 +979,8 @@ Page({
           ...(this.data.revisionNote.trim() ? { note: this.data.revisionNote.trim() } : {}),
           ...(this.data.revisionEvidence.length ? { evidenceFileIds: this.data.revisionEvidence.map(file => file.id) } : {}),
           freight: freight.amount,
-          ...(freight.id ? { freightConfirmationId: freight.id } : {}),
           deliveryMode: this.data.deliveryChoices[this.data.deliveryIndex].value,
-          ...(this.data.deliveryIndex === 1 ? { carrierId: this.data.carrierId, trackingNo: this.data.trackingNo.trim() || undefined } : {})
+          ...(logistics ? { carrierId: this.data.carrierId, trackingNo: this.data.trackingNo.trim() || undefined } : {})
         },
         header: { 'idempotency-key': `mini-supplier-ship-${Date.now()}` }
       });

@@ -15,6 +15,7 @@ export type PaymentChannel = 'COMPANY' | 'DIRECT';
 export type SettlementItemKind = 'STORE_RECEIVABLE' | 'SUPPLIER_PAYABLE' | 'DIRECT' | 'ADJUSTMENT';
 
 export type PaymentPreviewView = {
+  nonDefaultSupplier?: boolean;
   direction: PaymentRecordDirection;
   channel: PaymentChannel;
   storeId: string | null;
@@ -50,6 +51,7 @@ export type CreatePaymentRecordItemInput = {
 };
 
 export type PaymentRecordView = {
+  nonDefaultSupplier?: boolean;
   id: string;
   paymentNo: string;
   direction: PaymentRecordDirection;
@@ -81,6 +83,7 @@ export type OverpaymentView = {
 };
 
 export type PaymentAllocationView = {
+  nonDefaultSupplier?: boolean;
   id: string;
   settlementItemId: string;
   supplierOrderId: string;
@@ -92,6 +95,7 @@ export type PaymentAllocationView = {
 };
 
 export type PaymentPreviewItemView = {
+  nonDefaultSupplier?: boolean;
   settlementItemId: string;
   kind: SettlementItemKind;
   adjustmentSide?: 'STORE' | 'SUPPLIER';
@@ -151,7 +155,7 @@ export class PaymentRecordsService {
     const payment = await this.database.client.paymentRecord.findUnique({
       where: { id },
       include: {
-        allocations: { orderBy: { createdAt: 'asc' }, include: { supplierOrder: { select: { supplierOrderNo: true } } } },
+        allocations: { orderBy: { createdAt: 'asc' }, include: { supplierOrder: { select: { supplierOrderNo: true, nonDefaultSupplier: true } } } },
         overpayments: { orderBy: { createdAt: 'asc' } }, evidenceFiles: { select: { id: true, filename: true, mimeType: true, sizeBytes: true } },
       },
     });
@@ -163,7 +167,8 @@ export class PaymentRecordsService {
     }
 
     return { ...toPaymentRecordView(payment),
-      allocations: payment.allocations.map(allocation => ({ ...toPaymentAllocationView(allocation), supplierOrderNo: allocation.supplierOrder.supplierOrderNo })),
+      nonDefaultSupplier: payment.allocations.some(allocation => allocation.supplierOrder.nonDefaultSupplier),
+      allocations: payment.allocations.map(allocation => ({ ...toPaymentAllocationView(allocation), supplierOrderNo: allocation.supplierOrder.supplierOrderNo, nonDefaultSupplier: allocation.supplierOrder.nonDefaultSupplier })),
       evidenceFiles: payment.evidenceFiles.map(file => ({ ...file, sizeBytes: file.sizeBytes.toString() })) };
   }
 
@@ -342,6 +347,7 @@ export class PaymentRecordsService {
       storeId,
       supplierId,
       totalPayableAmount: totalPayableAmount.toFixed(2),
+      nonDefaultSupplier: items.some(item => item.nonDefaultSupplier),
       totalPendingPaymentAmount: totalPendingPaymentAmount.toFixed(2),
       totalConfirmedPaidAmount: totalConfirmedPaidAmount.toFixed(2),
       items,
@@ -657,6 +663,7 @@ function toPreviewItem(
     const payableAmount = Decimal.max((adjustment?.amount ?? new Decimal(0)).minus(pendingAmount).minus(confirmedAmount).minus(offsetAmount), 0);
     return {
       settlementItemId, kind, adjustmentSide, supplierOrderId: order.id, supplierOrderNo: order.supplierOrderNo,
+      nonDefaultSupplier: order.nonDefaultSupplier,
       storeId: order.storeId, supplierId: order.supplierId, sourceVersion: adjustment?.sourceRevision ?? order.version,
       payableAmount: payableAmount.toFixed(2), pendingPaymentAmount: pendingAmount.toFixed(2), confirmedPaidAmount: confirmedAmount.toFixed(2),
     };
@@ -674,6 +681,7 @@ function toPreviewItem(
     kind,
     supplierOrderId: order.id,
     supplierOrderNo: order.supplierOrderNo,
+    nonDefaultSupplier: order.nonDefaultSupplier,
     storeId: order.storeId,
     supplierId: order.supplierId,
     sourceVersion: snapshot?.sourceVersion ?? order.version,

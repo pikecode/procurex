@@ -23,19 +23,22 @@ test('template cycles isolate stores, inherit defaults and reject unrelated bind
     let version = new Date(template.updatedAt).getTime();
     const row = { storeId: stores[0]!.id, supplierId: supplier.id, settlementCycle: 'WEEKLY' };
     const saved = await service.replaceSettlementCycles(template.id, version, [row]);
+    assert.equal(saved.cycleOverrides.length, 2);
     version = saved.version;
     assert.equal((await resolveSettlementTerms(db, template.id, [supplier.id], stores[0]!.id)).get(supplier.id)!.cycle, 'WEEKLY');
     assert.equal((await resolveSettlementTerms(db, template.id, [supplier.id], stores[1]!.id)).get(supplier.id)!.cycle, 'MONTHLY');
     for (const rows of [[row, row], [{ ...row, storeId: randomUUID() }], [{ ...row, supplierId: randomUUID() }], [{ ...row, settlementCycle: 'invalid' }]]) {
       await assert.rejects(service.replaceSettlementCycles(template.id, version, rows));
-      assert.equal(await db.templateStoreSupplierCycle.count({ where: { templateId: template.id } }), 1);
+      assert.equal(await db.templateStoreSupplierCycle.count({ where: { templateId: template.id } }), 2);
     }
     await assert.rejects(service.replaceSettlementCycles(template.id, version - 1, []));
     const reset = await service.replaceSettlementCycles(template.id, version, []);
+    assert.equal(await db.templateStoreSupplierCycle.count({ where: { templateId: template.id, settlementCycle: 'MONTHLY' } }), 2);
+    await db.supplier.update({ where: { id: supplier.id }, data: { defaultSettlementCycle: 'WEEKLY' } });
     assert.equal((await resolveSettlementTerms(db, template.id, [supplier.id], stores[0]!.id)).get(supplier.id)!.cycle, 'MONTHLY');
     const restored = await service.replaceSettlementCycles(template.id, reset.version, [row]);
     const rebound = await service.replaceTemplateStores(template.id, restored.version, [stores[1]!.id]);
-    assert.equal(await db.templateStoreSupplierCycle.count({ where: { templateId: template.id } }), 0);
+    assert.equal(await db.templateStoreSupplierCycle.count({ where: { templateId: template.id } }), 1);
     await db.supplier.update({ where: { id: supplier.id }, data: { defaultSettlementMode: 'CREDIT' } });
     await assert.rejects(service.replaceSettlementCycles(template.id, rebound.version, [{ ...row, storeId: stores[1]!.id }]));
     assert.deepEqual((await resolveSettlementTerms(db, template.id, [supplier.id], stores[0]!.id)).get(supplier.id), { mode: 'CREDIT', cycle: 'IMMEDIATE' });

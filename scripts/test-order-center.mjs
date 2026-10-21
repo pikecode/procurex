@@ -20,6 +20,28 @@ function center(request, apiOverrides = {}, wxOverrides = {}) {
 const tap = id => ({ currentTarget: { dataset: { id } } });
 const row = (n, extra = {}) => ({ id: `order${n}`, supplierOrderNo: `SO${n}`, requestNo: 'PR1', requestId: 'r1', supplierName: '供应商1', storeName: '门店1', status: 'PUSHED', fulfillmentStatus: 'PENDING', ...extra });
 
+test('purchaser store picker combines with lifecycle filters and resets pagination', async () => {
+  const { instance } = center(async () => [row(1, { storeId: 's1' }), row(2, { storeId: 's2', storeName: '门店2', status: 'COMPLETED' }), row(3, { storeId: 's2', storeName: '门店2' })]);
+  instance.data.mode = 'purchaser'; await instance.load();
+  instance.chooseStore({ detail: { value: 2 } });
+  assert.equal(instance.data.visible.length, 2);
+  instance.chooseFilter({ currentTarget: { dataset: { filter: 'completed' } } });
+  assert.equal(instance.data.visible[0].id, 'order2'); assert.equal(instance.data.total, 1);
+});
+
+test('last batch receipt prompts for whole-order completion only when all receipt and exception checks pass', async () => {
+  let pending = 1, prompts = 0, completed = false; const commands = [];
+  const detail = () => ({ ...row(1), version: 7, status: completed ? 'COMPLETED' : 'SHIPPED', deliveryState: completed ? 'COMPLETED' : 'FINISHED',
+    pendingReceiptCount: pending, openReceiptExceptionCount: 0, shortageAgreementRequired: false, items: [{ id: 'p', quantity: '2', receivedQuantity: '2' }], shipments: [{ id: 'batch', currentReceiptRevision: 1 }] });
+  const { instance } = center(async path => path === '/supplier-orders' ? [detail()] : detail(), { roleCommand: async (...args) => { commands.push(args); completed = true; } },
+    { showModal: options => { prompts++; options.success({ confirm: true }); } });
+  const event = { currentTarget: { dataset: { id: 'order1', promptFinalize: true } } };
+  await instance.load(); await instance.open(event); assert.equal(prompts, 0);
+  pending = 0; await instance.open(event);
+  assert.equal(prompts, 1); assert.equal(commands[0][1], '/supplier-orders/order1/confirm-receipt');
+  assert.equal(instance.data.selected.status, 'COMPLETED');
+});
+
 test('store status picker expands and selects a visible tab without changing filters on collapse', async () => {
   const { instance } = center(async () => [row(1, { status: 'CANCELED' }), row(2)]);
   await instance.load(); instance.toggleStatusExpanded();
@@ -154,7 +176,7 @@ test('store must explicitly accept supplier refusal or may continue the whole-or
   assert.equal(instance.data.objectionOpen, false);
   assert.equal(instance.data.objectionItems[0].objectionQuantity, '2');
   await instance.finalize(tap('order1'));
-  assert.match(prompt, /确认即接受剩余数量不再补发/); assert.equal(writes, 0);
+  assert.match(prompt, /供应商提出按实收结算/); assert.equal(writes, 0);
 });
 
 test('formal pagination counts orders, does not group same-source or same-supplier orders', async () => {
@@ -194,7 +216,7 @@ test('store order tabs retain exception labels alongside receipt tasks and class
   assert.equal(byId.order1.stage, 'receiving'); assert.equal(byId.order1.exceptionLabel, '待供应商处理');
   assert.equal(byId.order2.stage, 'exception'); assert.equal(byId.order2.displayStatus, '待门店确认异常');
   assert.equal(byId.order3.displayStatus, '待供应商补发');
-  assert.equal(byId.order4.displayStatus, '补发被拒 · 待门店确认');
+  assert.equal(byId.order4.displayStatus, '按实收结算待确认');
   assert.equal(byId.order5.stage, 'shipping'); assert.equal(byId.order6.stage, 'receiving');
   assert.equal(byId.order7.stage, 'completed'); assert.equal(byId.order7.exceptionLabel, '');
   assert.equal(byId.order8.stage, 'closed');
@@ -209,11 +231,11 @@ test('store order tabs match live batch progress and list labels rather than mix
     row(3, { deliveryState: 'DISPUTED', status: 'SHIPPED', pendingReceiptCount: 0 }),
     row(4, { deliveryState: 'IN_PROGRESS', status: 'PARTIAL_SHIPPED', pendingReceiptCount: 0 }),
     row(5), row(6, { status: 'SHIPPED', fulfillmentStatus: 'COMPLETED' }),
-    row(7, { status: 'REJECTED' }), row(8, { status: 'PARTIAL_SHIPPED', receiptExceptionCount: 1, pendingReceiptCount: 0 }),
+    row(7, { status: 'REJECTED' }), row(8, { status: 'PARTIAL_SHIPPED', receiptExceptionCount: 1, pendingReceiptCount: 0 }), row(9, { status: 'CANCELED' }),
   ];
   const { instance } = center(async () => rows);
   await instance.load();
-  for (const [filter, expected] of Object.entries({ receiving: ['order1'], confirm: ['order2'], exception: ['order3', 'order8'], shipping: ['order4'], pending: ['order5'], completed: ['order6'], closed: ['order7'] })) {
+  for (const [filter, expected] of Object.entries({ receiving: ['order1'], confirm: ['order2'], exception: ['order3', 'order8'], shipping: ['order4'], pending: ['order5'], completed: ['order6'], rejected: ['order7'], closed: ['order9'] })) {
     instance.chooseFilter({ currentTarget: { dataset: { filter } } });
     assert.deepEqual(Array.from(instance.data.visible, item => item.id), expected);
     assert.equal(instance.data.tabs.find(tab => tab.value === filter).count, expected.length);
@@ -259,7 +281,7 @@ test('closed and completed filters do not mix lifecycle stages and failed reads 
   let fail = false;
   const { instance } = center(async () => { if (fail) throw new Error('读取失败'); return [row(1), row(2, { status: 'SHIPPED' }), row(3, { status: 'COMPLETED' }), row(4, { status: 'REJECTED' })]; });
   await instance.load(); instance.chooseFilter({ currentTarget: { dataset: { filter: 'receiving' } } }); assert.equal(instance.data.visible[0].id, 'order2');
-  instance.chooseFilter({ currentTarget: { dataset: { filter: 'closed' } } }); assert.equal(instance.data.visible[0].id, 'order4');
+  instance.chooseFilter({ currentTarget: { dataset: { filter: 'rejected' } } }); assert.equal(instance.data.visible[0].id, 'order4');
   fail = true; await instance.load(); assert.equal(instance.data.error, '读取失败'); assert.equal(instance.data.visible.length, 0);
 });
 

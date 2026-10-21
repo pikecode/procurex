@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Alert, App, Button, Dropdown, Form, Input, Modal, Select, Spin, Table } from 'antd';
+import { Alert, App, Button, Dropdown, Form, Grid, Input, Modal, Select, Spin, Table } from 'antd';
 import { Archive, CalendarClock, Copy, MoreHorizontal, PackageOpen, Pencil } from 'lucide-react';
 import { TemplateProducts, cycleChoices, termModes } from '../components/TemplateProducts';
 import '../components/TemplateProducts.css';
@@ -13,6 +13,7 @@ import { selectTemplateSuppliers } from '../lib/templateSuppliers';
 type Mode = 'edit' | 'products' | 'settlement' | 'copy' | 'archive';
 const titles = { edit: '编辑模板', products: '配置商品', settlement: '结算配置', copy: '复制模板', archive: '归档模板' };
 export default function Templates() {
+  const screens = Grid.useBreakpoint();
   const data = useRows<Template>('/templates'); const stores = useRows<Named>('/stores');
   const products = useRows<CatalogProduct>('/products'); const suppliers = useRows<CatalogSupplier>('/suppliers');
   const categories = useRows<Named>('/categories'); const units = useRows<Named>('/units');
@@ -85,7 +86,7 @@ export default function Templates() {
         await request(`/templates/${detail.id}/items`, { method: 'PUT', body: { expectedVersion: detail.version, confirmCycleOverrideRemoval: true, items: nextItems.map(item => ({ productId: item.productId, salesPrice: supplierPrice(item, [...item.suppliers].sort((a, b) => a.priority - b.priority || a.supplierId.localeCompare(b.supplierId))[0]!), sortOrder: item.sortOrder, isEnabled: item.isEnabled, minOrderQty: item.minOrderQty, orderMultiple: item.orderMultiple, suppliers: item.suppliers.map(link => ({ supplierId: link.supplierId, priority: link.priority, salesPrice: supplierPrice(item, link) })) })) } });
       } else if (mode === 'settlement') {
         const active = new Set(items.filter(item => item.isEnabled).flatMap(item => item.suppliers.map(link => link.supplierId)));
-        const rows = (current.rows || []).filter((row: TemplateCycleOverride) => nextStores.includes(row.storeId) && active.has(row.supplierId));
+        const rows = nextStores.flatMap(storeId => suppliers.rows.filter(supplier => active.has(supplier.id) && termModes.has(supplier.defaultSettlementMode)).map(supplier => ({ storeId, supplierId: supplier.id, settlementCycle: (current.rows || []).find((row: TemplateCycleOverride) => row.storeId === storeId && row.supplierId === supplier.id)?.settlementCycle || supplier.defaultSettlementCycle })));
         await request(`/templates/${detail.id}/settlement-cycles`, { method: 'PUT', body: { expectedVersion: detail.version, rows } });
       } else {
         // Basic editing must not silently inherit or rewrite supplier choices.
@@ -120,9 +121,8 @@ export default function Templates() {
     configured: cycles.filter(row => row.storeId === storeId).length,
   }));
   const setStoreCycle = (storeId: string, supplierId: string, value: string) => {
-    const defaultValue = suppliers.rows.find(supplier => supplier.id === supplierId)?.defaultSettlementCycle;
     const rest = cycles.filter(row => !(row.storeId === storeId && row.supplierId === supplierId));
-    form.setFieldValue('rows', value && value !== defaultValue ? [...rest, { storeId, supplierId, settlementCycle: value }] : rest);
+    form.setFieldValue('rows', [...rest, { storeId, supplierId, settlementCycle: value }]);
   };
   const storeCycleColumns = (storeId: string, storeName: string) => [
     { title: '供应商', render: (_: unknown, row: { supplier: CatalogSupplier; cycle?: string }) => row.supplier.name },
@@ -160,7 +160,7 @@ export default function Templates() {
           </div>
         </aside>
         <div className="template-settlement-pane">
-          {activeStoreId ? <Table size="small" rowKey="supplierId" pagination={false} dataSource={storeGroups.find(group => group.storeId === activeStoreId)!.suppliers} columns={storeCycleColumns(activeStoreId, storeGroups.find(group => group.storeId === activeStoreId)!.name)} /> : null}
+          {activeStoreId ? <Table size="small" rowKey={row => row.supplier.id} pagination={false} dataSource={storeGroups.find(group => group.storeId === activeStoreId)!.suppliers} columns={storeCycleColumns(activeStoreId, storeGroups.find(group => group.storeId === activeStoreId)!.name)} /> : null}
           <div className="template-settlement-summary">共 {storeGroups.length} 个门店 · 已配置 {totalConfigured} / {totalConfigurable} 条门店账期</div>
         </div>
       </div>}
@@ -172,7 +172,7 @@ export default function Templates() {
       { title: '门店数', width: 78, align: 'center', render: (_, row) => row.storeIds.length },
       { title: '备注', dataIndex: 'remark', ellipsis: true },
       { title: '状态', width: 76, ellipsis: true, render: (_, row) => row.isArchived ? '已归档' : '有效' },
-      { title: '操作', align: 'right' as const, width: 116, fixed: 'right', render: (_, row) => <RowActions ariaLabel={row.name} actions={[
+      { title: '操作', align: 'right' as const, width: 520, fixed: screens.lg ? 'right' : undefined, render: (_, row) => <RowActions expand ariaLabel={row.name} actions={[
       { key: 'edit', label: '编辑', icon: <Pencil size={15} />, disabled: row.isArchived, disabledReason: row.isArchived ? '已归档模板不可编辑' : undefined, onClick: () => edit('edit', row) },
       { key: 'products', label: titles.products, icon: <PackageOpen size={15} />, disabled: row.isArchived, disabledReason: row.isArchived ? '已归档模板不可配置' : undefined, onClick: () => edit('products', row) },
       { key: 'settlement', label: titles.settlement, icon: <CalendarClock size={15} />, disabled: row.isArchived, disabledReason: row.isArchived ? '已归档模板不可配置' : undefined, onClick: () => edit('settlement', row) },

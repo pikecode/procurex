@@ -64,7 +64,7 @@ export async function loadFundingPaymentStates(tx: Prisma.TransactionClient, all
 }
 
 export async function refreshRequestPaymentSummary(tx: Prisma.TransactionClient, requestId: string): Promise<void> {
-  const request = await tx.purchaseRequest.findUniqueOrThrow({ where: { id: requestId }, include: { supplierOrders: { include: { shipments: true, items: true } } } });
+  const request = await tx.purchaseRequest.findUniqueOrThrow({ where: { id: requestId }, include: { supplierOrders: { where: { withdrawnAt: null }, include: { shipments: true, items: true } } } });
   const allocations = await tx.fundingAllocation.findMany({ where: { AND: [requestFundingWhere(requestId), {
     OR: [{ supplierOrderId: null }, { supplierOrder: { status: { notIn: ['REJECTED', 'CANCELED'] } } }],
   }] } });
@@ -85,7 +85,7 @@ export async function refreshRequestPaymentSummary(tx: Prisma.TransactionClient,
 type EffectiveFundingItem = { supplierId: string; salesLineAmount: Decimal.Value; settlementModeSnapshot?: SettlementMode | null; settlementCycleSnapshot?: string | null };
 
 export async function synchronizeRequestFunding(tx: Prisma.TransactionClient, requestId: string, options: { requireFull?: boolean; sourceId?: string; priceAdjustmentId?: string; initial?: boolean; deferCreditShortfall?: boolean; excludeShipmentFreightId?: string; effectiveItems?: EffectiveFundingItem[]; effectiveSalesGoodsAmount?: Decimal.Value } = {}): Promise<RequestFundingResult> {
-  const request = await tx.purchaseRequest.findUniqueOrThrow({ where: { id: requestId }, include: { items: true, supplierOrders: { include: { shipments: true, items: true } } } });
+  const request = await tx.purchaseRequest.findUniqueOrThrow({ where: { id: requestId }, include: { items: true, supplierOrders: { where: { withdrawnAt: null }, include: { shipments: true, items: true } } } });
   const account = await tx.storeAccount.findUniqueOrThrow({ where: { storeId: request.storeId } });
   const creditMovement = (id: string, before: Decimal.Value, after: Decimal.Value) => recordCreditMovement(tx, {
     accountId: account.id, fundingAllocationId: id, before, after,

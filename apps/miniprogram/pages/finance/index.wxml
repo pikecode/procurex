@@ -8,6 +8,7 @@
   <view class="card" wx:if="{{pendingCommand}}"><text class="card-title">上次操作结果待确认</text><button class="secondary" bindtap="recoverCommand" disabled="{{reviewing}}" loading="{{reviewing}}">核对提交结果</button></view>
   <view class="card" wx:if="{{detailLoading}}">正在读取明细</view>
   <view class="card" wx:if="{{selected}}">
+    <supplier-price-notice visible="{{selected.nonDefaultSupplier}}" />
     <view class="back-link" bindtap="backToList">‹ 返回列表</view>
     <view class="row-title"><text>{{selected.title}}</text><text class="status {{selected.status === 'REJECTED' ? 'tone-danger' : selected.status === 'PENDING' || selected.status === 'PENDING_SETTLEMENT_CONFIRMATION' ? 'tone-warn' : 'tone-brand'}}">{{selectedKind !== 'payment' && selected.status === 'OPEN' ? '待结清' : labels.status(selected.status || selected.settlementStatus)}}</text></view>
     <block wx:if="{{selectedKind === 'payment'}}">
@@ -26,6 +27,7 @@
         <view class="payment-select-row" wx:for="{{paymentLines}}" wx:key="settlementItemId" data-id="{{item.settlementItemId}}" bindtap="togglePaymentItem"><view class="payment-check {{item.checked ? 'is-checked' : ''}}">{{item.checked ? '✓' : ''}}</view><view class="payment-select-copy"><text>{{item.label}}</text><text class="muted">账单金额 ¥{{labels.money(item.amount)}}</text></view></view>
         <button class="primary" bindtap="prepareSupplierPayment" disabled="{{!paymentSelection.length || paymentSubmitting || pendingCommand}}" loading="{{paymentSubmitting && !paymentPreview}}">核对可付金额</button>
         <view wx:if="{{paymentPreview}}" class="payment-preview">
+          <supplier-price-notice visible="{{paymentPreview.nonDefaultSupplier}}" />
           <view class="row-title"><text>本次付款金额</text><text class="finance-amount-inline">¥{{labels.money(paymentPreview.totalPayableAmount)}}</text></view>
           <view class="muted" wx:for="{{paymentPreview.items}}" wx:key="settlementItemId">{{item.supplierOrderNo}} · ¥{{labels.money(item.payableAmount)}}</view>
           <view class="field"><text class="field-label">付款日期 *</text><input type="date" value="{{paymentDate}}" data-field="paymentDate" bindinput="onPaymentField" disabled="{{paymentSubmitting || paymentUploading}}" /></view>

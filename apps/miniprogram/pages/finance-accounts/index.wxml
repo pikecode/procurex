@@ -2,6 +2,7 @@
 <view class="page">
   <view class="business-heading"><view><text class="business-title">{{store ? store.name : '门店账户'}}</text><text class="muted">{{user.displayName}}</text></view><button class="ghost" bindtap="loadWork" disabled="{{loading || submitting || uploading || mode}}">刷新</button></view>
   <view class="error-banner" wx:if="{{error}}">{{error}}</view>
+  <supplier-price-notice visible="{{mode === 'clearing' && (creditPriceNotice || preview.nonDefaultSupplier)}}" />
   <view class="band" wx:if="{{pendingCommand}}"><text class="form-title">上次提交结果待确认</text><button class="secondary" bindtap="recoverCommand" disabled="{{submitting || uploading}}" loading="{{submitting}}">核对原提交结果</button></view>
   <view class="workspace-loading" wx:if="{{loading}}">正在读取账户</view>
   <view class="band" wx:if="{{!store}}"><input class="business-search" placeholder="搜索门店名称" value="{{search}}" bindinput="onSearch" /><view class="row pressable" wx:for="{{visibleStores}}" wx:key="id" data-id="{{item.id}}" bindtap="openStore"><view class="row-title"><text>{{item.name}}</text><text class="menu-chevron">›</text></view><text class="muted">未销账 ¥{{labels.money(item.account.creditUsed)}} · 储值 ¥{{labels.money(item.account.balance)}}</text></view><view class="empty-state" wx:if="{{!visibleStores.length && !loading && !error}}">暂无匹配门店</view></view>

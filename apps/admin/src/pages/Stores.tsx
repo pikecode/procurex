@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Alert, App, Button, Cascader, Checkbox, Descriptions, Divider, Form, Input, Modal, Select, Tag, Tooltip, Tree } from 'antd';
+import { Alert, App, Button, Cascader, Checkbox, Descriptions, Divider, Form, Grid, Input, Modal, Select, Tag, Tooltip, Tree } from 'antd';
 import { Eye, Folders, Pencil, Trash2 } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ListPage } from '../components/ListPage';
@@ -25,6 +25,7 @@ interface StoreForm {
   receiptContactName?: string; receiptContactPhone?: string; status: string;
 }
 export default function Stores({ user }: { user: User }) {
+  const screens = Grid.useBreakpoint();
   const data = useRows<Store>('/stores'); const groups = useRows<Group>('/store-groups');
   const [params, setParams] = useSearchParams(); const groupKey = params.get('group') || 'all';
   const selectedGroup = groups.rows.find(group => group.id === groupKey);
@@ -111,7 +112,7 @@ export default function Stores({ user }: { user: User }) {
         { title: '门店联系号码', dataIndex: 'contactPhone', width: 180, render: value => value || '-' },
         { title: '门店类型', dataIndex: 'storeType', width: 120, render: value => types.find(type => type.value === value)?.label || '-' },
         { title: '门店状态', dataIndex: 'status', width: 100, render: value => <Status value={value} /> },
-        { title: '操作', align: 'right' as const, width: 116, fixed: 'right', render: (_, row) => <RowActions ariaLabel={row.name} actions={[
+        { title: '操作', align: 'right' as const, width: 132, fixed: screens.lg ? 'right' : undefined, render: (_, row) => <RowActions expand ariaLabel={row.name} actions={[
      { key: 'view', label: '查看', icon: <Eye size={15} />, onClick: () => setDetail(row) },
      writable && { key: 'edit', label: '编辑', icon: <Pencil size={15} />, onClick: () => edit(row) },
      writable && { key: 'delete', label: '删除', icon: <Trash2 size={15} />, danger: true, onClick: () => { setDeleteError(''); setDeleting(row); } },
@@ -132,7 +133,7 @@ export default function Stores({ user }: { user: User }) {
           <Form.Item name="groupName" label="所属分组"><Select allowClear placeholder="未分组" loading={groups.loading} options={groups.rows.filter(group => group.status === 'ACTIVE' || group.name === editing?.groupName).map(group => ({ value: group.name, label: group.name + (group.status === 'ACTIVE' ? '' : '（已停用）') }))} /></Form.Item>
           <Form.Item name="storeType" label="门店类型" rules={[{ required: true, message: '请选择门店类型' }]}><Select options={types} /></Form.Item>
           <Form.Item name="contactName" label="联系人" rules={required}><Input maxLength={120} /></Form.Item>
-          <Form.Item name="contactPhone" label="联系电话" rules={required}><Input maxLength={32} /></Form.Item>
+          <Form.Item name="contactPhone" label="联系电话" rules={[...required, { pattern: /^1[3-9]\d{9}$/, transform: value => value?.trim(), message: '请填写正确的11位手机号码' }]}><Input maxLength={11} inputMode="tel" /></Form.Item>
           <Form.Item name="region" label="门店省市区" className="full-width" rules={[{ required: !editing?.address || Boolean(splitAddress(editing.address).region), message: '请选择省市区' }]}><Cascader options={regionOptions} placeholder="请选择省 / 市 / 区" showSearch /></Form.Item>
           <Form.Item name="addressDetail" label="门店详细地址" className="full-width" rules={required}><Input maxLength={300} /></Form.Item>
           {editing && <Form.Item name="status" label="状态"><Select options={statusOptions} /></Form.Item>}
@@ -152,7 +153,7 @@ export default function Stores({ user }: { user: User }) {
             <Form.Item name="receiptRegion" label="收货省市区" className="full-width" rules={[{ required: !editing?.receiptAddress || Boolean(splitAddress(editing.receiptAddress).region), message: '请选择省市区' }]}><Cascader options={regionOptions} placeholder="请选择省 / 市 / 区" showSearch /></Form.Item>
             <Form.Item name="receiptDetail" label="收货详细地址" className="full-width" rules={required}><Input maxLength={300} /></Form.Item>
             <Form.Item name="receiptContactName" label="收货人" rules={required}><Input maxLength={120} /></Form.Item>
-            <Form.Item name="receiptContactPhone" label="收货电话" rules={required}><Input maxLength={32} /></Form.Item>
+            <Form.Item name="receiptContactPhone" label="收货电话" rules={[...required, { pattern: /^1[3-9]\d{9}$/, transform: value => value?.trim(), message: '请填写正确的11位手机号码' }]}><Input maxLength={11} inputMode="tel" /></Form.Item>
           </>}
         </div>
         {groups.error && <Alert type="warning" title={groups.error} action={<Button onClick={groups.reload}>重试</Button>} />}

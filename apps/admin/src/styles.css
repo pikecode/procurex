@@ -1,8 +1,9 @@
 *{box-sizing:border-box}body{margin:0;font-family:Arial,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink1);background:var(--canvas);letter-spacing:0}button svg{flex-shrink:0}a{color:inherit}h1,h2,p{margin-top:0}.startup{min-height:100dvh;display:grid;place-items:center}.admin-shell{display:grid;grid-template-columns:216px minmax(0,1fr);min-height:100dvh}.admin-shell.is-collapsed{grid-template-columns:80px minmax(0,1fr)}.sidebar{background:var(--surface);border-right:1px solid var(--line);position:sticky;top:0;height:100dvh;overflow-y:auto}.brand{height:94px;padding:24px;display:flex;gap:10px;align-items:center;text-decoration:none;color:var(--ink1);font-size:21px;font-weight:700;white-space:nowrap}.brand svg{color:var(--brand);flex-shrink:0}.brand small{display:block;color:var(--ink3);font-size:11px;font-weight:400;line-height:20px}.is-collapsed .brand{padding:24px 28px}.is-collapsed .brand span{display:none}.sidebar .ant-menu{border-inline-end:0!important;padding:4px 8px}.sidebar .ant-menu-submenu-title{font-weight:600}.main-column{min-width:0}.topbar{height:62px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 24px;gap:12px;background:var(--surface)}.actions,.row-actions{display:flex;align-items:center;gap:8px}
-/* 操作列统一走 RowActions：图标+文案链接按钮，过多时收进「更多」下拉。
+/* 操作列统一走 RowActions：常用操作仅显示图标，业务操作保留文案，过多时收进「更多」下拉。
    原来的 gap:0 让相邻图标按钮贴在一起，既看不出边界也容易误触。 */
 .row-actions{gap:2px;white-space:nowrap;justify-content:flex-end;padding-right:8px}
 .row-actions .ant-btn-link{padding-inline:6px}
+.row-actions .row-action-icon{width:32px;min-width:32px;height:32px;padding:0}
 .row-actions .row-actions-more{width:30px;min-width:30px;height:30px;padding:0;color:var(--ink2)}
 .row-actions-more:hover{color:var(--brand);background:var(--brandSoft)}
 .row-actions-empty{color:var(--ink4)}

@@ -6,7 +6,7 @@ import { RequireRoles } from '../auth/roles.decorator.js';
 import { RolesGuard } from '../auth/roles.guard.js';
 import { throwIfInvalid } from '../common/request-contract.js';
 import { UsersService, type UserView, type UserScopeInput } from './users.service.js';
-import { ASSIGNED_STORE_ROLES } from '../auth/store-scope.js';
+import { MULTI_STORE_ROLES } from '../auth/store-scope.js';
 import { UserScopeType, UserStatus } from '../../../../packages/backend/generated/prisma/enums.js';
 import { validateExpectedVersion, validateUuid, type ValidationIssue } from '../../../../packages/domain/src/validation.js';
 
@@ -18,7 +18,7 @@ type PatchUserBody = {
   role?: unknown;
 };
 
-const userRoles = ['ADMIN', 'PURCHASER', 'HQ_FINANCE', 'STORE', 'STORE_FINANCE', 'SUPPLIER', ...ASSIGNED_STORE_ROLES];
+const userRoles = ['ADMIN', 'PURCHASER', 'HQ_FINANCE', 'STORE', 'STORE_FINANCE', 'SUPPLIER', ...MULTI_STORE_ROLES];
 
 @Controller('users')
 @UseGuards(AuthGuard, RolesGuard)
@@ -39,14 +39,15 @@ export class UsersController {
     if (typeof body.displayName !== 'string' || !body.displayName.trim() || body.displayName.trim().length > 120) issues.push({ field: 'displayName', code: 'INVALID_DISPLAY_NAME', message: '请填写姓名，最多120字' });
     if (typeof body.role !== 'string' || !userRoles.includes(body.role)) issues.push({ field: 'role', code: 'INVALID_ROLE', message: '请选择有效角色' });
     const type = body.role === 'SUPPLIER' ? UserScopeType.SUPPLIER : ['STORE', 'STORE_FINANCE'].includes(String(body.role)) ? UserScopeType.STORE
-      : (ASSIGNED_STORE_ROLES as readonly string[]).includes(String(body.role)) ? UserScopeType.MULTI_STORE : UserScopeType.COMPANY;
+      : (MULTI_STORE_ROLES as readonly string[]).includes(String(body.role)) ? UserScopeType.MULTI_STORE : UserScopeType.COMPANY;
     if (type === UserScopeType.STORE) issues.push(...validateUuid('storeId', body.storeId));
     if (type === UserScopeType.SUPPLIER) issues.push(...validateUuid('supplierId', body.supplierId));
     const storeIds = type === UserScopeType.MULTI_STORE ? parseStoreIds(body.storeIds, 'storeIds', issues) : undefined;
-    if ((type !== UserScopeType.STORE && body.storeId != null) || (type !== UserScopeType.SUPPLIER && body.supplierId != null) || (type !== UserScopeType.MULTI_STORE && body.storeIds != null)) issues.push({ field: 'scope', code: 'INVALID_SCOPE', message: '角色与所属门店或供应商不匹配' });
+    const storeGroupIds = type === UserScopeType.MULTI_STORE ? parseStoreIds(body.storeGroupIds, 'storeGroupIds', issues) : undefined;
+    if ((type !== UserScopeType.STORE && body.storeId != null) || (type !== UserScopeType.SUPPLIER && body.supplierId != null) || (type !== UserScopeType.MULTI_STORE && (body.storeIds != null || body.storeGroupIds != null))) issues.push({ field: 'scope', code: 'INVALID_SCOPE', message: '角色与所属门店或供应商不匹配' });
     throwIfInvalid(issues);
     return this.usersService.createUser({ username: body.username as string, password: body.password as string, displayName: (body.displayName as string).trim(), role: body.role as string,
-      scope: { type, ...(type === UserScopeType.STORE ? { storeId: body.storeId as string } : {}), ...(type === UserScopeType.SUPPLIER ? { supplierId: body.supplierId as string } : {}), ...(storeIds ? { storeIds } : {}) } }, masterDataAuditContext(request));
+      scope: { type, ...(type === UserScopeType.STORE ? { storeId: body.storeId as string } : {}), ...(type === UserScopeType.SUPPLIER ? { supplierId: body.supplierId as string } : {}), ...(storeIds ? { storeIds } : {}), ...(storeGroupIds ? { storeGroupIds } : {}) } }, masterDataAuditContext(request));
   }
 
   @Patch(':id')
@@ -127,8 +128,9 @@ function parsePatchUserInput(id: string, body: PatchUserBody): {
     if (type === UserScopeType.STORE && (typeof storeId !== 'string' || validateUuid('scope.storeId', storeId).length > 0)) issues.push({ field: 'scope.storeId', code: 'INVALID_SCOPE_ID', message: 'store scope requires a valid storeId' });
     if (type === UserScopeType.SUPPLIER && (typeof supplierId !== 'string' || validateUuid('scope.supplierId', supplierId).length > 0)) issues.push({ field: 'scope.supplierId', code: 'INVALID_SCOPE_ID', message: 'supplier scope requires a valid supplierId' });
     const storeIds = type === UserScopeType.MULTI_STORE ? parseStoreIds(value.storeIds, 'scope.storeIds', issues) : undefined;
-    if ((type !== UserScopeType.STORE && storeId != null) || (type !== UserScopeType.SUPPLIER && supplierId != null) || (type !== UserScopeType.MULTI_STORE && value?.storeIds != null)) issues.push({ field: 'scope', code: 'INVALID_SCOPE', message: '所属范围与门店或供应商不匹配' });
-    if (type) scope = { type, ...(typeof storeId === 'string' ? { storeId } : {}), ...(typeof supplierId === 'string' ? { supplierId } : {}), ...(storeIds ? { storeIds } : {}) };
+    const storeGroupIds = type === UserScopeType.MULTI_STORE ? parseStoreIds(value.storeGroupIds, 'scope.storeGroupIds', issues) : undefined;
+    if ((type !== UserScopeType.STORE && storeId != null) || (type !== UserScopeType.SUPPLIER && supplierId != null) || (type !== UserScopeType.MULTI_STORE && (value?.storeIds != null || value?.storeGroupIds != null))) issues.push({ field: 'scope', code: 'INVALID_SCOPE', message: '所属范围与门店或供应商不匹配' });
+    if (type) scope = { type, ...(typeof storeId === 'string' ? { storeId } : {}), ...(typeof supplierId === 'string' ? { supplierId } : {}), ...(storeIds ? { storeIds } : {}), ...(storeGroupIds ? { storeGroupIds } : {}) };
   }
 
   if (body.role !== undefined && (typeof body.role !== 'string' || !userRoles.includes(body.role))) issues.push({ field: 'role', code: 'INVALID_ROLE', message: '请选择有效角色' });
@@ -144,8 +146,9 @@ function parsePatchUserInput(id: string, body: PatchUserBody): {
 }
 
 function parseStoreIds(value: unknown, field: string, issues: ValidationIssue[]): string[] | undefined {
-  if (!Array.isArray(value) || !value.length || value.length > 500) {
-    issues.push({ field, code: 'INVALID_STORE_SCOPE', message: '请选择1至500个门店' });
+  if (value === undefined) return [];
+  if (!Array.isArray(value) || value.length > 500) {
+    issues.push({ field, code: 'INVALID_STORE_SCOPE', message: '请选择最多500项授权范围' });
     return undefined;
   }
   for (const [index, id] of value.entries()) issues.push(...validateUuid(`${field}.${index}`, id));

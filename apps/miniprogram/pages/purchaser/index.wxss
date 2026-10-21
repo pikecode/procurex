@@ -255,3 +255,7 @@
 .assignment-settlement { display: flex; justify-content: space-between; gap: 12rpx; padding: 12rpx 0; font-size: 23rpx; color: var(--ink-3); }
 .page .confirmation-actions > button { padding: 0 10rpx; font-size: 24rpx; white-space: nowrap; }
 .page .confirmation-actions .action-secondary { flex: 0 0 132rpx; }
+.request-receipt-contact { display: flex; flex-wrap: wrap; gap: 12rpx; margin-top: 12rpx; color: var(--ink-3); font-size: 26rpx; }
+.receipt-phone { color: var(--brand); }
+.withdraw-request { display: flex; justify-content: flex-end; margin-top: 20rpx; }
+.returned-record-link { float: right; color: var(--brand); font-size: 24rpx; font-weight: 400; }

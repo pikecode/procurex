@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Button, Input, Popconfirm, Table, Tag, Tooltip } from 'antd';
+import { Alert, Button, Grid, Input, Popconfirm, Table, Tag, Tooltip } from 'antd';
 import { Folder, FolderOpen, ListTree, Minimize2, Pencil, Plus, RotateCcw, Search, Trash2 } from 'lucide-react';
 
 export interface CategoryRow { id: string; name: string; code?: string; parentId?: string | null; sortOrder?: number; version: number }
@@ -8,6 +8,7 @@ export function CategoryTree({ rows, loading, error, reload, writable, edit, rem
   rows: CategoryRow[]; loading: boolean; error: string; reload: () => void; writable: boolean;
   edit: (row: CategoryRow | null, parentId?: string) => void; remove: (row: CategoryRow) => Promise<void>;
 }) {
+  const screens = Grid.useBreakpoint();
   const [search, setSearch] = useState(''); const [collapsed, setCollapsed] = useState<string[]>([]);
   const [page, setPage] = useState(1); const [size, setSize] = useState(10);
   const sorted = [...rows].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0) || a.name.localeCompare(b.name, 'zh-CN'));
@@ -42,8 +43,7 @@ export function CategoryTree({ rows, loading, error, reload, writable, edit, rem
           <span style={{ overflowWrap: 'anywhere' }}>{row.name}</span>
           {!!row.children?.length && <Tag>{row.children.length}</Tag>}
         </span> },
-        ...(writable ? [{ title: '操作', align: 'right' as const, width: 132, fixed: 'right' as const, render: (_: unknown, row: Node) => <RowActions ariaLabel={row.name} actions={[
-          // 编辑最常用，留在外面；新增子分类与删除收进「更多」。
+        ...(writable ? [{ title: '操作', align: 'right' as const, width: 310, fixed: screens.lg ? 'right' as const : undefined, render: (_: unknown, row: Node) => <RowActions expand ariaLabel={row.name} actions={[
           { key: 'edit', label: '编辑', icon: <Pencil size={15} />, onClick: () => edit(row) },
           !row.parentId && { key: 'child', label: '新增子分类', icon: <Plus size={15} />, onClick: () => edit(null, row.id) },
           { key: 'delete', label: '删除', icon: <Trash2 size={15} />, danger: true, confirm: { title: `删除“${row.name}”？` }, onClick: () => remove(row) },

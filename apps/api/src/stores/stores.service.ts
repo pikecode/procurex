@@ -59,6 +59,8 @@ export type StoreAccountView = {
   availableBalance: string;
   creditLimit: string;
   creditUsed: string;
+  creditReserved?: string;
+  creditUnsettled?: string;
   creditCumulative: string | null;
   creditAvailable: string;
   version: number;
@@ -104,6 +106,7 @@ export type ClearingPreviewInput = {
 };
 
 export type CreditItemView = {
+  nonDefaultSupplier?: boolean;
   occurredAt: string;
   supplierId: string | null;
   supplierName: string | null;
@@ -116,6 +119,7 @@ export type CreditItemView = {
 };
 
 export type ClearingPreviewView = {
+  nonDefaultSupplier?: boolean;
   storeId: string;
   totalAmount: string;
   items: ClearingPreviewItemView[];
@@ -156,6 +160,7 @@ export type ClearingItemView = {
 };
 
 export type ClearingPreviewItemView = {
+  nonDefaultSupplier?: boolean;
   fundingAllocationId: string;
   method: FundingAllocationMethod;
   targetAmount: string;
@@ -283,8 +288,16 @@ export class StoresService {
 
   async getAccount(storeId: string): Promise<StoreAccountView> {
     await this.assertStoreExists(storeId);
-    const account = await this.database.client.storeAccount.findUnique({ where: { storeId } });
-    return toStoreAccountView(storeId, account);
+    return this.database.client.$transaction(async tx => {
+      const account = await tx.storeAccount.findUnique({ where: { storeId } });
+      const occupied = await tx.fundingAllocation.aggregate({ where: { storeId, method: 'CREDIT',
+        supplierOrder: { status: { notIn: ['COMPLETED', 'REJECTED', 'CANCELED'] } } }, _sum: { creditOutstanding: true } });
+      const completed = await tx.fundingAllocation.aggregate({ where: { storeId, method: 'CREDIT',
+        supplierOrder: { status: 'COMPLETED' } }, _sum: { creditOutstanding: true } });
+      const reserved = occupied._sum.creditOutstanding ?? new Decimal(0);
+      return { ...toStoreAccountView(storeId, account), creditReserved: reserved.toFixed(2),
+        creditUnsettled: (completed._sum.creditOutstanding ?? new Decimal(0)).toFixed(2) };
+    }, { isolationLevel: 'RepeatableRead' });
   }
 
   async removeStore(id: string, expectedVersion: number, context?: MasterDataAuditContext) {
@@ -496,10 +509,10 @@ export class StoresService {
     await this.assertStoreExists(storeId);
     const rows = await this.database.client.fundingAllocation.findMany({
       where: { storeId, active: true, creditOutstanding: { gt: 0 } },
-      include: { supplierOrder: { select: { supplierOrderNo: true, supplierId: true, supplier: { select: { name: true } } } } },
+      include: { supplierOrder: { select: { supplierOrderNo: true, nonDefaultSupplier: true, supplierId: true, supplier: { select: { name: true } } } } },
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     });
-    return rows.map(row => ({ occurredAt: row.createdAt.toISOString(), supplierId: row.supplierOrder?.supplierId ?? null,
+    return rows.map(row => ({ nonDefaultSupplier: row.supplierOrder?.nonDefaultSupplier ?? false, occurredAt: row.createdAt.toISOString(), supplierId: row.supplierOrder?.supplierId ?? null,
       supplierName: row.supplierOrder?.supplier.name ?? null, fundingAllocationId: row.id, supplierOrderNo: row.supplierOrder?.supplierOrderNo ?? null,
       requestId: row.requestId, method: row.method, creditOutstanding: row.creditOutstanding.toFixed(2), version: row.version }));
   }
@@ -519,6 +532,7 @@ export class StoresService {
     await this.assertStoreExists(storeId, transaction);
     const allocations = await (transaction ?? (this.database.client as Prisma.TransactionClient)).fundingAllocation.findMany({
       where: { id: { in: input.fundingAllocationIds } },
+      include: { supplierOrder: { select: { nonDefaultSupplier: true } } },
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     });
     if (allocations.length !== input.fundingAllocationIds.length) {
@@ -555,6 +569,7 @@ export class StoresService {
 
       return {
         fundingAllocationId: allocation.id,
+        nonDefaultSupplier: allocation.supplierOrder?.nonDefaultSupplier ?? false,
         method: allocation.method,
         targetAmount: allocation.targetAmount.toFixed(2),
         netPaid: allocation.netPaid.toFixed(2),
@@ -569,6 +584,7 @@ export class StoresService {
       storeId,
       totalAmount: totalAmount.toFixed(2),
       items,
+      nonDefaultSupplier: items.some(item => item.nonDefaultSupplier),
     };
   }
 

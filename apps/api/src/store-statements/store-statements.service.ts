@@ -23,6 +23,7 @@ export type StoreStatementSummaryView = {
   type: 'STORE';
   storeId: string;
   supplierId: string;
+  supplierName: string;
   cycle: SettlementCycle;
   periodKey: string;
   periodStart: string;
@@ -38,6 +39,7 @@ export type StoreStatementSummaryView = {
   adjustmentSettlementItemIds: string[];
   adjustmentItems: Array<{ settlementItemId: string; amount: string; supplierOrderId?: string }>;
   lineCount: number;
+  nonDefaultSupplier?: boolean;
 };
 
 export type StoreStatementDetailView = StoreStatementSummaryView & {
@@ -48,6 +50,7 @@ export type StoreStatementLineView = {
   settlementItemId: string;
   supplierOrderId: string;
   supplierOrderNo: string;
+  nonDefaultSupplier?: boolean;
   goodsAmount: string;
   freightAmount: string;
   totalAmount: string;
@@ -62,6 +65,7 @@ type StatementGroup = {
   id: string;
   storeId: string;
   supplierId: string;
+  supplierName: string;
   cycle: SettlementCycle;
   periodKey: string;
   periodStart: string;
@@ -154,6 +158,7 @@ export class StoreStatementsService {
           }),
           storeId: order.storeId,
           supplierId: order.supplierId,
+          supplierName: order.supplier?.name ?? order.supplierId,
           cycle,
           periodKey,
           periodStart: period.startDate,
@@ -168,7 +173,7 @@ export class StoreStatementsService {
 
     const adjustmentOrders = await this.database.client.supplierOrder.findMany({
       where: { storeId: storeFilter(input.storeId, input.storeIds), supplierId: input.supplierId, settlementMode: 'COMPANY_TERM' },
-      select: { id: true, settlementMode: true },
+      select: { id: true, settlementMode: true, supplier: { select: { name: true } } },
     });
     const adjustmentDocuments = await this.database.client.adjustmentDocument?.findMany({ where: {
       storeId: storeFilter(input.storeId, input.storeIds), supplierId: input.supplierId, side: 'STORE',
@@ -180,7 +185,7 @@ export class StoreStatementsService {
       const key = `${document.storeId}:${document.supplierId}:${document.settlementPeriodKey}${period.cycle === 'IMMEDIATE' ? `:${document.supplierOrderId}` : ''}`;
       const group = groups.get(key) ?? {
         id: encodeStatementId({ storeId: document.storeId, supplierId: document.supplierId, cycle: period.cycle, periodStart: period.periodStart, periodEndExclusive: period.periodEndExclusive, orderId: period.cycle === 'IMMEDIATE' ? document.supplierOrderId : undefined }),
-        storeId: document.storeId, supplierId: document.supplierId, cycle: period.cycle, periodKey: document.settlementPeriodKey,
+        storeId: document.storeId, supplierId: document.supplierId, supplierName: adjustmentOrders.find(order => order.id === document.supplierOrderId)?.supplier?.name ?? document.supplierId, cycle: period.cycle, periodKey: document.settlementPeriodKey,
         periodStart: period.periodStart, periodEndExclusive: period.periodEndExclusive, lines: [],
         paymentSummary: { pendingAmount: new Decimal(0), confirmedAmount: new Decimal(0) }, adjustmentAmount: new Decimal(0), adjustmentSettlementItemIds: [], adjustmentItems: [],
       };
@@ -209,6 +214,7 @@ function toLineView(order: StatementOrder, snapshot?: { goodsAmount: import('dec
     settlementItemId: encodeSettlementItemId('STORE_RECEIVABLE', order.id),
     supplierOrderId: order.id,
     supplierOrderNo: order.supplierOrderNo,
+    nonDefaultSupplier: order.nonDefaultSupplier,
     goodsAmount: goodsAmount.toFixed(2),
     freightAmount: freightAmount.toFixed(2),
     totalAmount: (snapshot?.totalAmount ?? goodsAmount.plus(freightAmount)).toFixed(2),
@@ -235,6 +241,7 @@ function toSummaryView(group: StatementGroup): StoreStatementSummaryView {
     type: 'STORE',
     storeId: group.storeId,
     supplierId: group.supplierId,
+    supplierName: group.supplierName,
     cycle: group.cycle,
     periodKey: group.periodKey,
     periodStart: group.periodStart,
@@ -250,6 +257,7 @@ function toSummaryView(group: StatementGroup): StoreStatementSummaryView {
     adjustmentSettlementItemIds: group.adjustmentSettlementItemIds,
     adjustmentItems: group.adjustmentItems,
     lineCount: group.lines.length,
+    nonDefaultSupplier: group.lines.some(line => line.nonDefaultSupplier),
   };
 }
 

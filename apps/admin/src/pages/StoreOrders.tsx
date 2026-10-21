@@ -1,4 +1,5 @@
 import { modalWidth } from '../lib/theme';
+import { SupplierPriceNotice } from '../components/SupplierPriceNotice';
 import { money } from '../lib/money';
 import { useEffect, useState } from 'react';
 import { Alert, Button, Descriptions, Drawer, Modal, Result, Spin, Table, Tag } from 'antd';
@@ -79,6 +80,7 @@ export default function StoreOrders({ user }: { user: User }) {
         {!receiving && recovery}
         {detailError && <Alert type="error" title={detailError} action={<Button onClick={() => setRevision(value => value + 1)}>重试</Button>} />}
         {detailLoading ? <Spin /> : detail && <>
+          <SupplierPriceNotice record={detail} />
           <Descriptions size="small" column={{ xs: 1, sm: 2 }} items={[{ key: 'no', label: '订单编号', children: detail.requestNo }, { key: 'status', label: '状态', children: workflowName(detail.status) }, { key: 'amount', label: '货款', children: detail.salesGoodsAmount }, { key: 'reserved', label: '储值预占', children: detail.storedReservedAmount || '0' }, { key: 'payment', label: '储值/挂账入账', children: accountFundingName(detail.paymentStatus) }]} />
           {detail.rejectedReason && <Alert type="warning" title={`拒单原因：${detail.rejectedReason}`} />}
           <Descriptions size="small" column={1} items={detail.supplierOrders.filter(order => order.deliveryContactPhone).map(order => ({ key: order.id, label: `${order.supplierName || '供应商'}配送联系`, children: <a href={`tel:${order.deliveryContactPhone}`}>{order.deliveryContactPhone}</a> }))} />

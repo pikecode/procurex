@@ -23,7 +23,7 @@ export type LoginResult = {
     roles: string[];
     testWorkbenchEnabled?: boolean;
     testIdentity?: { userId: string; username: string; displayName: string };
-    scope?: { type: string; storeId?: string; supplierId?: string; storeIds?: string[]; testUserId?: string; testUsername?: string };
+    scope?: { type: string; storeId?: string; supplierId?: string; storeIds?: string[]; directStoreIds?: string[]; storeGroupIds?: string[]; testUserId?: string; testUsername?: string };
   };
 };
 
@@ -41,7 +41,7 @@ export class AuthService {
   async login(input: LoginInput): Promise<LoginResult> {
     const user = await this.database.client.user.findUnique({
       where: { username: input.username },
-      include: { roles: { include: { role: true } }, scopes: { include: { stores: true } } },
+      include: { roles: { include: { role: true } }, scopes: { include: { stores: true, storeGroups: true } } },
     });
 
     if (!user || user.status !== UserStatus.ACTIVE || !(await verifyPassword(input.password, user.passwordHash))) {
@@ -76,7 +76,7 @@ export class AuthService {
         username: user.username,
         displayName: user.displayName,
         roles: user.roles.map((entry) => entry.role.code).sort(),
-        scope: toScope(user.scopes[0]),
+        scope: await this.resolveScope(user.scopes[0]),
         ...(this.workbenchEnabled(user.username) && user.roles.some(entry => entry.role.code === 'ADMIN') ? { testWorkbenchEnabled: true } : {}),
       },
     };
@@ -85,7 +85,7 @@ export class AuthService {
   async authenticate(accessToken: string): Promise<AuthenticatedSession | null> {
     const session = await this.database.client.userSession.findUnique({
       where: { tokenHash: tokenHash(accessToken) },
-      include: { user: { include: { roles: { include: { role: true } }, scopes: { include: { stores: true } } } } },
+      include: { user: { include: { roles: { include: { role: true } }, scopes: { include: { stores: true, storeGroups: true } } } } },
     });
 
     if (!session || session.revokedAt || session.expiresAt <= new Date() || session.user.status !== UserStatus.ACTIVE) {
@@ -104,7 +104,7 @@ export class AuthService {
         username: session.user.username,
         displayName: session.user.displayName,
         roles: session.user.roles.map((entry) => entry.role.code).sort(),
-        scope: toScope(session.user.scopes[0]),
+        scope: await this.resolveScope(session.user.scopes[0]),
         ...(this.workbenchEnabled(session.user.username) && session.user.roles.some(entry => entry.role.code === 'ADMIN') ? { testWorkbenchEnabled: true } : {}),
       },
     };
@@ -120,6 +120,21 @@ export class AuthService {
         revokedAt: new Date(),
       },
     });
+  }
+
+  private async resolveScope(scope?: Parameters<typeof toScope>[0]) {
+    const value = toScope(scope);
+    if (!value || scope?.scopeType !== 'MULTI_STORE') return value;
+    const storeGroupIds = scope.storeGroups?.map(entry => entry.groupId).sort() ?? [];
+    if (!storeGroupIds.length) return value;
+    const grouped = await this.database.client.store.findMany({ where: { group: { id: { in: storeGroupIds }, status: 'ACTIVE' } }, select: { id: true } });
+    return { ...value, directStoreIds: value.storeIds ?? [], storeGroupIds,
+      storeIds: [...new Set([...(value.storeIds ?? []), ...grouped.map(store => store.id)])].sort() };
+  }
+
+  async storeOptions(auth: AuthenticatedSession) {
+    if (!auth.user.roles.includes('REGION_CHEF')) throw new ForbiddenException({ code: 'FORBIDDEN', message: '仅区域厨政经理可切换门店' });
+    return this.database.client.store.findMany({ where: { id: { in: auth.user.scope?.storeIds ?? [] } }, select: { id: true, name: true, status: true }, orderBy: { name: 'asc' } });
   }
 
   private workbenchEnabled(username: string): boolean {
@@ -139,13 +154,13 @@ export class AuthService {
     this.assertWorkbench(auth);
     const usernames = configuredNames(process.env.NODE_ENV === 'production' ? 'ACCEPTANCE_WORKBENCH_USERNAMES' : 'TEST_WORKBENCH_USERNAMES');
     const users = await this.database.client.user.findMany({ where: { username: { in: usernames }, status: UserStatus.ACTIVE },
-      include: { roles: { include: { role: true } }, scopes: { include: { stores: true, store: true, supplier: true } } }, orderBy: { username: 'asc' } });
-    return users.map(user => ({ id: user.id, username: user.username, displayName: user.displayName,
-      roles: user.roles.map(entry => entry.role.code).sort(), scope: toScope(user.scopes[0]),
-      entityName: user.scopes[0]?.store?.name || user.scopes[0]?.supplier?.name || '' })).filter(user => {
+      include: { roles: { include: { role: true } }, scopes: { include: { stores: true, storeGroups: true, store: true, supplier: true } } }, orderBy: { username: 'asc' } });
+    return (await Promise.all(users.map(async user => ({ id: user.id, username: user.username, displayName: user.displayName,
+      roles: user.roles.map(entry => entry.role.code).sort(), scope: await this.resolveScope(user.scopes[0]),
+      entityName: user.scopes[0]?.store?.name || user.scopes[0]?.supplier?.name || '' })))).filter(user => {
         if (user.roles.length !== 1) return false;
         const role = user.roles[0];
-        return ['PURCHASER', 'HQ_FINANCE'].includes(role!) ||
+        return ['PURCHASER', 'HQ_FINANCE'].includes(role!) || (role === 'REGION_CHEF' && user.scope?.type === 'MULTI_STORE') ||
           (['STORE', 'STORE_FINANCE'].includes(role!) && Boolean(user.scope?.storeId) && ['STORE', 'STORE_FINANCE'].includes(user.scope!.type)) ||
           (role === 'SUPPLIER' && user.scope?.type === 'SUPPLIER' && Boolean(user.scope.supplierId));
       });
@@ -164,7 +179,7 @@ function configuredNames(key: string): string[] {
   return (process.env[key] || '').split(',').map(value => value.trim()).filter(Boolean);
 }
 
-function toScope(scope?: { scopeType: string; storeId: string | null; supplierId: string | null; stores?: Array<{ storeId: string }> }) {
+function toScope(scope?: { scopeType: string; storeId: string | null; supplierId: string | null; stores?: Array<{ storeId: string }>; storeGroups?: Array<{ groupId: string }> }) {
   return scope ? { type: scope.scopeType, ...(scope.storeId ? { storeId: scope.storeId } : {}), ...(scope.supplierId ? { supplierId: scope.supplierId } : {}),
     ...(scope.scopeType === 'MULTI_STORE' ? { storeIds: (scope.stores ?? []).map(entry => entry.storeId).sort() } : {}) } : undefined;
 }

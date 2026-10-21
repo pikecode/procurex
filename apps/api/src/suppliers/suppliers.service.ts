@@ -20,6 +20,7 @@ export type SupplierView = Pick<Supplier, 'address' | 'bankName' | 'bankAccountN
   contactName: string | null;
   contactPhone: string | null;
   deliveryContactPhone: string | null;
+  deliveryContactName: string | null;
   deliveryMode: DeliveryMode;
   defaultSettlementMode: SettlementMode;
   defaultSettlementCycle: string;
@@ -232,6 +233,7 @@ export class SuppliersService {
         contactName: input.contactName,
         contactPhone: input.contactPhone,
         deliveryContactPhone: input.deliveryContactPhone,
+        deliveryContactName: input.deliveryContactName,
         deliveryMode: input.deliveryMode,
         defaultSettlementMode: input.defaultSettlementMode,
         defaultSettlementCycle: settlementCycle,
@@ -366,6 +368,7 @@ function toSupplierView(supplier: Supplier): SupplierView {
     contactName: supplier.contactName,
     contactPhone: supplier.contactPhone,
     deliveryContactPhone: supplier.deliveryContactPhone,
+    deliveryContactName: supplier.deliveryContactName,
     deliveryMode: supplier.deliveryMode,
     defaultSettlementMode: supplier.defaultSettlementMode,
     defaultSettlementCycle: supplier.defaultSettlementCycle,

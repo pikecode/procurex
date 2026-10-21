@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, App, Button, Empty, Form, Image, Input, InputNumber, Modal, Segmented, Select, Switch, Table, Tag, Tooltip, TreeSelect } from 'antd';
-import { ChevronRight, Pencil, ImageOff, Image as ImageIcon, LoaderCircle, Plus, RefreshCw, Search } from 'lucide-react';
+import { ChevronRight, Pencil, Trash2, ImageOff, Image as ImageIcon, LoaderCircle, Plus, RefreshCw, Search } from 'lucide-react';
 import './Products.css';
 import { ProductImageUpload } from '../components/ProductImageUpload';
 import { PurchaseUnitFields } from '../components/PurchaseUnitFields';
@@ -176,7 +176,12 @@ const useNarrow = () => { const [narrow, setNarrow] = useState(() => typeof wind
               { title: '商品价格（参考）', dataIndex: 'defaultSalesPrice', align: 'right' as const, width: 140, render: money },
               { title: '状态', width: 72, render: (_: unknown, row: Product) => <Tag color={row.isActive ? 'green' : 'default'}>{row.isActive ? '启用' : '停用'}</Tag> },
             ]),
-            { title: '操作', align: 'right' as const, width: 88, fixed: narrow ? undefined : 'right', render: (_, row) => <RowActions ariaLabel={row.name} actions={[{ key: 'edit', label: writable ? '编辑' : '查看', icon: <Pencil size={15} />, onClick: () => edit(row) }]} /> },
+            { title: '操作', align: 'right' as const, width: 168, fixed: narrow ? undefined : 'right', render: (_, row) => <RowActions ariaLabel={row.name} actions={[
+              { key: 'edit', label: writable ? '编辑' : '查看', icon: <Pencil size={15} />, onClick: () => edit(row) },
+              writable && { key: 'delete', label: '删除', icon: <Trash2 size={15} />, danger: true,
+                confirm: { title: `删除“${row.name}”？`, description: '仅未关联供应商、模板、价格或订单的商品可以删除，已有交易的商品请停用。' },
+                onClick: async () => { try { await request(`/products/${row.id}`, { method: 'DELETE', body: { expectedVersion: row.version } }); data.reload(); message.success('商品已删除'); } catch (failure) { message.error((failure as Error).message); } } },
+            ]} /> },
           ]} />
       </div>
     </section>
@@ -188,7 +193,7 @@ const useNarrow = () => { const [narrow, setNarrow] = useState(() => typeof wind
         <section className="product-form-section" aria-label="商品信息">
           <div className="product-form-heading">商品信息</div>
           <div className="form-grid">
-        <Form.Item className="full-width" name="name" label="商品名称" rules={[{ required: true, whitespace: true, message: '请填写商品名称' }]}><Input maxLength={200} /></Form.Item>
+        <Form.Item className="full-width" name="name" label="商品名称" rules={[{ required: true, whitespace: true, message: '请填写商品名称' }, { validator: (_, value) => value && data.rows.some(row => row.id !== editing?.id && row.name.trim().toLocaleLowerCase() === value.trim().toLocaleLowerCase()) ? Promise.reject(new Error('商品名称已存在，请使用其他名称')) : Promise.resolve() }]}><Input maxLength={200} /></Form.Item>
         <Form.Item name="categoryId" label="商品分类" rules={[{ required: true, message: '请选择商品分类' }]}><TreeSelect showSearch treeNodeFilterProp="title" treeDefaultExpandAll treeData={categoryTree} /></Form.Item>
         <Form.Item name="baseUnitId" label="销售单位" rules={[{ required: true, message: '请选择销售单位' }]}><Select showSearch optionFilterProp="label" options={options(units.rows)} onChange={() => form.setFieldsValue({ purchaseUnitId: undefined, salesUnitsPerPurchaseUnit: undefined })} /></Form.Item>
         <Form.Item name="defaultSalesPrice" label="商品价格（参考）" rules={decimal('商品价格', 2)}><InputNumber aria-label="商品价格（参考）" stringMode min="0" precision={2} suffix={salesUnitId ? `元/${units.rows.find(row => row.id === salesUnitId)?.name || '销售单位'}` : '元'} style={{ width: '100%' }} /></Form.Item>

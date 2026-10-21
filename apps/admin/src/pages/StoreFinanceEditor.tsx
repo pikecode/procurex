@@ -4,6 +4,7 @@ import { Check, Eye } from 'lucide-react';
 import { AccountEvidenceUpload } from '../components/AccountEvidenceUpload';
 import type { EvidenceFile } from '../components/PrivateEvidence';
 import { modalWidth } from '../lib/theme';
+import { SupplierPriceNotice } from '../components/SupplierPriceNotice';
 import { request } from '../lib/api';
 import { clearingSignature, moneyRule, type ClearingPreview, type CreditItem, type StoreAccount } from '../lib/financeTypes';
 import { useUnsavedGuard } from '../lib/useUnsavedGuard';
@@ -80,7 +81,7 @@ export function StoreFinanceEditor({ storeId, storeName, creditItems = [], mode,
     {loading ? <Spin /> : <>
       {storeName && <Descriptions size="small" items={[{ key: 'store', label: '门店名称', children: storeName }]} />}
       {mode === 'recharge' && !accounts.length && <Alert type="warning" title="暂无启用的收款账户，请先配置收款账户" />}
-      {preview && <><Descriptions size="small" items={[{ key: 'total', label: '销账合计', children: preview.totalAmount }]} /><Table size="small" rowKey="fundingAllocationId" pagination={false} scroll={{ x: 450 }} dataSource={preview.items} columns={[{ title: '订单', render: (_, row) => creditItems.find(item => item.fundingAllocationId === row.fundingAllocationId)?.supplierOrderNo || '-' }, { title: '供应商', render: (_, row) => creditItems.find(item => item.fundingAllocationId === row.fundingAllocationId)?.supplierName || '-' }, { title: '核定销账金额', dataIndex: 'clearableAmount', align: 'right' }]} /></>}
+      {preview && <><SupplierPriceNotice record={preview} /><Descriptions size="small" items={[{ key: 'total', label: '销账合计', children: preview.totalAmount }]} /><Table size="small" rowKey="fundingAllocationId" pagination={false} scroll={{ x: 450 }} dataSource={preview.items} columns={[{ title: '订单', render: (_, row) => creditItems.find(item => item.fundingAllocationId === row.fundingAllocationId)?.supplierOrderNo || '-' }, { title: '供应商', render: (_, row) => creditItems.find(item => item.fundingAllocationId === row.fundingAllocationId)?.supplierName || '-' }, { title: '核定销账金额', dataIndex: 'clearableAmount', align: 'right' }]} /></>}
       <Form form={form} layout="vertical" className="compact-form finance-form" disabled={disabled || (mode === 'credit' && confirmOpen)} initialValues={{ businessDate: new Date().toLocaleDateString('sv-SE') }} onValuesChange={() => { setReview(''); setConfirmOpen(false); }}>
         {mode === 'credit' ? <><Form.Item label="挂账额度" name="limit" rules={[moneyRule()]}><InputNumber aria-label="挂账额度" stringMode controls={false} min="0" /></Form.Item><Form.Item label="调整原因" name="reason" rules={[{ required: true, whitespace: true, max: 300, message: '请输入调整原因，最多300字' }]}><Input.TextArea rows={2} maxLength={300} /></Form.Item></> : <>
           {mode === 'recharge' && <><Form.Item label="充值金额" name="amount" rules={[moneyRule(true)]}><InputNumber aria-label="充值金额" stringMode controls={false} min="0.01" /></Form.Item><Form.Item label="收款账户" name="collectionAccountId" rules={[{ required: true, message: '请选择收款账户' }]}><Select aria-label="收款账户" options={accounts.map(row => ({ value: row.id, label: `${row.name} · ${row.bankName} · 尾号${row.accountNo.slice(-4)}` }))} /></Form.Item></>}

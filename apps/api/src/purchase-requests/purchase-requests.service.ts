@@ -1,9 +1,12 @@
 import { randomInt } from 'node:crypto';
 import { assignedStoreIds, storeFilter, type BusinessScope } from '../auth/store-scope.js';
 import { lockCatalog } from '../catalog/catalog-registries.service.js';
+import { usesNonDefaultSupplier } from './supplier-price-notice.js';
+import { planSupplierConfirmation } from './supplier-confirmation-plan.js';
 import { readTransactionUnits, readUnitDisplayNames, readUnitSnapshot, requireTransactionUnitsUnchanged, transactionUnitView } from '../catalog/transaction-units.js';
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
+import { storeDestination } from '../common/master-data-profile.js';
 import { evaluateStoredValueFunding } from '../../../../packages/domain/src/funding.js';
 import { lineAmount, toMoney } from '../../../../packages/domain/src/money.js';
 import {
@@ -35,6 +38,11 @@ export type PurchaseRequestView = PurchaseRequestPreview & {
 };
 
 export type PurchaseRequestSummaryView = {
+  returnedToStore?: boolean;
+  rejectedReason?: string | null;
+  storeName?: string;
+  receiptContactName?: string | null;
+  receiptContactPhone?: string | null;
   procurementConfirmedAt: string | null;
   financeReviewedAt: string | null;
   financeReturnedReason: string | null;
@@ -55,6 +63,7 @@ export type PurchaseRequestSummaryView = {
   confirmedAt: string | null;
   rejectedAt: string | null;
   supplierCount?: number;
+  pendingSupplierCount?: number;
   completedSupplierCount?: number;
   canceledSupplierCount?: number;
   rejectedSupplierCount?: number;
@@ -62,6 +71,9 @@ export type PurchaseRequestSummaryView = {
 };
 
 export type PurchaseRequestDetailView = PurchaseRequestSummaryView & {
+  nonDefaultSupplier?: boolean;
+  canWithdraw?: boolean;
+  withdrawnOrders?: Array<{ id: string; supplierOrderNo: string; withdrawnAt: string; reason: string | null }>;
   rejectedReason: string | null;
   items: PurchaseRequestItemView[];
   supplierOrders: SupplierOrderSummaryView[];
@@ -83,6 +95,7 @@ export type PurchaseRequestItemView = ReturnType<typeof transactionUnitView> & {
 };
 
 export type SupplierOrderSummaryView = {
+  nonDefaultSupplier?: boolean;
   id: string;
   supplierOrderNo: string;
   supplierId: string;
@@ -144,6 +157,7 @@ export type ConfirmPurchaseRequestResult = {
   requestId: string;
   status: PurchaseRequestStatus;
   supplierOrderIds: string[];
+  pendingSupplierIds?: string[];
 };
 
 export type RejectPurchaseRequestResult = {
@@ -168,18 +182,19 @@ export class PurchaseRequestsService {
         status: input.status,
       },
       orderBy: [{ submittedAt: 'desc' }, { id: 'desc' }],
-      include: { items: { select: { productId: true, supplierId: true } }, supplierOrders: { select: { id: true, createdAt: true, status: true, supplierId: true, items: { select: { productId: true } } } } },
+      include: { store: true, items: { select: { productId: true, supplierId: true } }, supplierOrders: { where: { withdrawnAt: null }, select: { id: true, createdAt: true, status: true, supplierId: true, items: { select: { productId: true } } } } },
     });
 
-    return requests.map(request => ({ ...toPurchaseRequestSummaryView(request), ...requestProgress(request) }));
+    return requests.map(request => { const destination = storeDestination(request.store); return { ...toPurchaseRequestSummaryView(request), ...requestProgress(request), storeName: request.store.name, receiptContactName: destination.contactName, receiptContactPhone: destination.contactPhone }; });
   }
 
   async get(id: string, scope?: BusinessScope, transaction?: Prisma.TransactionClient): Promise<PurchaseRequestDetailView> {
     const request = await (transaction ?? (this.database.client as Prisma.TransactionClient)).purchaseRequest.findUnique({
       where: { id, storeId: scope?.type === 'MULTI_STORE' ? storeFilter(undefined, assignedStoreIds(scope)) : isStoreScope(scope?.type) ? scope?.storeId : undefined },
       include: {
+        store: true,
         items: { orderBy: { createdAt: 'asc' }, include: { product: { select: { name: true, imageFile: { select: { id: true } } } }, supplier: { select: { name: true, deliveryContactPhone: true, contactName: true, contactPhone: true, address: true } } } },
-        supplierOrders: { orderBy: { createdAt: 'asc' }, include: { items: { select: { productId: true } }, supplier: { select: { name: true, deliveryContactPhone: true } }, shipments: { orderBy: { sequence: 'asc' }, include: { receipts: { where: { isCurrent: true }, select: { submittedAt: true, revision: true } } } } } },
+        supplierOrders: { orderBy: { createdAt: 'asc' }, include: { fundingAllocations: { select: { netPaid: true } }, _count: { select: { paymentAllocations: true, settlementItemSnapshots: true } }, items: { select: { productId: true } }, supplier: { select: { name: true, deliveryContactPhone: true } }, shipments: { orderBy: { sequence: 'asc' }, include: { receipts: { where: { isCurrent: true }, select: { submittedAt: true, revision: true } } } } } },
       },
     });
     if (!request) {
@@ -193,8 +208,13 @@ export class PurchaseRequestsService {
     const reservations = await (transaction ?? (this.database.client as Prisma.TransactionClient)).fundingAllocation.aggregate({
       where: { requestId: request.id, active: true, method: 'STORED_VALUE' }, _sum: { reservedAmount: true },
     });
-    return { ...toPurchaseRequestDetailView(request), storedReservedAmount: reservations._sum.reservedAmount?.toFixed(2) ?? '0.00', ...requestProgress(request), items: request.items.map(item => ({ ...toPurchaseRequestItemView(item), ...transactionUnitView(item.unitSnapshot, item.salesUnitPrice.toString(), item.supplyUnitPrice.toString(), names), productName: item.product.name, imageFile: item.product.imageFile, supplierName: item.supplier.name, deliveryContactPhone: item.supplier.deliveryContactPhone, supplierContactName: item.supplier.contactName, supplierContactPhone: item.supplier.contactPhone, supplierAddress: item.supplier.address })),
-      supplierOrders: request.supplierOrders.map(order => ({ ...toSupplierOrderSummaryView(order), supplierName: order.supplier.name, deliveryContactPhone: order.supplier.deliveryContactPhone, rejectionHandled: isHistoricalRejection(request, order),
+    const current = { ...request, supplierOrders: request.supplierOrders.filter(order => !order.withdrawnAt) };
+    const destination = storeDestination(request.store);
+    return { ...toPurchaseRequestDetailView(current), nonDefaultSupplier: current.supplierOrders.some(order => order.nonDefaultSupplier), storeName: request.store.name, receiptContactName: destination.contactName, receiptContactPhone: destination.contactPhone,
+      canWithdraw: request.status === 'CONFIRMED' && current.supplierOrders.length > 0 && current.supplierOrders.every(order => ['PUSHED', 'ACCEPTED', 'DRAFT'].includes(order.status) && !order.firstShippedAt && !order.shipments.length && !order._count.paymentAllocations && !order._count.settlementItemSnapshots && order.fundingAllocations.every(row => row.netPaid.isZero())),
+      withdrawnOrders: request.supplierOrders.filter(order => order.withdrawnAt).map(order => ({ id: order.id, supplierOrderNo: order.supplierOrderNo, withdrawnAt: order.withdrawnAt!.toISOString(), reason: order.withdrawnReason })),
+      storedReservedAmount: reservations._sum.reservedAmount?.toFixed(2) ?? '0.00', ...requestProgress(current), items: request.items.map(item => ({ ...toPurchaseRequestItemView(item), ...transactionUnitView(item.unitSnapshot, item.salesUnitPrice.toString(), item.supplyUnitPrice.toString(), names), productName: item.product.name, imageFile: item.product.imageFile, supplierName: item.supplier.name, deliveryContactPhone: item.supplier.deliveryContactPhone, supplierContactName: item.supplier.contactName, supplierContactPhone: item.supplier.contactPhone, supplierAddress: item.supplier.address })),
+      supplierOrders: current.supplierOrders.map(order => ({ ...toSupplierOrderSummaryView(order), supplierName: order.supplier.name, deliveryContactPhone: order.supplier.deliveryContactPhone, rejectionHandled: isHistoricalRejection(current, order),
         shipments: order.shipments.map(shipment => ({ id: shipment.id, shipmentNo: shipment.shipmentNo, kind: shipment.kind, shippedAt: shipment.shippedAt.toISOString(), trackingNo: shipment.trackingNo, carrierName: shipment.carrierName, deliveryModeSnapshot: shipment.deliveryModeSnapshot,
           receivedAt: shipment.receipts[0]?.submittedAt.toISOString() ?? null, receiptRevision: shipment.receipts[0]?.revision ?? 0 })) })) };
   }
@@ -293,16 +313,17 @@ export class PurchaseRequestsService {
 
   async previewReplacement(id: string, expectedVersion: number, items: ReplacePurchaseRequestItemInput[]) {
     const { request, pricedItems, salesGoodsAmount, supplyGoodsAmount, funding, fundingDetail, settlementGroups } = await this.prepareReplacement(id, expectedVersion, items);
+    const supplierPlans = planSupplierConfirmation(settlementGroups, fundingDetail.stored.available, fundingDetail.credit.available);
     return { requestId: request.id, templateId: request.templateId, version: request.version, items: pricedItems,
       totals: { salesGoodsAmount: salesGoodsAmount.toFixed(2), supplyGoodsAmount: supplyGoodsAmount.toFixed(2) },
-      funding: { canConfirm: funding.canConfirm, ...fundingDetail }, settlementGroups };
+      funding: { canConfirm: funding.canConfirm, canGenerateSome: supplierPlans.some(plan => plan.canGenerate), ...fundingDetail }, settlementGroups, supplierPlans };
   }
 
   async replaceStoreItems(id: string, expectedVersion: number, input: PurchaseRequestPreviewInput, transaction: Prisma.TransactionClient) {
     await lockPricePublication(transaction);
     await lockCatalog(transaction, true);
     const request = await transaction.purchaseRequest.findUniqueOrThrow({ where: { id } });
-    if (request.procurementConfirmedAt || !['PENDING_PROCUREMENT', 'PENDING_FUNDS'].includes(request.status)) {
+    if (request.procurementConfirmedAt || (!request.returnedToStore && !['PENDING_PROCUREMENT', 'PENDING_FUNDS'].includes(request.status))) {
       throw new ConflictException({ code: 'PURCHASE_REQUEST_ITEMS_NOT_EDITABLE', message: '采购已确认，门店不能再修改该下货单' });
     }
     const preview = await this.previewService.preview(input, transaction);
@@ -316,7 +337,7 @@ export class PurchaseRequestsService {
   private async prepareReplacement(id: string, expectedVersion: number, items: ReplacePurchaseRequestItemInput[], storeEdit = false) {
     const request = await this.database.client.purchaseRequest.findUnique({
       where: { id },
-      include: { supplierOrders: true, items: { select: { productId: true, quantity: true, unitSnapshot: true } } },
+      include: { supplierOrders: { where: { withdrawnAt: null } }, items: { select: { productId: true, quantity: true, unitSnapshot: true } } },
     });
     if (!request) {
       throw new NotFoundException({
@@ -333,7 +354,7 @@ export class PurchaseRequestsService {
       });
     }
 
-    if ((request.status !== PurchaseRequestStatus.PENDING_PROCUREMENT && request.status !== PurchaseRequestStatus.PENDING_FUNDS && request.status !== PurchaseRequestStatus.PENDING_FINANCE) || request.supplierOrders.length > 0) {
+    if ((!['PENDING_PROCUREMENT', 'PENDING_FUNDS', 'PENDING_FINANCE'].includes(request.status) && !(storeEdit && request.returnedToStore)) || request.supplierOrders.length > 0) {
       throw new ConflictException({
         code: 'PURCHASE_REQUEST_ITEMS_NOT_EDITABLE',
         message: 'Purchase request items cannot be edited in its current status',
@@ -401,17 +422,6 @@ export class PurchaseRequestsService {
         const originalItem = request.items.find(original => original.productId === item.productId);
         const originalSnapshot = readUnitSnapshot(originalItem?.unitSnapshot);
         const originalRequestedQuantity = new Decimal(originalSnapshot?.originalRequestedQuantity ?? originalItem?.quantity ?? quantity);
-        if (!storeEdit && originalItem && quantity.gt(originalRequestedQuantity)) {
-          throw new ConflictException({
-            code: 'PURCHASE_REQUEST_QUANTITY_EXCEEDS_ORIGINAL',
-            message: '采购调整数量不能超过门店原下单数量',
-            details: {
-              productId: item.productId,
-              originalQuantity: originalRequestedQuantity.toString(),
-              requestedQuantity: quantity.toString(),
-            },
-          });
-        }
 
         const price = await this.pricingService.getEffectivePrice(item.productId, item.supplierId, new Date(), request.templateId);
         if ((item.expectedPriceVersionId !== undefined && item.expectedPriceVersionId !== price.versionId)
@@ -510,6 +520,9 @@ export class PurchaseRequestsService {
         where: { id: request.id },
         data: {
           status: funding.canConfirm ? PurchaseRequestStatus.PENDING_PROCUREMENT : PurchaseRequestStatus.PENDING_FUNDS,
+          returnedToStore: false,
+          rejectedAt: null,
+          rejectedReason: null,
           paymentStatus: funding.canConfirm ? PaymentStatus.PAID : PaymentStatus.UNPAID,
           salesGoodsAmount: salesGoodsAmount.toFixed(2),
           supplyGoodsAmount: supplyGoodsAmount.toFixed(2),
@@ -638,7 +651,7 @@ export class PurchaseRequestsService {
       where: { id },
       include: {
         items: { orderBy: { createdAt: 'asc' } },
-        supplierOrders: { include: { items: true } },
+        supplierOrders: { where: { withdrawnAt: null }, include: { items: true } },
       },
     });
     if (!request) {
@@ -780,6 +793,8 @@ export class PurchaseRequestsService {
     const account = await this.database.client.storeAccount.findUnique({ where: { storeId: request.storeId } });
     const funding = evaluateStoredValueFunding(toMoney(account?.balance ?? 0), salesGoodsAmount);
     const reassignmentSupplierIds = [...new Set(pricedAssignments.filter((item) => !item.assignment.cancel).map((item) => item.assignment.supplierId!))];
+    const waitingSuppliers = new Set(request.items.filter(item => !request.supplierOrders.some(order => order.supplierId === item.supplierId)).map(item => item.supplierId));
+    if (reassignmentSupplierIds.some(supplierId => waitingSuppliers.has(supplierId))) throw new ConflictException({ code: 'TARGET_SUPPLIER_PENDING_CONFIRMATION', message: '目标供应商还有待生成商品，请先补足资金并生成其订单后再改派' });
     const reassignmentSuppliers = await this.database.client.supplier.findMany({ where: { id: { in: reassignmentSupplierIds } } });
     const reassignmentSuppliersById = new Map(reassignmentSuppliers.map((supplier) => [supplier.id, supplier]));
 
@@ -836,6 +851,7 @@ export class PurchaseRequestsService {
               requestId: request.id,
               storeId: request.storeId,
               supplierId: priced.assignment.supplierId!,
+              nonDefaultSupplier: await usesNonDefaultSupplier(tx, request.templateId, priced.assignment.supplierId!, [priced.item.productId]),
               requiresFreightSnapshot: reassignmentSuppliersById.get(priced.assignment.supplierId!)!.requiresFreight,
               settlementMode: reassignmentSuppliersById.get(priced.assignment.supplierId!)!.defaultSettlementMode,
               settlementCycleSnapshot: (await resolveSettlementTerms(tx, request.templateId, [priced.assignment.supplierId!], request.storeId)).get(priced.assignment.supplierId!)!.cycle,
@@ -853,6 +869,7 @@ export class PurchaseRequestsService {
             where: { id: targetOrder.id },
             data: {
               salesGoodsAmount: { increment: lineSalesAmount },
+              ...(await usesNonDefaultSupplier(tx, request.templateId, priced.assignment.supplierId!, [priced.item.productId]) ? { nonDefaultSupplier: true } : {}),
               supplyGoodsAmount: { increment: lineSupplyAmount },
               version: { increment: 1 },
             },
@@ -889,8 +906,10 @@ export class PurchaseRequestsService {
       });
 
       const actualFunding = await synchronizeRequestFunding(tx, request.id);
+      const generatedOrders = await tx.supplierOrder.findMany({ where: { requestId: request.id, withdrawnAt: null }, select: { supplierId: true } });
+      const hasPendingSuppliers = replacementItems.some(item => !generatedOrders.some(order => order.supplierId === item.supplierId));
       await tx.purchaseRequest.update({ where: { id: request.id }, data: { status: replacementItems.length === 0 ? PurchaseRequestStatus.CANCELED
-        : actualFunding.canConfirm ? PurchaseRequestStatus.CONFIRMED : PurchaseRequestStatus.PENDING_FUNDS } });
+        : hasPendingSuppliers ? PurchaseRequestStatus.PARTIAL_PUSHED : actualFunding.canConfirm ? PurchaseRequestStatus.CONFIRMED : PurchaseRequestStatus.PENDING_FUNDS } });
 
       return this.get(request.id, undefined, tx);
     };
@@ -904,7 +923,7 @@ export class PurchaseRequestsService {
       where: { id },
       include: {
         items: { orderBy: { createdAt: 'asc' } },
-        supplierOrders: true,
+        supplierOrders: { where: { withdrawnAt: null } },
       },
     });
     if (!request) {
@@ -1019,12 +1038,13 @@ export class PurchaseRequestsService {
     const detail = await this.get(id, scope);
     const [account, allocations, items] = await Promise.all([
       this.database.client.storeAccount.findUnique({ where: { storeId: detail.storeId } }),
-      this.database.client.fundingAllocation.findMany({ where: { requestId: id, active: true } }),
+      this.database.client.fundingAllocation.findMany({ where: { requestId: id, active: true, supplierOrderId: null } }),
       this.database.client.requestItem.findMany({ where: { requestId: id }, include: { supplier: true } }),
     ]);
     const terms = await resolveSettlementTerms(this.database.client, detail.templateId, [...new Set(items.map(item => item.supplierId))], detail.storeId);
     const groups = new Map<string, { supplierId: string; supplierName: string; mode: string; cycle: string; amount: Decimal }>();
-    for (const item of items) {
+    const generatedSupplierIds = new Set(detail.supplierOrders.map(order => order.supplierId));
+    for (const item of items.filter(item => !generatedSupplierIds.has(item.supplierId))) {
       const term = terms.get(item.supplierId)!;
       const group = groups.get(item.supplierId) ?? { supplierId: item.supplierId, supplierName: item.supplier.name,
         mode: item.settlementModeSnapshot ?? term.mode, cycle: item.settlementCycleSnapshot ?? term.cycle, amount: new Decimal(0) };
@@ -1037,7 +1057,8 @@ export class PurchaseRequestsService {
     const amountView = (required: Decimal, available: Decimal) => ({ required: required.toFixed(2), available: available.toFixed(2), shortfall: Decimal.max(0, required.minus(available)).toFixed(2) });
     const stored = amountView(total('STORED_VALUE'), new Decimal(account?.balance ?? 0).minus(account?.reservedBalance ?? 0).plus(ownStored));
     const credit = amountView(total('CREDIT'), new Decimal(account?.creditLimit ?? 0).minus(account?.creditUsed ?? 0).plus(ownCredit));
-    return { ...detail, funding: { stored, credit, canConfirm: stored.shortfall === '0.00' && credit.shortfall === '0.00' },
+    const supplierPlans = planSupplierConfirmation([...groups.values()].map(group => ({ ...group, amount: group.amount.toFixed(2) })), stored.available, credit.available);
+    return { ...detail, supplierPlans, funding: { stored, credit, canConfirm: stored.shortfall === '0.00' && credit.shortfall === '0.00', canGenerateSome: supplierPlans.some(group => group.canGenerate) },
       settlementGroups: [...groups.values()].map(group => ({ ...group, amount: group.amount.toFixed(2) })) };
   }
 
@@ -1049,7 +1070,7 @@ export class PurchaseRequestsService {
     const client = transaction ?? (this.database.client as Prisma.TransactionClient);
     const request = await client.purchaseRequest.findUnique({
       where: { id },
-      include: { items: true, supplierOrders: true },
+      include: { items: true, supplierOrders: { where: { withdrawnAt: null } } },
     });
     if (!request) {
       throw new NotFoundException({
@@ -1066,7 +1087,7 @@ export class PurchaseRequestsService {
       });
     }
 
-    if (!['PENDING_PROCUREMENT', 'PENDING_FUNDS', 'PENDING_FINANCE'].includes(request.status) || request.supplierOrders.length > 0) {
+    if (!['PENDING_PROCUREMENT', 'PENDING_FUNDS', 'PENDING_FINANCE', 'PARTIAL_PUSHED'].includes(request.status)) {
       throw new ConflictException({
         code: 'PURCHASE_REQUEST_NOT_CONFIRMABLE',
         message: 'Purchase request cannot be confirmed in its current status',
@@ -1074,7 +1095,9 @@ export class PurchaseRequestsService {
       });
     }
 
-    const effectiveItems = request.items;
+    const generatedSupplierIds = new Set(request.supplierOrders.map(order => order.supplierId));
+    const effectiveItems = request.items.filter(item => !generatedSupplierIds.has(item.supplierId));
+    if (!effectiveItems.length) throw new ConflictException({ code: 'PURCHASE_REQUEST_NOT_CONFIRMABLE', message: '本下货单没有待生成的供应商订单' });
     const supplierGroups = new Map<string, Array<(typeof effectiveItems)[number]>>();
     for (const item of effectiveItems) {
       const group = supplierGroups.get(item.supplierId) ?? [];
@@ -1093,11 +1116,28 @@ export class PurchaseRequestsService {
       }
       await lockFundingRequest(tx, request.storeId, request.id);
       await requireRequestVersion(tx, request.id, expectedVersion);
-      await synchronizeRequestFunding(tx, request.id, { requireFull: true });
+      const account = await tx.storeAccount.findUniqueOrThrow({ where: { storeId: request.storeId } });
+      const pendingAllocations = await tx.fundingAllocation.findMany({ where: { requestId: id, active: true, supplierOrderId: null } });
+      const ownStored = pendingAllocations.filter(row => row.method === 'STORED_VALUE').reduce((sum, row) => sum.plus(row.netPaid).plus(row.reservedAmount), new Decimal(0));
+      const ownCredit = pendingAllocations.filter(row => row.method === 'CREDIT').reduce((sum, row) => sum.plus(row.creditOutstanding), new Decimal(0));
+      const terms = await resolveSettlementTerms(tx, request.templateId, [...supplierGroups.keys()], request.storeId);
+      const plans = planSupplierConfirmation([...supplierGroups].map(([supplierId, items]) => ({ supplierId,
+        mode: items[0]!.settlementModeSnapshot ?? terms.get(supplierId)!.mode,
+        amount: items.reduce((sum, item) => sum.plus(item.salesLineAmount), new Decimal(0)).toFixed(2) })),
+        new Decimal(account.balance).minus(account.reservedBalance).plus(ownStored), new Decimal(account.creditLimit).minus(account.creditUsed).plus(ownCredit));
+      const readySupplierIds = new Set(plans.filter(plan => plan.canGenerate).map(plan => plan.supplierId));
+      if (!readySupplierIds.size) throw new ConflictException({ code: 'PURCHASE_REQUEST_FUNDING_SHORTFALL', message: '剩余供应商资金不足，请充值或补充挂账额度后重试', details: { suppliers: plans } });
+      const activeOrders = await tx.supplierOrder.findMany({ where: { requestId: id, withdrawnAt: null, status: { notIn: ['REJECTED', 'CANCELED'] } }, include: { items: true } });
+      const fundingItems = [...activeOrders.flatMap(order => order.items.map(item => ({ supplierId: order.supplierId, salesLineAmount: item.salesLineAmount,
+        settlementModeSnapshot: order.settlementMode, settlementCycleSnapshot: order.settlementCycleSnapshot }))),
+        ...effectiveItems.filter(item => readySupplierIds.has(item.supplierId))];
+      await synchronizeRequestFunding(tx, request.id, { requireFull: true, effectiveItems: fundingItems,
+        effectiveSalesGoodsAmount: fundingItems.reduce((sum, item) => sum.plus(item.salesLineAmount), new Decimal(0)) });
       const snapshotItems = await tx.requestItem.findMany({ where: { requestId: request.id } });
       const createdOrderIds: string[] = [];
 
       for (const [supplierId, items] of supplierGroups.entries()) {
+        if (!readySupplierIds.has(supplierId)) continue;
         const salesGoodsAmount = items.reduce((sum, item) => sum.plus(item.salesLineAmount), new Decimal(0));
         const supplyGoodsAmount = items.reduce((sum, item) => sum.plus(item.supplyLineAmount), new Decimal(0));
         const supplierOrder = await tx.supplierOrder.create({
@@ -1106,7 +1146,8 @@ export class PurchaseRequestsService {
             requestId: request.id,
             storeId: request.storeId,
             supplierId,
-            settlementMode: snapshotItems.find(item => item.supplierId === supplierId)?.settlementModeSnapshot ?? suppliersById.get(supplierId)!.defaultSettlementMode,
+            nonDefaultSupplier: await usesNonDefaultSupplier(tx, request.templateId, supplierId, items.map(item => item.productId)),
+            settlementMode: snapshotItems.find(item => item.supplierId === supplierId)?.settlementModeSnapshot ?? terms.get(supplierId)!.mode,
             requiresFreightSnapshot: suppliersById.get(supplierId)!.requiresFreight,
             settlementCycleSnapshot: snapshotItems.find(item => item.supplierId === supplierId)?.settlementCycleSnapshot ?? (await resolveSettlementTerms(tx, request.templateId, [supplierId], request.storeId)).get(supplierId)!.cycle,
             status: SupplierOrderStatus.PUSHED,
@@ -1135,26 +1176,63 @@ export class PurchaseRequestsService {
         await tx.fundingAllocation.updateMany({ where: { requestId: request.id, supplierId, active: true }, data: { supplierOrderId: supplierOrder.id } });
       }
 
+      const pendingSupplierIds = plans.filter(plan => !plan.canGenerate).map(plan => plan.supplierId);
+      const status = pendingSupplierIds.length ? PurchaseRequestStatus.PARTIAL_PUSHED : PurchaseRequestStatus.CONFIRMED;
       await tx.purchaseRequest.update({
         where: { id: request.id },
         data: {
-          status: PurchaseRequestStatus.CONFIRMED,
+          status,
           confirmedAt: new Date(),
-          procurementConfirmedAt: new Date(),
+          procurementConfirmedAt: pendingSupplierIds.length ? null : new Date(),
+          shortfallAmount: plans.filter(plan => !plan.canGenerate).reduce((sum, plan) => sum.plus(plan.shortfall), new Decimal(0)),
+          ...(pendingSupplierIds.length ? { paymentStatus: PaymentStatus.UNPAID } : {}),
           financeReturnedReason: null,
           version: { increment: 1 },
         },
       });
 
-      return createdOrderIds;
+      return { supplierOrderIds: createdOrderIds.sort(), status, pendingSupplierIds };
     };
-    const supplierOrderIds = transaction ? await execute(transaction) : await this.database.client.$transaction(execute);
+    const result = transaction ? await execute(transaction) : await this.database.client.$transaction(execute);
 
     return {
       requestId: request.id,
-      status: PurchaseRequestStatus.CONFIRMED,
-      supplierOrderIds: supplierOrderIds.sort(),
+      ...result,
     };
+  }
+
+  async withdraw(id: string, expectedVersion: number, reason: string, transaction?: Prisma.TransactionClient) {
+    const execute = async (tx: Prisma.TransactionClient) => {
+      await lockPricePublication(tx);
+      await lockCatalog(tx, true);
+      const initial = await tx.purchaseRequest.findUnique({ where: { id } });
+      if (!initial) throw new NotFoundException({ code: 'PURCHASE_REQUEST_NOT_FOUND', message: '下货单不存在' });
+      await lockFundingRequest(tx, initial.storeId, id);
+      await requireRequestVersion(tx, id, expectedVersion);
+      const request = await tx.purchaseRequest.findUniqueOrThrow({ where: { id }, include: {
+        supplierOrders: { where: { withdrawnAt: null }, include: { _count: { select: { shipments: true, paymentAllocations: true, settlementItemSnapshots: true } } } },
+      } });
+      if (request.status !== 'CONFIRMED' || !request.supplierOrders.length) throw new ConflictException({ code: 'PURCHASE_REQUEST_NOT_WITHDRAWABLE', message: '仅已确认且尚未履约的下货单可以撤回' });
+      if (request.supplierOrders.some(order => !['DRAFT', 'PUSHED', 'ACCEPTED'].includes(order.status) || order.firstShippedAt || order._count.shipments || order._count.paymentAllocations || order._count.settlementItemSnapshots)
+        || await tx.fundingAllocation.count({ where: { requestId: id, OR: [{ netPaid: { gt: 0 } }, { clearingItems: { some: {} } }] } })) {
+        throw new ConflictException({ code: 'PURCHASE_REQUEST_ALREADY_EXECUTED', message: '已有发货、付款或结算记录，不能撤回；请按异常或售后流程处理' });
+      }
+      const withdrawnAt = new Date();
+      const orderIds = request.supplierOrders.map(order => order.id);
+      await tx.supplierOrder.updateMany({ where: { id: { in: orderIds } }, data: { status: 'CANCELED', withdrawnAt, withdrawnReason: reason, version: { increment: 1 } } });
+      // Release every reservation while the request is canceled; do not reserve again until a new confirmation/edit.
+      await tx.purchaseRequest.update({ where: { id }, data: { status: 'CANCELED' } });
+      await synchronizeRequestFunding(tx, id);
+      await tx.purchaseRequest.update({ where: { id }, data: { status: 'PENDING_PROCUREMENT', procurementConfirmedAt: null, confirmedAt: null, financeReviewedAt: null,
+        returnedToStore: false, rejectedAt: null, rejectedReason: null, paymentStatus: 'UNPAID', paidAmount: 0, shortfallAmount: 0, version: { increment: 1 } } });
+      const recipients = await tx.userScope.findMany({ where: { scopeType: 'SUPPLIER', supplierId: { in: request.supplierOrders.map(order => order.supplierId) }, user: { status: 'ACTIVE' } } });
+      const notifications = recipients.flatMap(scope => request.supplierOrders.filter(order => order.supplierId === scope.supplierId).map(order => ({ recipientId: scope.userId,
+        eventKey: `PROCUREMENT_WITHDRAW:${order.id}`, channel: 'IN_APP' as const, title: '采购已撤回订单', body: `${order.supplierOrderNo} 已撤回，请勿继续发货。原因：${reason}`,
+        payload: { type: 'ORDER_DELIVERY', supplierOrderId: order.id } })));
+      if (notifications.length) await tx.notification.createMany({ data: notifications, skipDuplicates: true });
+      return this.get(id, undefined, tx);
+    };
+    return transaction ? execute(transaction) : this.database.client.$transaction(execute);
   }
 
   async reject(id: string, expectedVersion: number, reason: string, transaction?: Prisma.TransactionClient): Promise<RejectPurchaseRequestResult> {
@@ -1194,16 +1272,25 @@ export class PurchaseRequestsService {
     const execute = async (tx: Prisma.TransactionClient) => {
       await lockFundingRequest(tx, request.storeId, request.id);
       await requireRequestVersion(tx, request.id, expectedVersion);
+      if (await tx.supplierOrder.count({ where: { requestId: request.id, withdrawnAt: null } })) throw new ConflictException({ code: 'PURCHASE_REQUEST_NOT_REJECTABLE', message: '已生成订单，请先撤回采购确认，不能直接退回门店' });
       const rejected = await tx.purchaseRequest.update({
       where: { id: request.id },
       data: {
         status: PurchaseRequestStatus.CANCELED,
+        returnedToStore: true,
+        procurementConfirmedAt: null,
+        confirmedAt: null,
+        financeReviewedAt: null,
+        financeReturnedReason: null,
         rejectedAt: new Date(),
         rejectedReason: reason,
         version: { increment: 1 },
       },
       });
       await synchronizeRequestFunding(tx, request.id);
+      const recipients = await tx.userScope.findMany({ where: { storeId: request.storeId, user: { status: 'ACTIVE' } } });
+      if (recipients.length) await tx.notification.createMany({ data: recipients.map(scope => ({ recipientId: scope.userId, eventKey: `PROCUREMENT_RETURN:${id}:${rejected.version}`, channel: 'IN_APP' as const,
+        title: '下货单已退回', body: `${request.requestNo} 已退回，请修改后重新提交。原因：${reason}`, payload: { type: 'PURCHASE_REQUEST', purchaseRequestId: id } })), skipDuplicates: true });
       return rejected;
     };
     const rejected = transaction ? await execute(transaction) : await this.database.client.$transaction(execute);
@@ -1223,6 +1310,8 @@ function isStoreScope(type?: string): boolean {
 
 function toPurchaseRequestSummaryView(request: PurchaseRequest): PurchaseRequestSummaryView {
   return {
+    returnedToStore: request.returnedToStore,
+    rejectedReason: request.rejectedReason,
     procurementConfirmedAt: request.procurementConfirmedAt?.toISOString() ?? null,
     financeReviewedAt: request.financeReviewedAt?.toISOString() ?? null,
     financeReturnedReason: request.financeReturnedReason ?? null,
@@ -1273,6 +1362,7 @@ function toPurchaseRequestItemView(item: RequestItem): PurchaseRequestItemView {
 
 function toSupplierOrderSummaryView(order: SupplierOrder): SupplierOrderSummaryView {
   return {
+    nonDefaultSupplier: order.nonDefaultSupplier,
     id: order.id,
     supplierOrderNo: order.supplierOrderNo,
     supplierId: order.supplierId,
