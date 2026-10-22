@@ -172,6 +172,7 @@
       <view class="account-menu-item"><view class="account-menu-label">收货信息<text class="account-menu-note">{{store.receiptContactName || store.contactName || '未配置联系人'}} · {{store.receiptAddress || store.address || '收货地址尚未配置'}}</text></view></view>
       <view class="account-menu-item" wx:if="{{canWrite}}" data-view="account" bindtap="changeView"><text>账户与账单</text><text>›</text></view>
       <view class="account-menu-item" bindtap="openProfile"><text>门店资料</text><text>›</text></view>
+      <view class="account-menu-item" bindtap="openReports"><text>经营报表</text><text>›</text></view>
     </view>
     <view class="mine-secondary"><button class="secondary" bindtap="loadWork" loading="{{loading}}">刷新门店资料</button></view>
     <button class="account-logout" bindtap="logout">退出登录</button>

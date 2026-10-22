@@ -20,6 +20,7 @@ function groupAssignments(items) {
 }
 
 Page({
+  openReports() { if (!this.data.confirming && !this.data.reallocating) wx.navigateTo({ url: '/pages/reports/index' }); },
   data: {
     activeView: 'tasks',
     canReallocate: false,

@@ -11,6 +11,41 @@ import { ReportsService, type ReportFilters } from './reports.service.js';
 export class ReportsController {
   constructor(private readonly reports: ReportsService) {}
 
+  @Get('options')
+  @AllowAssignedStores()
+  @RequireRoles('ADMIN', 'HQ_FINANCE', 'PURCHASER', 'STORE', 'STORE_FINANCE', 'SUPPLIER', ...ASSIGNED_STORE_ROLES)
+  options(@Req() request: AuthenticatedRequest) {
+    return this.reports.options(scopedFilters({}, request));
+  }
+
+  @Get('activity')
+  @AllowAssignedStores()
+  @RequireRoles('ADMIN', 'HQ_FINANCE', 'PURCHASER', 'STORE', 'STORE_FINANCE', 'SUPPLIER', ...ASSIGNED_STORE_ROLES)
+  activity(@Query() query: Record<string, unknown>, @Req() request: AuthenticatedRequest) {
+    const filters = parseFilters(query, true);
+    if (filters.from && filters.to && addMonths(filters.from, 3) < filters.to) throw new BadRequestException({ code: 'REPORT_RANGE_TOO_LARGE', message: '统计区间不能超过三个月' });
+    if (!['generated', 'completed', 'inProgress', 'termForecast'].includes(String(query.metric))) throw new BadRequestException({ code: 'INVALID_REPORT_METRIC', message: '请选择有效的统计指标' });
+    const cursorDate = query.cursorDate;
+    const cursorId = optionalId('cursorId', query.cursorId);
+    if ((cursorDate === undefined) !== (cursorId === undefined) || (cursorDate !== undefined &&
+      (typeof cursorDate !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(cursorDate) || !Number.isFinite(Date.parse(cursorDate))))) {
+      throw new BadRequestException({ code: 'INVALID_REPORT_CURSOR', message: '分页位置无效，请重新查询' });
+    }
+    return this.reports.activity(scopedFilters(filters, request), query.metric as 'generated' | 'completed' | 'inProgress' | 'termForecast',
+      cursorDate && cursorId ? { date: cursorDate as string, id: cursorId } : undefined);
+  }
+
+  @Get('overview')
+  @AllowAssignedStores()
+  @RequireRoles('ADMIN', 'HQ_FINANCE', 'PURCHASER', 'STORE', 'STORE_FINANCE', 'SUPPLIER', ...ASSIGNED_STORE_ROLES)
+  overview(@Query() query: Record<string, unknown>, @Req() request: AuthenticatedRequest) {
+    const filters = parseFilters(query, true);
+    if (filters.from && filters.to && addMonths(filters.from, 3) < filters.to) {
+      throw new BadRequestException({ code: 'REPORT_RANGE_TOO_LARGE', message: '统计区间不能超过三个月' });
+    }
+    return this.reports.overview(scopedFilters(filters, request));
+  }
+
   @Get('order-amounts')
   @AllowAssignedStores()
   @RequireRoles('ADMIN', 'HQ_FINANCE', 'PURCHASER', 'STORE', 'STORE_FINANCE', 'SUPPLIER', ...ASSIGNED_STORE_ROLES)
@@ -73,7 +108,10 @@ function scopedFilters(filters: ReportFilters, request: AuthenticatedRequest): R
 
 function parseDate(name: string, value: unknown): string | undefined {
   if (value === undefined) return undefined;
-  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value) return value;
+  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    const date = new Date(`${value}T00:00:00Z`);
+    if (Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value) return value;
+  }
   throw new BadRequestException({ code: 'INVALID_REPORT_DATE', message: `${name} must be YYYY-MM-DD` });
 }
 

@@ -1,6 +1,14 @@
 # 服务器部署
 
-更新：2026-10-21。
+更新：2026-10-22。
+
+### 最新发布：20261022-report-overview
+
+- API与 `current` 切换为 `20261022-report-overview`，新增经营报表总览、范围筛选选项和按指标分页订单明细；后台复用 `20261021-store-group-authorization` 镜像，只重载Nginx。数据库及fin-hub容器未重启。
+- 发布前备份并校验 `database-20261022T041955Z.dump` 及对应 `-files.tar.gz`。本次无数据库结构变更，不执行迁移、初始化、数据清理、账号同步或密码修改。旧发布、旧镜像和 `shared/compose.env.before-20261022-report-overview` 保留。
+- Linux API镜像构建成功。线上HTTPS、五个后台SPA路由、readiness、匿名401，以及admin/store1/supplier1/buyer1/fin1登录、范围选项、四类指标分页与总览金额一致、非法参数400、退出检查通过；检查脚本为 `scripts/check-report-deployment.mjs`，密码从环境变量提供，不写入源码。
+- 小程序源码同步前备份 `backups/miniprogram-20261022T042307863Z`，102个文件校验一致。源码及本地小程序保持线上HTTPS API。服务器源码留档不等于微信上传发布，本次未上传体验版或正式版。
+- 仅发布当前已经实现的报表阶段；商品分类/温度统计、正式待结算余额聚合及多级账期审批仍未完成，不能视作整张报表需求验收通过。
 
 ### 最新发布：20261021-store-group-authorization
 

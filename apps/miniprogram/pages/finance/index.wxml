@@ -5,6 +5,7 @@
 <view class="error-banner" wx:if="{{error}}"><text>{{error}}</text><button class="ghost" bindtap="loadWork" disabled="{{loading || reviewing}}">刷新数据</button></view>
   <view class="card account-entry" wx:if="{{activeView === 'tasks' && !selected}}" bindtap="openAccounts"><view class="row-title"><text>门店账户管理</text><text>›</text></view><text class="muted">充值、销账与挂账额度维护</text></view>
   <view class="workspace-loading" wx:if="{{loading}}">正在读取账款</view>
+  <view wx:if="{{activeView === 'mine'}}" class="account-menu"><view class="account-menu-item" bindtap="openReports"><text>经营报表</text><text>›</text></view></view>
   <view class="card" wx:if="{{pendingCommand}}"><text class="card-title">上次操作结果待确认</text><button class="secondary" bindtap="recoverCommand" disabled="{{reviewing}}" loading="{{reviewing}}">核对提交结果</button></view>
   <view class="card" wx:if="{{detailLoading}}">正在读取明细</view>
   <view class="card" wx:if="{{selected}}">

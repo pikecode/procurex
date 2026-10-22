@@ -53,6 +53,7 @@ function oldestFirst(items) {
 }
 
 Page({
+  openReports() { if (!this.data.shipping && !this.data.rejecting && !this.data.paying) wx.navigateTo({ url: '/pages/reports/index' }); },
   copyDestination() {
     const destination = this.data.selectedOrder?.destination;
     if (!destination) return;
@@ -937,11 +938,12 @@ Page({
     if (toggleLoading) this.setData({ loading: true, error: '' });
     try {
       const range = `from=${this.data.reportRange.from}&to=${this.data.reportRange.to}`;
-      const [orderAmount, productQuantity] = await Promise.all([
+      const [orderAmount, productQuantity, overview] = await Promise.all([
         api.request(`/reports/order-amounts?${range}`),
-        api.request(`/reports/product-quantities?${range}`)
+        api.request(`/reports/product-quantities?${range}`),
+        api.request(`/reports/overview?${range}`)
       ]);
-      this.setData({ reports: { orderAmount, productQuantity } });
+      this.setData({ reports: { orderAmount, productQuantity, overview } });
     } catch (error) {
       this.setData({ error: error.message });
     } finally {

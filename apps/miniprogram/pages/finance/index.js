@@ -2,6 +2,7 @@ const api = require('../../utils/api');
 const view = require('../../utils/store-view');
 
 Page({
+  openReports() { if (!this.busy()) wx.navigateTo({ url: '/pages/reports/index' }); },
   data: { user: {}, activeView: 'tasks', book: 'payments', loading: false, error: '', search: '',
     payments: [], storeStatements: [], supplierStatements: [], visibleRecords: [], tasks: [],
     selected: null, selectedKind: '', detailLoading: false, reviewing: false, evidenceLoading: false,

@@ -4,6 +4,7 @@ const roles = { REGION_MANAGER: '区域经理', REGION_FINANCE: '区域财务', 
 const books = { company: 'store-statements', direct: 'direct-statements' };
 
 Page({
+  openReports() { if (!this.busy()) wx.navigateTo({ url: '/pages/reports/index' }); },
   data: { user: {}, roleText: '', canConfirm: false, activeView: 'orders', stores: [], storeOptions: [], storeIndex: 0,
     search: '', rows: [], visibleRows: [], tasks: [], selected: null, selectedKind: '', book: 'company',
     range: view.monthRange(), report: null, loading: false, detailing: false, saving: false, error: '', pendingCommand: null },

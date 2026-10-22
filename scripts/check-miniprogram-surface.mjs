@@ -56,6 +56,7 @@ assert.deepEqual(appJson.pages, [
   'pages/supplier/index',
   'pages/purchaser/index',
   'pages/profile/index',
+  'pages/reports/index',
   'pages/supplier-products/index',
   'pages/finance/index',
   'pages/finance-review/index',

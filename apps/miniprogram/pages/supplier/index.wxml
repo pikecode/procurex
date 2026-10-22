@@ -3,6 +3,7 @@
 <view class="page {{workspaceTabbarVisible ? 'has-workspace-tabbar' : ''}}{{activeView === 'orders' && selectedOrder && (selectedOrder.canShip || selectedOrder.canReject) || activeView === 'differences' && selectedDiscrepancy.canReplenish || activeView === 'payments' && selectedPayment.status === 'PENDING' ? 'has-action-bar' : ''}}">
   <view class="business-heading"><view><text class="business-title">供货管理</text><text class="muted">{{user.displayName}}</text></view><view class="heading-actions"><button class="ghost" bindtap="loadWork" loading="{{loading}}" disabled="{{loading}}">刷新</button></view></view>
   <view class="workspace-loading" wx:if="{{loading}}">正在更新供货信息</view>
+  <view wx:if="{{activeView === 'mine'}}" class="account-menu"><view class="account-menu-item" bindtap="openReports"><text>经营报表</text><text>›</text></view></view>
   <view wx:if="{{error}}" class="error-banner"><text>{{error}}</text><button class="ghost" bindtap="loadWork" disabled="{{loading || shipping || rejecting || paying}}">刷新数据</button></view>
   <view wx:if="{{pendingCommand}}" class="command-recovery"><view><text class="row-title">{{pendingCommand.title}} · 结果待确认</text><text class="muted">{{pendingCommand.dateText}}</text></view><button class="secondary" bindtap="recoverCommand" disabled="{{recovering || shipping || rejecting || resolving || paying || freightRequesting}}" loading="{{recovering}}">确认提交结果</button></view>
   <view wx:if="{{statementReturnId && orderMode === 'detail'}}" class="source-return" bindtap="backToList">返回账单</view>
@@ -206,12 +207,13 @@
       <button class="ghost" loading="{{loading}}" bindtap="loadReports">刷新</button>
     </view>
     <view class="muted">{{reportRange.from}} 至 {{reportRange.to}}</view>
-    <view class="metric-grid" wx:if="{{reports.orderAmount}}">
-      <view class="metric"><text class="metric-label">完成月份</text><text class="metric-value">{{reports.orderAmount.months[0].month || '-'}}</text></view>
-      <view class="metric"><text class="metric-label">完成金额</text><text class="metric-value">¥{{labels.money(reports.orderAmount.months[0].totalAmount || '0.00')}}</text></view>
-      <view class="metric"><text class="metric-label">完成单数</text><text class="metric-value">{{reports.orderAmount.months[0].orderCount || 0}}</text></view>
-      <view class="metric"><text class="metric-label">商品种数</text><text class="metric-value">{{reports.productQuantity.products.length || 0}}</text></view>
+    <view class="metric-grid" wx:if="{{reports.overview.totals}}">
+      <view class="metric"><text class="metric-label">本月销售额</text><text class="metric-value">¥{{labels.money(reports.overview.totals.generatedAmount)}}</text><text class="metric-label">{{reports.overview.totals.generatedCount}} 笔生成订单</text></view>
+      <view class="metric"><text class="metric-label">本月完成金额</text><text class="metric-value">¥{{labels.money(reports.overview.totals.completedAmount)}}</text><text class="metric-label">{{reports.overview.totals.completedCount}} 笔完成订单</text></view>
+      <view class="metric"><text class="metric-label">本月在途金额</text><text class="metric-value">¥{{labels.money(reports.overview.totals.inProgressAmount)}}</text><text class="metric-label">{{reports.overview.totals.inProgressCount}} 笔未完成订单</text></view>
+      <view class="metric"><text class="metric-label">账期订单金额</text><text class="metric-value">¥{{labels.money(reports.overview.totals.termForecastAmount)}}</text><text class="metric-label">包含在途预估</text></view>
     </view>
+    <view class="section-head"><text class="card-title">已完成商品统计</text><text class="muted">{{reports.productQuantity.products.length || 0}} 种</text></view>
     <view class="list" wx:if="{{reports.productQuantity.products.length}}">
       <view class="row" wx:for="{{reports.productQuantity.products}}" wx:key="productId">
         <view class="row-title"><text>{{item.productName}}</text><text class="status tone-muted">{{labels.quantity(item.quantity)}} {{item.unit || ''}}</text></view>

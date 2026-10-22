@@ -13,6 +13,7 @@ const today = new Date();
 const currentMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
 
 Page({
+  openReports() { if (!this.data.submitting && !this.data.receiving) wx.navigateTo({ url: '/pages/reports/index' }); },
   callDeliveryContact(event) {
     const phoneNumber = String(event.currentTarget.dataset.phone || '').trim();
     if (phoneNumber) wx.makePhoneCall({ phoneNumber });

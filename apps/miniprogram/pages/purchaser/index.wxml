@@ -64,7 +64,7 @@
       <view class="empty-state" wx:if="{{!loading && !error && (taskType === 'requests' && !procurementTasks.length || taskType === 'rejections' && !rejectionTodos.length || taskType === 'freight' && !pendingFreight.length)}}">{{taskType === 'requests' ? '暂无待确认下货单' : taskType === 'rejections' ? '暂无待改派订单' : '暂无待审核运费'}}<button class="empty-action" data-view="orders" bindtap="changeView">查看全部下货单 ›</button></view>
     </view>
   </block>
-  <view class="card" wx:if="{{activeView === 'mine'}}"><view class="task-entry" data-view="reports" bindtap="changeView"><text>采购统计</text><text>›</text></view></view>
+  <view class="card" wx:if="{{activeView === 'mine'}}"><view class="task-entry" bindtap="openReports"><text>经营报表</text><text>›</text></view><view class="task-entry" data-view="reports" bindtap="changeView"><text>已完成采购统计</text><text>›</text></view></view>
   <view class="card" wx:if="{{(activeView === 'freight' || activeView === 'rejections' && !requestId) && !selectedFreight}}"><view class="back-link" data-view="tasks" bindtap="changeView">‹ 返回待办</view></view>
   <block wx:if="{{activeView === 'mine'}}"><view class="card"><text class="card-title">{{user.displayName}}</text><text class="muted">采购工作台</text></view><button class="account-logout" bindtap="logout">退出登录</button></block>
 

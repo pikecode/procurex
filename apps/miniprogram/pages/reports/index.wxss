@@ -1,0 +1,44 @@
+.report-page { padding: 0 var(--space-page-x) calc(40rpx + env(safe-area-inset-bottom)); }
+.report-filters { margin: 0 calc(-1 * var(--space-page-x)); padding: 24rpx var(--space-page-x); background: var(--surface); }
+.period-modes { display: flex; margin-bottom: 18rpx; background: var(--sunken); padding: 4rpx; border-radius: 8rpx; }
+.period-modes button { flex: 1; min-width: 0; margin: 0; height: 64rpx; font-size: 26rpx; background: transparent; color: var(--ink-3); border-radius: 6rpx; }
+.period-modes .selected { background: var(--surface); color: var(--brand); font-weight: 600; }
+.report-select { min-height: 76rpx; padding: 12rpx 18rpx; box-sizing: border-box; background: var(--sunken); border-radius: 8rpx; display: flex; align-items: center; justify-content: space-between; gap: 16rpx; font-size: 26rpx; }
+.report-select text:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.report-select text:last-child { flex-shrink: 0; }
+.date-range { display: flex; align-items: center; gap: 12rpx; }
+.date-range picker { flex: 1; min-width: 0; }
+.date-range .report-select { padding: 12rpx; font-size: 24rpx; }
+.scope-filters { display: flex; gap: 12rpx; }
+.scope-filters picker { flex: 1; min-width: 0; margin-top: 14rpx; }
+.query-button { margin: 18rpx 0 0; height: 72rpx; font-size: 27rpx; }
+.report-period { color: var(--ink-3); font-size: 23rpx; margin: 22rpx 0 14rpx; }
+.report-metrics { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12rpx; }
+.report-tile { padding: 18rpx; background: var(--surface); border: 2rpx solid transparent; border-radius: 8rpx; min-width: 0; }
+.report-tile.selected { border-color: var(--brand); background: var(--brand-soft); }
+.tile-label { display: flex; justify-content: space-between; color: var(--ink-2); font-size: 25rpx; }
+.tile-amount { display: block; font-size: 30rpx; font-weight: 700; margin-top: 10rpx; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.tile-note { display: block; font-size: 21rpx; color: var(--ink-3); margin-top: 6rpx; }
+.report-heading { display: flex; align-items: center; justify-content: space-between; gap: 16rpx; margin: 26rpx 0 14rpx; font-weight: 600; }
+.report-heading .muted { font-size: 23rpx; font-weight: 400; }
+.report-order { margin-bottom: 16rpx; border-radius: 8rpx; background: var(--surface); overflow: hidden; }
+.order-summary { padding: 22rpx; }
+.order-heading { display: flex; justify-content: space-between; gap: 16rpx; align-items: flex-start; font-weight: 600; }
+.order-heading > text:first-child { min-width: 0; overflow-wrap: anywhere; }
+.order-heading .status { flex-shrink: 0; font-size: 22rpx; font-weight: 400; }
+.order-summary > .muted { display: block; font-size: 23rpx; margin-top: 6rpx; }
+.order-number { display: block; font-size: 23rpx; color: var(--ink-3); overflow-wrap: anywhere; margin-top: 12rpx; }
+.order-foot, .order-open, .order-freight { display: flex; align-items: center; justify-content: space-between; gap: 16rpx; }
+.order-foot { font-size: 23rpx; color: var(--ink-3); margin-top: 12rpx; flex-wrap: wrap; }
+.order-amount { color: var(--ink-1); font-size: 29rpx; font-weight: 600; overflow-wrap: anywhere; }
+.order-open { padding-top: 14rpx; margin-top: 14rpx; border-top: 1rpx solid var(--line-soft); font-size: 22rpx; color: var(--ink-3); }
+.order-open > text:last-child { color: var(--brand); }
+.order-items { padding: 0 22rpx 18rpx; border-top: 1rpx solid var(--line-soft); }
+.report-product { padding: 18rpx 0; border-bottom: 1rpx solid var(--line-soft); }
+.product-name { font-size: 27rpx; font-weight: 600; overflow-wrap: anywhere; }
+.product-detail { margin-top: 8rpx; color: var(--ink-3); font-size: 23rpx; }
+.product-amount { margin-top: 6rpx; font-weight: 600; font-size: 25rpx; }
+.order-freight { padding-top: 18rpx; color: var(--ink-3); font-size: 23rpx; flex-wrap: wrap; }
+.report-empty { text-align: center; padding: 48rpx 24rpx; color: var(--ink-3); font-size: 26rpx; }
+.report-error { padding: 20rpx; margin-top: 20rpx; color: var(--danger); background: var(--danger-soft); border-radius: 8rpx; }
+.more-button { margin: 18rpx 0; }

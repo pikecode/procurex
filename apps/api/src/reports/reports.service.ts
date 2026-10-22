@@ -158,6 +158,109 @@ export class ReportsService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
+  async options(filters: ReportFilters) {
+    const orderScope = { storeId: storeFilter(filters.storeId, filters.storeIds), supplierId: filters.supplierId };
+    const [stores, suppliers] = await Promise.all([
+      this.database.client.store.findMany({ where: { id: storeFilter(filters.storeId, filters.storeIds),
+        ...(filters.supplierId ? { supplierOrders: { some: orderScope } } : {}) }, select: { id: true, name: true }, orderBy: [{ name: 'asc' }, { id: 'asc' }] }),
+      this.database.client.supplier.findMany({ where: { id: filters.supplierId,
+        ...(filters.storeId || filters.storeIds ? { supplierOrders: { some: orderScope } } : {}) }, select: { id: true, name: true }, orderBy: [{ name: 'asc' }, { id: 'asc' }] }),
+    ]);
+    return { stores, suppliers };
+  }
+
+  async activity(filters: ReportFilters, metric: 'generated' | 'completed' | 'inProgress' | 'termForecast', cursor?: { date: string; id: string }) {
+    const dateField = metric === 'completed' ? 'completedAt' : 'createdAt';
+    const orders = await this.database.client.supplierOrder.findMany({
+      where: {
+        storeId: storeFilter(filters.storeId, filters.storeIds), supplierId: filters.supplierId,
+        status: metric === 'completed' ? 'COMPLETED' : { in: metric === 'inProgress' ? ['PUSHED', 'ACCEPTED', 'PARTIAL_SHIPPED', 'SHIPPED'] : ['PUSHED', 'ACCEPTED', 'PARTIAL_SHIPPED', 'SHIPPED', 'COMPLETED'] },
+        ...(metric === 'termForecast' ? { settlementMode: { in: ['SUPPLIER_TERM', 'COMPANY_TERM'] } } : {}),
+        [dateField]: { ...(metric === 'completed' ? { not: null } : {}), ...(filters.from && filters.to ? { gte: shanghaiMidnight(filters.from), lt: shanghaiMidnight(addDays(filters.to)) } : {}) },
+        ...(filters.productId ? { items: { some: { productId: filters.productId } } } : {}),
+        ...(cursor ? { AND: [{ OR: [{ [dateField]: { lt: new Date(cursor.date) } }, { [dateField]: new Date(cursor.date), id: { lt: cursor.id } }] }] } : {}),
+      },
+      orderBy: [{ [dateField]: 'desc' }, { id: 'desc' }], take: 11,
+      include: { store: { select: { name: true } }, supplier: { select: { name: true } }, shipments: { select: { freight: true } },
+        items: { orderBy: { id: 'asc' }, include: { product: { select: { name: true, imageFile: { select: { id: true } } } } } } },
+    });
+    const page = orders.slice(0, 10);
+    const unitNames = await readUnitDisplayNames(this.database.client as Prisma.TransactionClient, page.flatMap(order => order.items.map(item => item.unitSnapshot)));
+    const rows = page.map(order => {
+      const completed = order.status === 'COMPLETED';
+      const items = order.items.map(item => {
+        const quantity = completed ? item.receivedQuantity : item.quantity;
+        const price = filters.amountBasis === 'SUPPLY' ? item.supplyUnitPrice : item.salesUnitPrice;
+        return { id: item.id, productId: item.productId, productName: item.product.name, imageFile: item.product.imageFile,
+          unitName: displaySalesUnitName(item.unitSnapshot, unitNames) ?? '历史单位未记录', quantity: quantity.toString(),
+          unitPrice: new Decimal(price).toFixed(2), goodsAmount: new Decimal(quantity).mul(price).toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2) };
+      });
+      const goodsAmount = sum(items.map(item => item.goodsAmount));
+      const freightAmount = sum(order.shipments.map(shipment => shipment.freight));
+      return { id: order.id, supplierOrderNo: order.supplierOrderNo, nonDefaultSupplier: order.nonDefaultSupplier, storeName: order.store.name, supplierName: order.supplier.name,
+        status: order.status, settlementMode: order.settlementMode, createdAt: order.createdAt.toISOString(), completedAt: order.completedAt?.toISOString() ?? null,
+        quantityBasis: completed ? 'RECEIVED' : 'ORDERED', goodsAmount, freightAmount, totalAmount: new Decimal(goodsAmount).plus(freightAmount).toFixed(2), items };
+    });
+    const last = page.at(-1);
+    return { dateBasis: dateField, amountBasis: filters.amountBasis ?? 'SALES', orders: rows,
+      nextCursor: orders.length > 10 && last ? { date: (metric === 'completed' ? last.completedAt! : last.createdAt).toISOString(), id: last.id } : null };
+  }
+
+  async overview(filters: ReportFilters) {
+    const range = filters.from && filters.to ? { gte: shanghaiMidnight(filters.from), lt: shanghaiMidnight(addDays(filters.to)) } : undefined;
+    // Fetch both cohorts together: completion this month can belong to an older order.
+    const orders = await this.database.client.supplierOrder.findMany({
+      where: {
+        storeId: storeFilter(filters.storeId, filters.storeIds), supplierId: filters.supplierId,
+        status: { in: ['PUSHED', 'ACCEPTED', 'PARTIAL_SHIPPED', 'SHIPPED', 'COMPLETED'] },
+        ...(range ? { OR: [{ createdAt: range }, { completedAt: range }] } : {}),
+        ...(filters.productId ? { items: { some: { productId: filters.productId } } } : {}),
+      },
+      select: { supplierId: true, supplier: { select: { name: true } }, status: true, settlementMode: true,
+        createdAt: true, completedAt: true, shipments: { select: { freight: true } },
+        items: { select: { quantity: true, receivedQuantity: true, salesUnitPrice: true, supplyUnitPrice: true } } },
+    });
+    const empty = () => ({ generatedAmount: new Decimal(0), generatedCount: 0, completedAmount: new Decimal(0), completedCount: 0,
+      inProgressAmount: new Decimal(0), inProgressCount: 0, termForecastAmount: new Decimal(0) });
+    const totals = empty();
+    const suppliers = new Map<string, ReturnType<typeof empty> & { supplierId: string; supplierName: string }>();
+    const inRange = (date: Date | null) => !!date && (!range || (date >= range.gte && date < range.lt));
+    for (const order of orders) {
+      const group = suppliers.get(order.supplierId) ?? { ...empty(), supplierId: order.supplierId, supplierName: order.supplier.name };
+      suppliers.set(order.supplierId, group);
+      const completed = order.status === 'COMPLETED';
+      const amount = (actual: boolean) => new Decimal(sum(order.items.map(item => new Decimal(actual ? item.receivedQuantity : item.quantity)
+        .mul(filters.amountBasis === 'SUPPLY' ? item.supplyUnitPrice : item.salesUnitPrice).toDecimalPlaces(2, Decimal.ROUND_HALF_UP))))
+        .plus(sum(order.shipments.map(shipment => shipment.freight)));
+      const generated = inRange(order.createdAt);
+      const closed = completed && inRange(order.completedAt);
+      const orderAmount = amount(completed);
+      for (const target of [totals, group]) {
+        if (generated) {
+          target.generatedCount += 1;
+          target.generatedAmount = target.generatedAmount.plus(orderAmount);
+          if (!completed) {
+            target.inProgressCount += 1;
+            target.inProgressAmount = target.inProgressAmount.plus(orderAmount);
+          }
+          if (['SUPPLIER_TERM', 'COMPANY_TERM'].includes(order.settlementMode)) target.termForecastAmount = target.termForecastAmount.plus(orderAmount);
+        }
+        if (closed) {
+          target.completedCount += 1;
+          target.completedAmount = target.completedAmount.plus(orderAmount);
+        }
+      }
+    }
+    const serialize = (row: ReturnType<typeof empty>) => ({ generatedAmount: row.generatedAmount.toFixed(2), generatedCount: row.generatedCount,
+      completedAmount: row.completedAmount.toFixed(2), completedCount: row.completedCount, inProgressAmount: row.inProgressAmount.toFixed(2),
+      inProgressCount: row.inProgressCount, termForecastAmount: row.termForecastAmount.toFixed(2) });
+    return envelope('createdAt/completedAt', 'Generated orders include unfinished orders; completed amounts use final receipts. Term forecast is not unpaid liability.', {
+      from: filters.from, to: filters.to, amountBasis: filters.amountBasis ?? 'SALES',
+      dateBases: { generated: 'createdAt', completed: 'completedAt', inProgress: 'createdAt', termForecast: 'createdAt' },
+      totals: serialize(totals), suppliers: [...suppliers.values()].map(row => ({ supplierId: row.supplierId, supplierName: row.supplierName, ...serialize(row) })),
+    });
+  }
+
   async orderAmounts(filters: ReportFilters) {
     const orders = await this.database.client.supplierOrder.findMany({ where: where(filters, 'completedAt'), include: { request: { select: { requestNo: true } }, store: { select: { name: true } }, supplier: { select: { name: true } }, shipments: true, items: { include: { product: { select: { name: true, imageFile: { select: { id: true } }, baseUnit: { select: { name: true } } } } } } }, orderBy: [{ completedAt: 'desc' }, { id: 'desc' }] });
     const unitNames = filters.includeItems ? await readUnitDisplayNames(this.database.client as Prisma.TransactionClient, orders.flatMap(order => order.items.map(item => item.unitSnapshot))) : new Map<string, string>();
