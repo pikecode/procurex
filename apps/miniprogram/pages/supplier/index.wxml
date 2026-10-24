@@ -20,6 +20,7 @@
       <supplier-price-notice visible="{{selectedOrder.nonDefaultSupplier}}" />
       <view class="supplier-order-summary"><text class="summary-store">{{selectedOrder.destination.name || selectedOrder.storeName || '收货门店'}}</text><text class="status order-state {{labels.orderTone(selectedOrder.listState)}}">{{selectedOrder.displayStatus}}</text></view>
       <view class="supplier-detail-number"><text>订单号</text><document-no wx:if="{{selectedOrder.supplierOrderNo}}" value="{{selectedOrder.supplierOrderNo}}" /><text wx:else>暂未获取</text></view>
+      <view class="muted" wx:if="{{selectedOrder.settlementMode}}">{{labels.status(selectedOrder.settlementMode)}}<text wx:if="{{selectedOrder.settlementMode === 'SUPPLIER_TERM' || selectedOrder.settlementMode === 'COMPANY_TERM'}}"> · {{labels.status(selectedOrder.settlementCycleSnapshot)}}</text></view>
       <view class="supplier-order-charges"><view class="row-title"><text>订单金额</text><text>¥{{labels.money(selectedOrder.supplyTotalAmount != null ? selectedOrder.supplyTotalAmount : selectedOrder.supplyGoodsAmount)}}</text></view><text class="muted">货款 ¥{{labels.money(selectedOrder.supplyGoodsAmount)}} · 运费 ¥{{labels.money(selectedOrder.freightAmount || '0.00')}}</text></view>
       <view class="notice" wx:if="{{selectedOrder.withdrawnAt}}">采购已撤回此订单，不再发货。原因：{{selectedOrder.withdrawnReason}}</view>
       <view class="operation-title" wx:if="{{orderMode !== 'detail'}}">{{orderMode === 'ship' ? '填写本次发货' : orderMode === 'reject' ? '拒绝供货' : '修订发货数量'}}</view>
@@ -68,7 +69,7 @@
           <view class="shipment-record-actions" wx:if="{{item.revision > 1 || item.canRevise}}"><text class="muted" wx:if="{{item.revision > 1}}">已修改 {{item.revision - 1}} 次</text><button wx:if="{{item.canRevise}}" class="secondary" data-id="{{item.id}}" bindtap="beginShipmentRevision">修改发货数量</button></view>
         </view>
       </view>
-      <view wx:if="{{orderMode === 'detail' && selectedOrder.deliveryState}}" class="delivery-progress"><text class="card-title">{{selectedOrder.displayStatus}}</text><text wx:if="{{selectedOrder.deliveryNote}}" class="muted">发货说明：{{selectedOrder.deliveryNote}}</text><text wx:if="{{selectedOrder.deliveryReview}}" class="muted">门店异议：{{selectedOrder.deliveryReview.reason}}</text><view wx:for="{{selectedOrder.deliveryReview.items}}" wx:key="orderItemId"><block wx:for="{{shipmentItems}}" wx:for-item="product" wx:key="id"><text wx:if="{{product.id === item.orderItemId}}" class="muted">{{product.productName}} · 要求补发 {{labels.quantity(item.quantity)}} {{product.unitName}}</text></block></view><text wx:if="{{selectedOrder.deliveryReview.response}}" class="muted">处理意见：{{selectedOrder.deliveryReview.response}}</text><view class="button-row" wx:if="{{selectedOrder.deliveryState === 'DISPUTED'}}"><button class="primary" data-action="REPLENISH" bindtap="deliveryAction" disabled="{{deliveryBusy}}">安排补发</button><button class="secondary" data-action="DECLINE" bindtap="deliveryAction" disabled="{{deliveryBusy}}">按实收结算</button></view><button wx:if="{{selectedOrder.canFinish}}" class="secondary" data-action="finish-delivery" bindtap="deliveryAction" disabled="{{deliveryBusy}}">结束本单发货</button></view>
+      <view wx:if="{{orderMode === 'detail' && selectedOrder.deliveryState}}" class="delivery-progress"><text class="card-title">{{selectedOrder.displayStatus}}</text><text wx:if="{{selectedOrder.deliveryNote}}" class="muted">发货说明：{{selectedOrder.deliveryNote}}</text><text wx:if="{{selectedOrder.deliveryReview}}" class="muted">门店异议：{{selectedOrder.deliveryReview.reason}}</text><view wx:for="{{selectedOrder.deliveryReview.items}}" wx:key="orderItemId"><block wx:for="{{shipmentItems}}" wx:for-item="product" wx:key="id"><text wx:if="{{product.id === item.orderItemId}}" class="muted">{{product.productName}} · 要求补发 {{labels.quantity(item.quantity)}} {{product.unitName}}</text></block></view><text wx:if="{{selectedOrder.deliveryReview.response}}" class="muted">处理意见：{{labels.objectionResponse(selectedOrder.deliveryReview.response)}}</text><view class="button-row" wx:if="{{selectedOrder.deliveryState === 'DISPUTED'}}"><button class="primary" data-action="REPLENISH" bindtap="deliveryAction" disabled="{{deliveryBusy}}">安排补发</button><button class="secondary" data-action="DECLINE" bindtap="deliveryAction" disabled="{{deliveryBusy}}">按实收结算</button></view><button wx:if="{{selectedOrder.canFinish}}" class="secondary" data-action="finish-delivery" bindtap="deliveryAction" disabled="{{deliveryBusy}}">结束本单发货</button></view>
       <view class="field" wx:if="{{(selectedOrder.canShip && orderMode === 'ship' && shipmentNeedsExplanation) || (orderMode === 'detail' && finishNeedsMaterials)}}">
         <text class="field-label">异常发货备注 · 必填</text>
         <textarea maxlength="500" value="{{revisionNote}}" data-field="revisionNote" bindinput="onInput" disabled="{{shipping || revisionUploading}}" placeholder="填写未足量发货的原因" />
@@ -145,13 +146,14 @@
   <view class="card" wx:if="{{activeView === 'reports' && !statementId && !adjustmentId}}">
     <view class="section-head"><text class="card-title">供应商账单</text><text class="reconcile-count">{{statements.length}} 张</text></view>
     <view class="list supplier-bill-list">
-      <view wx:for="{{statements}}" wx:key="id" class="supplier-bill-item pressable" data-id="{{item.id}}" bindtap="selectStatement">
+      <view wx:for="{{statements}}" wx:key="id" class="supplier-bill-item pressable" data-id="{{item.id}}" data-statement-kind="{{item.statementKind}}" bindtap="selectStatement">
+        <view class="muted">{{item.settlementLabel}}<text wx:if="{{item.statementKind === 'direct'}}"> · {{item.storeName || '门店账单'}}</text></view>
         <view class="supplier-finance-item-head"><view><text class="supplier-finance-title">{{labels.status(item.cycle)}}账单</text><text class="supplier-finance-period">{{item.periodText}}</text></view><text class="status {{item.settlementStatus === 'SETTLED' ? 'tone-brand' : 'tone-warn'}}">{{item.settlementStatus === 'SETTLED' ? '已结清' : '待结清'}}</text></view>
-        <view class="supplier-bill-payable"><text>应付余额</text><text>¥{{labels.money(item.payableAmount)}}</text></view>
+        <view class="supplier-bill-payable"><text>待收余额</text><text>¥{{labels.money(item.payableAmount)}}</text></view>
         <view class="supplier-bill-breakdown"><view><text>已确认收款</text><text>¥{{labels.money(item.confirmedPaidAmount)}}</text></view><view><text>待确认付款</text><text>¥{{labels.money(item.pendingPaymentAmount)}}</text></view></view>
         <view class="supplier-finance-open">查看账单明细 ›</view>
       </view>
-      <view wx:if="{{!statements.length && !loading && !error}}" class="finance-empty">暂无供应商账单</view>
+      <view wx:if="{{!statements.length && !loading && !error}}" class="finance-empty">暂无结算账单，订单完成后按结算周期汇总</view>
     </view>
   </view>
 
@@ -161,8 +163,9 @@
     <button wx:if="{{!statementLoading && !selectedStatement}}" class="ghost" bindtap="retryStatement">重新读取账单</button>
     <view wx:if="{{selectedStatement}}">
       <supplier-price-notice visible="{{selectedStatement.nonDefaultSupplier}}" />
+      <view class="muted">{{statementKind === 'direct' ? '供应商账期结算 · 门店直接付款' : '公司结算'}}<text wx:if="{{statementKind === 'direct'}}"> · {{selectedStatement.storeName || '门店账单'}}</text></view>
       <text class="card-title">{{statementKind === 'store' ? selectedStatement.storeName || '分店账单' : labels.status(selectedStatement.cycle) + '账单'}}</text><view class="muted">{{selectedStatement.periodText}}</view>
-      <view class="metric-grid"><view class="metric"><text class="metric-label">应付余额</text><text class="metric-value">¥{{labels.money(selectedStatement.payableAmount)}}</text></view><view class="metric"><text class="metric-label">已确认收款</text><text class="metric-value">¥{{labels.money(selectedStatement.confirmedPaidAmount)}}</text></view></view>
+      <view class="metric-grid"><view class="metric"><text class="metric-label">待收余额</text><text class="metric-value">¥{{labels.money(selectedStatement.payableAmount)}}</text></view><view class="metric"><text class="metric-label">已确认收款</text><text class="metric-value">¥{{labels.money(selectedStatement.confirmedPaidAmount)}}</text></view></view>
       <view class="detail-line">货款 ¥{{labels.money(selectedStatement.goodsAmount)}} · 运费 ¥{{labels.money(selectedStatement.freightAmount)}}</view>
       <view class="detail-line">调整 ¥{{labels.money(selectedStatement.adjustmentAmount)}} · 待确认付款 ¥{{labels.money(selectedStatement.pendingPaymentAmount)}}</view>
       <view wx:if="{{statementKind === 'total'}}" class="statement-stores">
@@ -175,7 +178,7 @@
       <text class="card-title">来源订单</text>
       <view class="statement-order" wx:for="{{selectedStatement.lines}}" wx:for-item="line" wx:key="settlementItemId">
         <view class="row statement-order-source pressable" data-id="{{line.supplierOrderId}}" data-kind="order" bindtap="openStatementSource"><view class="row-title"><text>{{line.supplierOrderNo}}</text><text>¥{{labels.money(line.totalAmount)}} ›</text></view><view class="muted">{{line.storeName}}</view><view class="muted">{{line.amountBasis === 'FROZEN' ? '冻结货款' : '货款'}} ¥{{labels.money(line.goodsAmount)}} · 运费 ¥{{labels.money(line.freightAmount)}}</view></view>
-        <view class="statement-products-heading"><text>订单商品</text><button class="statement-products-toggle {{expandedStatementOrderId === line.supplierOrderId ? 'is-expanded' : ''}}" data-id="{{line.supplierOrderId}}" bindtap="toggleStatementProducts" aria-label="{{expandedStatementOrderId === line.supplierOrderId ? '收起商品明细' : '展开商品明细'}}">›</button></view>
+        <view wx:if="{{statementKind !== 'direct'}}" class="statement-products-heading"><text>订单商品</text><button class="statement-products-toggle {{expandedStatementOrderId === line.supplierOrderId ? 'is-expanded' : ''}}" data-id="{{line.supplierOrderId}}" bindtap="toggleStatementProducts" aria-label="{{expandedStatementOrderId === line.supplierOrderId ? '收起商品明细' : '展开商品明细'}}">›</button></view>
         <view wx:if="{{expandedStatementOrderId === line.supplierOrderId}}" class="statement-products">
           <view class="row" wx:for="{{line.products}}" wx:for-item="product" wx:key="orderItemId"><view class="row-title"><text>{{product.productName}}</text><text>¥{{labels.money(product.supplyLineAmount)}}</text></view><view class="muted">{{product.sku}} · {{product.specification || product.unitName}}</view><view class="muted">订购 {{product.orderedText}} · 有效 {{product.effectiveText}} · 实收 {{product.receivedText}}</view><view class="muted">供货单价 ¥{{labels.money(product.priceText)}} / {{product.unitName}}</view></view>
           <view class="detail-line">当前商品货款 ¥{{labels.money(line.productGoodsAmount)}}</view><view class="muted" wx:if="{{line.goodsReconciliationAmount !== '0.00'}}">结算基准差额 ¥{{labels.money(line.goodsReconciliationAmount)}}</view>
@@ -233,6 +236,7 @@
       <supplier-price-notice visible="{{selectedPayment.nonDefaultSupplier}}" />
       <view class="row-title"><text>{{selectedPayment.paymentNo}}</text><text class="status {{selectedPayment.status === 'PENDING' ? 'tone-warn' : selectedPayment.status === 'REJECTED' ? 'tone-danger' : 'tone-brand'}}">{{labels.status(selectedPayment.status)}}</text></view>
       <view class="detail-line">付款金额 ¥{{labels.money(selectedPayment.amount)}}</view><view class="muted">业务日期 {{selectedPayment.businessDate}}</view>
+      <view class="muted" wx:if="{{selectedPayment.direction}}">{{labels.status(selectedPayment.direction)}}</view>
       <view class="muted" wx:if="{{selectedPayment.remark}}">{{selectedPayment.remark}}</view>
       <view class="list"><view class="row" wx:for="{{selectedPayment.allocations}}" wx:key="id"><view class="row-title"><text>{{item.supplierOrderNo || '结算单'}}</text><text>¥{{labels.money(item.amount)}}</text></view></view></view>
       <evidence-files files="{{selectedPayment.evidenceFiles}}" />
@@ -247,6 +251,7 @@
       <view wx:if="{{!selectedPayment && !paymentLoading}}" wx:for="{{payments}}" wx:key="id" class="supplier-payment-item pressable" bindtap="selectPayment" data-id="{{item.id}}">
         <view class="supplier-finance-item-head"><view><text class="supplier-finance-title">收款记录</text><text class="supplier-finance-period">{{item.paymentNo || item.id}}</text></view><text class="status {{item.status === 'PENDING' ? 'tone-warn' : item.status === 'REJECTED' ? 'tone-danger' : 'tone-brand'}}">{{labels.status(item.status)}}</text></view>
         <view class="supplier-payment-amount"><text>¥{{labels.money(item.amount)}}</text><text>{{item.businessDate || '日期未记录'}}</text></view>
+        <view class="muted" wx:if="{{item.direction}}">{{labels.status(item.direction)}}</view>
         <view class="supplier-finance-open">查看收款详情 ›</view>
       </view>
       <view wx:if="{{!payments.length && !loading && !paymentLoading && !selectedPayment && !error}}" class="finance-empty">暂无待核对或历史付款记录</view>

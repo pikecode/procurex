@@ -91,7 +91,12 @@ button.small-primary { padding-left: 22rpx; padding-right: 22rpx; color: #fff; b
 .source-link document-no { flex: 1; min-width: 0; }
 .reply-history { margin-top: 20rpx; padding-top: 18rpx; border-top: 1rpx dashed #dce3df; }
 .reply-heading { font-size: 25rpx; font-weight: 600; color: #526359; }
-.finalize-reminder { display: flex; align-items: center; justify-content: space-between; gap: 20rpx; margin: 18rpx 24rpx; padding: 22rpx; border-left: 6rpx solid #176b4c; background: #e5f2eb; }
+.finalize-reminder { display: flex; align-items: center; gap: 20rpx; margin: 18rpx 24rpx; padding: 24rpx; border-left: 6rpx solid #bd8528; border-radius: 10rpx; background: #fff4df; color: #855b17; }
 .finalize-reminder > view { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 8rpx; font-weight: 600; }
 .finalize-reminder > view > text:last-child { font-size: 23rpx; font-weight: 400; color: #52645b; }
-.finalize-reminder button { flex-shrink: 0; margin: 0; padding: 0 20rpx; font-size: 25rpx; }
+.has-finalize-action { padding-bottom: 156rpx; }
+.finalize-action-bar { position: fixed; z-index: 80; left: 0; right: 0; bottom: calc(96rpx + env(safe-area-inset-bottom)); display: flex; align-items: center; justify-content: space-between; gap: 20rpx; padding: 20rpx 24rpx; border-top: 1rpx solid #d9e4de; background: #fff; box-shadow: 0 -6rpx 24rpx rgba(20, 62, 43, .07); }
+.finalize-action-bar > view { display: flex; flex-direction: column; gap: 8rpx; min-width: 0; }
+.finalize-action-bar > view > text:first-child { font-size: 27rpx; font-weight: 600; color: #855b17; }
+.finalize-action-bar > view > text:last-child { font-size: 23rpx; color: #66766d; }
+.finalize-action-bar button { flex: 0 0 300rpx; width: 300rpx; margin: 0; padding: 0 16rpx; font-size: 27rpx; }

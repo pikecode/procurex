@@ -47,6 +47,8 @@ export type ListSupplierOrdersInput = {
 };
 
 export type SupplierOrderSummaryView = {
+  settlementMode?: string;
+  settlementCycleSnapshot?: string;
   nonDefaultSupplier?: boolean;
   withdrawnAt?: string | null;
   withdrawnReason?: string | null;
@@ -98,6 +100,7 @@ export type SupplierOrderDetailView = SupplierOrderSummaryView & {
 };
 
 export type SupplierOrderItemView = ReturnType<typeof transactionUnitView> & {
+  effectiveQuantity?: string;
   remainingToShipQuantity?: string;
   salesPriceVersionId: string | null;
   supplyPriceVersionId: string | null;
@@ -335,6 +338,7 @@ export class SupplierOrdersService {
       destination: storeDestination(order.store),
       requiresFreightSnapshot: order.requiresFreightSnapshot,
       items: order.items.map(item => ({ ...toSupplierOrderItemView(item), ...transactionUnitView(item.unitSnapshot, item.salesUnitPrice.toString(), item.supplyUnitPrice.toString(), names), productName: item.product.name, imageFile: item.product.imageFile,
+        effectiveQuantity: effectiveOrderItemQuantity(item).toString(),
         remainingToShipQuantity: remainingNormalShipmentQuantity(item).toString(),
         replenishmentGaps: item.replenishmentGaps.map(gap => ({ id: gap.id, quantity: gap.quantity.toString(), remainingQuantity: gap.remainingQuantity.toString(), status: gap.status })) })),
       freightConfirmations: order.freightConfirmations.map(toFreightConfirmationView),
@@ -1029,6 +1033,8 @@ function toReconcileSupplierOrderFundingResult(
 
 function toSupplierOrderSummaryView(order: SupplierOrder): SupplierOrderSummaryView {
   return {
+    settlementMode: order.settlementMode,
+    settlementCycleSnapshot: order.settlementCycleSnapshot,
     nonDefaultSupplier: order.nonDefaultSupplier,
     withdrawnAt: order.withdrawnAt?.toISOString() ?? null,
     withdrawnReason: order.withdrawnReason,

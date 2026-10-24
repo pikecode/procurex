@@ -3,6 +3,7 @@ import { BusinessScopeGuard } from '../auth/business-scope.guard.js';
 import { AllowAssignedStores, assignedStoreIds, ASSIGNED_STORE_ROLES, isCompanyUser } from '../auth/store-scope.js';
 import { SupplierPricePrivacyInterceptor } from './supplier-price-privacy.interceptor.js';
 import { StorePricePrivacyInterceptor } from '../common/store-price-privacy.interceptor.js';
+import { supplierOrderPrint } from './supplier-order-print.js';
 import { AuditService } from '../audit/audit.service.js';
 import { AuthGuard, type AuthenticatedRequest } from '../auth/auth.guard.js';
 import { type AuthenticatedSession } from '../auth/auth.service.js';
@@ -109,6 +110,17 @@ export class SupplierOrdersController {
       input.supplierId = scope.supplierId;
     }
     return this.supplierOrdersService.list(input);
+  }
+
+  @Get(':id/print')
+  @RequireRoles('ADMIN', 'SUPPLIER')
+  async print(@Req() request: AuthenticatedRequest, @Param('id') id: string) {
+    throwIfInvalid(validateUuid('id', id));
+    const scope = supplierScope(request);
+    if (request.auth!.user.roles.includes('SUPPLIER') && !request.auth!.user.roles.includes('ADMIN') && !scope?.supplierId) {
+      throw new ForbiddenException({ code: 'SCOPE_REQUIRED', message: 'Supplier scope is not configured' });
+    }
+    return supplierOrderPrint(await this.supplierOrdersService.get(id, scope));
   }
 
   @Get(':id')

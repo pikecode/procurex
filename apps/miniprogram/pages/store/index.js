@@ -416,10 +416,14 @@ Page({
     const id = this.data.selectedShipment?.supplierOrderId || this.data.receiptResult?.supplierOrderId || this.data.receiptOrigin?.orderId;
     if (!id) return;
     const promptFinalize = this.data.receiptResult?.status === 'RECEIVED' && !this.data.receiptResult?.finalizePromptConsumed;
-    if (promptFinalize) this.setData({ receiptResult: { ...this.data.receiptResult, finalizePromptConsumed: true } });
     this.setData({ activeView: 'orders', recordType: 'orders', selectedRequest: null, selectedRequestId: '', sourceOrderReturn: false,
       selectedShipment: null, shipmentId: '', receiptItems: [], receiptEvidence: [], receiptEvidenceReady: false, receiptOrigin: null, receiptDifferencesOnly: false, error: '' });
-    const open = () => this.selectComponent?.('#formal-orders')?.open({ currentTarget: { dataset: { id, promptFinalize } } });
+    const open = () => {
+      const component = this.selectComponent?.('#formal-orders');
+      if (!component) return;
+      if (promptFinalize) this.setData({ receiptResult: { ...this.data.receiptResult, finalizePromptConsumed: true } });
+      return component.open({ currentTarget: { dataset: { id, promptFinalize } } });
+    };
     if (wx.nextTick) wx.nextTick(open); else open();
   },
   async loadStoreProfile() {

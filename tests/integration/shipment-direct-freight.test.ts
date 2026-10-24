@@ -49,6 +49,7 @@ for (const mode of ['STORED_VALUE', 'CREDIT', 'COMPANY_TERM', 'SUPPLIER_TERM'] a
         assert.equal(await tx.freightConfirmation.count({ where: { supplierOrderId: order.id } }), 0);
         const supplierBills = await new SupplierStatementsService(database).list({ supplierId: supplier.id });
         const directBills = await new DirectStatementsService(database).list({ storeId: store.id, supplierId: supplier.id });
+        if (mode === 'SUPPLIER_TERM') assert.equal(directBills[0]?.storeName, store.name);
         const storeBills = await new StoreStatementsService(database).list({ storeId: store.id, supplierId: supplier.id });
         assert.deepEqual(supplierBills.map(row => [row.freightAmount, row.totalAmount]), mode === 'SUPPLIER_TERM' ? [] : [['8.00', '24.00']]);
         assert.deepEqual(directBills.map(row => [row.freightAmount, row.totalAmount]), mode === 'SUPPLIER_TERM' ? [['8.00', '28.00']] : []);
@@ -65,6 +66,8 @@ for (const mode of ['STORED_VALUE', 'CREDIT', 'COMPANY_TERM', 'SUPPLIER_TERM'] a
         assert.equal(listed.supplyTotalAmount, '24.00');
         assert.equal(listed.freightAmount, '8.00');
         const detail = await shipping.get(order.id);
+        assert.equal(detail.settlementMode, mode);
+        assert.equal(detail.settlementCycleSnapshot, 'MONTHLY');
         assert.equal(detail.salesTotalAmount, '28.00');
         assert.equal(detail.supplyTotalAmount, '24.00');
         const source = await new PurchaseRequestsService(database, {} as never, {} as never).get(request.id);

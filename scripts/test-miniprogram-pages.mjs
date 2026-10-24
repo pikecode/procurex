@@ -220,6 +220,24 @@ test('store abnormal receipt requires a remark and submits it with the receipt',
   assert.equal(payload.note, '破损一件');
 });
 
+test('supplier proposes actual-received settlement with a required agreement note and never completes the order', async () => {
+  const calls = []; let note = '';
+  const supplier = page('supplier', async (path, options) => { calls.push({ path, body: options.data }); return {}; }, {}, {
+    showModal: options => {
+      assert.equal(options.title, '按实收结算'); assert.equal(options.confirmText, '提交协商');
+      assert.match(options.placeholderText, /待门店确认/);
+      options.success({ confirm: true, content: note });
+    }
+  });
+  supplier.loadOrders = async () => {}; supplier.loadOrder = async () => {};
+  supplier.data.selectedOrder = { id: 'order1', version: 5, deliveryState: 'DISPUTED' };
+  await supplier.deliveryAction(tap('', { action: 'DECLINE' }));
+  assert.equal(calls.length, 0); assert.match(supplier.data.error, /协商说明/);
+  note = '双方协商本次不补发，按实际收到的1件结算';
+  await supplier.deliveryAction(tap('', { action: 'DECLINE' }));
+  assert.deepEqual(plain(calls), [{ path: '/supplier-orders/order1/respond-objection', body: { expectedVersion: 5, reason: note, response: 'DECLINE' } }]);
+});
+
 test('supplier ending short delivery requires a remark and allows no image evidence', async () => {
   let writes = 0;
   const supplier = page('supplier', async () => { writes++; return {}; }, {}, { showModal: options => options.success({ confirm: true }) });
@@ -1345,6 +1363,19 @@ test('bill order navigation cannot open a stale store after deferred component a
   store.data.storeId = 'store2';
   next();
   assert.equal(opened, false);
+});
+
+test('store receipt keeps the completion prompt pending until its order component is available', () => {
+  const store = page('store');
+  store.data.receiptResult = { supplierOrderId: 'order1', status: 'RECEIVED', title: 'receipt2' };
+  store.selectComponent = () => null;
+  store.openReceiptOrder();
+  assert.equal(store.data.receiptResult.finalizePromptConsumed, undefined);
+  let opened;
+  store.selectComponent = () => ({ open: event => { opened = event.currentTarget.dataset; } });
+  store.openReceiptOrder();
+  assert.equal(opened.id, 'order1'); assert.equal(opened.promptFinalize, true);
+  assert.equal(store.data.receiptResult.finalizePromptConsumed, true);
 });
 
 test('store batch receipt returns to its originating order, request or pending batch list', async () => {
@@ -2509,6 +2540,52 @@ test('purchaser rejection work reads current orders rather than notification his
   await purchaser.loadRejections();
   assert.deepEqual(paths, ['/purchase-requests/rejection-todos']);
   assert.equal(purchaser.data.rejectionTodos.length, 1);
+});
+
+test('supplier bills include direct supplier-term settlements alongside company bills', async () => {
+  const supplier = page('supplier', async path => {
+    if (path === '/supplier-statements') return [{ id: 'company', periodStart: '2026-10-01', periodEndExclusive: '2026-11-01' }];
+    if (path === '/direct-statements') return [{ id: 'direct', storeName: '门店1', periodStart: '2026-10-16', periodEndExclusive: '2026-11-01' }];
+    throw new Error(`Unexpected ${path}`);
+  });
+  await supplier.loadStatements();
+  assert.deepEqual(plain(supplier.data.statements.map(item => [item.id, item.statementKind])), [['direct', 'direct'], ['company', 'total']]);
+  assert.equal(supplier.data.statements[0].settlementLabel, '门店直结 · 供应商账期');
+  assert.equal(supplier.data.statements[0].periodText, '2026-10-16 至 2026-10-31');
+});
+
+test('supplier direct bill opens the direct endpoint, uses direct payments and returns from its order', async () => {
+  const paths = [];
+  const supplier = page('supplier', async path => {
+    paths.push(path);
+    if (path.startsWith('/payment-records?direction=STORE_TO_SUPPLIER')) return [{ id: 'receipt', allocations: [{ settlementItemId: 'direct-line', amount: '20.00' }] }];
+    if (path === '/supplier-orders/order') return { id: 'order', status: 'COMPLETED', items: [] };
+    if (path === '/direct-statements/bill%2Fid') return { id: 'bill/id', type: 'DIRECT', supplierId: 'supplier', storeName: '门店1', lines: [{ supplierOrderId: 'order', settlementItemId: 'direct-line' }] };
+    throw new Error(`Unexpected ${path}`);
+  });
+  await supplier.selectStatement(tap('bill/id', { statementKind: 'direct' }));
+  assert.equal(supplier.data.statementKind, 'direct');
+  assert.equal(supplier.data.statementPayments[0].id, 'receipt');
+  await supplier.openStatementSource(tap('order', { kind: 'order' }));
+  assert.equal(supplier.data.statementReturnKind, 'direct');
+  await supplier.backToList();
+  assert.equal(supplier.data.statementKind, 'direct');
+  assert.equal(supplier.data.selectedStatement.id, 'bill/id');
+  assert.ok(paths.every(path => !path.startsWith('/supplier-statements') && !path.startsWith('/supplier-store-statements')));
+});
+
+test('supplier payment list includes store direct payments and ignores another actor stale responses', async () => {
+  const supplier = page('supplier', async path => path.includes('STORE_TO_SUPPLIER') ? [{ id: 'store', direction: 'STORE_TO_SUPPLIER' }] : [{ id: 'company', direction: 'COMPANY_TO_SUPPLIER' }]);
+  await supplier.loadPayments();
+  assert.deepEqual(plain(supplier.data.payments.map(item => item.id)), ['company', 'store']);
+  const callbacks = [];
+  const guarded = page('supplier', () => new Promise(resolve => callbacks.push(resolve)));
+  guarded.data.user = { id: 'before' };
+  const guardedRead = guarded.loadPayments();
+  guarded.data.user = { id: 'after' };
+  callbacks.forEach(resolve => resolve([{ id: 'old-actor' }]));
+  await guardedRead;
+  assert.equal(guarded.data.payments.length, 0);
 });
 
 test('supplier statement displays business dates with the exclusive end converted to its last day', async () => {

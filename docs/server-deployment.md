@@ -1,6 +1,27 @@
 # 服务器部署
 
-更新：2026-10-22。
+更新：2026-10-24。
+
+### 2026-10-24 安全事件及部署访问方式
+
+已确认root级入侵，完成已知恶意进程/cron隔离、恶意SSH密钥移除、原管理员公钥恢复和root密码轮换。当前SSH仅允许公钥，密码认证已禁用；本地 `.env` 已更新恢复密码，后续使用 `ssh fin-hub-server`。出站新建TCP22被临时阻断。业务容器保持运行，不代表系统已重新可信；应暂停在旧机继续扩大部署，按 [入侵处置记录](server-security-incident-20261024.md) 创建云快照并迁移到干净系统。此前“密码登录可用”的发布记录仅描述当时状态。
+
+### 最新发布：20261024-order-print-totals
+
+- 用户明确要求继续部署本次整单打印修复后，API、后台及 `current` 切换为 `20261024-order-print-totals`。整单采用当前有效数量及已保存的订单行金额，多批显示日期范围，区分本批/订单/结算数量；补发不重复计入整单货款。
+- 发布前备份并校验 `database-20261024T034101Z.dump` 及对应 `-files.tar.gz`。88个数据库文件与线上一致，926个发布文件SHA256通过；无数据库迁移、初始化、数据清理或账号修改。来源为当前工作区，包含尚未提交的打印及修正代码；本地小程序API保持本地地址，服务器源码留档使用HTTPS。
+- 仅构建和替换API/admin，数据库与fin-hub容器未重启。首次浏览器验收发现新归档隐式目录权限影响静态资源，临时恢复旧admin后修正发布目录权限并重新构建；最终五个SPA入口及其JS/CSS资源均返回正常，实际供应商整单预览及A4 PDF通过，无页面错误。
+- 本地285项后端测试、后台类型检查、生产构建及打印浏览器检查通过。线上五类账号登录/只读查询通过，管理员34张订单及supplier1的12张订单打印核验通过（含1行确认调整数量的订单），单价权限、行金额和整单金额与服务端记录一致；未产生业务写入。证据位于本地 `/tmp/procurex-server-print-totals`。
+- 保留旧release、镜像、`shared/compose.env.before-20261024-order-print-totals` 与 `shared/rollback-20261024-order-print-totals.yaml`。公钥SSH、禁用密码认证及出站隔离服务保持有效，未发现已知恶意进程复发；这次发布不代表原服务器已重新可信，云快照、干净重建及其他凭据轮换仍按安全事件文档处理。未上传微信版本。
+
+### 20261024-supplier-order-print
+
+- API、后台及 `current` 已切换为 `20261024-supplier-order-print`，包含供应商订单门店/状态筛选、销售单打印（A4、241×140mm、按批次或整单）、运费全链路金额、订单列表样式与排序、小程序门店四页导航及采购统计底部入口。来源为 `1bcfa38` 加本次尚未提交的供应商打印实现。
+- 发布前备份并校验 `backups/database-20261024T024538Z.dump` 及 `database-20261024T024538Z-files.tar.gz`。88个数据库文件与旧版逐一一致，本次无迁移、初始化、数据清理、账号同步或密码修改。925个源码及后台构建文件SHA256核验通过。
+- 利用Docker构建缓存，仅重建和替换API/admin；PostgreSQL及fin-hub容器未重启。保留旧release、镜像、`shared/compose.env.before-20261024-supplier-order-print` 及 `shared/rollback-20261024-supplier-order-print.yaml`。先等待容器健康及只读验证，再更新发布指针。
+- 本地283项后端、284项小程序测试、后台类型检查及生产构建通过。上线后HTTPS、主要SPA路由、readiness、匿名401，以及admin/supplier1/store1/buyer1/fin1登录、订单读取、运费累计及价格权限检查通过；管理员及供应商各3张实际订单打印接口通过，供应商跨范围404、门店打印403。
+- 使用线上supplier1真实订单 `SO20261023080650701041` 验证后台打印入口、预览及A4 PDF，无页面错误；仅登录/退出和只读业务请求，未发货、收货或登记财务款项。截图/PDF位于本机 `/tmp/procurex-server-print`；实际打印机仍待验收。
+- 小程序源码随release留档，服务器留档使用线上HTTPS，本地仍使用本地API。未执行微信上传发布。SSH公钥仍拒绝，发布通过 `.env` 中密码和临时复用连接完成；这不等于之前云端攻击告警已经查清或安全事件已处置。
 
 ### 最新发布：20261022-report-overview
 
@@ -95,6 +116,7 @@ node scripts/sync-server-miniprogram.mjs --apply
 
 1. 本地运行 `npm run build`、`npm test`、`npm run build:admin`。
 2. 打包源码，排除 `.git`、环境文件、node_modules、var、后端生成产物。上传到新的 release 目录；另用 `scp -r apps/admin/dist root@8.138.19.56:/opt/procurex/releases/<release>/apps/admin/` 上传前端构建产物，避免递归排除 `dist` 时误删它。
+   发布归档如果只列文件，解包会受umask影响而创建仅root可读的隐式父目录；构建前核验发布源码和静态目录为0755、静态文件可由Nginx读取。共享凭据仍在release外保持0600，不跟随放宽权限。验收必须同时请求SPA与HTML引用的JS/CSS，不能只用入口返回200判断后台可用。
 3. 生成独立数据库随机密码，写入 `shared/compose.env`；运行环境写入 `shared/runtime.env`。各 release 的 `.env.runtime` 链接到后者。不得打印/提交凭据。
 4. `docker compose --env-file /opt/procurex/shared/compose.env -f infra/deploy/compose.yaml build api admin`。
 5. 使用同一 Compose 命令 `up -d --wait postgres`；再 `run --rm api npm run db:migrate`。迁移由单一发布操作员执行。

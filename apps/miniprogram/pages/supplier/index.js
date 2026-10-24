@@ -246,13 +246,14 @@ Page({
 
   async selectStatement(event) {
     const id = event.currentTarget.dataset.id;
-    const statementKind = event.currentTarget.dataset.statementKind === 'store' ? 'store' : 'total';
+    const requestedKind = event.currentTarget.dataset.statementKind;
+    const statementKind = requestedKind === 'store' || requestedKind === 'direct' ? requestedKind : 'total';
     const statementParentId = statementKind === 'store' ? event.currentTarget.dataset.parentId : '';
     const sequence = this.statementRequestSequence = (this.statementRequestSequence || 0) + 1;
     this.setData({ statementId: id, selectedStatement: null, statementLoading: true, error: '', statementReturnId: '', statementPayments: [], statementPaymentError: '', statementPaymentsLoading: false });
     this.setData({ statementKind, statementParentId, statementStores: [], statementStoresError: '', statementStoresLoading: false, expandedStatementOrderId: '' });
     try {
-      const endpoint = statementKind === 'store' ? '/supplier-store-statements' : '/supplier-statements';
+      const endpoint = statementKind === 'direct' ? '/direct-statements' : statementKind === 'store' ? '/supplier-store-statements' : '/supplier-statements';
       const statement = await api.request(`${endpoint}/${encodeURIComponent(id)}`);
       if (this.data.statementId !== id || this.statementRequestSequence !== sequence) return;
       if (statementKind === 'store' && statement.parentStatementId !== statementParentId) throw new Error('分店账单不属于当前账单');
@@ -300,7 +301,7 @@ Page({
     this.setData({ statementPaymentsLoading: true, statementPaymentError: '' });
     try {
       const supplier = statement.supplierId ? `&supplierId=${encodeURIComponent(statement.supplierId)}` : '';
-      const payments = await api.request(`/payment-records?direction=COMPANY_TO_SUPPLIER${supplier}`);
+      const payments = await api.request(`/payment-records?direction=${this.data.statementKind === 'direct' ? 'STORE_TO_SUPPLIER' : 'COMPANY_TO_SUPPLIER'}${supplier}`);
       if (this.data.statementId !== statement.id || this.statementRequestSequence !== sequence) return;
       const sources = new Set([...(statement.lines || []), ...(statement.adjustmentItems || [])].map(item => item.settlementItemId));
       this.setData({ statementPayments: (Array.isArray(payments) ? payments : []).map(payment => ({ ...payment,
@@ -599,10 +600,11 @@ Page({
       if (!this.data.revisionNote.trim()) { this.setData({ error: '请填写异常发货备注' }); return; }
     }
     const prompt = await new Promise(resolve => wx.showModal({ title: action === 'finish-delivery' ? '结束本单发货' : action === 'REPLENISH' ? '确认安排补发' : '按实收结算',
-      content: finishingShort ? this.data.revisionNote.trim() : needsReason ? '' : '确认后将通知门店。', editable: needsReason && !finishingShort, placeholderText: '填写原因（必填）', success: resolve, fail: () => resolve({ confirm: false }) }));
+      content: finishingShort ? this.data.revisionNote.trim() : needsReason ? '' : '确认后将通知门店。', editable: needsReason && !finishingShort,
+      confirmText: action === 'DECLINE' ? '提交协商' : '确认', placeholderText: action === 'DECLINE' ? '填写协商说明，提交后待门店确认' : '填写原因（必填）', success: resolve, fail: () => resolve({ confirm: false }) }));
     if (!prompt.confirm) return;
     const reason = finishingShort ? this.data.revisionNote.trim() : (prompt.content || '').trim();
-    if (needsReason && !reason) { this.setData({ error: '请填写原因' }); return; }
+    if (needsReason && !reason) { this.setData({ error: action === 'DECLINE' ? '请填写按实收结算的协商说明' : '请填写原因' }); return; }
     this.setData({ deliveryBusy: true, error: '' });
     try {
       await this.submitCommand(`/supplier-orders/${order.id}/${action === 'finish-delivery' ? action : 'respond-objection'}`, { method: 'POST',
@@ -904,26 +906,37 @@ Page({
   },
 
   async loadStatements(toggleLoading = true) {
+    const actor = this.data.user.id;
+    const sequence = this.statementListSequence = (this.statementListSequence || 0) + 1;
     if (toggleLoading) this.setData({ loading: true, error: '' });
     try {
-      const statements = await api.request('/supplier-statements');
-      this.setData({ statements: Array.isArray(statements) ? statements.map(statement => ({ ...statement, periodText: view.statementPeriod(statement) })) : [] });
+      const [company, direct] = await Promise.all([api.request('/supplier-statements'), api.request('/direct-statements')]);
+      if (actor !== this.data.user.id || sequence !== this.statementListSequence) return;
+      const statements = [...(Array.isArray(company) ? company : []).map(item => ({ ...item, statementKind: 'total', settlementLabel: '公司结算' })),
+        ...(Array.isArray(direct) ? direct : []).map(item => ({ ...item, statementKind: 'direct', settlementLabel: '门店直结 · 供应商账期' }))]
+        .map(statement => ({ ...statement, periodText: view.statementPeriod(statement) }))
+        .sort((a, b) => String(b.periodStart || '').localeCompare(String(a.periodStart || '')) || String(a.id).localeCompare(String(b.id)));
+      this.setData({ statements });
     } catch (error) {
-      this.setData({ error: error.message });
+      if (actor === this.data.user.id && sequence === this.statementListSequence) this.setData({ error: error.message });
     } finally {
-      if (toggleLoading) this.setData({ loading: false });
+      if (toggleLoading && sequence === this.statementListSequence) this.setData({ loading: false });
     }
   },
 
   async loadPayments(toggleLoading = true) {
+    const actor = this.data.user.id;
+    const sequence = this.paymentListSequence = (this.paymentListSequence || 0) + 1;
     if (toggleLoading) this.setData({ loading: true, error: '' });
     try {
-      const payments = await api.request('/payment-records?direction=COMPANY_TO_SUPPLIER');
-      this.setData({ payments: Array.isArray(payments) ? payments : [] });
+      const [company, direct] = await Promise.all([api.request('/payment-records?direction=COMPANY_TO_SUPPLIER'), api.request('/payment-records?direction=STORE_TO_SUPPLIER')]);
+      if (actor !== this.data.user.id || sequence !== this.paymentListSequence) return;
+      const payments = [...(Array.isArray(company) ? company : []), ...(Array.isArray(direct) ? direct : [])].filter((item, index, rows) => rows.findIndex(row => row.id === item.id) === index);
+      this.setData({ payments });
     } catch (error) {
-      this.setData({ error: error.message });
+      if (actor === this.data.user.id && sequence === this.paymentListSequence) this.setData({ error: error.message });
     } finally {
-      if (toggleLoading) this.setData({ loading: false });
+      if (toggleLoading && sequence === this.paymentListSequence) this.setData({ loading: false });
     }
   },
 

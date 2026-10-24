@@ -72,6 +72,7 @@ Component({
       const actor = (api.currentUser() || {}).id;
       if (actor !== this.actor) {
         this.actor = actor;
+        this.lastReceiptPrompt = '';
         this.setData({ storeOptions: [{ id: '', name: '全部门店' }], storeId: '', storeIndex: 0 });
         this.detailSequence = (this.detailSequence || 0) + 1;
         this.setData({ orders: [], visible: [], selected: null, selectedId: '', search: '', filter: 'all', supplierOptions: [{ id: '', name: '全部供应商' }], supplierId: '', supplierIndex: 0, supplierName: '全部供应商', statusExpanded: false, statusScrollTarget: 'store-status-all', from: '', to: '', dateError: '', detailError: '', detailing: false, showPrices: false });
@@ -145,7 +146,7 @@ Component({
         const order = await api.request(`/supplier-orders/${encodeURIComponent(id)}`);
         if (sequence !== this.detailSequence || actor !== (api.currentUser() || {}).id || !this.data.active) return;
         const pendingReceiptCount = order.pendingReceiptCount ?? order.shipments?.filter(batch => !batch.currentReceiptRevision).length;
-        const ready = ['FINISHED', 'DECLINED'].includes(order.deliveryState) && order.shipments?.length > 0 && pendingReceiptCount === 0 && !order.openReceiptExceptionCount;
+        const ready = !['COMPLETED', 'CANCELED', 'REJECTED'].includes(order.status) && ['FINISHED', 'DECLINED'].includes(order.deliveryState) && order.shipments?.length > 0 && pendingReceiptCount === 0 && !order.openReceiptExceptionCount;
         const shortageAgreementRequired = order.shortageAgreementRequired ?? order.items.some(item => Number(item.quantity) > Number(item.receivedQuantity));
         const canFinalize = ready && !shortageAgreementRequired;
         const unagreed = order.unagreedShortageItems && order.deliveryState !== 'DECLINED' ? new Map(order.unagreedShortageItems.map(item => [item.orderItemId, item.quantity])) : null;
@@ -171,7 +172,11 @@ Component({
         const top = () => { if (sequence === this.detailSequence && this.data.active) this.top(); };
         if (wx.nextTick) wx.nextTick(top); else top();
       } }
-      if (event.currentTarget.dataset.promptFinalize && sequence === this.detailSequence && this.data.selected?.canFinalize && this.data.canReceive) {
+      const notice = this.data.receiptNotice;
+      const promptFinalize = event.currentTarget.dataset.promptFinalize || (notice?.supplierOrderId === id && notice.status === 'RECEIVED' && !notice.finalizePromptConsumed);
+      const promptKey = `${id}:${notice?.title || this.data.selected?.version}`;
+      if (promptFinalize && this.lastReceiptPrompt !== promptKey && sequence === this.detailSequence && this.data.selected?.canFinalize && this.data.canReceive) {
+        this.lastReceiptPrompt = promptKey;
         await this.finalize({ currentTarget: { dataset: {} } });
       }
     },
@@ -245,15 +250,20 @@ Component({
     },
     async finalize(event) {
       const objection = event.currentTarget.dataset.action === 'raise-objection';
-      if (!this.data.canReceive || this.data.deliveryBusy || !(objection ? this.data.selected?.canRaiseObjection : this.data.selected?.canFinalize)) return;
+      if (!this.data.canReceive || this.data.deliveryBusy || this.data.pendingDelivery || this.finalizeModalOpen || !(objection ? this.data.selected?.canRaiseObjection : this.data.selected?.canFinalize)) return;
       const items = this.data.objectionItems.filter(item => item.checked).map(item => ({ orderItemId: item.id, quantity: item.objectionQuantity }));
       const reason = this.data.objectionReason.trim();
       if (objection && (!reason || !items.length)) { this.setData({ deliveryError: '请选择异议商品并填写原因' }); return; }
-      const confirmed = await new Promise(resolve => wx.showModal({ title: objection ? '提交订单异议' : '全部批次已收货', confirmText: objection ? '提交异议' : '完成整单', cancelText: '稍后处理',
-        content: objection ? '将通知供应商处理所选商品的缺量，处理并经门店确认前不能完成订单。' : this.data.selected.deliveryState === 'DECLINED' ? '供应商提出按实收结算。请确认双方协商结果，确认后按实际收货数量结算并完成整单；未达成一致可继续提出异议。' : '全部收货及异常处理已核对，按双方确认的实际收货数量结算本单。确认后订单完成。', success: value => resolve(value.confirm), fail: () => resolve(false) }));
-      if (!confirmed) return;
       const order = this.data.selected;
       const actor = api.currentUser()?.id;
+      this.finalizeModalOpen = true;
+      let confirmed = false;
+      try {
+        confirmed = await new Promise(resolve => wx.showModal({ title: objection ? '提交订单异议' : '请确认整单完成', confirmText: objection ? '提交异议' : '完成整单', cancelText: '稍后处理',
+          content: objection ? '将通知供应商处理所选商品的缺量，处理并经门店确认前不能完成订单。' : `${order.supplierName || '供应商订单'}\n订单号：${order.supplierOrderNo || order.id}\n${order.shipments?.length || 0} 批收货均已核对，整单尚未完成。\n${order.deliveryState === 'DECLINED' ? '供应商提出按实收结算。请确认双方协商结果；未达成一致可继续提出异议。' : '请核对实际收货及异常处理结果。'}\n确认后按实际收货结算并完成整单。`, success: value => resolve(value.confirm), fail: () => resolve(false) }));
+      } finally { this.finalizeModalOpen = false; }
+      if (!confirmed || !this.data.active || !this.data.canReceive || actor !== api.currentUser()?.id || this.data.selected?.id !== order.id || this.data.selected?.version !== order.version
+        || this.data.deliveryBusy || this.data.pendingDelivery || !(objection ? this.data.selected?.canRaiseObjection : this.data.selected?.canFinalize)) return;
       this.setData({ deliveryBusy: true, deliveryError: '' });
       try {
         await api.roleCommand('store', `/supplier-orders/${order.id}/${objection ? 'raise-objection' : 'confirm-receipt'}`, {
@@ -261,9 +271,10 @@ Component({
           header: { 'idempotency-key': `mini-order-receipt-${Date.now()}` }
         });
         if (actor !== api.currentUser()?.id || this.data.selectedId !== order.id) return;
+        if (!objection && wx.showToast) wx.showToast({ title: '整单已完成', icon: 'success' });
         await this.open({ currentTarget: { dataset: { id: order.id } } });
         await this.load();
-      } catch (error) { if (actor === api.currentUser()?.id) this.setData({ deliveryError: error.message }); }
+      } catch (error) { if (actor === api.currentUser()?.id && this.data.selected?.id === order.id) { this.setData({ deliveryError: error.message }); this.top(); } }
       finally { this.setData({ deliveryBusy: false }); this.syncDeliveryCommand(); }
     },
     callContact(event) {

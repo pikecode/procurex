@@ -1,5 +1,5 @@
 <wxs src="../../utils/labels.wxs" module="labels" />
-<view class="center" wx:if="{{active}}">
+<view class="center {{canReceive && selected.canFinalize ? 'has-finalize-action' : ''}}" wx:if="{{active}}">
   <view wx:if="{{pendingDelivery}}" class="band"><text>整单收货提交结果待确认</text><button bindtap="recoverDelivery" disabled="{{deliveryBusy}}" loading="{{deliveryBusy}}">核对原提交结果</button></view>
   <block wx:if="{{!selectedId}}">
     <view class="controls">
@@ -45,10 +45,12 @@
         <view class="overview-number"><text>订单号</text><document-no value="{{selected.supplierOrderNo}}" /></view>
         <view class="overview-total"><text>{{selected.items.length}} 种商品 · {{selected.shipments.length}} 批发货</text><text class="overview-amount">¥{{labels.money(selected.salesTotalAmount != null ? selected.salesTotalAmount : selected.salesGoodsAmount)}}</text></view>
         <text class="meta">货款 ¥{{labels.money(selected.salesGoodsAmount)}} · 运费 ¥{{labels.money(selected.freightAmount || '0.00')}}</text>
+        <text class="meta" wx:if="{{selected.settlementMode}}">{{labels.status(selected.settlementMode)}}<text wx:if="{{selected.settlementMode === 'SUPPLIER_TERM' || selected.settlementMode === 'COMPANY_TERM'}}"> · {{labels.status(selected.settlementCycleSnapshot)}}</text></text>
       </view>
-      <view class="receipt-notice" wx:if="{{receiptNotice && receiptNotice.supplierOrderId === selected.id}}">{{receiptNotice.detail}}</view>
+      <view class="receipt-notice" wx:if="{{receiptNotice && receiptNotice.supplierOrderId === selected.id && !selected.canFinalize && selected.status !== 'COMPLETED'}}">{{receiptNotice.detail}}</view>
       <view class="receipt-notice" wx:if="{{selected.status === 'REJECTED'}}">供应商已拒单，等待采购调整。{{selected.rejectedReason ? '原因：' + selected.rejectedReason : ''}}</view>
-      <view class="finalize-reminder" wx:if="{{canReceive && selected.canFinalize}}"><view><text>全部批次已核对</text><text>请确认整单完成，生成最终结算数据</text></view><button type="primary" bindtap="finalize" disabled="{{deliveryBusy}}">完成整单</button></view>
+      <view class="finalize-reminder" wx:if="{{canReceive && selected.canFinalize}}"><view><text>还差一步：确认整单完成</text><text>{{selected.shipments.length}} 批收货均已核对，确认后完成订单并生成最终结算数据</text></view></view>
+      <view class="delivery-error" wx:if="{{deliveryError}}">{{deliveryError}}</view>
       <view class="detail-tabs">
         <view class="detail-tab {{detailTab === 'products' ? 'tab-active' : ''}}" data-tab="products" bindtap="chooseDetailTab">商品<text>{{selected.items.length}}</text></view>
         <view class="detail-tab {{detailTab === 'shipments' ? 'tab-active' : ''}}" data-tab="shipments" bindtap="chooseDetailTab">{{mode === 'store' ? '收货' : '发货'}}<text>{{selected.shipments.length}}</text></view>
@@ -96,16 +98,15 @@
         <view class="section-heading"><text class="title">收货确认</text><text class="section-count">{{labels.status(selected.deliveryState)}}</text></view>
         <text class="meta" wx:if="{{selected.deliveryNote}}">发货说明：{{selected.deliveryNote}}</text>
         <text class="meta" wx:if="{{selected.deliveryReview}}">门店异议：{{selected.deliveryReview.reason}}</text>
-        <text class="meta" wx:if="{{selected.deliveryReview.response}}">供应商回复：{{selected.deliveryReview.response}}</text>
+        <text class="meta" wx:if="{{selected.deliveryReview.response}}">供应商回复：{{labels.objectionResponse(selected.deliveryReview.response)}}</text>
         <text class="fulfillment-hint" wx:if="{{selected.openReceiptExceptionCount}}">收货异常尚未解决，暂不能完成订单。</text>
         <button class="text-action" wx:if="{{selected.openReceiptExceptionCount && detailTab !== 'exceptions'}}" bindtap="showReceiptExceptions">查看待处理异常 ›</button>
         <text class="fulfillment-hint" wx:if="{{!selected.openReceiptExceptionCount && (selected.deliveryState === 'IN_PROGRESS' || selected.deliveryState === 'REPLENISHING')}}">供应商仍在发货，请先核对已送达批次。</text>
         <text class="fulfillment-hint" wx:if="{{!selected.openReceiptExceptionCount && (selected.deliveryState === 'FINISHED' || selected.deliveryState === 'DECLINED') && !selected.canFinalize}}">请先登记所有发货批次的实收数量。</text>
         <text class="fulfillment-hint" wx:if="{{selected.canRaiseObjection && selected.shortageAgreementRequired}}">存在尚未协商的未收数量，请提交供应商处理，不能直接核减货款结单。</text>
-        <block wx:if="{{canReceive && (selected.canFinalize || selected.canRaiseObjection)}}">
+        <block wx:if="{{canReceive && selected.canRaiseObjection}}">
           <view class="receipt-differences" wx:if="{{objectionItems.length}}"><view class="receipt-difference" wx:for="{{objectionItems}}" wx:key="id"><text>{{item.productName}}</text><text>订购 {{labels.quantity(item.quantity)}} · 实收 {{labels.quantity(item.receivedQuantity)}} · 少收 {{labels.quantity(item.objectionQuantity)}} {{item.unitName}}</text></view></view>
-          <view class="delivery-error" wx:if="{{deliveryError}}">{{deliveryError}}</view>
-          <view class="delivery-actions"><button wx:if="{{selected.canFinalize}}" type="primary" bindtap="finalize" disabled="{{deliveryBusy}}" loading="{{deliveryBusy}}">{{selected.deliveryState === 'DECLINED' ? '接受不补发并完成' : '确认整单完成'}}</button><button wx:if="{{selected.canRaiseObjection}}" bindtap="toggleObjection" disabled="{{deliveryBusy}}">{{objectionOpen ? '收起异议填写' : selected.deliveryState === 'DECLINED' ? '继续提出异议' : '提交未收数量处理'}}</button></view>
+          <view class="delivery-actions"><button wx:if="{{selected.canRaiseObjection}}" bindtap="toggleObjection" disabled="{{deliveryBusy}}">{{objectionOpen ? '收起异议填写' : selected.deliveryState === 'DECLINED' ? '继续提出异议' : '提交未收数量处理'}}</button></view>
           <view wx:if="{{objectionOpen}}" class="objection-form"><view class="objection-line" wx:for="{{objectionItems}}" wx:key="id" data-id="{{item.id}}" bindtap="selectObjection"><checkbox checked="{{item.checked}}" disabled="{{deliveryBusy}}" color="#176b4c" /><text>{{item.productName}}</text><text>少收 {{labels.quantity(item.objectionQuantity)}} {{item.unitName}}</text></view><textarea maxlength="500" placeholder="填写异议原因" value="{{objectionReason}}" bindinput="objectionReason" disabled="{{deliveryBusy}}" /><button data-action="raise-objection" bindtap="finalize" disabled="{{deliveryBusy}}">提交供应商处理</button></view>
         </block>
       </view>
@@ -119,6 +120,7 @@
           <view class="source source-link" bindtap="source"><text>来源下货单</text><document-no value="{{selected.requestNo || '查看来源记录'}}" /><text>›</text></view>
         </block>
       </view>
+      <view class="finalize-action-bar" wx:if="{{canReceive && selected.canFinalize}}"><view><text>待整单确认</text><text>{{selected.shipments.length}} 批收货已核对</text></view><button class="primary" type="primary" bindtap="finalize" disabled="{{deliveryBusy || pendingDelivery}}" loading="{{deliveryBusy}}">{{selected.deliveryState === 'DECLINED' ? '接受不补发并完成' : '确认整单完成'}}</button></view>
     </block>
   </block>
 </view>

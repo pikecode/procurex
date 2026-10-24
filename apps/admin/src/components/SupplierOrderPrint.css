@@ -1,0 +1,19 @@
+.supplier-print-tools { margin-bottom: 20px; }
+.supplier-print-tools p { color: #666; font-size: 12px; }
+.supplier-print-preview { overflow-x: auto; }
+.supplier-print-sheet { border: 1px solid #ddd; padding: 20px; }
+@media screen { .supplier-print-sheet { min-width: 640px; } }
+.supplier-print-sheet table th:first-child { width: 28%; }
+.supplier-print-sheet table th:nth-child(6), .supplier-print-sheet table th:nth-child(7) { width: 12%; }
+.supplier-print-sheet table td { height: 32px; }
+.supplier-print-totals, .supplier-print-sign { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-top: 18px; }
+.supplier-print-sheet.continuous { font-size: 11px; }
+.supplier-print-sheet.continuous h1 { font-size: 19px; margin-bottom: 12px; }
+.supplier-print-sheet.continuous table th, .supplier-print-sheet.continuous table td { padding: 4px; }
+@media print {
+  .supplier-print-container .supplier-print-tools { display: none !important; }
+  .supplier-print-sheet { border: 0; padding: 0; }
+  .supplier-print-preview { overflow: visible; }
+  .supplier-print-sheet h1 { margin-top: 0; }
+  .supplier-print-totals, .supplier-print-sign { break-inside: avoid; }
+}

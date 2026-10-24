@@ -1,4 +1,5 @@
 var names = {
+  STORED_VALUE: '储值余额', CREDIT: '挂账', SUPPLIER_TERM: '供应商账期结算', COMPANY_TERM: '公司账期结算',
   IN_PROGRESS: '发货中', FINISHED: '发货结束 · 待门店确认', DISPUTED: '门店异议待处理', REPLENISHING: '待补发', DECLINED: '按实收结算 · 待门店确认',
   SUCCEEDED: '已确认', FAILED: '未成功', PROCESSING: '待确认',
   AMBIENT: '常温', CHILLED: '冷藏', FROZEN: '冷冻', WARM: '保温',
@@ -59,4 +60,9 @@ function orderTone(value) {
   };
   return 'order-state-' + (tones[value] || 'pending');
 }
-module.exports = { status: status, source: source, money: money, quantity: quantity, orderTone: orderTone };
+function objectionResponse(value) {
+  if (value === 'DECLINE') return '按实收结算';
+  if (value === 'REPLENISH') return '安排补发';
+  return value || '';
+}
+module.exports = { status: status, source: source, money: money, quantity: quantity, orderTone: orderTone, objectionResponse: objectionResponse };

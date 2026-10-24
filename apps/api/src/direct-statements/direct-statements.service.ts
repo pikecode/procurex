@@ -29,6 +29,7 @@ export type DirectStatementLineView = {
 };
 
 export type DirectStatementSummaryView = {
+  storeName?: string;
   id: string;
   type: 'DIRECT';
   storeId: string;
@@ -54,7 +55,7 @@ export type DirectStatementSummaryView = {
 
 export type DirectStatementDetailView = DirectStatementSummaryView & { lines: DirectStatementLineView[] };
 
-type StatementOrder = SupplierOrder & { supplier: Supplier; shipments: Shipment[]; priceChangeRuns: Array<{ runId: string; adjustment: { id: string; orderItemId: string; salesDelta: import('decimal.js').Decimal; supplyDelta: import('decimal.js').Decimal; createdAt: Date } | null }> };
+type StatementOrder = SupplierOrder & { store?: { name: string }; supplier: Supplier; shipments: Shipment[]; priceChangeRuns: Array<{ runId: string; adjustment: { id: string; orderItemId: string; salesDelta: import('decimal.js').Decimal; supplyDelta: import('decimal.js').Decimal; createdAt: Date } | null }> };
 type StatementGroup = Omit<DirectStatementSummaryView, 'settlementStatus' | 'goodsAmount' | 'freightAmount' | 'totalAmount' | 'confirmedPaidAmount' | 'pendingPaymentAmount' | 'payableAmount' | 'adjustmentAmount' | 'adjustmentSettlementItemIds' | 'adjustmentItems' | 'lineCount'> & { lines: DirectStatementLineView[]; paymentSummary: { pendingAmount: Decimal; confirmedAmount: Decimal }; adjustmentAmount: Decimal; adjustmentSettlementItemIds: string[]; adjustmentItems: Array<{ settlementItemId: string; amount: string }> };
 
 @Injectable()
@@ -84,7 +85,7 @@ export class DirectStatementsService {
         firstShippedAt: { not: null },
         settlementMode: SettlementMode.SUPPLIER_TERM,
       },
-      include: { supplier: true, shipments: true, priceChangeRuns: { include: { adjustment: true }, where: { status: 'SUCCEEDED' } } },
+      include: { store: { select: { name: true } }, supplier: true, shipments: true, priceChangeRuns: { include: { adjustment: true }, where: { status: 'SUCCEEDED' } } },
       orderBy: [{ firstShippedAt: 'desc' }, { id: 'desc' }],
     });
     const snapshots = await this.database.client.settlementItemSnapshot?.findMany({
@@ -102,7 +103,7 @@ export class DirectStatementsService {
       const key = `${order.storeId}:${order.supplierId}:${periodKey}${cycle === 'IMMEDIATE' ? `:${order.id}` : ''}`;
       const group = groups.get(key) ?? {
         id: encodeStatementId({ storeId: order.storeId, supplierId: order.supplierId, cycle, periodStart: period.startDate, periodEndExclusive, orderId: cycle === 'IMMEDIATE' ? order.id : undefined }),
-        type: 'DIRECT', storeId: order.storeId, supplierId: order.supplierId, supplierName: order.supplier?.name ?? order.supplierId, cycle, periodKey,
+        type: 'DIRECT', storeId: order.storeId, storeName: order.store?.name, supplierId: order.supplierId, supplierName: order.supplier?.name ?? order.supplierId, cycle, periodKey,
         periodStart: period.startDate, periodEndExclusive, lines: [], paymentSummary: { pendingAmount: new Decimal(0), confirmedAmount: new Decimal(0) }, adjustmentAmount: new Decimal(0), adjustmentSettlementItemIds: [], adjustmentItems: [],
       };
       group.lines.push(toLineView(order, snapshotsById.get(encodeSettlementItemId(order.id))));
@@ -110,7 +111,7 @@ export class DirectStatementsService {
     }
     const adjustmentOrders = await this.database.client.supplierOrder.findMany({ where: {
       storeId: storeFilter(input.storeId, input.storeIds), supplierId: input.supplierId, settlementMode: 'SUPPLIER_TERM',
-    }, select: { id: true, supplier: { select: { name: true } } } });
+    }, select: { id: true, store: { select: { name: true } }, supplier: { select: { name: true } } } });
     const adjustmentDocuments = await this.database.client.adjustmentDocument?.findMany({ where: {
       storeId: storeFilter(input.storeId, input.storeIds), supplierId: input.supplierId, side: 'STORE', supplierOrderId: { in: adjustmentOrders.map(order => order.id) },
     } }) ?? [];
@@ -120,7 +121,7 @@ export class DirectStatementsService {
       const key = `${document.storeId}:${document.supplierId}:${document.settlementPeriodKey}${period.cycle === 'IMMEDIATE' ? `:${document.supplierOrderId}` : ''}`;
       const group = groups.get(key) ?? {
         id: encodeStatementId({ storeId: document.storeId, supplierId: document.supplierId, cycle: period.cycle, periodStart: period.periodStart, periodEndExclusive: period.periodEndExclusive, orderId: period.cycle === 'IMMEDIATE' ? document.supplierOrderId : undefined }),
-        type: 'DIRECT', storeId: document.storeId, supplierId: document.supplierId, supplierName: adjustmentOrders.find(order => order.id === document.supplierOrderId)?.supplier?.name ?? document.supplierId, cycle: period.cycle, periodKey: document.settlementPeriodKey,
+        type: 'DIRECT', storeId: document.storeId, storeName: adjustmentOrders.find(order => order.id === document.supplierOrderId)?.store?.name, supplierId: document.supplierId, supplierName: adjustmentOrders.find(order => order.id === document.supplierOrderId)?.supplier?.name ?? document.supplierId, cycle: period.cycle, periodKey: document.settlementPeriodKey,
         periodStart: period.periodStart, periodEndExclusive: period.periodEndExclusive, lines: [], paymentSummary: { pendingAmount: new Decimal(0), confirmedAmount: new Decimal(0) }, adjustmentAmount: new Decimal(0), adjustmentSettlementItemIds: [], adjustmentItems: [],
       };
       group.adjustmentAmount = group.adjustmentAmount.plus(document.amount);

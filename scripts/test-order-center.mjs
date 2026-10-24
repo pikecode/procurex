@@ -41,14 +41,58 @@ test('purchaser store picker combines with lifecycle filters and resets paginati
 test('last batch receipt prompts for whole-order completion only when all receipt and exception checks pass', async () => {
   let pending = 1, prompts = 0, completed = false; const commands = [];
   const detail = () => ({ ...row(1), version: 7, status: completed ? 'COMPLETED' : 'SHIPPED', deliveryState: completed ? 'COMPLETED' : 'FINISHED',
-    pendingReceiptCount: pending, openReceiptExceptionCount: 0, shortageAgreementRequired: false, items: [{ id: 'p', quantity: '2', receivedQuantity: '2' }], shipments: [{ id: 'batch', currentReceiptRevision: 1 }] });
+    pendingReceiptCount: pending, openReceiptExceptionCount: 0, shortageAgreementRequired: false, items: [{ id: 'p', quantity: '2', receivedQuantity: '2' }], shipments: [{ id: 'batch1', currentReceiptRevision: 1 }, { id: 'batch2', currentReceiptRevision: 1 }] });
   const { instance } = center(async path => path === '/supplier-orders' ? [detail()] : detail(), { roleCommand: async (...args) => { commands.push(args); completed = true; } },
-    { showModal: options => { prompts++; options.success({ confirm: true }); } });
+    { showModal: options => { prompts++; assert.equal(options.title, '请确认整单完成'); assert.match(options.content, /2 批收货均已核对，整单尚未完成/); options.success({ confirm: true }); } });
   const event = { currentTarget: { dataset: { id: 'order1', promptFinalize: true } } };
   await instance.load(); await instance.open(event); assert.equal(prompts, 0);
   pending = 0; await instance.open(event);
   assert.equal(prompts, 1); assert.equal(commands[0][1], '/supplier-orders/order1/confirm-receipt');
   assert.equal(instance.data.selected.status, 'COMPLETED');
+});
+
+test('postponing final confirmation leaves a ready order available without repeating its automatic prompt', async () => {
+  let prompts = 0; const writes = [];
+  const detail = { ...row(1), version: 9, deliveryState: 'FINISHED', pendingReceiptCount: 0, openReceiptExceptionCount: 0, shortageAgreementRequired: false,
+    items: [], shipments: [{ id: 'batch1', currentReceiptRevision: 1 }, { id: 'batch2', currentReceiptRevision: 1 }] };
+  const { instance } = center(async path => path === '/supplier-orders' ? [detail] : detail,
+    { roleCommand: async (...args) => writes.push(args) }, { showModal: options => { prompts++; options.success({ confirm: false }); } });
+  instance.data.receiptNotice = { supplierOrderId: 'order1', status: 'RECEIVED', title: 'receipt2' };
+  await instance.load(); await instance.open(tap('order1'));
+  assert.equal(prompts, 1); assert.equal(writes.length, 0); assert.equal(instance.data.selected.canFinalize, true);
+  await instance.open(tap('order1')); assert.equal(prompts, 1);
+  await instance.finalize(tap('order1')); assert.equal(prompts, 2);
+  const markup = readFileSync('apps/miniprogram/components/order-center/index.wxml', 'utf8');
+  assert.ok(markup.includes('class="finalize-action-bar" wx:if="{{canReceive && selected.canFinalize}}"'));
+  assert.ok(markup.includes('还差一步：确认整单完成'));
+});
+
+test('completion prompt never appears for outstanding batches, unresolved exceptions, continued shipping or terminal orders', async () => {
+  for (const change of [{ pendingReceiptCount: 1 }, { openReceiptExceptionCount: 1 }, { shortageAgreementRequired: true }, { deliveryState: 'IN_PROGRESS' }, { status: 'COMPLETED' }, { status: 'CANCELED' }]) {
+    let prompts = 0;
+    const detail = { ...row(1), version: 1, deliveryState: 'FINISHED', pendingReceiptCount: 0, openReceiptExceptionCount: 0, shortageAgreementRequired: false,
+      items: [], shipments: [{ id: 'batch', currentReceiptRevision: 1 }], ...change };
+    const { instance } = center(async () => detail, {}, { showModal: () => prompts++ });
+    await instance.open({ currentTarget: { dataset: { id: 'order1', promptFinalize: true } } });
+    assert.equal(instance.data.selected.canFinalize, false, JSON.stringify(change)); assert.equal(prompts, 0);
+  }
+});
+
+test('completion modal is single-instance and cannot submit after the viewed order or actor changes', async () => {
+  for (const change of ['order', 'actor', 'version', 'inactive']) {
+    let prompt; let prompts = 0; const writes = [];
+    const detail = { ...row(1), version: 2, deliveryState: 'FINISHED', pendingReceiptCount: 0, shortageAgreementRequired: false, items: [], shipments: [{ id: 'batch', currentReceiptRevision: 1 }] };
+    const { instance } = center(async () => detail, { roleCommand: async (...args) => writes.push(args) }, { showModal: options => { prompts++; prompt = options; } });
+    await instance.open(tap('order1'));
+    const pending = instance.finalize(tap('order1'));
+    await instance.finalize(tap('order1')); assert.equal(prompts, 1);
+    if (change === 'order') instance.data.selected = { ...detail, id: 'order2' };
+    if (change === 'actor') instance.switchUser();
+    if (change === 'version') instance.data.selected = { ...detail, version: 3 };
+    if (change === 'inactive') instance.data.active = false;
+    prompt.success({ confirm: true }); await pending;
+    assert.equal(writes.length, 0, change);
+  }
 });
 
 test('store status picker expands and selects a visible tab without changing filters on collapse', async () => {

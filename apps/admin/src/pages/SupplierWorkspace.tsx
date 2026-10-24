@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Alert, App, Button, Descriptions, Input, Modal, Popconfirm, Result, Table, Tabs, Tag } from 'antd';
-import { Eye, EyeOff, PackageCheck, Truck, X } from 'lucide-react';
+import { Eye, EyeOff, PackageCheck, Printer, Truck, X } from 'lucide-react';
+import { SupplierOrderPrint } from '../components/SupplierOrderPrint';
+import { money } from '../lib/money';
 import { modalWidth } from '../lib/theme';
 import { request, type User } from '../lib/api';
 import { useRows } from '../lib/useRows';
@@ -20,6 +22,7 @@ function Workspace({ user, supplierId }: { user: User; supplierId: string }) {
   const command = useWorkflowCommand(user.id); const { message } = App.useApp();
   const [order, setOrder] = useState<ShippingOrder>(); const [error, setError] = useState(''); const [reading, setReading] = useState(false);
   const [editor, setEditor] = useState<'ship' | 'reject'>(); const [reason, setReason] = useState('');
+  const [printId, setPrintId] = useState('');
   const [params] = useSearchParams(); const linkedOrder = params.get('order');
   useEffect(() => {
     if (!linkedOrder) return;
@@ -51,13 +54,15 @@ function Workspace({ user, supplierId }: { user: User; supplierId: string }) {
     {(error || command.error) && <Alert type="error" showIcon title={error || command.error} />}
     {command.pending && <Alert type="warning" showIcon title={`待确认提交：${command.pending.label}`} action={<Button loading={command.busy} onClick={recover}>恢复原提交</Button>} />}
     {view === 'orders' && <ListPage title="供应商工作台" rows={list.rows.filter(row => row.supplierId === supplierId).map(row => ({ ...row, name: row.supplierOrderNo }))} loading={list.loading || reading} error={list.error} reload={list.reload}
-      filters={[{ key: 'status', label: '订单状态', options: ['PUSHED', 'ACCEPTED', 'PARTIAL_SHIPPED', 'SHIPPED', 'REJECTED', 'CANCELED'].map(value => ({ value, label: workflowName(value) })) }]}
-      columns={[{ title: '订单编号', dataIndex: 'supplierOrderNo' }, { title: '门店', dataIndex: 'storeName' }, { title: '订单状态', dataIndex: 'status', render: workflowName }, { title: '履约状态', dataIndex: 'fulfillmentStatus', render: workflowName }, { title: '供货金额', dataIndex: 'supplyGoodsAmount' }, { title: '创建时间', dataIndex: 'createdAt', render: workflowTime }, { title: '操作', fixed: 'right', align: 'right' as const, width: 88, render: (_, row) => <RowActions ariaLabel={row.supplierOrderNo} actions={[{ key: 'view', label: '查看', icon: <Eye size={15} />, onClick: () => open(row.id) }]} /> }]} />}
+      searchPlaceholder="搜索订单号或门店"
+      filters={[{ key: 'storeId', label: '收货门店', options: [...new Map(list.rows.filter(row => row.supplierId === supplierId).map(row => [row.storeId, { value: row.storeId, label: row.storeName || row.storeId }])).values()] }, { key: 'status', label: '订单状态', options: ['PUSHED', 'ACCEPTED', 'PARTIAL_SHIPPED', 'SHIPPED', 'COMPLETED', 'REJECTED', 'CANCELED'].map(value => ({ value, label: workflowName(value) })) }]}
+      columns={[{ title: '订单编号', dataIndex: 'supplierOrderNo', width: 235 }, { title: '门店', dataIndex: 'storeName' }, { title: '订单状态', dataIndex: 'status', render: value => <Tag color={value === 'COMPLETED' ? 'success' : value === 'REJECTED' ? 'error' : value === 'CANCELED' ? 'default' : 'processing'}>{workflowName(value)}</Tag> }, { title: '履约状态', dataIndex: 'fulfillmentStatus', render: workflowName }, { title: '供货金额（含运费）', render: (_, row) => money(row.supplyTotalAmount || row.supplyGoodsAmount) }, { title: '创建时间', dataIndex: 'createdAt', render: workflowTime }, { title: '操作', fixed: 'right', align: 'right' as const, width: 180, render: (_, row) => <RowActions ariaLabel={row.supplierOrderNo} actions={[{ key: 'view', label: '查看', icon: <Eye size={15} />, onClick: () => open(row.id) }, { key: 'print', label: '打印销售单', icon: <Printer size={15} />, onClick: () => setPrintId(row.id) }]} /> }]} />}
     {view === 'products' && <ManagedProducts supplierId={supplierId} />}
     <Modal open={Boolean(order)} title={order?.supplierOrderNo} width={modalWidth.wide} footer={null} maskClosable={false} closable={!command.busy && !editor} onCancel={() => setOrder(undefined)}>
       {order && <>
         <Descriptions size="small" column={{ xs: 1, sm: 2 }} items={[{ key: 'status', label: '订单状态', children: workflowName(order.status) }, { key: 'amount', label: '供货金额', children: order.supplyGoodsAmount }, { key: 'address', label: '收货地址', children: order.destination?.address || '-' }, { key: 'contact', label: '收货联系人', children: `${order.destination?.contactName || '-'} ${order.destination?.contactPhone || ''}` }]} />
         <div className="actions workflow-actions">
+          <Button icon={<Printer size={16} />} disabled={Boolean(editor) || command.busy} onClick={() => setPrintId(order.id)}>打印销售单</Button>
           {['PUSHED', 'ACCEPTED', 'PARTIAL_SHIPPED', 'SHIPPED'].includes(order.status) && <Button icon={<Truck size={16} />} disabled={command.blocked} onClick={() => setEditor('ship')}>发货与补发</Button>}
           {rejectable(order) && <Button danger icon={<X size={16} />} disabled={command.blocked} onClick={() => { setReason(''); setEditor('reject'); }}>拒单</Button>}
         </div>
@@ -65,6 +70,7 @@ function Workspace({ user, supplierId }: { user: User; supplierId: string }) {
         {Boolean(order.freightConfirmations?.length) && <><h2>历史运费申请</h2><Table rowKey="id" size="small" pagination={false} dataSource={order.freightConfirmations || []} columns={[{ title: '金额', dataIndex: 'amount' }, { title: '原因', dataIndex: 'reason' }, { title: '状态', dataIndex: 'status', render: workflowName }]} /></>}
       </>}
     </Modal>
+    {printId && <SupplierOrderPrint key={`${user.id}:${printId}`} id={printId} user={user} onClose={() => setPrintId('')} />}
     {order && editor === 'ship' && <ShipmentEditor orderId={order.id} supplierId={supplierId} onRecover={recover} command={command} onClose={() => setEditor(undefined)} onSaved={saved} />}
     <Modal open={editor === 'reject'} zIndex={1200} title="确认拒单" maskClosable={false} closable={!command.busy} onCancel={() => setEditor(undefined)} footer={<Button danger type="primary" loading={command.busy} disabled={command.blocked || !reason.trim()} onClick={async () => {
       if (!order || command.blocked) return;
