@@ -779,7 +779,7 @@ test('report thumbnail failures remain explicit and can retry', async () => {
   await purchaser.retryReportImage({ detail: { productId: 'i' } });
   assert.equal(purchaser.data.visibleReportOrders[0].items[0].imageUrl, '/tmp/image.png');
 });
-test('procurement statistics has a contextual return to mine without clearing reports', () => {
+test('procurement statistics is a primary navigation destination and preserves filters between tabs', () => {
   const purchaser = page('purchaser');
   purchaser.data.activeView = 'reports';
   const range = purchaser.data.reportRange;
@@ -789,7 +789,15 @@ test('procurement statistics has a contextual return to mine without clearing re
   assert.equal(purchaser.data.reportRange, range);
   assert.equal(purchaser.data.reports, reports);
   const markup = readFileSync('apps/miniprogram/pages/purchaser/index.wxml', 'utf8');
-  assert.match(markup, /class="card" wx:if="\{\{activeView === 'reports'\}\}">\s*<view class="back-link" data-view="mine" bindtap="changeView">‹ 返回我的<\/view>/);
+  const nav = markup.slice(markup.indexOf('<view class="business-nav">'), markup.indexOf('<block wx:if="{{activeView === \'tasks\'}}">'));
+  assert.deepEqual([...nav.matchAll(/data-view="([^"]+)"/g)].map(match => match[1]), ['tasks', 'orders', 'reports', 'mine']);
+  assert.ok(nav.includes('>采购统计</view>'));
+  assert.ok(!markup.includes('>已完成采购统计</text>'));
+  assert.ok(!markup.includes('‹ 返回我的'));
+  purchaser.changeView(tap('', { view: 'reports' }));
+  assert.equal(purchaser.data.activeView, 'reports');
+  assert.equal(purchaser.data.reportRange, range);
+  assert.equal(purchaser.data.reports, reports);
 });
 test('checkout funding shows only used methods and subtracts exact cents', () => {
   const module = { exports: {} };

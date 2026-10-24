@@ -28,7 +28,7 @@
   <view class="workspace-loading" wx:if="{{loading}}">正在更新采购信息</view>
   <view wx:if="{{error && !detailError}}" class="error-banner"><text>{{error}}</text><button class="ghost" bindtap="loadWork" disabled="{{loading || confirming || reallocating || freightReviewing}}">刷新数据</button></view>
   <view wx:if="{{pendingCommand}}" class="command-recovery"><view><text class="row-title">{{pendingCommand.title}} · 结果待确认</text><text class="muted">{{pendingCommand.dateText}}</text></view><button class="secondary" bindtap="recoverCommand" disabled="{{recovering || confirming || reallocating || freightReviewing}}" loading="{{recovering}}">确认提交结果</button></view>
-  <view class="business-nav"><view class="nav-item {{taskOrigin || activeView === 'tasks' || activeView === 'rejections' || activeView === 'freight' ? 'is-active' : ''}}" data-view="tasks" bindtap="changeView">待办</view><view class="nav-item {{activeView === 'orders' && !taskOrigin ? 'is-active' : ''}}" data-view="orders" bindtap="changeView">订单</view><view class="nav-item {{activeView === 'mine' || activeView === 'reports' ? 'is-active' : ''}}" data-view="mine" bindtap="changeView">我的</view></view>
+  <view class="business-nav"><view class="nav-item {{taskOrigin || activeView === 'tasks' || activeView === 'rejections' || activeView === 'freight' ? 'is-active' : ''}}" data-view="tasks" bindtap="changeView">待办</view><view class="nav-item {{activeView === 'orders' && !taskOrigin ? 'is-active' : ''}}" data-view="orders" bindtap="changeView">订单</view><view class="nav-item {{activeView === 'reports' ? 'is-active' : ''}}" data-view="reports" bindtap="changeView">采购统计</view><view class="nav-item {{activeView === 'mine' ? 'is-active' : ''}}" data-view="mine" bindtap="changeView">我的</view></view>
   <block wx:if="{{activeView === 'tasks'}}">
     <view class="procurement-tabs sticky-bar">
       <view class="procurement-tab {{taskType === 'requests' ? 'selected' : ''}}" data-type="requests" bindtap="changeTaskType"><text class="task-count {{loading || error || !procurementTasks.length ? 'is-empty' : ''}}">{{loading || error ? '—' : procurementTasks.length}}</text><text>下货单确认</text></view>
@@ -64,7 +64,7 @@
       <view class="empty-state" wx:if="{{!loading && !error && (taskType === 'requests' && !procurementTasks.length || taskType === 'rejections' && !rejectionTodos.length || taskType === 'freight' && !pendingFreight.length)}}">{{taskType === 'requests' ? '暂无待确认下货单' : taskType === 'rejections' ? '暂无待改派订单' : '暂无待审核运费'}}<button class="empty-action" data-view="orders" bindtap="changeView">查看全部下货单 ›</button></view>
     </view>
   </block>
-  <view class="card" wx:if="{{activeView === 'mine'}}"><view class="task-entry" bindtap="openReports"><text>经营报表</text><text>›</text></view><view class="task-entry" data-view="reports" bindtap="changeView"><text>已完成采购统计</text><text>›</text></view></view>
+  <view class="card" wx:if="{{activeView === 'mine'}}"><view class="task-entry" bindtap="openReports"><text>经营报表</text><text>›</text></view></view>
   <view class="card" wx:if="{{(activeView === 'freight' || activeView === 'rejections' && !requestId) && !selectedFreight}}"><view class="back-link" data-view="tasks" bindtap="changeView">‹ 返回待办</view></view>
   <block wx:if="{{activeView === 'mine'}}"><view class="card"><text class="card-title">{{user.displayName}}</text><text class="muted">采购工作台</text></view><button class="account-logout" bindtap="logout">退出登录</button></block>
 
@@ -266,7 +266,6 @@
   </view>
 
   <view class="card" wx:if="{{activeView === 'reports'}}">
-    <view class="back-link" data-view="mine" bindtap="changeView">‹ 返回我的</view>
     <view class="report-page-heading"><text>采购统计</text><text>按供应商订单的完成情况汇总</text></view>
     <view class="report-filter-panel">
       <view class="report-filter-heading"><text>统计筛选</text><text>最多查询三个月</text></view>
