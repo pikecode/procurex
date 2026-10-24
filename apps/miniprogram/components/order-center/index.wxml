@@ -120,7 +120,7 @@
           <view class="source source-link" bindtap="source"><text>来源下货单</text><document-no value="{{selected.requestNo || '查看来源记录'}}" /><text>›</text></view>
         </block>
       </view>
-      <view class="finalize-action-bar" wx:if="{{canReceive && selected.canFinalize}}"><view><text>待整单确认</text><text>{{selected.shipments.length}} 批收货已核对</text></view><button class="primary" type="primary" bindtap="finalize" disabled="{{deliveryBusy || pendingDelivery}}" loading="{{deliveryBusy}}">{{selected.deliveryState === 'DECLINED' ? '接受不补发并完成' : '确认整单完成'}}</button></view>
+      <view class="finalize-action-bar" wx:if="{{canReceive && selected.canFinalize}}"><view><text>待整单确认</text><text>{{selected.shipments.length}} 批收货已核对</text></view><button class="primary" type="primary" bindtap="finalize" disabled="{{deliveryBusy || pendingDelivery}}" loading="{{deliveryBusy}}">确认整单完成</button></view>
     </block>
   </block>
 </view>

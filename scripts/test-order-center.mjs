@@ -215,21 +215,21 @@ test('store cannot resolve a replenishment case before receiving it or bypass su
   await instance.receiptExceptionAction(event); assert.equal(commands, 1);
 });
 
-test('store must explicitly accept supplier refusal or may continue the whole-order objection', async () => {
+test('supplier acceptance completed by the server never asks the store to confirm or raise the same shortage again', async () => {
   let prompt, writes = 0;
-  const detail = { ...row(1), deliveryState: 'DECLINED', pendingReceiptCount: 0, openReceiptExceptionCount: 0,
+  const detail = { ...row(1), status: 'COMPLETED', deliveryState: 'COMPLETED', pendingReceiptCount: 0, openReceiptExceptionCount: 0,
     shortageAgreementRequired: false, unagreedShortageItems: [],
     items: [{ id: 'i', quantity: '10', receivedQuantity: '8' }], shipments: [{ id: 'b', currentReceiptRevision: 1 }] };
   const { instance } = center(async () => detail, { roleCommand: async () => { writes++; } }, {
     showModal: options => { prompt = options.content; options.success({ confirm: false }); }
   });
   await instance.open(tap('order1'));
-  assert.equal(instance.data.selected.canFinalize, true);
-  assert.equal(instance.data.selected.canRaiseObjection, true);
+  assert.equal(instance.data.selected.canFinalize, false);
+  assert.equal(instance.data.selected.canRaiseObjection, false);
   assert.equal(instance.data.objectionOpen, false);
-  assert.equal(instance.data.objectionItems[0].objectionQuantity, '2');
+  assert.equal(instance.data.objectionItems.length, 0);
   await instance.finalize(tap('order1'));
-  assert.match(prompt, /供应商提出按实收结算/); assert.equal(writes, 0);
+  assert.equal(prompt, undefined); assert.equal(writes, 0);
 });
 
 test('formal pagination counts orders, does not group same-source or same-supplier orders', async () => {
@@ -269,7 +269,7 @@ test('store order tabs retain exception labels alongside receipt tasks and class
   assert.equal(byId.order1.stage, 'receiving'); assert.equal(byId.order1.exceptionLabel, '待供应商处理');
   assert.equal(byId.order2.stage, 'exception'); assert.equal(byId.order2.displayStatus, '待门店确认异常');
   assert.equal(byId.order3.displayStatus, '待供应商补发');
-  assert.equal(byId.order4.displayStatus, '按实收结算待确认');
+  assert.equal(byId.order4.displayStatus, '按实收处理 · 跟进剩余事项');
   assert.equal(byId.order5.stage, 'shipping'); assert.equal(byId.order6.stage, 'receiving');
   assert.equal(byId.order7.stage, 'completed'); assert.equal(byId.order7.exceptionLabel, '');
   assert.equal(byId.order8.stage, 'closed');

@@ -12,7 +12,7 @@ type AgreementShipment = {
 };
 
 export function unagreedShortages(items: Array<FulfillmentStatusItem & { id: string }>, shipments: AgreementShipment[],
-  deliveryState?: string | null, review?: { respondedAt?: string; items: Array<{ orderItemId: string; quantity: string }> } | null) {
+  deliveryState?: string | null, review?: { respondedAt?: string; acceptedItems?: Array<{ orderItemId: string; quantity: string }>; items: Array<{ orderItemId: string; quantity: string }> } | null) {
   const approved = new Map<string, Decimal>();
   for (const shipment of shipments) for (const receipt of shipment.receipts) {
     if (receipt.exceptionStatus !== 'RESOLVED' || !['ACCEPT_SHORTAGE', 'DECLINED'].includes(receipt.exceptionDecision ?? '')) continue;
@@ -23,7 +23,8 @@ export function unagreedShortages(items: Array<FulfillmentStatusItem & { id: str
       approved.set(source.orderItemId, (approved.get(source.orderItemId) ?? new Decimal(0)).plus(shortage));
     }
   }
-  if (deliveryState === 'DECLINED' && review?.respondedAt) for (const line of review.items) {
+  const acceptedItems = review?.acceptedItems ?? (deliveryState === 'DECLINED' && review?.respondedAt ? review.items : []);
+  for (const line of acceptedItems) {
     approved.set(line.orderItemId, (approved.get(line.orderItemId) ?? new Decimal(0)).plus(line.quantity));
   }
   return items.flatMap(item => {

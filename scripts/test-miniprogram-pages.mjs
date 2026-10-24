@@ -220,19 +220,19 @@ test('store abnormal receipt requires a remark and submits it with the receipt',
   assert.equal(payload.note, '破损一件');
 });
 
-test('supplier proposes actual-received settlement with a required agreement note and never completes the order', async () => {
+test('supplier accepts the store shortage using the settlement endpoint without a separate store confirmation command', async () => {
   const calls = []; let note = '';
   const supplier = page('supplier', async (path, options) => { calls.push({ path, body: options.data }); return {}; }, {}, {
     showModal: options => {
-      assert.equal(options.title, '按实收结算'); assert.equal(options.confirmText, '提交协商');
-      assert.match(options.placeholderText, /待门店确认/);
+      assert.equal(options.title, '按实收结算'); assert.equal(options.confirmText, '确认处理');
+      assert.match(options.placeholderText, /接受门店异议/);
       options.success({ confirm: true, content: note });
     }
   });
   supplier.loadOrders = async () => {}; supplier.loadOrder = async () => {};
   supplier.data.selectedOrder = { id: 'order1', version: 5, deliveryState: 'DISPUTED' };
   await supplier.deliveryAction(tap('', { action: 'DECLINE' }));
-  assert.equal(calls.length, 0); assert.match(supplier.data.error, /协商说明/);
+  assert.equal(calls.length, 0); assert.match(supplier.data.error, /处理说明/);
   note = '双方协商本次不补发，按实际收到的1件结算';
   await supplier.deliveryAction(tap('', { action: 'DECLINE' }));
   assert.deepEqual(plain(calls), [{ path: '/supplier-orders/order1/respond-objection', body: { expectedVersion: 5, reason: note, response: 'DECLINE' } }]);

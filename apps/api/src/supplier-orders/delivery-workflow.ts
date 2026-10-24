@@ -10,6 +10,8 @@ import { unagreedShortages } from './receipt-agreement.js';
 
 export type DeliveryReview = {
   reason: string; response?: string; requestedAt: string; respondedAt?: string;
+  decision?: 'REPLENISH' | 'ACCEPT_SHORTAGE';
+  acceptedItems?: Array<{ orderItemId: string; quantity: string }>;
   items: Array<{ orderItemId: string; quantity: string; shippedBefore: string }>;
 };
 export type DeliveryAction = 'finish-delivery' | 'confirm-receipt' | 'raise-objection' | 'respond-objection' | 'submit-receipt-exception' | 'respond-receipt-exception' | 'confirm-receipt-exception';
@@ -30,16 +32,16 @@ export async function transitionDelivery(tx: Prisma.TransactionClient, id: strin
   for (const key of ['DIRECT', 'STORE_RECEIVABLE', 'SUPPLIER_PAYABLE'].map(kind => Buffer.from(JSON.stringify({ kind, supplierOrderId: id })).toString('base64url')).sort()) {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${key}::text, 0))`;
   }
-  const order = await tx.supplierOrder.findUniqueOrThrow({ where: { id }, include: {
-    items: { include: { shipmentItems: { include: { gapAllocations: true } }, discrepancies: { include: { returnRecord: true } }, replenishmentGaps: true } },
-    shipments: { orderBy: { sequence: 'asc' }, include: { items: true, receipts: { where: { isCurrent: true }, include: { items: { include: { discrepancy: true } } } } } },
-  } });
+  const order = await readDeliveryOrder(tx, id);
   const fail = (code: string, message: string): never => { throw new ConflictException({ code, message }); };
   if (order.version !== input.expectedVersion) fail('VERSION_CONFLICT', '订单已变化，请刷新后重新操作');
   if (['COMPLETED', 'CANCELED', 'REJECTED', 'DRAFT'].includes(order.status)) fail('ORDER_NOT_OPERABLE', '当前订单不能执行此操作');
   const review = readDeliveryReview(order.deliveryReview);
   const now = new Date();
   let data: Prisma.SupplierOrderUpdateInput = { version: { increment: 1 } };
+  let acceptedShortage = false;
+  let agreementReview = review;
+  let automaticallyCompleted = false;
   if (['submit-receipt-exception', 'respond-receipt-exception', 'confirm-receipt-exception'].includes(action)) {
     const receipt = order.shipments.flatMap(shipment => shipment.receipts).find(row => row.id === input.receiptId);
     if (!receipt?.exceptionStatus) fail('RECEIPT_EXCEPTION_NOT_FOUND', '本订单没有这条待处理的收货异常');
@@ -57,7 +59,9 @@ export async function transitionDelivery(tx: Prisma.TransactionClient, id: strin
         const quantity = source.quantity.minus(line.receivedQuantity);
         return quantity.gt(0) ? [{ line, source, quantity }] : [];
       });
-      if (!(shortages.length ? ['REPLENISH', 'ACCEPT_SHORTAGE', 'DECLINED'] : ['HANDLED', 'DECLINED']).includes(input.decision ?? '')) fail('INVALID_EXCEPTION_DECISION', shortages.length ? '少收异常请选择安排补发或不再补发' : '请选择已处理或无法处理');
+      if (!(shortages.length ? ['REPLENISH', 'ACCEPT_SHORTAGE', 'DECLINED'] : ['HANDLED', 'DECLINED']).includes(input.decision ?? '')) fail('INVALID_EXCEPTION_DECISION', shortages.length ? '少收异常请选择安排补发或按实收结算' : '请选择已处理或无法处理');
+      acceptedShortage = shortages.length > 0 && ['ACCEPT_SHORTAGE', 'DECLINED'].includes(input.decision ?? '');
+      const decision = acceptedShortage ? 'ACCEPT_SHORTAGE' : input.decision!;
       if (input.decision === 'REPLENISH') {
         if (['DISPUTED', 'REPLENISHING', 'DECLINED'].includes(order.deliveryState ?? '')) fail('ORDER_REVIEW_IN_PROGRESS', '整单异议正在处理中，请先完成当前方案');
         for (const { line, source, quantity } of shortages) {
@@ -81,12 +85,13 @@ export async function transitionDelivery(tx: Prisma.TransactionClient, id: strin
       }
       if (!actorUserId) fail('EXCEPTION_ACTOR_REQUIRED', '缺少处理人信息');
       if (input.evidenceFileIds && (input.evidenceFileIds.length > 6 || new Set(input.evidenceFileIds).size !== input.evidenceFileIds.length)) fail('EXCEPTION_EVIDENCE_INVALID', '最多上传6张不同的处理凭证');
-      const reply = await tx.receiptExceptionReply.create({ data: { receiptId: receipt!.id, actorUserId: actorUserId!, decision: input.decision!, note: input.reason!.trim() } });
+      const reply = await tx.receiptExceptionReply.create({ data: { receiptId: receipt!.id, actorUserId: actorUserId!, decision, note: input.reason!.trim() } });
       if (input.evidenceFileIds?.length) {
         const linked = await tx.fileObject.updateMany({ where: { id: { in: input.evidenceFileIds }, ownerId: actorUserId, purpose: 'RECEIPT_EXCEPTION_REPLY', status: 'READY', mimeType: { in: ['image/jpeg', 'image/png'] }, receiptExceptionReplyId: null, shipmentRevisionId: null, receiptId: null, paymentId: null, rechargeId: null, clearingId: null }, data: { receiptExceptionReplyId: reply.id } });
         if (linked.count !== input.evidenceFileIds.length) fail('EXCEPTION_EVIDENCE_INVALID', '处理凭证无效、未上传完成、已使用或不属于当前账号');
       }
-      await tx.receipt.update({ where: { id: receipt!.id }, data: { exceptionStatus: 'RESPONDED', exceptionDecision: input.decision, exceptionResponse: input.reason!.trim() } });
+      await tx.receipt.update({ where: { id: receipt!.id }, data: { exceptionStatus: acceptedShortage ? 'RESOLVED' : 'RESPONDED', exceptionDecision: decision,
+        exceptionResponse: input.reason!.trim(), ...(acceptedShortage ? { exceptionResolution: input.reason!.trim() } : {}) } });
     } else {
       if (receipt!.exceptionStatus !== 'RESPONDED') fail('EXCEPTION_NOT_CONFIRMABLE', '请等待供应商回复后再确认解决');
       if (receipt!.exceptionDecision === 'REPLENISH') {
@@ -114,19 +119,21 @@ export async function transitionDelivery(tx: Prisma.TransactionClient, id: strin
     if (!['FINISHED', 'DECLINED'].includes(order.deliveryState ?? '')) fail('DELIVERY_NOT_FINISHED', '供应商结束发货后才能提出整单异议');
     if (order.shipments.some(shipment => !shipment.receipts.length)) fail('RECEIPTS_REQUIRED', '请先核对所有发货批次的实收数量');
     if (!input.reason?.trim() || !input.items?.length) fail('OBJECTION_REQUIRED', '请选择有异议的商品并填写原因');
+    const outstanding = new Map(unagreedShortages(order.items, order.shipments, order.deliveryState, review).map(line => [line.orderItemId, line.quantity]));
     const seen = new Set<string>();
     const items = input.items!.map(line => {
       const item = order.items.find(item => item.id === line.orderItemId);
       if (!item || seen.has(line.orderItemId)) return fail('INVALID_OBJECTION_ITEMS', '异议商品不存在或重复');
       seen.add(item.id);
       const quantity = new Decimal(line.quantity);
-      if (quantity.lte(0) || quantity.gt(effectiveOrderItemQuantity(item).minus(item.receivedQuantity))) fail('INVALID_OBJECTION_QUANTITY', '异议数量不能超过尚未实收的数量');
+      if (quantity.lte(0) || quantity.gt(outstanding.get(item.id) ?? 0)) fail('INVALID_OBJECTION_QUANTITY', '异议数量不能超过尚未实收且尚未接受的数量');
       return { orderItemId: item.id, quantity: quantity.toString(), shippedBefore: item.shippedQuantity.toString() };
     });
-    data = { ...data, deliveryState: 'DISPUTED', deliveryReview: { reason: input.reason!, requestedAt: now.toISOString(), items } };
+    const acceptedItems = review?.acceptedItems ?? (order.deliveryState === 'DECLINED' && review?.respondedAt ? review.items.map(item => ({ orderItemId: item.orderItemId, quantity: item.quantity })) : []);
+    data = { ...data, deliveryState: 'DISPUTED', deliveryReview: { reason: input.reason!, requestedAt: now.toISOString(), items, acceptedItems } };
   } else if (action === 'respond-objection') {
     if (order.deliveryState !== 'DISPUTED' || !review) fail('OBJECTION_NOT_PENDING', '当前没有待处理的门店异议');
-    if (input.response === 'DECLINE' && !input.reason?.trim()) fail('DECLINE_REASON_REQUIRED', '请填写按实收结算的协商说明');
+    if (input.response === 'DECLINE' && !input.reason?.trim()) fail('DECLINE_REASON_REQUIRED', '请填写按实收结算的处理说明');
     if (!['REPLENISH', 'DECLINE'].includes(input.response ?? '')) fail('INVALID_RESPONSE', '请选择安排补发或按实收结算');
     // Replacing an earlier plan cancels only its unconsumed gaps; shipped batches stay intact.
     await tx.replenishmentGap.updateMany({ where: { orderItem: { supplierOrderId: id }, status: { in: ['PENDING', 'PARTIAL_FILLED'] } }, data: { status: 'CANCELED', remainingQuantity: 0, version: { increment: 1 } } });
@@ -135,9 +142,13 @@ export async function transitionDelivery(tx: Prisma.TransactionClient, id: strin
       const replacement = Decimal.max(0, new Decimal(line.quantity).minus(remainingNormalShipmentQuantity(item)));
       if (replacement.gt(0)) await tx.replenishmentGap.create({ data: { orderItemId: item.id, quantity: replacement, remainingQuantity: replacement } });
     }
+    acceptedShortage = input.response === 'DECLINE';
+    agreementReview = { ...review!, decision: acceptedShortage ? 'ACCEPT_SHORTAGE' : 'REPLENISH',
+      acceptedItems: [...(review!.acceptedItems ?? []), ...(acceptedShortage ? review!.items.map(item => ({ orderItemId: item.orderItemId, quantity: item.quantity })) : [])],
+      response: input.reason ?? '安排补发', respondedAt: now.toISOString() };
     data = { ...data, deliveryState: input.response === 'REPLENISH' ? 'REPLENISHING' : 'DECLINED',
       deliveryCompletedAt: input.response === 'REPLENISH' ? null : order.deliveryCompletedAt,
-      deliveryReview: { ...review!, response: input.reason ?? (input.response === 'REPLENISH' ? '安排补发' : ''), respondedAt: now.toISOString() },
+      deliveryReview: { ...agreementReview },
       status: input.response === 'REPLENISH' ? 'PARTIAL_SHIPPED' : 'SHIPPED',
       fulfillmentStatus: input.response === 'REPLENISH' ? 'PARTIAL_SHIPPED' : 'SHIPPED' };
   } else {
@@ -145,6 +156,51 @@ export async function transitionDelivery(tx: Prisma.TransactionClient, id: strin
     if (!['FINISHED', 'DECLINED'].includes(order.deliveryState ?? '')) fail('DELIVERY_NOT_FINISHED', '供应商尚未结束发货或异议尚未处理');
     if (!order.shipments.length || order.shipments.some(shipment => !shipment.receipts.length)) fail('RECEIPTS_REQUIRED', '请先核对所有发货批次的实收数量');
     if (unagreedShortages(order.items, order.shipments, order.deliveryState, review).length) fail('SHORTAGE_NOT_AGREED', '存在未经双方确认的少收，不能直接按实收完成订单，请先提交供应商处理');
+    data = { ...data, ...await completeAtReceived(tx, order, now) };
+  }
+  if (acceptedShortage) {
+    let current = await readDeliveryOrder(tx, id);
+    const state = typeof data.deliveryState === 'string' ? data.deliveryState : current.deliveryState;
+    // Acceptance also resolves an earlier replenishment case for these same products,
+    // but never an unrelated quality issue, unreceived shipment or outstanding plan.
+    const unagreed = unagreedShortages(current.items, current.shipments, state, agreementReview);
+    for (const shipment of current.shipments) for (const receipt of shipment.receipts) {
+      if (receipt.exceptionStatus !== 'RESPONDED' || receipt.exceptionDecision !== 'REPLENISH') continue;
+      const ids = new Set(shipment.items.map(item => item.orderItemId));
+      const pending = current.items.some(item => ids.has(item.id) && item.replenishmentGaps.some(gap => ['PENDING', 'PARTIAL_FILLED'].includes(gap.status) && gap.remainingQuantity.gt(0)))
+        || current.shipments.some(batch => !batch.receipts.length && batch.items.some(item => ids.has(item.orderItemId)));
+      if (!pending && !unagreed.some(line => ids.has(line.orderItemId))) await tx.receipt.update({ where: { id: receipt.id }, data: {
+        exceptionStatus: 'RESOLVED', exceptionResolution: '补发已核对，剩余缺量由供应商接受按实收结算',
+      } });
+    }
+    current = await readDeliveryOrder(tx, id);
+    const dispatched = ['FINISHED', 'DECLINED'].includes(state ?? '')
+      || (['IN_PROGRESS', 'REPLENISHING'].includes(state ?? '') && current.items.every(item => remainingNormalShipmentQuantity(item).eq(0)));
+    const complete = dispatched && current.shipments.length > 0
+      && current.shipments.every(batch => batch.receipts.length > 0 && batch.receipts.every(receipt => !receipt.exceptionStatus || receipt.exceptionStatus === 'RESOLVED'))
+      && current.items.every(item => item.replenishmentGaps.every(gap => !['PENDING', 'PARTIAL_FILLED'].includes(gap.status) || gap.remainingQuantity.lte(0)))
+      && !unagreedShortages(current.items, current.shipments, state, agreementReview).length;
+    if (complete) { data = { ...data, ...await completeAtReceived(tx, current, now) }; automaticallyCompleted = true; }
+  }
+  const result = await tx.supplierOrder.update({ where: { id }, data });
+  if (action === 'confirm-receipt' || automaticallyCompleted) await synchronizeRequestFunding(tx, order.requestId, { requireFull: true, sourceId: id, deferCreditShortfall: true });
+  const supplierRecipient = action === 'raise-objection' || action === 'submit-receipt-exception' || action === 'confirm-receipt-exception';
+  const recipients = await tx.user.findMany({ where: { status: 'ACTIVE', scopes: { some: supplierRecipient ? { scopeType: 'SUPPLIER', supplierId: order.supplierId } : { scopeType: 'STORE', storeId: order.storeId } } }, select: { id: true } });
+  if (recipients.length) await tx.notification.createMany({ data: recipients.map(user => ({ recipientId: user.id, eventKey: `DELIVERY:${id}:${result.version}`, channel: 'IN_APP',
+    title: result.status === 'COMPLETED' ? '订单已完成' : acceptedShortage ? '收货异议已接受' : action === 'raise-objection' || action === 'submit-receipt-exception' ? '门店订单异常待处理' : '订单履约进度更新',
+    body: automaticallyCompleted ? `订单 ${order.supplierOrderNo} 的收货异议已被供应商接受，已按实收结算并完成订单。` : acceptedShortage ? `订单 ${order.supplierOrderNo} 的当前收货异议已解决，其余未完成事项请继续跟进，无需重复确认本项异议。` : `订单 ${order.supplierOrderNo} 履约状态已更新，请查看订单详情。`, payload: { type: 'ORDER_DELIVERY', supplierOrderId: id } })), skipDuplicates: true });
+  return { id, version: result.version, status: result.status, deliveryState: result.deliveryState };
+}
+
+function readDeliveryOrder(tx: Prisma.TransactionClient, id: string) {
+  return tx.supplierOrder.findUniqueOrThrow({ where: { id }, include: {
+    items: { include: { shipmentItems: { include: { gapAllocations: true } }, discrepancies: { include: { returnRecord: true } }, replenishmentGaps: true } },
+    shipments: { orderBy: { sequence: 'asc' }, include: { items: true, receipts: { where: { isCurrent: true }, include: { items: { include: { discrepancy: true } } } } } },
+  } });
+}
+
+async function completeAtReceived(tx: Prisma.TransactionClient, order: Awaited<ReturnType<typeof readDeliveryOrder>>, now: Date): Promise<Prisma.SupplierOrderUpdateInput> {
+    const id = order.id;
     if (order.firstShippedAt) await applyEffectiveOrderPrices(tx, id, order.firstShippedAt, { deferCreditShortfall: true });
     await tx.replenishmentGap.updateMany({ where: { orderItem: { supplierOrderId: id }, status: { in: ['PENDING', 'PARTIAL_FILLED'] } }, data: { status: 'CANCELED', remainingQuantity: 0, version: { increment: 1 } } });
     await tx.discrepancy.updateMany({ where: { orderItem: { supplierOrderId: id }, OR: [{ status: { in: ['OPEN', 'REPLENISH_PENDING'] } }, { status: 'RESOLVED', returnRecord: { isNot: null } }] }, data: { status: 'SUPERSEDED', version: { increment: 1 } } });
@@ -154,7 +210,7 @@ export async function transitionDelivery(tx: Prisma.TransactionClient, id: strin
     for (const item of items) {
       const target = effectiveOrderItemQuantity(item);
       const quantity = new Decimal(item.receivedQuantity);
-      if (quantity.gt(target)) fail('RECEIVED_QUANTITY_EXCEEDED', '累计实收超过订单有效数量，请核对后再确认');
+      if (quantity.gt(target)) throw new ConflictException({ code: 'RECEIVED_QUANTITY_EXCEEDED', message: '累计实收超过订单有效数量，请核对后再确认' });
       const sales = lineAmount(quantity, item.salesUnitPrice), supply = lineAmount(quantity, item.supplyUnitPrice);
       const salesChange = sales.minus(item.salesLineAmount), supplyChange = supply.minus(item.supplyLineAmount);
       salesDelta = salesDelta.plus(salesChange); supplyDelta = supplyDelta.plus(supplyChange);
@@ -163,15 +219,6 @@ export async function transitionDelivery(tx: Prisma.TransactionClient, id: strin
     }
     await createReductionDocuments(tx, { order, shipmentId: order.shipments[order.shipments.length - 1]!.id, baseline: order.firstShippedAt!, lines });
     await tx.purchaseRequest.update({ where: { id: order.requestId }, data: { salesGoodsAmount: { increment: salesDelta }, supplyGoodsAmount: { increment: supplyDelta }, version: { increment: 1 } } });
-    data = { ...data, deliveryState: 'COMPLETED', status: 'COMPLETED', fulfillmentStatus: 'COMPLETED', completedAt: now,
+    return { deliveryState: 'COMPLETED', status: 'COMPLETED', fulfillmentStatus: 'COMPLETED', completedAt: now,
       salesGoodsAmount: { increment: salesDelta }, supplyGoodsAmount: { increment: supplyDelta } };
-  }
-  const result = await tx.supplierOrder.update({ where: { id }, data });
-  if (action === 'confirm-receipt') await synchronizeRequestFunding(tx, order.requestId, { requireFull: true, sourceId: id, deferCreditShortfall: true });
-  const supplierRecipient = action === 'raise-objection' || action === 'submit-receipt-exception' || action === 'confirm-receipt-exception';
-  const recipients = await tx.user.findMany({ where: { status: 'ACTIVE', scopes: { some: supplierRecipient ? { scopeType: 'SUPPLIER', supplierId: order.supplierId } : { scopeType: 'STORE', storeId: order.storeId } } }, select: { id: true } });
-  if (recipients.length) await tx.notification.createMany({ data: recipients.map(user => ({ recipientId: user.id, eventKey: `DELIVERY:${id}:${result.version}`, channel: 'IN_APP',
-    title: action === 'raise-objection' || action === 'submit-receipt-exception' ? '门店订单异常待处理' : action === 'confirm-receipt' ? '订单已完成' : '订单履约进度更新',
-    body: `订单 ${order.supplierOrderNo} 履约状态已更新，请查看订单详情。`, payload: { type: 'ORDER_DELIVERY', supplierOrderId: id } })), skipDuplicates: true });
-  return { id, version: result.version, status: result.status, deliveryState: result.deliveryState };
 }

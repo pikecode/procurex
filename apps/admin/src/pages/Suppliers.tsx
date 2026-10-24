@@ -116,6 +116,7 @@ export default function Suppliers({ user }: { user: User }) {
     <ListPage title="供应商管理" searchPlaceholder="供应商名称、联系人" {...data} rows={data.rows.filter(row => !row.isArchived)} create={writable ? () => edit(null) : undefined} filters={[{ key: 'status', label: '状态', options: statusOptions }, { key: 'supplierType', label: '供应商类别', options: supplierTypes }]} columns={[
       { title: '供应商名称', dataIndex: 'name', width: 220, ellipsis: true },
       { title: '供应商类别', dataIndex: 'supplierType', width: 120, render: value => supplierTypes.find(item => item.value === value)?.label || '-' },
+      { title: '结算方式', dataIndex: 'defaultSettlementMode', width: 160, render: value => settlement.find(item => item.value === value)?.label || value || '-' },
       { title: '结算周期', dataIndex: 'defaultSettlementCycle', width: 100, render: (value, row) => ['SUPPLIER_TERM', 'COMPANY_TERM'].includes(row.defaultSettlementMode) ? cycle.find(item => item.value === value)?.label || value || '-' : '-' },
       { title: '配送联系人', dataIndex: 'deliveryContactName', width: 120, ellipsis: true, render: value => value || '-' },
       { title: '配送联系号码', dataIndex: 'deliveryContactPhone', width: 150, render: value => value || '-' },

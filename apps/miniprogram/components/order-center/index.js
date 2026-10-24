@@ -12,7 +12,7 @@ function orderView(order) {
   const current = stage(order);
   const exceptionLabel = order.deliveryState === 'DISPUTED' || order.pendingSupplierReceiptExceptionCount > 0 ? '待供应商处理'
     : order.deliveryState === 'REPLENISHING' || order.pendingReplenishmentCount > 0 ? '待供应商补发'
-      : order.deliveryState === 'DECLINED' ? '按实收结算待确认'
+      : order.deliveryState === 'DECLINED' ? '按实收处理 · 跟进剩余事项'
         : order.openReceiptExceptionCount > 0 && order.pendingSupplierReceiptExceptionCount === 0 ? '待门店确认异常'
           : order.openReceiptExceptionCount > 0 || order.receiptExceptionCount > 0 ? '收货差异待处理' : '';
   const displayStatus = { pending: '待发货', receiving: '待核对收货', confirm: '待整单确认', shipping: '发货中', completed: '已完成',
@@ -149,10 +149,10 @@ Component({
         const ready = !['COMPLETED', 'CANCELED', 'REJECTED'].includes(order.status) && ['FINISHED', 'DECLINED'].includes(order.deliveryState) && order.shipments?.length > 0 && pendingReceiptCount === 0 && !order.openReceiptExceptionCount;
         const shortageAgreementRequired = order.shortageAgreementRequired ?? order.items.some(item => Number(item.quantity) > Number(item.receivedQuantity));
         const canFinalize = ready && !shortageAgreementRequired;
-        const unagreed = order.unagreedShortageItems && order.deliveryState !== 'DECLINED' ? new Map(order.unagreedShortageItems.map(item => [item.orderItemId, item.quantity])) : null;
+        const unagreed = order.unagreedShortageItems ? new Map(order.unagreedShortageItems.map(item => [item.orderItemId, item.quantity])) : null;
         const objectionItems = order.items.filter(item => unagreed ? unagreed.has(item.id) : Number(item.quantity) > Number(item.receivedQuantity)).map(item => ({ ...item, checked: true,
           objectionQuantity: unagreed?.get(item.id) || String(Number(item.quantity) - Number(item.receivedQuantity)) }));
-        const canRaiseObjection = ready && (shortageAgreementRequired || (order.deliveryState === 'DECLINED' && objectionItems.length > 0));
+        const canRaiseObjection = ready && shortageAgreementRequired;
         const shipments = (order.shipments || []).map((shipment, index) => ({ ...shipment, batchNumber: index + 1, shippedText: view.dateText(shipment.shippedAt),
           receiptExceptionReplies: (shipment.receiptExceptionReplies || []).map(reply => ({ ...reply, createdText: view.dateText(reply.createdAt) })),
           receiptHasException: Boolean(shipment.receiptHasException || shipment.receiptExceptionStatus || shipment.receiptDifferences?.length),
@@ -260,7 +260,7 @@ Component({
       let confirmed = false;
       try {
         confirmed = await new Promise(resolve => wx.showModal({ title: objection ? '提交订单异议' : '请确认整单完成', confirmText: objection ? '提交异议' : '完成整单', cancelText: '稍后处理',
-          content: objection ? '将通知供应商处理所选商品的缺量，处理并经门店确认前不能完成订单。' : `${order.supplierName || '供应商订单'}\n订单号：${order.supplierOrderNo || order.id}\n${order.shipments?.length || 0} 批收货均已核对，整单尚未完成。\n${order.deliveryState === 'DECLINED' ? '供应商提出按实收结算。请确认双方协商结果；未达成一致可继续提出异议。' : '请核对实际收货及异常处理结果。'}\n确认后按实际收货结算并完成整单。`, success: value => resolve(value.confirm), fail: () => resolve(false) }));
+          content: objection ? '将通知供应商处理所选商品的缺量；供应商接受按实收结算后，本项异议直接解决。' : `${order.supplierName || '供应商订单'}\n订单号：${order.supplierOrderNo || order.id}\n${order.shipments?.length || 0} 批收货均已核对，整单尚未完成。\n请核对实际收货及其他异常处理结果。\n确认后按实际收货结算并完成整单。`, success: value => resolve(value.confirm), fail: () => resolve(false) }));
       } finally { this.finalizeModalOpen = false; }
       if (!confirmed || !this.data.active || !this.data.canReceive || actor !== api.currentUser()?.id || this.data.selected?.id !== order.id || this.data.selected?.version !== order.version
         || this.data.deliveryBusy || this.data.pendingDelivery || !(objection ? this.data.selected?.canRaiseObjection : this.data.selected?.canFinalize)) return;

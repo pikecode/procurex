@@ -7,6 +7,9 @@ import { SupplierOrdersService } from '../../apps/api/src/supplier-orders/suppli
 import { ShipmentsService } from '../../apps/api/src/shipments/shipments.service.js';
 import { transitionDelivery, type DeliveryAction, type DeliveryInput } from '../../apps/api/src/supplier-orders/delivery-workflow.js';
 import { lockFundingRequest, synchronizeRequestFunding } from '../../apps/api/src/purchase-requests/request-funding.js';
+import { DirectStatementsService } from '../../apps/api/src/direct-statements/direct-statements.service.js';
+import { StoreStatementsService } from '../../apps/api/src/store-statements/store-statements.service.js';
+import { SupplierStatementsService } from '../../apps/api/src/supplier-statements/supplier-statements.service.js';
 
 type Mode = 'STORED_VALUE' | 'CREDIT' | 'COMPANY_TERM' | 'SUPPLIER_TERM';
 const connectionString = process.env.DATABASE_URL ?? 'postgresql://procurex:procurex_local_only@127.0.0.1:55438/procurex?schema=public';
@@ -159,14 +162,19 @@ test('quality receipt stores an exception at full quantity and exposes its remar
   assert.equal((await f.current()).salesGoodsAmount.toFixed(2), '200.00');
 }));
 
-test('ending a short delivery requires both remark and owned evidence', () => fixture('COMPANY_TERM', async f => {
+test('ending a short delivery requires a remark and validates evidence when supplied', () => fixture('COMPANY_TERM', async f => {
   await f.ship([0], '8', false);
-  await assert.rejects(f.act('finish-delivery', { reason: '库存不足' }), /填写备注并上传发货凭证/);
   const proof = await f.proof();
   await assert.rejects(f.act('finish-delivery', { evidenceFileIds: [proof.id] }), /说明不再发货/);
   await f.act('finish-delivery', { reason: '库存不足', evidenceFileIds: [proof.id] });
   assert.equal((await f.current()).deliveryState, 'FINISHED');
   assert.ok((await f.db.fileObject.findUniqueOrThrow({ where: { id: proof.id } })).shipmentRevisionId);
+}));
+
+test('ending a short delivery accepts a required remark without optional image evidence', () => fixture('COMPANY_TERM', async f => {
+  await f.ship([0], '8', false);
+  await f.act('finish-delivery', { reason: '库存不足，余量不再发货' });
+  assert.equal((await f.current()).deliveryState, 'FINISHED');
 }));
 
 test('normal batches remain normal and require supplier finish and store final confirmation', () => fixture('COMPANY_TERM', async f => {
@@ -194,7 +202,7 @@ test('normal batches remain normal and require supplier finish and store final c
 
 for (const mode of ['STORED_VALUE', 'CREDIT', 'COMPANY_TERM', 'SUPPLIER_TERM'] as Mode[]) {
   test(`${mode}: store accepts reduced deliveries at actual quantity without double charging`, () => fixture(mode, async f => {
-    await assert.rejects(f.ship([0, 1], '8'), /填写备注并上传发货凭证/);
+    await assert.rejects(f.ship([0, 1], '8'), /异常发货.*备注/);
     const batch = await f.ship([0, 1], '8', true, '库存不足，余量不发');
     const receipt = await f.receive(batch, '8');
     assert.equal(receipt.note, '到货核对');
@@ -202,9 +210,9 @@ for (const mode of ['STORED_VALUE', 'CREDIT', 'COMPANY_TERM', 'SUPPLIER_TERM'] a
     if (mode === 'STORED_VALUE') assert.equal((await f.db.storeAccount.findUniqueOrThrow({ where: { storeId: f.store.id } })).balance.toFixed(2), '1000.00');
     await assert.rejects(f.act('confirm-receipt'), /未经双方确认的少收/);
     await f.act('raise-objection', { reason: '核对未供数量', items: f.order.items.map(item => ({ orderItemId: item.id, quantity: '2' })) });
-    await f.act('respond-objection', { response: 'DECLINE', reason: '确认余量不再供货，请门店按实收确认' });
-    await f.act('confirm-receipt');
+    await f.act('respond-objection', { response: 'DECLINE', reason: '接受门店提出的少发异议，按实收结算' });
     const completed = await f.current();
+    assert.equal(completed.status, 'COMPLETED');
     assert.equal(completed.salesGoodsAmount.toFixed(2), '160.00');
     assert.equal(completed.supplyGoodsAmount.toFixed(2), '128.00');
     const lines = await f.db.orderItem.findMany({ where: { supplierOrderId: completed.id } });
@@ -242,22 +250,23 @@ test('short receipt automatically submits an exception and replenishment require
   assert.equal((await f.db.storeAccount.findUniqueOrThrow({ where: { storeId: f.store.id } })).balance.toFixed(2), '800.00');
 }));
 
-test('supplier decline requires reason and only store final acceptance closes the order', () => fixture('COMPANY_TERM', async f => {
+test('supplier acceptance of a whole-order objection completes actual-received settlement without another store action', () => fixture('COMPANY_TERM', async f => {
   const batch = await f.ship([0, 1], '8', true, '少发');
   await f.receive(batch, '8');
   await f.act('raise-objection', { reason: '请补齐', items: f.order.items.map(item => ({ orderItemId: item.id, quantity: '2' })) });
-  await assert.rejects(f.act('respond-objection', { response: 'DECLINE' }), /拒绝补发原因/);
-  await f.act('respond-objection', { response: 'DECLINE', reason: '已无库存' });
-  assert.equal((await f.current()).deliveryState, 'DECLINED');
-  assert.notEqual((await f.current()).status, 'COMPLETED');
+  await assert.rejects(f.act('respond-objection', { response: 'DECLINE' }), /处理说明/);
+  const version = (await f.current()).version;
+  await f.act('respond-objection', { response: 'DECLINE', reason: '接受少发异议，按已收8件结算' });
+  assert.equal((await f.current()).deliveryState, 'COMPLETED');
+  assert.equal((await f.current()).version, version + 1);
   const row = await f.current();
   await assert.rejects(f.db.$transaction(tx => transitionDelivery(tx, f.order.id, 'confirm-receipt', { expectedVersion: row.version }, { type: 'STORE', storeId: randomUUID() })), /无权访问/);
-  await f.act('confirm-receipt');
+  await assert.rejects(f.act('confirm-receipt'), /当前订单不能/);
   assert.equal((await f.current()).salesGoodsAmount.toFixed(2), '160.00');
 }));
 
 for (const mode of ['STORED_VALUE', 'CREDIT', 'COMPANY_TERM', 'SUPPLIER_TERM'] as Mode[]) {
-  test(`${mode}: shortage needs supplier agreement and store acceptance before money changes`, () => fixture(mode, async f => {
+  test(`${mode}: supplier acceptance settles the recorded shortage exactly once without a second store approval`, () => fixture(mode, async f => {
     const batch = await f.ship([0, 1]);
     const receipt = await f.receive(batch, '9');
     assert.equal(receipt.exceptionStatus, 'SUBMITTED');
@@ -271,19 +280,106 @@ for (const mode of ['STORED_VALUE', 'CREDIT', 'COMPANY_TERM', 'SUPPLIER_TERM'] a
     await assert.rejects(f.receiving.createReceipt(batch.id, { expectedOrderVersion: (await f.current()).version, expectedReceiptRevision: 1,
       items: batch.items.map(item => ({ shipmentItemId: item.id, receivedQuantity: '10' })) }), /收货记录已锁定/);
     assert.equal((await f.current()).salesGoodsAmount.toFixed(2), '200.00');
+    const previousVersion = (await f.current()).version;
     await f.act('respond-receipt-exception', { receiptId: receipt.id, decision: 'ACCEPT_SHORTAGE', reason: '确认每种少收1件，不再补发' });
-    await assert.rejects(f.act('confirm-receipt'), /未解决的收货异常/);
-    await f.act('confirm-receipt-exception', { receiptId: receipt.id, reason: '接受不再补发，按每种9件结算' });
-    assert.equal((await f.current()).salesGoodsAmount.toFixed(2), '200.00');
-    if (mode === 'STORED_VALUE') assert.equal((await f.db.storeAccount.findUniqueOrThrow({ where: { storeId: f.store.id } })).balance.toFixed(2), '1000.00');
+    assert.equal((await f.current()).status, 'COMPLETED');
+    assert.equal((await f.current()).version, previousVersion + 1);
+    assert.equal((await f.db.receipt.findUniqueOrThrow({ where: { id: receipt.id } })).exceptionStatus, 'RESOLVED');
     assert.equal((await f.shipping.get(f.order.id)).shortageAgreementRequired, false);
-    await f.act('confirm-receipt');
+    await assert.rejects(f.act('confirm-receipt'), /当前订单不能/);
+    await assert.rejects(f.act('respond-receipt-exception', { receiptId: receipt.id, decision: 'ACCEPT_SHORTAGE', reason: '重复处理' }), /当前订单不能/);
     assert.equal((await f.current()).salesGoodsAmount.toFixed(2), '180.00');
     const account = await f.db.storeAccount.findUniqueOrThrow({ where: { storeId: f.store.id } });
     if (mode === 'STORED_VALUE') assert.equal(account.balance.toFixed(2), '820.00');
     if (mode === 'CREDIT') assert.equal(account.creditUsed.toFixed(2), '180.00');
+    const database = { client: f.db } as never;
+    if (mode === 'SUPPLIER_TERM') {
+      const bills = await new DirectStatementsService(database).list({ supplierId: f.supplier.id });
+      assert.equal(bills[0]!.totalAmount, '180.00');
+      assert.equal((await new SupplierStatementsService(database).list({ supplierId: f.supplier.id })).length, 0);
+    } else {
+      assert.equal((await new SupplierStatementsService(database).list({ supplierId: f.supplier.id }))[0]!.totalAmount, '144.00');
+      if (mode === 'COMPANY_TERM') assert.equal((await new StoreStatementsService(database).list({ storeId: f.store.id }))[0]!.totalAmount, '180.00');
+    }
   }));
 }
+
+test('concurrent supplier acceptance preserves freight and charges the stored account only once', () => fixture('STORED_VALUE', async f => {
+  const batch = await f.shipping.createShipment(f.order.id, (await f.current()).version, { completeDelivery: true, freight: '7.25',
+    items: f.order.items.map(item => ({ orderItemId: item.id, shipQuantity: '10', permanentlyReduceQuantity: '0' })) }, undefined, undefined, f.actor.id);
+  const receipt = await f.receive(batch, '9');
+  const version = (await f.current()).version;
+  const input = { expectedVersion: version, receiptId: receipt.id, decision: 'ACCEPT_SHORTAGE' as const, reason: '接受门店每种少收1件' };
+  await assert.rejects(f.db.$transaction(tx => transitionDelivery(tx, f.order.id, 'respond-receipt-exception', input, { type: 'SUPPLIER', supplierId: randomUUID() }, f.actor.id)), /无权访问/);
+  const outcomes = await Promise.allSettled([0, 1].map(() => f.db.$transaction(tx => transitionDelivery(tx, f.order.id, 'respond-receipt-exception', input, { type: 'SUPPLIER', supplierId: f.supplier.id }, f.actor.id))));
+  assert.equal(outcomes.filter(item => item.status === 'fulfilled').length, 1);
+  assert.equal(outcomes.filter(item => item.status === 'rejected').length, 1);
+  assert.equal((await f.current()).version, version + 1);
+  assert.equal((await f.db.storeAccount.findUniqueOrThrow({ where: { storeId: f.store.id } })).balance.toFixed(2), '812.75');
+  const detail = await f.shipping.get(f.order.id);
+  assert.equal(detail.salesTotalAmount, '187.25'); assert.equal(detail.supplyTotalAmount, '151.25');
+  assert.equal(await f.db.receiptExceptionReply.count({ where: { receiptId: receipt.id } }), 1);
+}));
+
+test('acceptance of the final shortage ends fully dispatched batches without another finish or store approval', () => fixture('COMPANY_TERM', async f => {
+  const batch = await f.ship([0, 1], '10', false);
+  const receipt = await f.receive(batch, '9');
+  await f.act('respond-receipt-exception', { receiptId: receipt.id, decision: 'ACCEPT_SHORTAGE', reason: '本单均已发出，接受每种少收1件' });
+  assert.equal((await f.current()).status, 'COMPLETED');
+  assert.equal((await f.current()).salesGoodsAmount.toFixed(2), '180.00');
+}));
+
+test('accepting one batch never completes unreceived or unshipped products and needs no repeat exception confirmation', () => fixture('STORED_VALUE', async f => {
+  const first = await f.ship([0], '10', false);
+  const receipt = await f.receive(first, '9');
+  await f.act('respond-receipt-exception', { receiptId: receipt.id, decision: 'ACCEPT_SHORTAGE', reason: '接受商品一少收1件，商品二继续发货' });
+  assert.notEqual((await f.current()).status, 'COMPLETED');
+  const second = await f.ship([1], '10', true);
+  assert.equal((await f.db.receipt.findUniqueOrThrow({ where: { id: receipt.id } })).exceptionStatus, 'RESOLVED');
+  assert.notEqual((await f.current()).status, 'COMPLETED');
+  assert.equal((await f.current()).salesGoodsAmount.toFixed(2), '200.00');
+  assert.equal((await f.shipping.get(f.order.id)).pendingReceiptCount, 1);
+  await f.receive(second);
+  await f.act('confirm-receipt');
+  assert.equal((await f.current()).salesGoodsAmount.toFixed(2), '190.00');
+  assert.equal((await f.db.storeAccount.findUniqueOrThrow({ where: { storeId: f.store.id } })).balance.toFixed(2), '810.00');
+}));
+
+test('whole-order acceptance preserves earlier accepted products while later shortages are handled', () => fixture('COMPANY_TERM', async f => {
+  const batch = await f.ship([0, 1], '8', true, '少发'); await f.receive(batch, '8');
+  await f.act('raise-objection', { reason: '商品一少发', items: [{ orderItemId: f.order.items[0]!.id, quantity: '2' }] });
+  await f.act('respond-objection', { response: 'DECLINE', reason: '接受商品一异议' });
+  assert.notEqual((await f.current()).status, 'COMPLETED');
+  const pending = await f.shipping.get(f.order.id);
+  assert.deepEqual(pending.unagreedShortageItems, [{ orderItemId: f.order.items[1]!.id, quantity: '2' }]);
+  await assert.rejects(f.act('raise-objection', { reason: '重复商品一', items: [{ orderItemId: f.order.items[0]!.id, quantity: '2' }] }), /尚未接受/);
+  await f.act('raise-objection', { reason: '商品二少发', items: [{ orderItemId: f.order.items[1]!.id, quantity: '2' }] });
+  await f.act('respond-objection', { response: 'DECLINE', reason: '接受商品二异议' });
+  assert.equal((await f.current()).status, 'COMPLETED');
+  assert.equal((await f.current()).salesGoodsAmount.toFixed(2), '160.00');
+}));
+
+test('accepting a shortage cannot settle a different batch that is still in transit', () => fixture('STORED_VALUE', async f => {
+  const first = await f.ship([0], '10', false); const receipt = await f.receive(first, '9');
+  await f.ship([1], '10', true);
+  await f.act('respond-receipt-exception', { receiptId: receipt.id, decision: 'ACCEPT_SHORTAGE', reason: '接受已收批次少收1件' });
+  assert.equal((await f.db.receipt.findUniqueOrThrow({ where: { id: receipt.id } })).exceptionStatus, 'RESOLVED');
+  assert.notEqual((await f.current()).status, 'COMPLETED');
+  assert.equal((await f.shipping.get(f.order.id)).pendingReceiptCount, 1);
+  assert.equal((await f.db.storeAccount.findUniqueOrThrow({ where: { storeId: f.store.id } })).balance.toFixed(2), '1000.00');
+}));
+
+test('accepting a shortage does not silently resolve a different quality exception', () => fixture('COMPANY_TERM', async f => {
+  const first = await f.ship([0], '10', false); const short = await f.receive(first, '9');
+  const second = await f.ship([1], '10', true);
+  const quality = await f.receiving.createReceipt(second.id, { expectedOrderVersion: (await f.current()).version, expectedReceiptRevision: 0,
+    hasException: true, note: '数量齐全，包装破损', evidenceFileIds: [(await f.proof('RECEIPT')).id],
+    items: second.items.map(item => ({ shipmentItemId: item.id, receivedQuantity: '10' })) }, undefined, f.actor.id);
+  await f.act('respond-receipt-exception', { receiptId: short.id, decision: 'ACCEPT_SHORTAGE', reason: '接受少收' });
+  assert.notEqual((await f.current()).status, 'COMPLETED');
+  assert.equal((await f.db.receipt.findUniqueOrThrow({ where: { id: quality.id } })).exceptionStatus, 'SUBMITTED');
+  await assert.rejects(f.act('confirm-receipt'), /未解决/);
+}));
 
 test('partial batch shortage is handled without treating unshipped products as missing', () => fixture('COMPANY_TERM', async f => {
   const first = await f.ship([0], '10', false);
@@ -309,22 +405,20 @@ test('a short replenishment is a new exception and accepted shortage unblocks th
   const repeated = await f.receive(extra, '1'); assert.equal(repeated.exceptionStatus, 'SUBMITTED');
   await assert.rejects(f.act('confirm-receipt-exception', { receiptId: original.id, reason: '仍少收' }), /补发尚未收齐/);
   await f.act('respond-receipt-exception', { receiptId: repeated.id, decision: 'ACCEPT_SHORTAGE', reason: '确认补发仍每种少1件，不再补发' });
-  await f.act('confirm-receipt-exception', { receiptId: repeated.id, reason: '接受每种最终9件' });
-  await f.act('confirm-receipt-exception', { receiptId: original.id, reason: '补发及再次少收已协商确认' });
-  await f.act('confirm-receipt'); assert.equal((await f.current()).salesGoodsAmount.toFixed(2), '180.00');
+  assert.equal((await f.current()).status, 'COMPLETED');
+  assert.equal((await f.db.receipt.findUniqueOrThrow({ where: { id: original.id } })).exceptionStatus, 'RESOLVED');
+  assert.equal((await f.current()).salesGoodsAmount.toFixed(2), '180.00');
 }));
 
-test('supplier may withdraw remaining replenishment and store may reject that proposal without duplicate gaps', () => fixture('COMPANY_TERM', async f => {
+test('supplier accepting a shortage instead of remaining replenishment resolves the case without another approval', () => fixture('COMPANY_TERM', async f => {
   const first = await f.ship([0, 1]); const receipt = await f.receive(first, '8');
   await f.act('respond-receipt-exception', { receiptId: receipt.id, decision: 'REPLENISH', reason: '安排补齐' });
   await f.act('respond-receipt-exception', { receiptId: receipt.id, decision: 'ACCEPT_SHORTAGE', reason: '暂时缺货，申请不再补发' });
   assert.equal(await f.db.replenishmentGap.count({ where: { orderItem: { supplierOrderId: f.order.id }, status: 'PENDING' } }), 0);
-  await f.act('submit-receipt-exception', { receiptId: receipt.id, reason: '不接受，请继续补发' });
-  await f.act('respond-receipt-exception', { receiptId: receipt.id, decision: 'REPLENISH', reason: '已找到货源，重新安排' });
-  const gaps = await f.db.replenishmentGap.findMany({ where: { orderItem: { supplierOrderId: f.order.id } } });
-  assert.equal(gaps.length, 2); assert.ok(gaps.every(gap => gap.remainingQuantity.toString() === '2'));
-  assert.equal(await f.db.receiptExceptionReply.count({ where: { receiptId: receipt.id } }), 3);
-  await assert.rejects(f.act('confirm-receipt'), /未解决的收货异常/);
+  assert.equal((await f.current()).status, 'COMPLETED');
+  assert.equal((await f.current()).salesGoodsAmount.toFixed(2), '160.00');
+  assert.equal(await f.db.receiptExceptionReply.count({ where: { receiptId: receipt.id } }), 2);
+  await assert.rejects(f.act('submit-receipt-exception', { receiptId: receipt.id, reason: '重复提交' }), /当前订单不能/);
 }));
 
 test('unflagged short receipts cannot bypass mandatory remark and evidence', () => fixture('CREDIT', async f => {

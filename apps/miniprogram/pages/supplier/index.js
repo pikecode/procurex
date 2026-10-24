@@ -601,10 +601,10 @@ Page({
     }
     const prompt = await new Promise(resolve => wx.showModal({ title: action === 'finish-delivery' ? '结束本单发货' : action === 'REPLENISH' ? '确认安排补发' : '按实收结算',
       content: finishingShort ? this.data.revisionNote.trim() : needsReason ? '' : '确认后将通知门店。', editable: needsReason && !finishingShort,
-      confirmText: action === 'DECLINE' ? '提交协商' : '确认', placeholderText: action === 'DECLINE' ? '填写协商说明，提交后待门店确认' : '填写原因（必填）', success: resolve, fail: () => resolve({ confirm: false }) }));
+      confirmText: action === 'DECLINE' ? '确认处理' : '确认', placeholderText: action === 'DECLINE' ? '填写说明，确认接受门店异议并按实收结算' : '填写原因（必填）', success: resolve, fail: () => resolve({ confirm: false }) }));
     if (!prompt.confirm) return;
     const reason = finishingShort ? this.data.revisionNote.trim() : (prompt.content || '').trim();
-    if (needsReason && !reason) { this.setData({ error: action === 'DECLINE' ? '请填写按实收结算的协商说明' : '请填写原因' }); return; }
+    if (needsReason && !reason) { this.setData({ error: action === 'DECLINE' ? '请填写按实收结算的处理说明' : '请填写原因' }); return; }
     this.setData({ deliveryBusy: true, error: '' });
     try {
       await this.submitCommand(`/supplier-orders/${order.id}/${action === 'finish-delivery' ? action : 'respond-objection'}`, { method: 'POST',

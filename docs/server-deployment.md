@@ -6,7 +6,14 @@
 
 已确认root级入侵，完成已知恶意进程/cron隔离、恶意SSH密钥移除、原管理员公钥恢复和root密码轮换。当前SSH仅允许公钥，密码认证已禁用；本地 `.env` 已更新恢复密码，后续使用 `ssh fin-hub-server`。出站新建TCP22被临时阻断。业务容器保持运行，不代表系统已重新可信；应暂停在旧机继续扩大部署，按 [入侵处置记录](server-security-incident-20261024.md) 创建云快照并迁移到干净系统。此前“密码登录可用”的发布记录仅描述当时状态。
 
-### 最新发布：20261024-order-print-totals
+### 最新发布：20261024-accept-received-settlement
+
+- API 与 `current` 已更新为 `20261024-accept-received-settlement`。供应商接受数量异议并选择按实收结算后，直接解决当前异议；整单满足所有收货、补发及异常完成条件时，同一事务按实收结单与结算，不再要求门店重复同意。其他未完成事项继续处理，历史订单未批量改写。包含此前已提交的供应商账期账单展示补齐。
+- 增量仅构建及替换 API，后台复用 `20261024-order-print-totals` 镜像，重载 Nginx 解析新 API 容器地址；数据库及 fin-hub 容器未重启。866个源码文件哈希校验通过，88个实际数据库定义/迁移文件与旧版一致（排除旧归档的 AppleDouble 元数据），不执行迁移、初始化、数据恢复或密码修改。发布前数据库及附件备份均已校验，路径保存在 `shared/backup-20261024-accept-received-settlement.txt`。
+- 本地286项后端单元、292项小程序及29项数据库集成测试通过。线上关键业务编译文件哈希与本地通过测试的文件一致；HTTPS readiness、五个SPA及JS/CSS资源、五类账号登录/身份/订单查询/退出检查通过，管理员34张及供应商12张订单打印只读检查通过。未推进线上订单或登记财务操作，业务写入验收不由这些只读检查替代。验证日志位于本地 `/tmp/procurex-accept-shortage-*.log`。
+- 旧版本、镜像、`shared/compose.env.rollback-20261024-accept-received-settlement`、`shared/compose.env.before-20261024-accept-received-settlement` 和对应 rollback YAML 保留。小程序源码随 release 留档，API 使用线上HTTPS；未执行微信上传或发布。SSH公钥与出站隔离服务保持有效，本次发布不代表此前root入侵后的系统已重新可信，重建事项仍按安全事件文档执行。
+
+### 20261024-order-print-totals
 
 - 用户明确要求继续部署本次整单打印修复后，API、后台及 `current` 切换为 `20261024-order-print-totals`。整单采用当前有效数量及已保存的订单行金额，多批显示日期范围，区分本批/订单/结算数量；补发不重复计入整单货款。
 - 发布前备份并校验 `database-20261024T034101Z.dump` 及对应 `-files.tar.gz`。88个数据库文件与线上一致，926个发布文件SHA256通过；无数据库迁移、初始化、数据清理或账号修改。来源为当前工作区，包含尚未提交的打印及修正代码；本地小程序API保持本地地址，服务器源码留档使用HTTPS。
