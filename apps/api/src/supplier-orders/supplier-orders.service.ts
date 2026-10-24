@@ -1,4 +1,5 @@
 import { randomInt } from 'node:crypto';
+import { orderChargeTotals } from '../common/order-charge-totals.js';
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
 import { readUnitDisplayNames, transactionUnitView } from '../catalog/transaction-units.js';
@@ -70,6 +71,9 @@ export type SupplierOrderSummaryView = {
   fulfillmentStatus: FulfillmentStatus;
   salesGoodsAmount: string;
   supplyGoodsAmount: string;
+  freightAmount?: string;
+  salesTotalAmount?: string;
+  supplyTotalAmount?: string;
   pushedAt: string | null;
   firstShippedAt: string | null;
   rejectedAt: string | null;
@@ -268,12 +272,12 @@ export class SupplierOrdersService {
       },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       include: { request: { select: { requestNo: true } }, supplier: { select: { name: true } }, store: { select: { name: true } },
-        shipments: { select: { shippedAt: true, receipts: { where: { isCurrent: true }, select: { exceptionStatus: true, items: { select: { discrepancy: { select: { status: true, returnRecord: { select: { id: true } } } } } } } } } }, items: {
+        shipments: { select: { freight: true, shippedAt: true, receipts: { where: { isCurrent: true }, select: { exceptionStatus: true, items: { select: { discrepancy: { select: { status: true, returnRecord: { select: { id: true } } } } } } } } } }, items: {
         orderBy: { createdAt: 'asc' }, select: { product: { select: { name: true } }, replenishmentGaps: { where: { status: { in: ['PENDING', 'PARTIAL_FILLED'] }, remainingQuantity: { gt: 0 } }, select: { id: true } } },
       } },
     });
 
-    return orders.map(order => ({ ...toSupplierOrderSummaryView(order), shipmentCount: order.shipments.length,
+    return orders.map(order => ({ ...toSupplierOrderSummaryView(order), ...orderChargeTotals(order), shipmentCount: order.shipments.length,
       pendingReplenishmentCount: order.items.reduce((sum, item) => sum + item.replenishmentGaps.length, 0),
       pendingReceiptCount: order.shipments.filter(shipment => pendingReceiptKind(order, shipment)).length,
       openReceiptExceptionCount: order.shipments.flatMap(shipment => shipment.receipts).filter(receipt => receipt.exceptionStatus && receipt.exceptionStatus !== 'RESOLVED').length,
@@ -312,6 +316,7 @@ export class SupplierOrdersService {
     const unagreed = unagreedShortages(order.items, order.shipments, order.deliveryState, readDeliveryReview(order.deliveryReview));
     return {
       ...toSupplierOrderDetailView(order),
+      ...orderChargeTotals(order),
       shortageAgreementRequired: unagreed.length > 0,
       unagreedShortageItems: unagreed,
       pendingReplenishmentCount: order.items.reduce((sum, item) => sum + item.replenishmentGaps.filter(gap => ['PENDING', 'PARTIAL_FILLED'].includes(gap.status) && gap.remainingQuantity.gt(0)).length, 0),

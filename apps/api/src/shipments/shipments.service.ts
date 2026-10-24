@@ -101,7 +101,7 @@ export class ShipmentsService {
     const batches = await this.database.client.shipment.findMany({
       where: { supplierOrder, OR: [{ receipts: { none: { isCurrent: true } } },
         { receipts: { some: { isCurrent: true, items: { some: { discrepancy: { is: { status: 'RESOLVED', returnRecord: { isNot: null } } } } } } } }] },
-      orderBy: [{ shippedAt: 'asc' }, { id: 'asc' }],
+      orderBy: [{ shippedAt: 'desc' }, { id: 'desc' }],
       include: { supplierOrder: { include: { supplier: { select: { name: true } }, store: { select: { name: true } } } },
         receipts: { where: { isCurrent: true }, include: { items: { include: { discrepancy: { include: { returnRecord: true } } } } } },
         _count: { select: { items: true } } },

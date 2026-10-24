@@ -78,7 +78,7 @@
 
   <view wx:if="{{activeView === 'orders' && !formalOrderOpen && !selectedRequest && !requestLoading}}" class="document-tabs"><text class="{{recordType === 'orders' ? 'is-active' : ''}}" data-type="orders" bindtap="changeRecordType">订单</text><text class="{{recordType === 'requests' ? 'is-active' : ''}}" data-type="requests" bindtap="changeRecordType">下货记录</text></view>
   <view class="receipt-todo-banner" wx:if="{{activeView === 'orders' && !formalOrderOpen && !selectedRequest && canWrite && (shipmentTodos.length || discrepancies.length)}}" data-view="receive" bindtap="changeView"><view><text class="receipt-todo-title">收货待处理</text><text class="receipt-todo-count">{{shipmentTodos.length}} 批待核对{{discrepancies.length ? ' · ' + discrepancies.length + ' 项差异' : ''}}</text></view><text class="receipt-todo-action">去收货 ›</text></view>
-  <order-center id="formal-orders" receipt-notice="{{receiptResult}}" active="{{activeView === 'orders' && recordType === 'orders'}}" revision="{{orderRevision}}" mode="store" can-receive="{{canWrite}}" bind:source="openOrderSource" bind:receipt="openOrderReceipt" bind:detailchange="orderDetailChanged" bind:differences="openOrderDifferences" />
+  <order-center id="formal-orders" receipt-notice="{{receiptResult}}" return-label="{{reconciliationOrderReturn ? '‹ 返回供应商账单' : ''}}" active="{{activeView === 'orders' && recordType === 'orders'}}" revision="{{orderRevision}}" mode="store" can-receive="{{canWrite}}" bind:source="openOrderSource" bind:receipt="openOrderReceipt" bind:detailchange="orderDetailChanged" bind:differences="openOrderDifferences" />
   <block wx:if="{{activeView === 'orders' && recordType === 'requests'}}">
     <block wx:if="{{!selectedRequest && !requestLoading}}">
       <view id="order-list-controls" class="order-list-controls sticky-bar">
@@ -134,13 +134,15 @@
         <view class="reconciliation-meta">{{selectedReconciliationStatement.settlementTarget}} · {{labels.status(selectedReconciliationStatement.cycle)}}</view>
         <view class="reconciliation-meta">{{selectedReconciliationStatement.periodText}}</view>
         <view class="reconciliation-amount"><text>账单金额</text><text>¥{{labels.money(selectedReconciliationStatement.totalAmount)}}</text></view>
+        <view class="amount-row"><text>商品货款</text><text>¥{{labels.money(selectedReconciliationStatement.goodsAmount)}}</text></view>
+        <view class="amount-row"><text>运费合计</text><text>¥{{labels.money(selectedReconciliationStatement.freightAmount)}}</text></view>
         <view class="amount-row"><text>已结算</text><text>¥{{labels.money(selectedReconciliationStatement.confirmedPaidAmount)}}</text></view>
         <view class="amount-row"><text>待确认付款</text><text>¥{{labels.money(selectedReconciliationStatement.pendingPaymentAmount)}}</text></view>
         <view class="amount-row"><text>未结金额</text><text>¥{{labels.money(selectedReconciliationStatement.payableAmount)}}</text></view>
         <view class="amount-row" wx:if="{{selectedReconciliationStatement.adjustmentAmount !== '0.00'}}"><text>账单调整</text><text>¥{{labels.money(selectedReconciliationStatement.adjustmentAmount)}}</text></view>
       </view>
       <view class="section-band reconciliation-lines"><view class="section-head"><text class="section-title">关联供应商订单</text><text class="secondary-text">{{selectedReconciliationStatement.lineCount}} 笔</text></view>
-        <view class="reconciliation-line" wx:for="{{selectedReconciliationStatement.lines}}" wx:key="supplierOrderId"><view><document-no value="{{item.supplierOrderNo}}" /><text class="reconciliation-meta">{{item.shippedDate}}</text></view><text>¥{{labels.money(item.totalAmount)}}</text></view>
+        <view class="reconciliation-line pressable" wx:for="{{selectedReconciliationStatement.lines}}" wx:key="supplierOrderId" data-id="{{item.supplierOrderId}}" bindtap="openReconciliationOrder" hover-class="reconciliation-line-pressed"><view class="reconciliation-order-name"><document-no value="{{item.supplierOrderNo}}" /><text class="reconciliation-meta">{{item.shippedDate}}</text><text class="reconciliation-meta">货款 ¥{{labels.money(item.goodsAmount)}} · 运费 ¥{{labels.money(item.freightAmount)}}</text></view><view class="reconciliation-order-open"><text>¥{{labels.money(item.totalAmount)}}</text><text class="reconciliation-order-chevron">›</text></view></view>
         <text class="secondary-text" wx:if="{{!selectedReconciliationStatement.lines.length}}">该账单没有关联订单明细</text>
       </view>
     </block>

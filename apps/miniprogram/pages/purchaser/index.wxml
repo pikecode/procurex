@@ -104,7 +104,7 @@
     <block wx:if="{{selectedRequest}}">
     <supplier-price-notice visible="{{selectedRequest.nonDefaultSupplier}}" />
     <view class="document-kind-label">门店下货单</view>
-    <view class="task-detail-identity"><text class="request-store">{{selectedRequest.storeName || '门店'}}</text><text class="status {{selectedRequest.returnedToStore || selectedRequest.paymentStatus === 'SHORTFALL' ? 'tone-warn' : selectedRequest.status === 'CONFIRMED' ? 'tone-brand' : ''}}">{{selectedRequest.returnedToStore ? '已退回门店' : labels.status(selectedRequest.status)}}</text></view>
+    <view class="task-detail-identity"><text class="request-store">{{selectedRequest.storeName || '门店'}}</text><text class="status order-state {{labels.orderTone(selectedRequest.returnedToStore ? 'RETURNED' : selectedRequest.status)}}">{{selectedRequest.returnedToStore ? '已退回门店' : labels.status(selectedRequest.status)}}</text></view>
     <view class="request-receipt-contact" wx:if="{{selectedRequest.receiptContactName || selectedRequest.receiptContactPhone}}"><text>收货人 {{selectedRequest.receiptContactName || '未填写'}}</text><text class="receipt-phone" data-phone="{{selectedRequest.receiptContactPhone}}" bindtap="callReceiptContact">{{selectedRequest.receiptContactPhone}}</text></view>
     <view class="notice notice-error" wx:if="{{selectedRequest.returnedToStore}}">退回原因：{{selectedRequest.rejectedReason}}<text> · 等待门店修改后重新提交</text></view>
     <view class="withdraw-request" wx:if="{{selectedRequest.canWithdraw}}"><button class="secondary" bindtap="withdrawRequest" loading="{{withdrawingRequest}}" disabled="{{withdrawingRequest || confirming || pendingCommand}}">撤回采购确认</button></view>
@@ -120,9 +120,10 @@
       <view class="price-details-control"><text>供应商价格明细</text><switch aria-label="显示供应商价格明细" checked="{{showPriceDetails}}" bindchange="togglePriceDetails" color="#167e5a" /></view>
       <view wx:for="{{selectedRequest.supplierOrders}}" wx:key="id" class="generated-order-card" wx:if="{{activeView !== 'rejections' || !rejectedOrderId || item.id === rejectedOrderId}}">
         <view class="supplier-order-toggle pressable" data-id="{{item.id}}" bindtap="toggleSupplierOrder">
-          <view class="generated-order-top"><view class="generated-order-heading"><text class="generated-order-supplier">{{item.supplierName || '供应商'}}</text><text class="status {{item.status === 'REJECTED' ? 'tone-danger' : item.status === 'COMPLETED' ? 'tone-brand' : 'tone-warn'}}">{{labels.status(item.status)}}</text></view><button class="generated-order-follow" data-id="{{item.id}}" catchtap="openGeneratedOrder">跟进订单 ›</button></view>
+          <view class="generated-order-top"><view class="generated-order-heading"><text class="generated-order-supplier">{{item.supplierName || '供应商'}}</text><text class="status order-state {{labels.orderTone(item.status)}}">{{labels.status(item.status)}}</text></view><button class="generated-order-follow" data-id="{{item.id}}" catchtap="openGeneratedOrder">跟进订单 ›</button></view>
           <view class="generated-order-no"><text>供应商订单号</text><document-no value="{{item.supplierOrderNo}}" /></view>
-          <view class="generated-order-overview"><text>履约 {{labels.status(item.fulfillmentStatus)}}</text><text>{{item.itemsError ? '商品清单待加载' : item.items.length + ' 种商品'}} · ¥{{labels.money(item.salesGoodsAmount)}}</text></view>
+          <view class="generated-order-overview"><text>履约 {{labels.status(item.fulfillmentStatus)}}</text><text>{{item.itemsError ? '商品清单待加载' : item.items.length + ' 种商品'}} · ¥{{labels.money(item.salesTotalAmount != null ? item.salesTotalAmount : item.salesGoodsAmount)}}</text></view>
+          <view wx:if="{{item.freightAmount > 0}}" class="muted">货款 ¥{{labels.money(item.salesGoodsAmount)}} · 运费 ¥{{labels.money(item.freightAmount)}}</view>
           <view class="supplier-order-fold">{{expandedOrders[item.id] ? '收起商品 ∧' : '查看商品明细 ﹀'}}</view>
         </view>
         <view class="generated-order-products" wx:if="{{expandedOrders[item.id]}}">
@@ -253,7 +254,7 @@
     </view>
     <view class="list">
       <view wx:for="{{visibleRequests}}" wx:key="id" class="row pressable" bindtap="selectRequest" data-id="{{item.id}}">
-        <view class="row-title"><text wx:if="{{item.storeName}}">{{item.storeName}}</text><document-no wx:else value="{{item.requestNo || item.id}}" /><text class="status {{item.returnedToStore || item.paymentStatus === 'SHORTFALL' ? 'tone-warn' : item.status === 'CONFIRMED' ? 'tone-brand' : ''}}">{{item.returnedToStore ? '已退回门店' : labels.status(item.status)}}</text></view>
+        <view class="row-title"><text wx:if="{{item.storeName}}">{{item.storeName}}</text><document-no wx:else value="{{item.requestNo || item.id}}" /><text class="status order-state {{labels.orderTone(item.returnedToStore ? 'RETURNED' : item.status)}}">{{item.returnedToStore ? '已退回门店' : labels.status(item.status)}}</text></view>
         <view class="muted" wx:if="{{item.returnedToStore}}">退回原因：{{item.rejectedReason}}</view>
         <view class="muted" wx:if="{{item.storeName}}"><document-no value="{{item.requestNo}}" /></view>
         <view class="muted">资金 {{labels.status(item.paymentStatus)}}</view>

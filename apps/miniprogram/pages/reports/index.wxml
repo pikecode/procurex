@@ -22,7 +22,7 @@
   <view class="report-heading"><text>{{metricLabel}}</text><text class="muted">{{metric === 'completed' ? '按完成日期' : '按生成日期'}}</text></view>
   <view class="report-order" wx:for="{{orders}}" wx:key="id" wx:for-item="order">
     <view class="order-summary" data-id="{{order.id}}" bindtap="toggleOrder">
-      <view class="order-heading"><text>{{supplierRole ? order.storeName : order.supplierName}}</text><text class="status">{{labels.status(order.status)}}</text></view>
+      <view class="order-heading"><text>{{supplierRole ? order.storeName : order.supplierName}}</text><text class="status order-state {{labels.orderTone(order.status)}}">{{labels.status(order.status)}}</text></view>
       <text class="muted" wx:if="{{!supplierRole}}">{{order.storeName}}</text>
       <text class="order-number">{{order.supplierOrderNo}}</text>
       <text class="muted">{{order.settlementText}}</text>

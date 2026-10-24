@@ -32,13 +32,12 @@ function orderView(order) {
   return { ...order, stage: current, displayStatus, exceptionLabel: ['rejected', 'closed', 'completed'].includes(current) ? '' : exceptionLabel, createdText: view.dateText(order.createdAt) };
 }
 function sortOrders(orders) {
-  const priorities = { receiving: 0, confirm: 1, exception: 2, pending: 3, shipping: 4, completed: 5, rejected: 6, closed: 7 };
   return orders.map((order, index) => ({ order, index })).sort((a, b) => {
-    const priority = priorities[a.order.stage] - priorities[b.order.stage];
-    if (priority) return priority;
     const first = Date.parse(a.order.createdAt), second = Date.parse(b.order.createdAt);
-    if (Number.isFinite(first) && Number.isFinite(second)) return (priorities[a.order.stage] < 5 ? first - second : second - first)
-      || String(a.order.id).localeCompare(String(b.order.id));
+    if (Number.isFinite(first) && Number.isFinite(second)) return second - first
+      || String(b.order.id).localeCompare(String(a.order.id));
+    if (!Number.isFinite(first) && Number.isFinite(second)) return 1;
+    if (Number.isFinite(first) && !Number.isFinite(second)) return -1;
     return a.index - b.index;
   }).map(item => item.order);
 }
@@ -48,6 +47,7 @@ Component({
     active: { type: Boolean, value: false },
     revision: { type: Number, value: 0 },
     mode: { type: String, value: 'store' },
+    returnLabel: { type: String, value: '' },
     canReceive: { type: Boolean, value: false },
     canReallocate: { type: Boolean, value: false },
     receiptNotice: { type: Object, value: null }

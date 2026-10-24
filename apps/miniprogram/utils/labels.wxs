@@ -47,4 +47,16 @@ function money(value) {
   }
   return (negative && digits * 1 !== 0 ? '-' : '') + digits.slice(0, digits.length - 2) + '.' + digits.slice(digits.length - 2);
 }
-module.exports = { status: status, source: source, money: money, quantity: quantity };
+function orderTone(value) {
+  var tones = {
+    COMPLETED: 'success', CONFIRMED: 'success', completed: 'success', SETTLED: 'success',
+    REJECTED: 'danger', DISPUTED: 'danger', exception: 'danger', rejected: 'danger', RETURNED: 'danger',
+    CANCELED: 'muted', CANCELLED: 'muted', closed: 'muted',
+    PUSHED: 'pending', ACCEPTED: 'pending', DRAFT: 'pending', pending: 'pending',
+    PENDING_PROCUREMENT: 'pending', PENDING_FUNDS: 'pending', PENDING_FINANCE: 'pending', PARTIAL_PUSHED: 'progress',
+    SHIPPED: 'progress', PARTIAL_SHIPPED: 'progress', IN_PROGRESS: 'progress', receiving: 'progress', shipping: 'progress',
+    FINISHED: 'pending', WAITING_STORE_CONFIRM: 'pending', confirm: 'pending', REPLENISHING: 'pending', DECLINED: 'pending'
+  };
+  return 'order-state-' + (tones[value] || 'pending');
+}
+module.exports = { status: status, source: source, money: money, quantity: quantity, orderTone: orderTone };

@@ -20,11 +20,6 @@ function createdTime(order) {
   return Number.isFinite(value) ? value : null;
 }
 
-function supplierOrderPriority(order) {
-  return { DISPUTED: 0, pending: 1, REPLENISHING: 2, PARTIAL_SHIPPED: 3, SHIPPED: 4,
-    WAITING_STORE_CONFIRM: 5, COMPLETED: 6, REJECTED: 7, CANCELED: 7 }[delivery.supplierOrderState(order)] ?? 7;
-}
-
 const orderTabs = [
   { value: 'all', label: '全部' }, { value: 'pending', label: '待发货' },
   { value: 'PARTIAL_SHIPPED', label: '发货中' }, { value: 'SHIPPED', label: '待收货' },
@@ -34,22 +29,16 @@ const orderTabs = [
 ];
 
 function sortSupplierOrders(orders) {
-  return orders.map((order, index) => ({ order, index, priority: supplierOrderPriority(order), createdAt: createdTime(order) }))
+  return orders.map((order, index) => ({ order, index, createdAt: createdTime(order) }))
     .sort((a, b) => {
-      if (a.priority !== b.priority) return a.priority - b.priority;
       if (a.createdAt !== null && b.createdAt !== null && a.createdAt !== b.createdAt) {
-        const inProgress = a.priority <= 5;
-        return inProgress ? a.createdAt - b.createdAt : b.createdAt - a.createdAt;
+        return b.createdAt - a.createdAt;
       }
+      if (a.createdAt === null && b.createdAt !== null) return 1;
+      if (a.createdAt !== null && b.createdAt === null) return -1;
       return a.createdAt !== null && b.createdAt !== null
-        ? String(a.order.id || '').localeCompare(String(b.order.id || '')) || a.index - b.index : a.index - b.index;
+        ? String(b.order.id || '').localeCompare(String(a.order.id || '')) || a.index - b.index : a.index - b.index;
     }).map(item => item.order);
-}
-
-function oldestFirst(items) {
-  return items.map((item, index) => ({ item, index, createdAt: createdTime(item) }))
-    .sort((a, b) => a.createdAt !== null && b.createdAt !== null && a.createdAt !== b.createdAt ? a.createdAt - b.createdAt : a.index - b.index)
-    .map(entry => entry.item);
 }
 
 Page({
@@ -584,14 +573,18 @@ Page({
     this.setData({ shipmentNeedsExplanation: delivery.needsExplanation(this.data.shipmentItems, this.data.completeDelivery) });
   },
   selectShipmentItem(event) {
-    if (this.data.shipping) return;
+    if (this.data.shipping || this.data.completeDelivery) return;
     const id = event.currentTarget.dataset.id;
-    this.setData({ shipmentItems: this.data.shipmentItems.map(item => item.id === id ? { ...item, selectedForShipment: !item.selectedForShipment } : item), completeDelivery: false });
+    this.setData({ shipmentItems: this.data.shipmentItems.map(item => item.id === id ? { ...item, selectedForShipment: !item.selectedForShipment } : item) });
     this.refreshShipmentExplanation();
   },
-  toggleCompleteDelivery(event) {
-    if (this.data.shipping) return;
-    this.setData({ completeDelivery: event.detail.value });
+  chooseShipmentMode(event) {
+    if (this.data.shipping || this.data.rejecting || this.data.revisionUploading) return;
+    const mode = event.currentTarget.dataset.mode;
+    if (!['single', 'batch'].includes(mode)) return;
+    const completeDelivery = mode === 'single';
+    this.setData({ completeDelivery, shipmentItems: this.data.shipmentItems.map(item => ({ ...item,
+      selectedForShipment: completeDelivery ? Number(item.remainingQuantity) > 0 : item.selectedForShipment })) });
     this.refreshShipmentExplanation();
   },
   async deliveryAction(event) {
@@ -849,8 +842,8 @@ Page({
           productSummary: order.productSummary || (order.items || []).map(item => `${item.productName || '商品'} ${view.decimalText(item.quantity)}${item.unitName || ''}`).join('、') };
       }) : [];
       const sortedRows = sortSupplierOrders(rows);
-      this.setData({ orders: sortedRows, objectionTasks: oldestFirst(sortedRows.filter(item => item.listState === 'DISPUTED')),
-        shippingTasks: oldestFirst(sortedRows.filter(item => ['pending', 'PARTIAL_SHIPPED', 'REPLENISHING'].includes(item.listState))) });
+      this.setData({ orders: sortedRows, objectionTasks: sortedRows.filter(item => item.listState === 'DISPUTED'),
+        shippingTasks: sortedRows.filter(item => ['pending', 'PARTIAL_SHIPPED', 'REPLENISHING'].includes(item.listState)) });
       this.refreshList();
       return true;
     } catch (error) {
@@ -902,7 +895,7 @@ Page({
         if (this.data.user.id !== actorId) return;
       }
       const legacyDetails = details.filter(item => !item.deliveryState);
-      this.setData({ discrepancies: legacyDetails, differenceTasks: oldestFirst(legacyDetails.filter(item => item.status === 'OPEN' || Number(item.replenishmentGap?.remainingQuantity) > 0)) });
+      this.setData({ discrepancies: legacyDetails, differenceTasks: sortSupplierOrders(legacyDetails.filter(item => item.status === 'OPEN' || Number(item.replenishmentGap?.remainingQuantity) > 0)) });
     } catch (error) {
       this.setData({ error: error.message });
     } finally {

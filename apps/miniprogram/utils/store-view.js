@@ -42,8 +42,8 @@ function orderStage(order) {
   return ['PENDING_FUNDS', 'PENDING_PROCUREMENT', 'PENDING_FINANCE', 'DRAFT'].includes(order.status) ? 'pending' : 'receive';
 }
 
-// Tones mirror labels.wxs: green for settled, amber for in flight, red for blocked, grey for inactive.
-const STAGE_TONES = { pending: 'progress', receive: 'progress', completed: 'done', canceled: 'muted', returned: 'fail' };
+// Tones mirror labels.wxs: amber for pending, blue for fulfillment, green for completed.
+const STAGE_TONES = { pending: 'warn', receive: 'progress', completed: 'done', canceled: 'muted', returned: 'fail' };
 function orderStageTone(order) {
   if (order.rejectedSupplierCount > 0) return 'fail';
   return STAGE_TONES[orderStage(order)] || 'muted';

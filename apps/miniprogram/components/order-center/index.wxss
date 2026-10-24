@@ -1,4 +1,6 @@
 @import "../../styles/status-picker.wxss";
+@import "../../styles/order-state.wxss";
+@import "../../styles/buttons.wxss";
 
 :host { display: block; min-width: 0; }
 .receipt-notice { margin: 16rpx 24rpx; padding: 20rpx; color: #176b4c; background: #e6f3ec; font-size: 26rpx; line-height: 1.6; }
@@ -23,7 +25,6 @@ input { height: 80rpx; background: var(--sunken); border-radius: 12rpx; padding:
 .entry { margin: 0 var(--space-page-x) 14rpx; padding: 20rpx; border: 1rpx solid var(--line); border-radius: 14rpx; background: var(--surface); }
 .row { display: flex; justify-content: space-between; align-items: flex-start; gap: 16rpx; }
 .title { font-size: 28rpx; font-weight: 600; min-width: 0; overflow-wrap: anywhere; margin: 0; line-height: 1.4; }
-.state { flex-shrink: 0; font-size: 23rpx; color: #66766d; }
 .order-exception-marker { display: inline-block; margin-top: 12rpx; padding: 6rpx 12rpx; border-radius: 6rpx; background: #fcf1db; color: #916221; font-size: 23rpx; line-height: 1.4; }
 .meta { display: block; color: #66766d; font-size: 24rpx; margin-top: 10rpx; }
 .phone { color: #167e5a; }
@@ -38,11 +39,10 @@ input { height: 80rpx; background: var(--sunken); border-radius: 12rpx; padding:
 .product-name { min-width: 0; overflow-wrap: anywhere; }
 .price-switch { display: flex; align-items: center; font-size: 23rpx; color: #66766d; }
 .price-switch switch { transform: scale(.7); transform-origin: right center; }
-button { font-size: 26rpx; color: #167e5a; background: #f0f7f3; margin-top: 20rpx; border-radius: 8rpx; }
 .more { margin: 24rpx; }
 .delivery-actions { display: flex; flex-wrap: wrap; gap: 16rpx; margin-top: 24rpx; }
 .delivery-actions button { margin: 0; font-size: 28rpx; }
-.delivery-actions button[type="primary"] { background: #176b4c; }
+.delivery-actions button[type="primary"] { background: var(--brand, #167e5a); color: #fff; }
 .objection-form { margin-top: 20rpx; }
 .objection-line { display: flex; align-items: center; flex-wrap: wrap; gap: 12rpx; padding: 16rpx 0; border-bottom: 1rpx solid #e6e9e8; font-size: 26rpx; }
 .objection-form textarea { box-sizing: border-box; width: 100%; height: 160rpx; margin: 16rpx 0; padding: 16rpx; border: 1rpx solid #dce3df; border-radius: 8rpx; }
@@ -53,7 +53,7 @@ button { font-size: 26rpx; color: #167e5a; background: #f0f7f3; margin-top: 20rp
 .receipt-difference text + text { margin-top: 8rpx; font-size: 24rpx; color: #805d29; }
 .order-overview { padding: 26rpx 24rpx 22rpx; margin-bottom: 12rpx; }
 .overview-name { min-width: 0; overflow-wrap: anywhere; font-size: 32rpx; font-weight: 600; }
-.detail-status { flex-shrink: 0; max-width: 48%; padding: 6rpx 12rpx; border-radius: 6rpx; background: #edf1ef; color: #526359; font-size: 23rpx; line-height: 1.4; }
+.detail-status { max-width: 48%; }
 .status-warning { background: #fcf1db; color: #916221; }
 .overview-number, .record-number { display: flex; align-items: baseline; gap: 12rpx; color: #7a8780; font-size: 23rpx; margin-top: 14rpx; }
 .overview-number > text, .record-number > text { flex-shrink: 0; }
@@ -81,7 +81,7 @@ button { font-size: 26rpx; color: #167e5a; background: #f0f7f3; margin-top: 20rp
 button.text-action, button.small-primary { display: flex; align-items: center; justify-content: center; box-sizing: border-box; height: 72rpx; padding-top: 0; padding-bottom: 0; line-height: 1.4; }
 button.text-action { padding-left: 0; padding-right: 0; background: transparent; font-size: 25rpx; border-radius: 0; }
 button.text-action::after { border: 0; }
-button.small-primary { padding-left: 22rpx; padding-right: 22rpx; color: #fff; background: #176b4c; font-size: 25rpx; }
+button.small-primary { padding-left: 22rpx; padding-right: 22rpx; color: #fff; background: var(--brand, #167e5a); font-size: 25rpx; }
 .fulfillment-section { margin-bottom: 12rpx; }
 .fulfillment-hint { display: block; margin-top: 14rpx; color: #69786f; font-size: 25rpx; line-height: 1.6; }
 .panel-empty { padding: 42rpx 0; color: #88948d; text-align: center; }

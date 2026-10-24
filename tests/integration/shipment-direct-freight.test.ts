@@ -10,6 +10,9 @@ import { SupplierStatementsService } from '../../apps/api/src/supplier-statement
 import { DirectStatementsService } from '../../apps/api/src/direct-statements/direct-statements.service.js';
 import { SupplierStoreStatementsService } from '../../apps/api/src/supplier-store-statements/supplier-store-statements.service.js';
 import { lockFundingRequest, synchronizeRequestFunding } from '../../apps/api/src/purchase-requests/request-funding.js';
+import { ReportsService } from '../../apps/api/src/reports/reports.service.js';
+import { PurchaseRequestsService } from '../../apps/api/src/purchase-requests/purchase-requests.service.js';
+import { PaymentRecordsService } from '../../apps/api/src/payment-records/payment-records.service.js';
 
 for (const mode of ['STORED_VALUE', 'CREDIT', 'COMPANY_TERM', 'SUPPLIER_TERM'] as const) {
   test(`${mode}: direct freight accumulates once per batch and rejected orders remain visible`, async () => {
@@ -57,6 +60,47 @@ for (const mode of ['STORED_VALUE', 'CREDIT', 'COMPANY_TERM', 'SUPPLIER_TERM'] a
         const account = await tx.storeAccount.findUniqueOrThrow({ where: { storeId: store.id } });
         assert.equal(account.balance.toFixed(2), mode === 'STORED_VALUE' ? '972.00' : '1000.00');
         assert.equal(account.creditUsed.toFixed(2), mode === 'CREDIT' ? '28.00' : '0.00');
+        const listed = (await shipping.list({ storeId: store.id }))[0]!;
+        assert.equal(listed.salesTotalAmount, '28.00');
+        assert.equal(listed.supplyTotalAmount, '24.00');
+        assert.equal(listed.freightAmount, '8.00');
+        const detail = await shipping.get(order.id);
+        assert.equal(detail.salesTotalAmount, '28.00');
+        assert.equal(detail.supplyTotalAmount, '24.00');
+        const source = await new PurchaseRequestsService(database, {} as never, {} as never).get(request.id);
+        assert.equal(source.supplierOrders[0]?.salesTotalAmount, '28.00');
+        const reports = new ReportsService(database);
+        const salesReport = await reports.orderAmounts({ storeId: store.id });
+        const supplyReport = await reports.orderAmounts({ supplierId: supplier.id, amountBasis: 'SUPPLY' });
+        assert.equal(salesReport.orders[0]?.totalAmount, '28.00');
+        assert.equal(supplyReport.orders[0]?.totalAmount, '24.00');
+        const paymentBill = mode === 'SUPPLIER_TERM'
+          ? await new DirectStatementsService(database).get(directBills[0]!.id)
+          : await new SupplierStatementsService(database).get(supplierBills[0]!.id);
+        const payments = new PaymentRecordsService(database);
+        if (mode === 'COMPANY_TERM') {
+          const storeBill = await new StoreStatementsService(database).get(storeBills[0]!.id);
+          const receivable = await payments.preview(storeBill.lines.map(line => line.settlementItemId), tx);
+          assert.equal(receivable.totalPayableAmount, '28.00');
+          const actor = await tx.user.create({ data: { username: code, displayName: code } });
+          // Isolated uploaded-proof metadata; this does not test an OSS or camera upload.
+          const proof = await tx.fileObject.create({ data: { filename: 'freight-proof.png', mimeType: 'image/png', sizeBytes: 20n,
+            objectKey: code, uploadTokenHash: 'isolated-freight-proof', purpose: 'PAYMENT', status: 'READY', ownerId: actor.id } });
+          const registered = await payments.create({ direction: receivable.direction, businessDate: new Date(), evidenceFileIds: [proof.id],
+            items: receivable.items.map(item => ({ settlementItemId: item.settlementItemId, expectedVersion: item.sourceVersion, expectedAmount: item.payableAmount })) }, { userId: actor.id }, tx);
+          assert.equal(registered.amount, '28.00');
+          await payments.confirm(registered.id, registered.version, undefined, tx);
+          assert.equal((await new StoreStatementsService(database).list({ storeId: store.id }))[0]?.payableAmount, '0.00');
+        }
+        const payment = await payments.preview(paymentBill.lines.map(line => line.settlementItemId), tx);
+        assert.equal(payment.totalPayableAmount, mode === 'SUPPLIER_TERM' ? '28.00' : '24.00');
+        assert.equal(payment.blockedItems.length, 0);
+        for (const bills of [supplierBills, directBills, storeBills, storeSupplierBills]) {
+          for (const bill of bills) {
+            assert.equal(bill.payableAmount, bill.totalAmount);
+            assert.equal(bill.freightAmount, '8.00');
+          }
+        }
         const rejected = await tx.supplierOrder.create({ data: { supplierOrderNo: `${code}R`, requestId: request.id, storeId: store.id, supplierId: supplier.id, status: 'PUSHED', settlementMode: mode, settlementCycleSnapshot: 'MONTHLY', salesGoodsAmount: '0', supplyGoodsAmount: '0' } });
         await shipping.reject(rejected.id, rejected.version, '临时缺货', undefined, tx);
         const rows = await shipping.list({ storeId: store.id, status: 'REJECTED' });

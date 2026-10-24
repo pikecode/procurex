@@ -20,6 +20,15 @@ function center(request, apiOverrides = {}, wxOverrides = {}) {
 const tap = id => ({ currentTarget: { dataset: { id } } });
 const row = (n, extra = {}) => ({ id: `order${n}`, supplierOrderNo: `SO${n}`, requestNo: 'PR1', requestId: 'r1', supplierName: '供应商1', storeName: '门店1', status: 'PUSHED', fulfillmentStatus: 'PENDING', ...extra });
 
+test('store detail names shipment tab as receipt while keeping procurement shipment terminology and batch actions', () => {
+  const markup = readFileSync('apps/miniprogram/components/order-center/index.wxml', 'utf8');
+  assert.ok(markup.includes("mode === 'store' ? '收货' : '发货'"));
+  assert.ok(markup.includes("mode === 'store' ? '收货批次' : '发货记录'"));
+  assert.ok(markup.includes('data-tab="shipments"'));
+  assert.ok(markup.includes('确认本批收货'));
+  assert.ok(markup.includes('发货时间 · {{item.shippedText}}'));
+});
+
 test('purchaser store picker combines with lifecycle filters and resets pagination', async () => {
   const { instance } = center(async () => [row(1, { storeId: 's1' }), row(2, { storeId: 's2', storeName: '门店2', status: 'COMPLETED' }), row(3, { storeId: 's2', storeName: '门店2' })]);
   instance.data.mode = 'purchaser'; await instance.load();
@@ -247,7 +256,7 @@ test('store order tabs match live batch progress and list labels rather than mix
   assert.equal(instance.data.tabs.find(tab => tab.value === 'confirm').count, 1);
 });
 
-test('store orders keep actionable old orders first and completed recent orders first', async () => {
+test('store orders sort newest first across actionable and completed statuses', async () => {
   const { instance } = center(async () => [
     row(1, { status: 'COMPLETED', createdAt: '2026-10-01T00:00:00Z' }),
     row(2, { status: 'SHIPPED', pendingReceiptCount: 1, createdAt: '2026-10-10T00:00:00Z' }),
@@ -255,7 +264,19 @@ test('store orders keep actionable old orders first and completed recent orders 
     row(4, { status: 'COMPLETED', createdAt: '2026-10-11T00:00:00Z' }),
   ]);
   await instance.load();
-  assert.deepEqual(Array.from(instance.data.visible, item => item.id), ['order3', 'order2', 'order4', 'order1']);
+  assert.deepEqual(Array.from(instance.data.visible, item => item.id), ['order4', 'order2', 'order3', 'order1']);
+  instance.chooseFilter({ currentTarget: { dataset: { filter: 'receiving' } } });
+  assert.deepEqual(Array.from(instance.data.visible, item => item.id), ['order2', 'order3']);
+});
+
+test('shared order list sorts before pagination with descending ids and missing dates last', async () => {
+  const orders = Array.from({ length: 12 }, (_, index) => row(index, { createdAt: '2026-10-23T00:00:00Z' }));
+  orders.push(row('missing'), row('invalid', { createdAt: 'invalid' }));
+  const { instance } = center(async () => orders);
+  await instance.load();
+  const expected = orders.slice(0, 12).sort((a, b) => b.id.localeCompare(a.id)).map(order => order.id);
+  assert.deepEqual(Array.from(instance.data.visible, order => order.id), expected.slice(0, 10));
+  assert.deepEqual(Array.from(instance.data.orders, order => order.id), [...expected, 'ordermissing', 'orderinvalid']);
 });
 test('order detail uses own item list and emits exact source and shipment ids', async () => {
   const { instance } = center(async () => ({ ...row(1), items: [{ id: 'line1', productName: '商品1' }], shipments: [{ id: 'shipment1' }] }));

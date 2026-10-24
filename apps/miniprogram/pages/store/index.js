@@ -72,6 +72,7 @@ Page({
     selectedReconciliationStatement: null,
     reconciliationLoading: false,
     reconciliationDetailLoading: false,
+    reconciliationOrderReturn: false,
     canWrite: false,
     multiStore: false, storeOptions: [], storeIndex: 0, switchingStore: false,
     catalogLoaded: false,
@@ -167,7 +168,7 @@ Page({
     if (changedStore) {
       this.sourceOrderId = '';
       this.setData({ formalOrderOpen: false, receiptOrigin: null, receiptException: false, discrepancies: [], visibleReceiptDifferences: [], receiptDifferencesOnly: false });
-      this.setData({ recordType: 'orders', sourceOrderReturn: false });
+      this.setData({ recordType: 'orders', sourceOrderReturn: false, reconciliationOrderReturn: false });
       this.catalogRequestSequence = (this.catalogRequestSequence || 0) + 1;
       this.receiptUploadSequence = (this.receiptUploadSequence || 0) + 1;
       this.setData({ cart: [], requests: [], account: null, ledgers: [], products: [], productId: '', productIndex: -1, primaryCategoryId: '', categoryId: '', categories: [], subcategories: [],
@@ -201,6 +202,7 @@ Page({
   changeView(event) {
     if (this.data.submitting || this.data.receiving || this.data.receiptUploading) return;
     const view = event.currentTarget.dataset.view;
+    this.setData({ reconciliationOrderReturn: false });
     if (!this.data.canWrite && ['order', 'receive'].includes(view)) return;
     const reconciliationOrigin = view === 'reconciliation' && this.data.activeView !== 'reconciliation' ? this.data.activeView : this.data.reconciliationOrigin;
     // 与采购/供应商一致：切换工作区视图时先退出下钻详情，
@@ -274,7 +276,20 @@ Page({
   },
   closeReconciliationStatement() {
     this.reconciliationSequence = (this.reconciliationSequence || 0) + 1;
-    this.setData({ selectedReconciliationStatement: null, reconciliationDetailLoading: false });
+    this.setData({ selectedReconciliationStatement: null, reconciliationDetailLoading: false, reconciliationOrderReturn: false });
+  },
+  openReconciliationOrder(event) {
+    if (this.data.submitting || this.data.receiving || this.data.receiptUploading || this.data.reconciliationDetailLoading) return;
+    const id = event.currentTarget.dataset.id;
+    if (!id || !this.data.selectedReconciliationStatement?.lines?.some(line => line.supplierOrderId === id)) return;
+    const storeId = this.data.storeId;
+    this.setData({ activeView: 'orders', recordType: 'orders', reconciliationOrderReturn: true,
+      selectedRequest: null, selectedRequestId: '', sourceOrderReturn: false, error: '' });
+    const open = () => {
+      if (this.data.storeId !== storeId || !this.data.reconciliationOrderReturn || this.data.activeView !== 'orders' || this.data.recordType !== 'orders') return;
+      this.selectComponent?.('#formal-orders')?.open({ currentTarget: { dataset: { id } } });
+    };
+    if (wx.nextTick) wx.nextTick(open); else open();
   },
   closeReconciliation() {
     this.closeReconciliationStatement();
@@ -301,7 +316,13 @@ Page({
     this.setData({ recordType: 'requests', sourceOrderReturn: true });
     this.selectRequest({ currentTarget: { dataset: { id: event.detail.id } } });
   },
-  orderDetailChanged(event) { const open = Boolean(event.detail.open); if (open !== this.data.formalOrderOpen) this.setData({ formalOrderOpen: open, ...(!open ? { receiptResult: null } : {}) }); },
+  orderDetailChanged(event) {
+    const open = Boolean(event.detail.open);
+    if (open !== this.data.formalOrderOpen) this.setData({ formalOrderOpen: open, ...(!open ? { receiptResult: null } : {}) });
+    if (!open && this.data.reconciliationOrderReturn && this.data.activeView === 'orders' && this.data.recordType === 'orders') {
+      this.setData({ activeView: 'reconciliation', reconciliationOrderReturn: false, error: '' });
+    }
+  },
   openOrderDifferences(event) {
     if (!this.data.canWrite) return;
     const orderId = event.detail.orderId;
@@ -681,7 +702,7 @@ Page({
         items, pendingItems, supplierOrders: supplierOrders.map(order => {
           const group = itemGroups.find(itemGroup => itemGroup.supplierId === order.supplierId);
           return { ...order, open: group ? group.open : true, items: group ? group.items : [], itemCount: group ? group.itemCount : 0,
-            groupAmount: group ? group.groupAmount : '0.00', contactName: group?.contactName || '', contactPhone: group?.contactPhone || '',
+            groupAmount: order.salesTotalAmount ?? (group ? group.groupAmount : '0.00'), contactName: group?.contactName || '', contactPhone: group?.contactPhone || '',
             deliveryContactPhone: group?.deliveryContactPhone || order.deliveryContactPhone || '', address: group?.address || '',
             fulfillmentTone: order.rejectionHandled ? 'done' : storeView.statusTone(order.fulfillmentStatus),
             shipments: (order.shipments || []).map(shipment => ({ ...shipment,

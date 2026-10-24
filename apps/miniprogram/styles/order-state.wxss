@@ -1,0 +1,6 @@
+.order-state, .status-label { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; box-sizing: border-box; max-width: 100%; min-height: 44rpx; padding: 6rpx 12rpx; border-radius: 6rpx; font-size: 23rpx; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+.order-state.order-state-pending, .status-label.status-warn { color: #875207; background: #fff1d8; }
+.order-state.order-state-progress, .status-label.status-progress { color: #185d91; background: #e7f2fc; }
+.order-state.order-state-success, .status-label.status-done { color: #146346; background: #e5f3eb; }
+.order-state.order-state-danger, .status-label.status-fail { color: #a52f28; background: #fce9e7; }
+.order-state.order-state-muted, .status-label.status-muted { color: #57616b; background: #edf0f3; }

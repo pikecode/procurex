@@ -209,6 +209,10 @@
 .reconciliation-amount { display: flex; justify-content: space-between; margin: 24rpx 0 12rpx; padding: 18rpx 0; border-top: 1rpx solid var(--line); border-bottom: 1rpx solid var(--line); font-size: 28rpx; font-weight: 600; }
 .reconciliation-lines { margin-top: 14rpx; }
 .reconciliation-line { padding: 18rpx 0; border-top: 1rpx solid var(--line); font-size: 25rpx; }
+.reconciliation-order-name { min-width: 0; flex: 1; }
+.reconciliation-order-open { display: flex; align-items: center; gap: 14rpx; flex-shrink: 0; }
+.reconciliation-order-chevron { color: var(--brand); font-size: 32rpx; }
+.reconciliation-line-pressed { background: var(--brand-soft); }
 .catalog-browser { flex: 1; min-height: 0; display: flex; overflow: hidden; }
 /* 分类栏与右侧白色内容区同色会糊成一片，用右边线划清层级 */
 .category-sidebar {
@@ -486,25 +490,7 @@
 }
 .entry-bottom > text:last-child { flex-shrink: 0; color: var(--brand); font-weight: 600; }
 
-/* 状态药丸：与全局 .status 同一实现 */
-.status-label {
-  flex-shrink: 0;
-  max-width: 46%;
-  padding: 5rpx 14rpx;
-  border-radius: 10rpx;
-  background: var(--sunken);
-  color: var(--ink-3);
-  font-size: 22rpx;
-  font-weight: 600;
-  line-height: 1.5;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-.status-progress { background: var(--warn-soft); color: var(--warn); }
-.status-warn { background: var(--warn-soft); color: var(--warn); }
-.status-done { background: var(--brand-soft); color: var(--brand-ink); }
-.status-fail { background: var(--danger-soft); color: var(--danger); }
-.status-muted { background: var(--sunken); color: var(--ink-4); }
+.status-label { max-width: 46%; }
 
 /* ---------- 供应商分单 ---------- */
 

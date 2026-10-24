@@ -258,6 +258,7 @@ test('supplier deselection creates a normal partial batch without a shortage exp
     return { id: 'o', version: 1, status: 'PUSHED', items: ['a', 'b'].map(id => ({ id, quantity: '10', shippedQuantity: '0', receivedQuantity: '0' })), shipments: [] };
   });
   await supplier.loadOrder('o');
+  supplier.chooseShipmentMode(tap('', { mode: 'batch' }));
   supplier.selectShipmentItem(tap('b'));
   assert.equal(supplier.data.completeDelivery, false);
   assert.equal(supplier.data.shipmentNeedsExplanation, false);
@@ -324,8 +325,39 @@ test('supplier ending a reduced shipment requires explanation, but normal partia
   await supplier.loadOrder('o'); supplier.onShipQuantity({ currentTarget: { dataset: { id: 'a' } }, detail: { value: '8' } });
   assert.equal(supplier.data.shipmentNeedsExplanation, true);
   await supplier.shipOrder(); assert.match(supplier.data.error, /异常发货备注/);
-  supplier.toggleCompleteDelivery({ detail: { value: false } });
+  supplier.chooseShipmentMode(tap('', { mode: 'batch' }));
   assert.equal(supplier.data.shipmentNeedsExplanation, false);
+});
+
+test('single shipment mode defaults to selected products and cannot silently turn into a batch', async () => {
+  const supplier = page('supplier', async () => ({ id: 'o', version: 1, status: 'PUSHED',
+    items: ['a', 'b'].map(id => ({ id, quantity: '10', shippedQuantity: '0' })), shipments: [] }));
+  await supplier.loadOrder('o');
+  assert.equal(supplier.data.completeDelivery, true);
+  supplier.selectShipmentItem(tap('b'));
+  assert.equal(supplier.data.shipmentItems[1].selectedForShipment, true);
+  supplier.chooseShipmentMode(tap('', { mode: 'batch' }));
+  supplier.selectShipmentItem(tap('b'));
+  supplier.onShipQuantity({ currentTarget: { dataset: { id: 'a' } }, detail: { value: '8' } });
+  assert.equal(supplier.data.shipmentNeedsExplanation, false);
+  supplier.chooseShipmentMode(tap('', { mode: 'single' }));
+  assert.equal(supplier.data.completeDelivery, true);
+  assert.equal(supplier.data.shipmentItems[1].selectedForShipment, true);
+  assert.equal(supplier.data.shipmentItems[0].shipQuantity, '8');
+  assert.equal(supplier.data.shipmentNeedsExplanation, true);
+  supplier.data.shipping = true;
+  supplier.chooseShipmentMode(tap('', { mode: 'batch' }));
+  assert.equal(supplier.data.completeDelivery, true);
+});
+
+test('order status highlighting is shared across completed, pending, in-transit and exceptional states', () => {
+  const module = { exports: {} };
+  vm.runInNewContext(readFileSync('apps/miniprogram/utils/labels.wxs', 'utf8'), { module });
+  assert.equal(module.exports.orderTone('COMPLETED'), 'order-state-success');
+  assert.equal(module.exports.orderTone('PUSHED'), 'order-state-pending');
+  assert.equal(module.exports.orderTone('SHIPPED'), 'order-state-progress');
+  assert.equal(module.exports.orderTone('exception'), 'order-state-danger');
+  assert.equal(module.exports.orderTone('CANCELED'), 'order-state-muted');
 });
 
 test('supplier replenishment choices are limited to the store objection and subtract prior replenishment', async () => {
@@ -1148,6 +1180,64 @@ test('store reconciliation combines supplier and company term bills and filters 
   assert.equal(workspace.data.selectedReconciliationStatement.lines[0].supplierOrderNo, 'SO001');
 });
 
+test('store bill related orders open exact order details and return to the unchanged statement', () => {
+  const store = page('store');
+  const bill = { id: 'bill', lines: [{ supplierOrderId: 'order1' }] };
+  Object.assign(store.data, { storeId: 'store1', activeView: 'reconciliation', selectedReconciliationStatement: bill,
+    reconciliationMonth: '2026-10', reconciliationFilter: 'SETTLED' });
+  let opened;
+  store.selectComponent = selector => { assert.equal(selector, '#formal-orders'); return { open: event => { opened = event.currentTarget.dataset.id; } }; };
+  store.openReconciliationOrder(tap('not-in-bill'));
+  assert.equal(opened, undefined);
+  store.openReconciliationOrder(tap('order1'));
+  assert.equal(opened, 'order1');
+  assert.equal(store.data.activeView, 'orders');
+  store.orderDetailChanged({ detail: { open: true } });
+  store.orderDetailChanged({ detail: { open: false } });
+  assert.equal(store.data.activeView, 'reconciliation');
+  assert.equal(store.data.selectedReconciliationStatement, bill);
+  assert.equal(store.data.reconciliationMonth, '2026-10');
+  assert.equal(store.data.reconciliationFilter, 'SETTLED');
+  assert.equal(store.data.reconciliationOrderReturn, false);
+});
+
+test('order and bill surfaces distinguish freight from goods and show freight-inclusive totals', () => {
+  const orders = readFileSync('apps/miniprogram/components/order-center/index.wxml', 'utf8');
+  const supplier = readFileSync('apps/miniprogram/pages/supplier/index.wxml', 'utf8');
+  const store = readFileSync('apps/miniprogram/pages/store/index.wxml', 'utf8');
+  assert.ok(orders.includes('item.salesTotalAmount'));
+  assert.ok(orders.includes('selected.freightAmount'));
+  assert.ok(supplier.includes('item.supplyTotalAmount'));
+  assert.ok(supplier.includes('selectedOrder.freightAmount'));
+  assert.ok(store.includes('selectedReconciliationStatement.freightAmount'));
+  assert.ok(store.includes('运费合计'));
+});
+
+test('bill source return does not hijack receipt/source navigation or a later workspace switch', () => {
+  const store = page('store');
+  Object.assign(store.data, { reconciliationOrderReturn: true, activeView: 'receive', canWrite: true });
+  store.orderDetailChanged({ detail: { open: false } });
+  assert.equal(store.data.activeView, 'receive');
+  Object.assign(store.data, { activeView: 'orders', recordType: 'requests' });
+  store.orderDetailChanged({ detail: { open: false } });
+  assert.equal(store.data.activeView, 'orders');
+  store.changeView(tap('', { view: 'mine' }));
+  assert.equal(store.data.reconciliationOrderReturn, false);
+  store.orderDetailChanged({ detail: { open: false } });
+  assert.equal(store.data.activeView, 'mine');
+});
+
+test('bill order navigation cannot open a stale store after deferred component activation', () => {
+  let next, opened = false;
+  const store = page('store', undefined, {}, { nextTick: callback => { next = callback; } });
+  Object.assign(store.data, { storeId: 'store1', activeView: 'reconciliation', selectedReconciliationStatement: { lines: [{ supplierOrderId: 'order1' }] } });
+  store.selectComponent = () => ({ open: () => { opened = true; } });
+  store.openReconciliationOrder(tap('order1'));
+  store.data.storeId = 'store2';
+  next();
+  assert.equal(opened, false);
+});
+
 test('store batch receipt returns to its originating order, request or pending batch list', async () => {
   const store = page('store', async () => ({ id: 'batch', supplierOrderId: 'order', items: [{ id: 'i', shippedQuantity: '10' }] }));
   let opened;
@@ -1325,7 +1415,7 @@ test('supplier starts with actionable orders and separates completed from awaiti
   assert.deepEqual(plain(workspace.data.visibleOrders.map(item => item.id)), ['new']);
 });
 
-test('supplier orders prioritize workflow state and sort active work oldest first', async () => {
+test('supplier orders and tasks sort newest first regardless of workflow state', async () => {
   const workspace = page('supplier', async () => [
     { id: 'done-new', status: 'COMPLETED', fulfillmentStatus: 'COMPLETED', createdAt: '2026-10-10T10:00:00Z' },
     { id: 'shipped-old', status: 'SHIPPED', createdAt: '2026-10-01T10:00:00Z' },
@@ -1337,13 +1427,24 @@ test('supplier orders prioritize workflow state and sort active work oldest firs
   ]);
   await workspace.loadOrders();
   assert.deepEqual(plain(workspace.data.visibleOrders.map(item => item.id)), [
-    'pending-old', 'pending-new', 'partial-old', 'shipped-old', 'done-new', 'done-old', 'rejected'
+    'rejected', 'done-new', 'pending-new', 'done-old', 'pending-old', 'partial-old', 'shipped-old'
   ]);
   assert.deepEqual(plain(workspace.data.shippingTasks.map(item => item.id)), [
-    'partial-old', 'pending-old', 'pending-new'
+    'pending-new', 'pending-old', 'partial-old'
   ]);
   const markup = readFileSync('apps/miniprogram/pages/supplier/index.wxml', 'utf8');
-  assert.ok(markup.includes('待处理订单优先 · 处理中按下单时间从早到晚'));
+  assert.ok(!markup.includes('待处理订单优先 · 处理中按下单时间从早到晚'));
+});
+
+test('supplier sorting uses descending ids for timestamp ties and puts undated orders last', async () => {
+  const workspace = page('supplier', async () => [
+    { id: 'missing', status: 'PUSHED' },
+    { id: 'a', status: 'PUSHED', createdAt: '2026-10-23T00:00:00Z' },
+    { id: 'b', status: 'COMPLETED', createdAt: '2026-10-23T00:00:00Z' },
+    { id: 'invalid', status: 'SHIPPED', createdAt: 'invalid' },
+  ]);
+  await workspace.loadOrders();
+  assert.deepEqual(plain(workspace.data.visibleOrders.map(item => item.id)), ['b', 'a', 'missing', 'invalid']);
 });
 
 test('supplier filters and task lists use the explicit delivery state before legacy statuses', async () => {
@@ -1367,7 +1468,7 @@ test('supplier filters and task lists use the explicit delivery state before leg
     assert.deepEqual(plain(workspace.data.visibleOrders.map(item => item.id)), ids);
     assert.equal(workspace.data.orderTabs.find(tab => tab.value === filter).count, ids.length);
   }
-  assert.deepEqual(plain(workspace.data.shippingTasks.map(item => item.id)), ['pending', 'replacement', 'progress']);
+  assert.deepEqual(plain(workspace.data.shippingTasks.map(item => item.id)), ['pending', 'progress', 'replacement']);
   assert.deepEqual(plain(workspace.data.objectionTasks.map(item => item.id)), ['disputed']);
   assert.equal(workspace.data.orders.find(item => item.id === 'finished').displayStatus, '待收货');
   assert.equal(workspace.data.orders.find(item => item.id === 'legacy-done').displayStatus, '已完成');
@@ -1429,7 +1530,7 @@ test('supplier status picker expands all options and returns selected status to 
   assert.equal(workspace.data.statusFilter, 'closed');
 });
 
-test('supplier sort keeps completed orders out of active priority even when legacy status is shipped', async () => {
+test('supplier sort uses creation time across legacy and current completed statuses', async () => {
   const workspace = page('supplier', async () => [
     { id: 'done-old', status: 'SHIPPED', fulfillmentStatus: 'COMPLETED', createdAt: '2026-10-01T00:00:00Z' },
     { id: 'done-new', status: 'COMPLETED', createdAt: '2026-10-03T00:00:00Z' },
@@ -1438,7 +1539,7 @@ test('supplier sort keeps completed orders out of active priority even when lega
     { id: 'disputed', status: 'SHIPPED', deliveryState: 'DISPUTED', createdAt: '2026-10-05T00:00:00Z' },
   ]);
   await workspace.loadOrders();
-  assert.deepEqual(plain(workspace.data.visibleOrders.map(item => item.id)), ['disputed', 'pending-old', 'pending-new', 'done-new', 'done-old']);
+  assert.deepEqual(plain(workspace.data.visibleOrders.map(item => item.id)), ['disputed', 'pending-new', 'done-new', 'pending-old', 'done-old']);
 });
 
 test('supplier entering orders refreshes the list and ignores an older response', async () => {

@@ -1,4 +1,5 @@
 import { randomInt } from 'node:crypto';
+import { orderChargeTotals } from '../common/order-charge-totals.js';
 import { assignedStoreIds, storeFilter, type BusinessScope } from '../auth/store-scope.js';
 import { lockCatalog } from '../catalog/catalog-registries.service.js';
 import { usesNonDefaultSupplier } from './supplier-price-notice.js';
@@ -103,6 +104,9 @@ export type SupplierOrderSummaryView = {
   fulfillmentStatus: FulfillmentStatus;
   salesGoodsAmount: string;
   supplyGoodsAmount: string;
+  freightAmount?: string;
+  salesTotalAmount?: string;
+  supplyTotalAmount?: string;
   pushedAt: string | null;
   version: number;
   supplierName?: string;
@@ -194,7 +198,7 @@ export class PurchaseRequestsService {
       include: {
         store: true,
         items: { orderBy: { createdAt: 'asc' }, include: { product: { select: { name: true, imageFile: { select: { id: true } } } }, supplier: { select: { name: true, deliveryContactPhone: true, contactName: true, contactPhone: true, address: true } } } },
-        supplierOrders: { orderBy: { createdAt: 'asc' }, include: { fundingAllocations: { select: { netPaid: true } }, _count: { select: { paymentAllocations: true, settlementItemSnapshots: true } }, items: { select: { productId: true } }, supplier: { select: { name: true, deliveryContactPhone: true } }, shipments: { orderBy: { sequence: 'asc' }, include: { receipts: { where: { isCurrent: true }, select: { submittedAt: true, revision: true } } } } } },
+        supplierOrders: { orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], include: { fundingAllocations: { select: { netPaid: true } }, _count: { select: { paymentAllocations: true, settlementItemSnapshots: true } }, items: { select: { productId: true } }, supplier: { select: { name: true, deliveryContactPhone: true } }, shipments: { orderBy: { sequence: 'asc' }, include: { receipts: { where: { isCurrent: true }, select: { submittedAt: true, revision: true } } } } } },
       },
     });
     if (!request) {
@@ -214,7 +218,7 @@ export class PurchaseRequestsService {
       canWithdraw: request.status === 'CONFIRMED' && current.supplierOrders.length > 0 && current.supplierOrders.every(order => ['PUSHED', 'ACCEPTED', 'DRAFT'].includes(order.status) && !order.firstShippedAt && !order.shipments.length && !order._count.paymentAllocations && !order._count.settlementItemSnapshots && order.fundingAllocations.every(row => row.netPaid.isZero())),
       withdrawnOrders: request.supplierOrders.filter(order => order.withdrawnAt).map(order => ({ id: order.id, supplierOrderNo: order.supplierOrderNo, withdrawnAt: order.withdrawnAt!.toISOString(), reason: order.withdrawnReason })),
       storedReservedAmount: reservations._sum.reservedAmount?.toFixed(2) ?? '0.00', ...requestProgress(current), items: request.items.map(item => ({ ...toPurchaseRequestItemView(item), ...transactionUnitView(item.unitSnapshot, item.salesUnitPrice.toString(), item.supplyUnitPrice.toString(), names), productName: item.product.name, imageFile: item.product.imageFile, supplierName: item.supplier.name, deliveryContactPhone: item.supplier.deliveryContactPhone, supplierContactName: item.supplier.contactName, supplierContactPhone: item.supplier.contactPhone, supplierAddress: item.supplier.address })),
-      supplierOrders: current.supplierOrders.map(order => ({ ...toSupplierOrderSummaryView(order), supplierName: order.supplier.name, deliveryContactPhone: order.supplier.deliveryContactPhone, rejectionHandled: isHistoricalRejection(current, order),
+      supplierOrders: current.supplierOrders.map(order => ({ ...toSupplierOrderSummaryView(order), ...orderChargeTotals(order), supplierName: order.supplier.name, deliveryContactPhone: order.supplier.deliveryContactPhone, rejectionHandled: isHistoricalRejection(current, order),
         shipments: order.shipments.map(shipment => ({ id: shipment.id, shipmentNo: shipment.shipmentNo, kind: shipment.kind, shippedAt: shipment.shippedAt.toISOString(), trackingNo: shipment.trackingNo, carrierName: shipment.carrierName, deliveryModeSnapshot: shipment.deliveryModeSnapshot,
           receivedAt: shipment.receipts[0]?.submittedAt.toISOString() ?? null, receiptRevision: shipment.receipts[0]?.revision ?? 0 })) })) };
   }

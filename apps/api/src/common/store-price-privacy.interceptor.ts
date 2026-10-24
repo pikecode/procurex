@@ -2,7 +2,7 @@ import { Injectable, type CallHandler, type ExecutionContext, type NestIntercept
 import { map } from 'rxjs';
 import type { AuthenticatedRequest } from '../auth/auth.guard.js';
 
-const costFields = new Set(['supplyGoodsAmount', 'supplyUnitPrice', 'supplyLineAmount', 'supplyPrice', 'supplyPriceSnapshot',
+const costFields = new Set(['supplyTotalAmount', 'supplyGoodsAmount', 'supplyUnitPrice', 'supplyLineAmount', 'supplyPrice', 'supplyPriceSnapshot',
   'purchaseSupplyPrice', 'purchaseSupplyUnitPrice', 'previousSupplyPrice', 'newSupplyPrice', 'profit']);
 
 export function storePriceView(value: unknown): unknown {
