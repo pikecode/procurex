@@ -177,4 +177,19 @@ function checkoutFunding(preview) {
   };
 }
 
-module.exports = { dateText, decimalText, moneyText, orderStage, orderStageTone, statusTone, previewGroups, requestGroups, previewSignature, monthRange, statementPeriod, checkoutFunding, reportPreset, reportRangeError, reportSummary };
+function storeOrderStage(order) {
+  if (order.status === 'REJECTED') return 'rejected';
+  if (order.status === 'CANCELED') return 'closed';
+  if (order.deliveryState === 'COMPLETED' || order.status === 'COMPLETED' || (!order.deliveryState && order.fulfillmentStatus === 'COMPLETED')) return 'completed';
+  if (order.pendingReceiptCount > 0) return 'receiving';
+  if (order.openReceiptExceptionCount > 0) return 'exception';
+  if (!order.deliveryState && order.receiptExceptionCount > 0) return 'exception';
+  if (['DISPUTED', 'DECLINED', 'REPLENISHING'].includes(order.deliveryState)) return 'exception';
+  if (order.deliveryState === 'FINISHED' && order.pendingReceiptCount === 0) return 'confirm';
+  if (order.deliveryState === 'IN_PROGRESS') return 'shipping';
+  if (!order.deliveryState && (order.status === 'PARTIAL_SHIPPED' || order.fulfillmentStatus === 'PARTIAL_SHIPPED')) return 'shipping';
+  if (!order.deliveryState && order.fulfillmentStatus === 'CANCELED') return 'closed';
+  return ['PUSHED', 'ACCEPTED', 'DRAFT'].includes(order.status) ? 'pending' : 'receiving';
+}
+
+module.exports = { dateText, decimalText, moneyText, orderStage, orderStageTone, statusTone, previewGroups, requestGroups, previewSignature, monthRange, statementPeriod, checkoutFunding, reportPreset, reportRangeError, reportSummary, storeOrderStage };

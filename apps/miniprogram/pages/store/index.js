@@ -11,8 +11,76 @@ function orderError(error) {
 const storeView = require('../../utils/store-view');
 const today = new Date();
 const currentMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
+const storeTaskGroups = [{ filter: 'receiving', title: '待收货' }, { filter: 'confirm', title: '待整单确认' }, { filter: 'exception', title: '异常订单' }];
+const emptyTaskGroups = () => storeTaskGroups.map(group => ({ ...group, count: 0, items: [] }));
 
 Page({
+  refreshTasks() { return Promise.all([this.loadOrderTasks(), this.loadNotifications()]); },
+  async loadOrderTasks() {
+    const sequence = this.taskSequence = (this.taskSequence || 0) + 1;
+    const actor = this.data.user.id, storeId = this.data.storeId;
+    this.setData({ tasksLoading: true, tasksError: '' });
+    try {
+      const rows = await api.request('/supplier-orders');
+      if (sequence !== this.taskSequence || actor !== this.data.user.id || storeId !== this.data.storeId) return;
+      const orders = (Array.isArray(rows) ? rows : []).map(order => ({ ...order, taskStage: storeView.storeOrderStage(order), createdText: storeView.dateText(order.createdAt) }))
+        .sort((a, b) => (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0) || String(b.id).localeCompare(String(a.id)));
+      const groups = storeTaskGroups
+        .map(group => { const items = orders.filter(order => order.taskStage === group.filter); return { ...group, count: items.length, items: items.slice(0, 5) }; });
+      this.setData({ taskOrders: orders, taskOrderGroups: groups, taskPendingCount: groups.reduce((total, group) => total + group.count, 0) });
+    } catch (error) {
+      if (sequence === this.taskSequence && actor === this.data.user.id && storeId === this.data.storeId) this.setData({ tasksError: error.message });
+    } finally { if (sequence === this.taskSequence) this.setData({ tasksLoading: false }); }
+  },
+  async loadNotifications() {
+    const sequence = this.notificationSequence = (this.notificationSequence || 0) + 1;
+    const actor = this.data.user.id, storeId = this.data.storeId;
+    this.setData({ notificationsLoading: true, notificationsError: '' });
+    try {
+      const result = await api.request('/notifications');
+      if (sequence !== this.notificationSequence || actor !== this.data.user.id || storeId !== this.data.storeId) return;
+      this.setData({ notifications: (result.notifications || []).map(item => ({ ...item, createdText: storeView.dateText(item.createdAt) })) });
+    } catch (error) {
+      if (sequence === this.notificationSequence && actor === this.data.user.id && storeId === this.data.storeId) this.setData({ notificationsError: error.message });
+    } finally { if (sequence === this.notificationSequence) this.setData({ notificationsLoading: false }); }
+  },
+  toggleNotifications() { this.setData({ notificationsExpanded: !this.data.notificationsExpanded }); },
+  async openNotification(event) {
+    if (this.data.submitting || this.data.receiving || this.data.receiptUploading) return;
+    const row = this.data.notifications.find(item => item.id === event.currentTarget.dataset.id);
+    if (!row) return;
+    const actor = this.data.user.id, storeId = this.data.storeId;
+    if (row.status === 'UNREAD') {
+      try {
+        await api.request(`/notifications/${encodeURIComponent(row.id)}/read`, { method: 'POST' });
+        if (actor !== this.data.user.id || storeId !== this.data.storeId) return;
+        this.setData({ notifications: this.data.notifications.map(item => item.id === row.id ? { ...item, status: 'READ' } : item) });
+      } catch (error) { if (actor === this.data.user.id && storeId === this.data.storeId) this.setData({ notificationsError: error.message }); return; }
+    }
+    if (this.data.activeView !== 'tasks') return;
+    if (row.payload?.supplierOrderId) this.openTaskOrderDetail(row.payload.supplierOrderId);
+    else wx.showModal({ title: row.title || '通知', content: row.body || '暂无详细内容', showCancel: false });
+  },
+  openTaskOrder(event) {
+    const id = event.currentTarget.dataset.id;
+    if (this.data.taskOrders.some(order => order.id === id)) this.openTaskOrderDetail(id);
+  },
+  openTaskOrderDetail(id) {
+    if (this.data.submitting || this.data.receiving || this.data.receiptUploading) return;
+    const storeId = this.data.storeId;
+    this.setData({ activeView: 'orders', recordType: 'orders', taskOrderReturn: true, reconciliationOrderReturn: false, selectedRequest: null, selectedRequestId: '', error: '' });
+    const open = () => { if (storeId === this.data.storeId && this.data.taskOrderReturn && this.data.activeView === 'orders') this.selectComponent?.('#formal-orders')?.open({ currentTarget: { dataset: { id } } }); };
+    if (wx.nextTick) wx.nextTick(open); else open();
+  },
+  openTaskList(event) {
+    if (this.data.submitting || this.data.receiving || this.data.receiptUploading) return;
+    const filter = event.currentTarget.dataset.filter;
+    if (!['receiving', 'confirm', 'exception'].includes(filter)) return;
+    if (!this.data.taskOrderGroups.some(group => group.filter === filter && group.count > 0)) return;
+    this.changeView({ currentTarget: { dataset: { view: 'orders' } } });
+    const open = () => { if (this.data.activeView === 'orders') this.selectComponent?.('#formal-orders')?.chooseFilter({ currentTarget: { dataset: { filter } } }); };
+    if (wx.nextTick) wx.nextTick(open); else open();
+  },
   openReports() { if (!this.data.submitting && !this.data.receiving) wx.navigateTo({ url: '/pages/reports/index' }); },
   callDeliveryContact(event) {
     const phoneNumber = String(event.currentTarget.dataset.phone || '').trim();
@@ -30,7 +98,9 @@ Page({
     this.setData({ selectedRequest: { ...this.data.selectedRequest, supplierOrders } });
   },
   data: {
-    activeView: 'order',
+    activeView: 'tasks',
+    taskOrders: [], taskOrderGroups: emptyTaskGroups(), taskPendingCount: null, tasksLoading: false, tasksError: '', taskOrderReturn: false,
+    notifications: [], notificationsExpanded: false, notificationsLoading: false, notificationsError: '',
     recordType: 'orders',
     sourceOrderReturn: false,
     formalOrderOpen: false,
@@ -65,7 +135,7 @@ Page({
     exceptionTodoOrderCount: 0,
     reconciliationMonth: currentMonth,
     reconciliationFilter: 'OPEN',
-    reconciliationOrigin: 'order',
+    reconciliationOrigin: 'reports',
     reconciliationStatements: [],
     visibleReconciliationStatements: [],
     reconciliationTotal: '0.00',
@@ -168,7 +238,10 @@ Page({
     if (changedStore) {
       this.sourceOrderId = '';
       this.setData({ formalOrderOpen: false, receiptOrigin: null, receiptException: false, discrepancies: [], visibleReceiptDifferences: [], receiptDifferencesOnly: false });
-      this.setData({ recordType: 'orders', sourceOrderReturn: false, reconciliationOrderReturn: false });
+      this.setData({ recordType: 'orders', sourceOrderReturn: false, reconciliationOrderReturn: false, taskOrderReturn: false,
+        taskOrders: [], taskOrderGroups: emptyTaskGroups(), taskPendingCount: null, tasksError: '', notifications: [], notificationsError: '', notificationsExpanded: false });
+      this.taskSequence = (this.taskSequence || 0) + 1;
+      this.notificationSequence = (this.notificationSequence || 0) + 1;
       this.catalogRequestSequence = (this.catalogRequestSequence || 0) + 1;
       this.receiptUploadSequence = (this.receiptUploadSequence || 0) + 1;
       this.setData({ cart: [], requests: [], account: null, ledgers: [], products: [], productId: '', productIndex: -1, primaryCategoryId: '', categoryId: '', categories: [], subcategories: [],
@@ -180,7 +253,7 @@ Page({
     this.setData({
       user,
       roleText: user.roles.includes('REGION_CHEF') ? '区域厨政经理' : canWrite ? '厨政经理' : '门店财务',
-      activeView: changedStore || (!canWrite && ['order', 'receive'].includes(this.data.activeView)) ? (canWrite ? 'order' : 'account') : this.data.activeView,
+      activeView: changedStore || (!canWrite && ['order', 'receive'].includes(this.data.activeView)) ? 'tasks' : this.data.activeView,
       storeId: scopedStoreId || '', canWrite,
       orderDate: storeView.dateText(new Date().toISOString(), false), reportRange: storeView.monthRange()
     });
@@ -202,8 +275,9 @@ Page({
   changeView(event) {
     if (this.data.submitting || this.data.receiving || this.data.receiptUploading) return;
     const view = event.currentTarget.dataset.view;
-    this.setData({ reconciliationOrderReturn: false });
     if (!this.data.canWrite && ['order', 'receive'].includes(view)) return;
+    if (!['tasks', 'orders', 'reports', 'mine', 'order', 'receive', 'account', 'reconciliation'].includes(view)) return;
+    this.setData({ reconciliationOrderReturn: false, taskOrderReturn: false });
     const reconciliationOrigin = view === 'reconciliation' && this.data.activeView !== 'reconciliation' ? this.data.activeView : this.data.reconciliationOrigin;
     // 与采购/供应商一致：切换工作区视图时先退出下钻详情，
     // 否则「订单 → 详情 → 我的 → 订单」会把用户弹回刚才那张详情。
@@ -216,6 +290,8 @@ Page({
     this.setData({ activeView: view, error: '', sourceOrderReturn: false, reconciliationOrigin });
     if (returningToOrder && this.data.storeId) this.loadCatalog();
     if (['mine', 'account'].includes(view) && this.data.storeId) this.loadAccount();
+    if (view === 'reports' && this.data.storeId) { this.loadAccount(); this.loadReports(false); }
+    if (view === 'tasks') { this.loadOrderTasks(); this.loadNotifications(); }
     if (view === 'reconciliation') this.loadReconciliationStatements();
   },
 
@@ -284,7 +360,7 @@ Page({
     if (!id || !this.data.selectedReconciliationStatement?.lines?.some(line => line.supplierOrderId === id)) return;
     const storeId = this.data.storeId;
     this.setData({ activeView: 'orders', recordType: 'orders', reconciliationOrderReturn: true,
-      selectedRequest: null, selectedRequestId: '', sourceOrderReturn: false, error: '' });
+      selectedRequest: null, selectedRequestId: '', sourceOrderReturn: false, taskOrderReturn: false, error: '' });
     const open = () => {
       if (this.data.storeId !== storeId || !this.data.reconciliationOrderReturn || this.data.activeView !== 'orders' || this.data.recordType !== 'orders') return;
       this.selectComponent?.('#formal-orders')?.open({ currentTarget: { dataset: { id } } });
@@ -293,7 +369,7 @@ Page({
   },
   closeReconciliation() {
     this.closeReconciliationStatement();
-    this.setData({ activeView: this.data.reconciliationOrigin || 'order' });
+    this.setData({ activeView: this.data.reconciliationOrigin || 'reports' });
   },
 
   async refreshOrderCatalog() {
@@ -321,6 +397,10 @@ Page({
     if (open !== this.data.formalOrderOpen) this.setData({ formalOrderOpen: open, ...(!open ? { receiptResult: null } : {}) });
     if (!open && this.data.reconciliationOrderReturn && this.data.activeView === 'orders' && this.data.recordType === 'orders') {
       this.setData({ activeView: 'reconciliation', reconciliationOrderReturn: false, error: '' });
+    }
+    if (!open && this.data.taskOrderReturn && this.data.activeView === 'orders' && this.data.recordType === 'orders') {
+      this.setData({ activeView: 'tasks', taskOrderReturn: false, error: '' });
+      this.loadOrderTasks();
     }
   },
   openOrderDifferences(event) {
@@ -756,10 +836,10 @@ Page({
   async loadWork() {
     this.setData({ loading: true, error: '' });
     try {
-      const tasks = [this.loadRequests(false), this.loadShipments(false), this.loadDiscrepancies(false), this.loadReports(false), this.loadStoreProfile()];
+      const tasks = [this.loadRequests(false), this.loadShipments(false), this.loadDiscrepancies(false), this.loadReports(false), this.loadStoreProfile(), this.loadOrderTasks(), this.loadNotifications()];
       if (this.data.storeId) {
         tasks.push(this.loadAccount(false));
-        if (this.data.canWrite) tasks.push(this.loadCatalog());
+        if (this.data.canWrite && this.data.activeView === 'order') tasks.push(this.loadCatalog());
       }
       await Promise.all(tasks);
     } finally {

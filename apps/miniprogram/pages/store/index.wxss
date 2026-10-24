@@ -20,9 +20,35 @@
 /* Two fixed bars stack here: .store-nav (96rpx) plus .order-bar above it. */
 .store-page {
   min-height: 100vh;
-  padding-bottom: calc(276rpx + env(safe-area-inset-bottom));
+  padding-bottom: calc(120rpx + env(safe-area-inset-bottom));
   font-size: 26rpx;
 }
+.store-page.has-checkout { padding-bottom: calc(276rpx + env(safe-area-inset-bottom)); }
+.task-start, .task-start-actions { display: flex; align-items: center; justify-content: space-between; gap: 16rpx; }
+.task-order-button { width: 176rpx; height: 68rpx; font-size: 28rpx; }
+.task-text-action { height: 60rpx; padding: 0 8rpx; margin: 0; background: transparent; color: var(--brand); font-size: 24rpx; font-weight: 500; flex-shrink: 0; }
+.task-count { color: var(--ink-3); font-size: 25rpx; margin-left: 8rpx; font-weight: 400; }
+.task-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; padding: 20rpx var(--space-page-x); margin-top: 16rpx; background: var(--surface); }
+.task-summary-item { display: flex; min-width: 0; flex-direction: column; align-items: center; gap: 10rpx; padding: 12rpx 4rpx; color: var(--ink-3); font-size: 24rpx; }
+.task-summary-item + .task-summary-item { border-left: 1rpx solid var(--line); }
+.task-summary-item > text:first-child { font-size: 36rpx; font-weight: 600; color: var(--ink-2); }
+.task-summary-item.has-tasks > text:first-child { color: var(--brand); }
+.task-all-clear { display: flex; flex-direction: column; align-items: center; gap: 14rpx; padding: 36rpx 24rpx; background: var(--surface); font-size: 25rpx; color: var(--ink-3); }
+.task-order-group > .secondary-text { display: block; padding: 12rpx 0; }
+.task-order-row, .task-notice { padding: 22rpx 0; border-top: 1rpx solid var(--line-soft); }
+.task-order-top, .task-order-bottom, .task-notice-title { display: flex; align-items: center; justify-content: space-between; gap: 14rpx; }
+.task-supplier { min-width: 0; font-size: 28rpx; font-weight: 600; overflow-wrap: anywhere; }
+.task-order-no { margin-top: 12rpx; color: var(--ink-3); font-size: 23rpx; }
+.task-products, .task-notice-body { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 10rpx; color: var(--ink-3); font-size: 24rpx; line-height: 1.6; }
+.task-order-bottom { margin-top: 12rpx; flex-wrap: wrap; font-size: 23rpx; color: var(--ink-3); }
+.task-order-bottom > text:last-child { color: var(--ink-1); font-weight: 600; font-size: 27rpx; }
+.task-notice-title { justify-content: flex-start; font-size: 27rpx; font-weight: 600; }
+.task-notice-title > text:nth-last-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.task-chevron { flex-shrink: 0; font-size: 30rpx; color: var(--brand); }
+.notice-unread-dot { flex-shrink: 0; width: 12rpx; height: 12rpx; border-radius: 50%; background: var(--danger); }
+.task-notice > .secondary-text { display: block; margin-top: 8rpx; font-size: 22rpx; }
+.task-inline-error { display: flex; justify-content: space-between; align-items: center; gap: 16rpx; color: var(--danger); font-size: 24rpx; }
+.report-hub-entry { display: flex; align-items: center; justify-content: space-between; gap: 16rpx; padding: 26rpx 0; border-top: 1rpx solid var(--line-soft); font-size: 28rpx; }
 
 /* ---------- 页头 ---------- */
 

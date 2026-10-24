@@ -599,7 +599,7 @@ test('shipping navigation, clickable recipient phone and unified account reconci
   assert.ok(supplier.includes('class="contact-phone" bindtap="callContact"'));
   assert.equal(supplier.includes('联系收货人</button>'), false);
   const store = readFileSync('apps/miniprogram/pages/store/index.wxml', 'utf8');
-  assert.ok(store.includes('返回我的')); assert.ok(store.includes('按月查看供应商账单与结算历史'));
+  assert.ok(store.includes('返回报表')); assert.ok(store.includes('按月查看供应商账单与结算历史'));
   const finance = readFileSync('apps/miniprogram/pages/finance/index.wxml', 'utf8');
   assert.ok(finance.includes("=== 'OPEN' ? '待结清'"));
 });
@@ -1132,6 +1132,75 @@ test('store receipt tasks use the scoped pending batch endpoint rather than noti
   assert.match(workspace.data.shipmentTodos[24].title, /重新核对/);
 });
 
+test('store workspace has four primary destinations and puts account and settlement entries under reports', () => {
+  const store = page('store');
+  assert.equal(store.data.activeView, 'tasks');
+  const markup = readFileSync('apps/miniprogram/pages/store/index.wxml', 'utf8');
+  const nav = markup.slice(markup.indexOf('<view class="store-nav">'), markup.indexOf('<view class="sheet-mask"'));
+  assert.deepEqual([...nav.matchAll(/data-view="([^"]+)"/g)].map(match => match[1]), ['tasks', 'orders', 'reports', 'mine']);
+  const hub = markup.slice(markup.indexOf("<block wx:if=\"{{activeView === 'reports'}}\">"), markup.indexOf("<block wx:if=\"{{activeView === 'order' && orderStep === 'catalog'}}\">"));
+  for (const label of ['账户余额', '经营报表', '供应商结算单', '账户流水']) assert.ok(hub.includes(label));
+});
+
+test('store order tasks share status categorization, sort newest first, and count complete orders not batches', async () => {
+  const store = page('store', async () => [
+    { id: 'a', status: 'SHIPPED', pendingReceiptCount: 2, createdAt: '2026-10-23T00:00:00Z' },
+    { id: 'b', status: 'SHIPPED', pendingReceiptCount: 1, createdAt: '2026-10-24T00:00:00Z' },
+    { id: 'c', status: 'SHIPPED', deliveryState: 'FINISHED', pendingReceiptCount: 0 },
+    { id: 'd', status: 'SHIPPED', deliveryState: 'DISPUTED' },
+    { id: 'done', status: 'COMPLETED' }, { id: 'closed', status: 'CANCELED' }
+  ]);
+  await store.loadOrderTasks();
+  const groups = store.data.taskOrderGroups;
+  assert.deepEqual(plain(groups.map(group => [group.filter, group.count])), [['receiving', 2], ['confirm', 1], ['exception', 1]]);
+  assert.deepEqual(plain(groups[0].items.map(item => item.id)), ['b', 'a']);
+});
+
+test('store task source returns to tasks without hijacking a receipt view or explicit tab switch', () => {
+  const store = page('store');
+  store.data.taskOrders = [{ id: 'order1' }]; store.data.activeView = 'tasks';
+  let opened;
+  store.selectComponent = () => ({ open: event => { opened = event.currentTarget.dataset.id; } });
+  store.loadOrderTasks = () => {};
+  store.openTaskOrder(tap('order1'));
+  assert.equal(opened, 'order1'); assert.equal(store.data.taskOrderReturn, true);
+  store.data.activeView = 'receive'; store.orderDetailChanged({ detail: { open: false } });
+  assert.equal(store.data.activeView, 'receive');
+  store.data.activeView = 'orders'; store.orderDetailChanged({ detail: { open: false } });
+  assert.equal(store.data.activeView, 'tasks');
+  store.openTaskOrder(tap('order1'));
+  store.changeView(tap('', { view: 'mine' }));
+  assert.equal(store.data.taskOrderReturn, false);
+});
+
+test('store notification and task reads ignore responses for a previous store', async () => {
+  const pending = [];
+  const store = page('store', () => new Promise(resolve => pending.push(resolve)));
+  store.data.storeId = 'store1';
+  const reads = Promise.all([store.loadOrderTasks(), store.loadNotifications()]);
+  store.data.storeId = 'store2';
+  pending[0]([{ id: 'old', status: 'SHIPPED', pendingReceiptCount: 1 }]);
+  pending[1]({ notifications: [{ id: 'old-notice' }] });
+  await reads;
+  assert.equal(store.data.taskOrders.length, 0); assert.equal(store.data.notifications.length, 0);
+});
+
+test('store notice opens the referenced order after marking it read; read-only roles cannot order', async () => {
+  const calls = [];
+  const store = page('store', async (path, options) => { calls.push([path, options?.method]); return {}; });
+  Object.assign(store.data, { activeView: 'tasks', notifications: [{ id: 'n', status: 'UNREAD', payload: { supplierOrderId: 'o' } }] });
+  let order;
+  store.openTaskOrderDetail = id => { order = id; };
+  await store.openNotification(tap('n'));
+  assert.equal(order, 'o'); assert.equal(store.data.notifications[0].status, 'READ');
+  assert.deepEqual(calls, [['/notifications/n/read', 'POST']]);
+  store.data.canWrite = false;
+  store.changeView(tap('', { view: 'order' }));
+  assert.equal(store.data.activeView, 'tasks');
+  store.changeView(tap('', { view: 'receive' }));
+  assert.equal(store.data.activeView, 'tasks');
+});
+
 test('store home todo summary counts distinct receipt and exception orders', () => {
   const workspace = page('store');
   workspace.data.shipmentTodos = [{ id: 'batch1', supplierOrderId: 'order1' }, { id: 'batch2', supplierOrderId: 'order1' }, { id: 'batch3', supplierOrderId: 'order2' }];
@@ -1139,6 +1208,38 @@ test('store home todo summary counts distinct receipt and exception orders', () 
   workspace.refreshStoreTodoCounts();
   assert.equal(workspace.data.receiptTodoOrderCount, 2);
   assert.equal(workspace.data.exceptionTodoOrderCount, 2);
+});
+
+test('both store roles land on tasks; finance can open reports but cannot enter ordering', async () => {
+  for (const role of ['STORE', 'STORE_FINANCE']) {
+    const store = page('store');
+    await store.showStore({ id: 'user', roles: [role], scope: { storeId: 'store' } });
+    assert.equal(store.data.activeView, 'tasks');
+    assert.equal(store.data.canWrite, role === 'STORE');
+    store.loadAccount = () => {}; store.loadReports = () => {}; store.loadReconciliationStatements = () => {};
+    store.changeView(tap('', { view: 'reports' }));
+    assert.equal(store.data.activeView, 'reports');
+    store.changeView(tap('', { view: 'reconciliation' }));
+    store.closeReconciliation();
+    assert.equal(store.data.activeView, 'reports');
+    store.changeView(tap('', { view: 'order' }));
+    assert.equal(store.data.activeView, role === 'STORE' ? 'order' : 'reports');
+  }
+});
+
+test('store task empty groups do not navigate and notification read cannot steal a later tab change', async () => {
+  let finish;
+  const store = page('store', () => new Promise(resolve => { finish = resolve; }));
+  store.data.activeView = 'tasks';
+  store.openTaskList(tap('', { filter: 'receiving' }));
+  assert.equal(store.data.activeView, 'tasks');
+  store.data.notifications = [{ id: 'n', status: 'UNREAD', payload: { supplierOrderId: 'o' } }];
+  let opened = false;
+  store.openTaskOrderDetail = () => { opened = true; };
+  const pending = store.openNotification(tap('n'));
+  store.data.activeView = 'mine';
+  finish({}); await pending;
+  assert.equal(opened, false);
 });
 
 test('store reconciliation combines supplier and company term bills and filters by month and settlement status', async () => {

@@ -1,21 +1,41 @@
 <test-context wx:if="{{activeView === 'mine'}}" />
 <wxs src="../../utils/labels.wxs" module="labels" />
-<view class="store-page {{workspaceTabbarVisible ? 'has-workspace-tabbar' : ''}}{{activeView === 'order' && orderStep === 'catalog' ? 'catalog-page' : ''}} {{canWrite && storeId ? 'has-checkout' : ''}}">
+<view class="store-page {{workspaceTabbarVisible ? 'has-workspace-tabbar' : ''}}{{activeView === 'order' && orderStep === 'catalog' ? 'catalog-page' : ''}} {{canWrite && storeId && (activeView === 'order' || activeView === 'receive') ? 'has-checkout' : ''}}">
   <view class="store-heading" wx:if="{{!(activeView === 'orders' && formalOrderOpen)}}">
     <view class="heading-main"><picker wx:if="{{multiStore}}" class="store-context-picker" range="{{storeOptions}}" range-key="name" value="{{storeIndex}}" disabled="{{switchingStore || loading || submitting || receiving || receiptUploading || previewing}}" bindchange="chooseStore"><view class="store-context-value"><text>{{storeOptions[storeIndex].name || '暂无授权门店'}}</text><text class="store-context-chevron">⌄</text></view></picker><text wx:else class="store-name">{{store.name || (canWrite ? '门店订货' : '门店财务')}}</text><text class="heading-date">{{orderDate}}</text></view>
-    <text class="heading-caption">{{activeView === 'order' ? (orderStep === 'confirm' ? '下货单确认' : '商品目录') : activeView === 'orders' ? '订单与下货记录' : activeView === 'receive' ? '收货处理' : activeView === 'account' ? '账款' : activeView === 'reconciliation' ? '供应商账单' : '我的门店'}}</text>
+    <text class="heading-caption">{{activeView === 'tasks' ? '门店待办' : activeView === 'reports' ? '报表与账款' : activeView === 'order' ? (orderStep === 'confirm' ? '下货单确认' : '商品目录') : activeView === 'orders' ? '订单与下货记录' : activeView === 'receive' ? '收货处理' : activeView === 'account' ? '账户流水' : activeView === 'reconciliation' ? '供应商账单' : '我的门店'}}</text>
   </view>
   <view class="notice notice-error" wx:if="{{error}}"><text>{{error}}</text><button class="secondary" bindtap="loadWork" disabled="{{loading || submitting || receiving || receiptUploading}}">刷新数据</button></view>
   <view class="notice notice-info" wx:if="{{pendingOrder && activeView !== 'order'}}" bindtap="openPendingOrder">有一笔订货等待核对提交结果 ›</view>
   <supplier-price-notice visible="{{(activeView === 'orders' && selectedRequest.nonDefaultSupplier) || (activeView === 'receive' && selectedShipment.nonDefaultSupplier) || (activeView === 'reconciliation' && selectedReconciliationStatement.nonDefaultSupplier)}}" />
 
-  <view class="detail-toolbar" wx:if="{{activeView === 'account'}}"><text class="back-link" data-view="mine" bindtap="changeView">‹ 返回我的</text><text>账户与账单</text></view>
+  <view class="detail-toolbar" wx:if="{{activeView === 'account'}}"><text class="back-link" data-view="reports" bindtap="changeView">‹ 返回报表</text><text>账户流水</text></view>
+  <view class="detail-toolbar" wx:if="{{activeView === 'order'}}"><text class="back-link" data-view="tasks" bindtap="changeView">‹ 返回待办</text><text>{{orderStep === 'confirm' ? '核对下货单' : '订货'}}</text></view>
   <view class="detail-toolbar" wx:if="{{activeView === 'reconciliation'}}"><text class="back-link" bindtap="closeReconciliation">‹ 返回</text><text>供应商对账</text><text class="refresh-action" bindtap="loadReconciliationStatements">刷新</text></view>
-  <block wx:if="{{activeView === 'order' && orderStep === 'catalog'}}">
-    <view class="store-todo-card" wx:if="{{canWrite}}">
-      <view class="store-todo-heading"><text>待办与账单</text></view>
-      <view class="store-todo-counts"><view data-view="receive" bindtap="changeView"><text class="store-todo-value">{{receiptTodoOrderCount}}</text><text class="store-todo-label">待收货订单</text></view><view data-view="receive" bindtap="changeView"><text class="store-todo-value">{{exceptionTodoOrderCount}}</text><text class="store-todo-label">待处理异常</text></view><view class="store-todo-reconcile" data-view="reconciliation" bindtap="changeView"><text class="store-todo-label">供应商对账</text><text class="store-todo-link">查看账单 ›</text></view></view>
+  <block wx:if="{{activeView === 'tasks'}}">
+    <view class="section-band task-start"><text class="section-title">待办事项</text><view class="task-start-actions"><button class="ghost" bindtap="refreshTasks" loading="{{tasksLoading || notificationsLoading}}" disabled="{{tasksLoading || notificationsLoading}}">刷新</button><button wx:if="{{canWrite}}" class="primary task-order-button" data-view="order" bindtap="changeView" disabled="{{!storeId || submitting || receiving}}">+ 订货</button></view></view>
+    <view class="task-summary"><view wx:for="{{taskOrderGroups}}" wx:key="filter" class="task-summary-item {{item.count ? 'has-tasks' : ''}}" data-filter="{{item.filter}}" bindtap="openTaskList"><text>{{tasksLoading || tasksError || taskPendingCount === null ? '—' : item.count}}</text><text>{{item.title}}</text></view></view>
+    <view class="task-all-clear" wx:if="{{taskPendingCount === 0 && !tasksLoading && !tasksError}}"><icon type="success_no_circle" size="30" color="#167e5a" /><text>暂无待处理订单</text></view>
+    <view class="task-inline-error section-band" wx:if="{{tasksError}}"><text>{{tasksError}}</text><button class="task-text-action" bindtap="loadOrderTasks">重新读取订单</button></view>
+    <view class="empty-state" wx:if="{{tasksLoading && taskPendingCount === null}}">正在读取待办订单</view>
+    <view class="section-band task-order-group" wx:if="{{group.count > 0}}" wx:for="{{taskOrderGroups}}" wx:key="filter" wx:for-item="group">
+      <view class="section-head"><text class="section-title">{{group.title}} <text class="task-count">{{group.count}}</text></text><button wx:if="{{group.count > 0}}" class="task-text-action" data-filter="{{group.filter}}" bindtap="openTaskList">查看全部 ›</button></view>
+      <view class="task-order-row pressable" wx:for="{{group.items}}" wx:key="id" data-id="{{item.id}}" bindtap="openTaskOrder"><view class="task-order-top"><text class="task-supplier">{{item.supplierName || '供应商'}}</text><text class="order-state {{labels.orderTone(item.taskStage)}}">{{group.title}}</text></view><view class="task-order-no"><document-no value="{{item.supplierOrderNo}}" /></view><text class="task-products">{{item.productSummary}}</text><view class="task-order-bottom"><text>{{item.createdText}}</text><text>¥{{labels.money(item.salesTotalAmount != null ? item.salesTotalAmount : item.salesGoodsAmount)}} ›</text></view></view>
+      <text class="secondary-text" wx:if="{{!group.count && !tasksLoading}}">暂无{{group.title}}订单</text>
     </view>
+    <view class="section-band task-notices">
+      <view class="section-head"><text class="section-title">通知</text><button class="task-text-action" wx:if="{{notifications.length > 2}}" bindtap="toggleNotifications">{{notificationsExpanded ? '收起' : '全部通知'}} ›</button></view>
+      <view class="task-inline-error" wx:if="{{notificationsError}}"><text>{{notificationsError}}</text><button class="task-text-action" bindtap="loadNotifications">重试</button></view>
+      <text class="secondary-text" wx:elif="{{notificationsLoading && !notifications.length}}">正在读取通知</text>
+      <view class="task-notice pressable" wx:for="{{notifications}}" wx:key="id" wx:if="{{notificationsExpanded || index < 2}}" data-id="{{item.id}}" bindtap="openNotification"><view class="task-notice-title"><text wx:if="{{item.status === 'UNREAD'}}" class="notice-unread-dot" /><text>{{item.title}}</text><text class="task-chevron">›</text></view><text class="task-notice-body">{{item.body}}</text><text class="secondary-text">{{item.createdText}}</text></view>
+      <text class="secondary-text" wx:if="{{!notificationsLoading && !notificationsError && !notifications.length}}">暂无通知</text>
+    </view>
+  </block>
+  <block wx:if="{{activeView === 'reports'}}">
+    <view class="section-band mine-funding"><view class="section-head"><text class="section-title">账户余额</text><button class="task-text-action" bindtap="loadAccount" disabled="{{accounting}}">{{accounting ? '刷新中' : '刷新'}}</button></view><view class="mine-funding-grid"><view><text class="secondary-text">可用储值</text><text class="funding-value">¥{{labels.money(account ? account.availableBalance : null)}}</text></view><view><text class="secondary-text">占用储值</text><text class="funding-value">¥{{labels.money(account ? account.reservedBalance : null)}}</text></view><view><text class="secondary-text">可用挂账额度</text><text class="funding-value">¥{{labels.money(account ? account.creditAvailable : null)}}</text></view><view><text class="secondary-text">挂账占用额度</text><text class="funding-value">¥{{labels.money(account ? account.creditReserved : null)}}</text></view></view><view class="amount-row mine-credit-outstanding"><text>已完成未销账</text><text>¥{{labels.money(account ? account.creditUnsettled : null)}}</text></view></view>
+    <view class="section-band report-hub"><view class="section-head"><text class="section-title">统计与结算</text></view><view class="report-hub-entry pressable" bindtap="openReports"><text>经营报表</text><text class="task-chevron">›</text></view><view class="report-hub-entry pressable" data-view="reconciliation" bindtap="changeView"><text>供应商结算单</text><text class="task-chevron">›</text></view><view class="report-hub-entry pressable" data-view="account" bindtap="changeView"><text>账户流水</text><text class="task-chevron">›</text></view></view>
+  </block>
+  <block wx:if="{{activeView === 'order' && orderStep === 'catalog'}}">
     <view class="catalog-tools">
       <view class="search-field"><icon type="search" size="18" color="#6e7975" /><input class="search-input" placeholder="搜索商品名称或编码" value="{{search}}" bindinput="onSearch" confirm-type="search" disabled="{{!storeId}}" /></view>
     </view>
@@ -78,7 +98,7 @@
 
   <view wx:if="{{activeView === 'orders' && !formalOrderOpen && !selectedRequest && !requestLoading}}" class="document-tabs"><text class="{{recordType === 'orders' ? 'is-active' : ''}}" data-type="orders" bindtap="changeRecordType">订单</text><text class="{{recordType === 'requests' ? 'is-active' : ''}}" data-type="requests" bindtap="changeRecordType">下货记录</text></view>
   <view class="receipt-todo-banner" wx:if="{{activeView === 'orders' && !formalOrderOpen && !selectedRequest && canWrite && (shipmentTodos.length || discrepancies.length)}}" data-view="receive" bindtap="changeView"><view><text class="receipt-todo-title">收货待处理</text><text class="receipt-todo-count">{{shipmentTodos.length}} 批待核对{{discrepancies.length ? ' · ' + discrepancies.length + ' 项差异' : ''}}</text></view><text class="receipt-todo-action">去收货 ›</text></view>
-  <order-center id="formal-orders" receipt-notice="{{receiptResult}}" return-label="{{reconciliationOrderReturn ? '‹ 返回供应商账单' : ''}}" active="{{activeView === 'orders' && recordType === 'orders'}}" revision="{{orderRevision}}" mode="store" can-receive="{{canWrite}}" bind:source="openOrderSource" bind:receipt="openOrderReceipt" bind:detailchange="orderDetailChanged" bind:differences="openOrderDifferences" />
+  <order-center id="formal-orders" receipt-notice="{{receiptResult}}" return-label="{{reconciliationOrderReturn ? '‹ 返回供应商账单' : taskOrderReturn ? '‹ 返回待办' : ''}}" active="{{activeView === 'orders' && recordType === 'orders'}}" revision="{{orderRevision}}" mode="store" can-receive="{{canWrite}}" bind:source="openOrderSource" bind:receipt="openOrderReceipt" bind:detailchange="orderDetailChanged" bind:differences="openOrderDifferences" />
   <block wx:if="{{activeView === 'orders' && recordType === 'requests'}}">
     <block wx:if="{{!selectedRequest && !requestLoading}}">
       <view id="order-list-controls" class="order-list-controls sticky-bar">
@@ -169,18 +189,20 @@
 
   <block wx:if="{{activeView === 'mine'}}">
     <view class="card mine-identity"><text class="card-title">{{user.displayName}}</text><text class="muted">{{roleText}} · {{store.name || '当前门店'}}</text></view>
-    <view class="section-band mine-funding"><view class="section-head"><text class="section-title">门店账户</text><text class="refresh-action" bindtap="loadAccount">{{accounting ? '刷新中' : '刷新'}}</text></view><view class="mine-funding-grid"><view><text class="secondary-text">可用储值</text><text class="funding-value">¥{{labels.money(account ? account.availableBalance : null)}}</text></view><view><text class="secondary-text">占用储值</text><text class="funding-value">¥{{labels.money(account ? account.reservedBalance : null)}}</text></view><view><text class="secondary-text">可用挂账额度</text><text class="funding-value">¥{{labels.money(account ? account.creditAvailable : null)}}</text></view><view><text class="secondary-text">挂账占用额度</text><text class="funding-value">¥{{labels.money(account ? account.creditReserved : null)}}</text></view></view><view class="amount-row mine-credit-outstanding"><text>已完成未销账</text><text>¥{{labels.money(account ? account.creditUnsettled : null)}}</text></view></view>
     <view class="account-menu">
       <view class="account-menu-item"><view class="account-menu-label">收货信息<text class="account-menu-note">{{store.receiptContactName || store.contactName || '未配置联系人'}} · {{store.receiptAddress || store.address || '收货地址尚未配置'}}</text></view></view>
-      <view class="account-menu-item" wx:if="{{canWrite}}" data-view="account" bindtap="changeView"><text>账户与账单</text><text>›</text></view>
       <view class="account-menu-item" bindtap="openProfile"><text>门店资料</text><text>›</text></view>
-      <view class="account-menu-item" bindtap="openReports"><text>经营报表</text><text>›</text></view>
     </view>
     <view class="mine-secondary"><button class="secondary" bindtap="loadWork" loading="{{loading}}">刷新门店资料</button></view>
     <button class="account-logout" bindtap="logout">退出登录</button>
   </block>
 
   <view class="section-band reconciliation-entry" wx:if="{{activeView === 'account'}}" data-view="reconciliation" bindtap="changeView"><view><text class="section-title">供应商对账</text><text class="secondary-text">按月查看供应商账单与结算历史</text></view><text class="store-todo-link">查看 ›</text></view>
-<view class="store-nav"><view wx:if="{{canWrite}}" class="nav-item {{activeView === 'order' ? 'nav-selected' : ''}}" data-view="order" bindtap="changeView">订货</view><view wx:else class="nav-item {{activeView === 'account' ? 'nav-selected' : ''}}" data-view="account" bindtap="changeView">账户</view><view class="nav-item {{activeView === 'orders' || activeView === 'receive' ? 'nav-selected' : ''}}" data-view="orders" bindtap="changeView">订单</view><view class="nav-item {{activeView === 'mine' ? 'nav-selected' : ''}}" data-view="mine" bindtap="changeView">我的</view></view>
+<view class="store-nav">
+  <view class="nav-item {{activeView === 'tasks' || activeView === 'order' || taskOrderReturn ? 'nav-selected' : ''}}" data-view="tasks" bindtap="changeView">待办</view>
+  <view class="nav-item {{(activeView === 'orders' || activeView === 'receive') && !taskOrderReturn && !reconciliationOrderReturn ? 'nav-selected' : ''}}" data-view="orders" bindtap="changeView">订单</view>
+  <view class="nav-item {{activeView === 'reports' || activeView === 'account' || activeView === 'reconciliation' || reconciliationOrderReturn ? 'nav-selected' : ''}}" data-view="reports" bindtap="changeView">报表</view>
+  <view class="nav-item {{activeView === 'mine' ? 'nav-selected' : ''}}" data-view="mine" bindtap="changeView">我的</view>
+</view>
   <view class="sheet-mask" wx:if="{{cartOpen}}" bindtap="toggleCart"><view class="cart-sheet" catchtap="keepSheetOpen"><view class="section-head"><text class="section-title">订货清单 · {{cartCount}} 种</text><button class="close-button" bindtap="toggleCart" aria-label="关闭订货清单">×</button></view><scroll-view scroll-y class="cart-scroll"><view class="confirm-line" wx:for="{{cart}}" wx:key="productId"><view class="line-name"><text>{{item.name}}</text><text class="secondary-text">{{item.quantity}} {{item.unitName}}</text></view><button class="remove-item" data-id="{{item.productId}}" bindtap="removeCartItem" disabled="{{previewing || submitting || pendingOrder}}" aria-label="移除商品">×</button></view><view class="empty-state" wx:if="{{!cartCount}}">订货清单为空</view></scroll-view><view class="sheet-total"><text>¥{{labels.money(estimatedAmount)}}</text><button class="primary preview-order" disabled="{{!cartCount || previewing || pendingOrder}}" loading="{{previewing}}" bindtap="previewOrder">核对下货单</button></view></view></view>
 </view>

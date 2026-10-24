@@ -2,18 +2,7 @@ const api = require('../../utils/api');
 const view = require('../../utils/store-view');
 
 function stage(order) {
-  if (order.status === 'REJECTED') return 'rejected';
-  if (order.status === 'CANCELED') return 'closed';
-  if (order.deliveryState === 'COMPLETED' || order.status === 'COMPLETED' || (!order.deliveryState && order.fulfillmentStatus === 'COMPLETED')) return 'completed';
-  if (order.pendingReceiptCount > 0) return 'receiving';
-  if (order.openReceiptExceptionCount > 0) return 'exception';
-  if (!order.deliveryState && order.receiptExceptionCount > 0) return 'exception';
-  if (['DISPUTED', 'DECLINED', 'REPLENISHING'].includes(order.deliveryState)) return 'exception';
-  if (order.deliveryState === 'FINISHED' && order.pendingReceiptCount === 0) return 'confirm';
-  if (order.deliveryState === 'IN_PROGRESS') return 'shipping';
-  if (!order.deliveryState && (order.status === 'PARTIAL_SHIPPED' || order.fulfillmentStatus === 'PARTIAL_SHIPPED')) return 'shipping';
-  if (!order.deliveryState && order.fulfillmentStatus === 'CANCELED') return 'closed';
-  return ['PUSHED', 'ACCEPTED', 'DRAFT'].includes(order.status) ? 'pending' : 'receiving';
+  return view.storeOrderStage(order);
 }
 
 const tabs = [{ value: 'all', label: '全部' }, { value: 'receiving', label: '待收货' }, { value: 'confirm', label: '待整单确认' },
