@@ -2,6 +2,7 @@
 <wxs src="../../utils/labels.wxs" module="labels" />
 <view class="page {{workspaceTabbarVisible ? 'has-workspace-tabbar' : ''}}{{canConfirm && selectedKind === 'order' && (selected.status === 'PENDING_PROCUREMENT' || selected.status === 'PENDING_FUNDS' || selected.status === 'PENDING_FINANCE') ? 'has-action-bar' : ''}}">
   <view class="business-heading"><view><text class="business-title">{{roleText}}</text><text class="muted">{{user.displayName}}</text></view><button class="ghost" bindtap="loadWork" loading="{{loading}}" disabled="{{saving || loading}}">刷新</button></view>
+  <announcement-inbox wx:if="{{(activeView === 'tasks' && !requestId && !selected) || activeView === 'mine'}}" context="{{user.id + ':' + (storeId || '')}}" />
   <view wx:if="{{activeView === 'mine'}}" class="account-menu"><view class="account-menu-item" bindtap="openReports"><text>经营报表</text><text>›</text></view></view>
   <view class="scope-controls sticky-bar" wx:if="{{activeView !== 'mine'}}">
     <view class="scope-filter"><picker range="{{storeOptions}}" range-key="name" value="{{storeIndex}}" bindchange="chooseStore" disabled="{{saving || loading}}"><view class="picker-value">{{storeOptions[storeIndex].name || '加载门店'}} <text>▾</text></view></picker></view>

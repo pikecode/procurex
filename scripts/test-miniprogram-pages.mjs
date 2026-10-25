@@ -3936,3 +3936,46 @@ test('evidence download authenticates and never opens unsuccessful responses', a
   await assert.rejects(module.exports.previewEvidence({ id: 'file1', mimeType: 'application/pdf' }), /下载失败/); assert.equal(opened, false);
   code = 200; await module.exports.previewEvidence({ id: 'file1', mimeType: 'application/pdf' }); assert.equal(opened, true);
 });
+
+test('announcement read does not sign automatically and sign is explicit', async () => {
+  const calls=[]; let signed=false;
+  const user={id:'u',roles:['STORE'],scope:{storeId:'store'}};
+  const notice={id:'notice',title:'新公告',author:{displayName:'采购经理'},content:[{type:'paragraph',text:'<script>只是文本</script>'}],files:[],createdAt:'2026-10-24T00:00:00Z'};
+  const p=page('announcements',async(path,options)=>{calls.push([path,options]);if(path.endsWith('/sign')){signed=true;return{};}return {...notice,signedAt:signed?'2026-10-24T01:00:00Z':null};},{currentUser:()=>user},{showToast:()=>{}});
+  p.alive=true;p.selectedId='notice';await p.load();
+  assert.equal(calls.length,1);assert.equal(calls[0][0],'/announcements/notice');assert.equal(p.data.detail.signedAt,null);
+  assert.equal(p.data.detail.nodes[0].children[0].type,'text');assert.equal(p.data.detail.nodes[0].children[0].text,'<script>只是文本</script>');
+  await p.sign();assert.equal(calls.filter(([path])=>path.endsWith('/sign')).length,1);assert.ok(p.data.detail.signedAt);
+  await p.sign();assert.equal(calls.filter(([path])=>path.endsWith('/sign')).length,1);
+});
+
+test('announcement request from previous identity cannot populate detail', async () => {
+  let user={id:'old',roles:['STORE']},resolve;
+  const p=page('announcements',()=>new Promise(r=>{resolve=r;}),{currentUser:()=>user});p.alive=true;p.selectedId='old-notice';const loading=p.load();
+  user={id:'new',roles:['STORE']};resolve({id:'old-notice',author:{},content:[],files:[]});await loading;assert.equal(p.data.detail,null);
+});
+
+test('announcement hides old detail when a page is reused by another account', () => {
+  const p=page('announcements',undefined,{currentUser:()=>({id:'new',roles:['STORE']})});p.identity='old';p.selectedId='private';p.data.items=[{id:'private'}];p.data.saving=true;p.load=()=>{};p.onShow();assert.equal(p.selectedId,'');assert.equal(p.data.saving,false);assert.equal(p.data.items.length,0);
+});
+
+test('announcement todo component only counts unsigned notices and ignores prior account responses', async () => {
+  let definition,user={id:'store',roles:['STORE']},resolve;
+  const api={currentUser:()=>user,request:async()=>[{id:'a',signedAt:null},{id:'b',signedAt:'date'}]};
+  vm.runInNewContext(readFileSync('apps/miniprogram/components/announcement-inbox/index.js','utf8'),{Component:value=>{definition=value;},require:()=>api,setInterval:()=>1,clearInterval:()=>{},wx:{}});
+  Object.assign(definition,definition.methods);definition.alive=true;definition.setData=function(value){Object.assign(this.data,value);};await definition.load();assert.equal(definition.data.pending,1);assert.equal(definition.data.items.length,1);
+  api.request=()=>new Promise(r=>{resolve=r;});const pending=definition.load();user={id:'other',roles:['STORE']};resolve([{id:'private',signedAt:null}]);await pending;assert.equal(definition.data.items[0].id,'a');
+  definition.lifetimes.detached.call(definition);assert.equal(definition.alive,false);
+});
+
+test('announcement entrance is hidden for no visible notices but retained for signed history',async()=>{
+ let definition,rows=[];const api={currentUser:()=>({id:'u',roles:['STORE']}),request:async()=>rows};
+ vm.runInNewContext(readFileSync('apps/miniprogram/components/announcement-inbox/index.js','utf8'),{Component:value=>{definition=value;},require:()=>api,setInterval:()=>1,clearInterval:()=>{},wx:{}});
+ Object.assign(definition,definition.methods);definition.alive=true;definition.setData=function(value){Object.assign(this.data,value);};await definition.load();assert.equal(definition.data.total,0);
+ rows=[{id:'history',signedAt:'date'}];await definition.load();assert.equal(definition.data.total,1);assert.equal(definition.data.pending,0);
+ rows=[];await definition.load();assert.equal(definition.data.total,0);assert.match(readFileSync('apps/miniprogram/components/announcement-inbox/index.wxml','utf8'),/wx:if="\{\{total > 0\}\}"/);
+});
+
+test('announcement rich text creates safe inline spans and ordered list numbering',async()=>{
+ const p=page('announcements',async()=>({id:'a',createdAt:'2026-10-25',author:{},files:[],content:[{type:'heading',text:'标题',headingLevel:2,align:'center',runs:[{text:'标题',bold:true}]},{type:'list',listStyle:'ordered',text:'一',runs:[{text:'一',italic:true}]},{type:'list',listStyle:'ordered',text:'二',runs:[{text:'二',underline:true}]}]}),{currentUser:()=>({id:'u',roles:['STORE']})});p.alive=true;p.selectedId='a';await p.load();const nodes=p.data.detail.nodes;assert.equal(nodes[0].name,'h2');assert.match(nodes[0].attrs.style,/text-align:center/);assert.equal(nodes[1].children[0].text,'1. ');assert.equal(nodes[2].children[0].text,'2. ');assert.match(nodes[2].children[1].attrs.style,/underline/);
+});

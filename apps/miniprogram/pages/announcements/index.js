@@ -1,0 +1,20 @@
+const api=require('../../utils/api');
+const date=require('../../utils/store-view');
+function actor(){const u=api.currentUser();return u?JSON.stringify([u.id,u.roles,u.scope,u.testIdentity]):'';}
+function nodes(blocks){let number=0;return blocks.map(b=>{number=b.type==='list'&&b.listStyle==='ordered'?number+1:0;const prefix=b.type==='list'?(b.listStyle==='ordered'?number+'. ':'• '):'';return {name:b.type==='heading'?'h'+([1,2,3].includes(b.headingLevel)?b.headingLevel:3):'p',attrs:{style:`white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8;margin:0 0 16px;text-align:${['left','center','right'].includes(b.align)?b.align:'left'};font-weight:${b.bold||b.type==='heading'?'600':'400'}`},children:b.runs?[...(prefix?[{type:'text',text:prefix}]:[]),...b.runs.map(r=>({name:'span',attrs:{style:`font-weight:${r.bold?'600':'inherit'};font-style:${r.italic?'italic':'normal'};text-decoration:${[r.underline?'underline':'',r.strike?'line-through':''].filter(Boolean).join(' ')||'none'}`},children:[{type:'text',text:r.text}]}))]:[{type:'text',text:prefix+b.text}]};});}
+Page({
+ data:{items:[],detail:null,filter:'all',loading:false,saving:false,error:'',images:[],imageError:''},
+ onLoad(options){this.selectedId=options.id||'';},
+ onShow(){if(!actor()){wx.redirectTo({url:'/pages/login/index'});return;}const identity=actor();const changed=this.identity&&this.identity!==identity;if(changed)this.selectedId='';this.identity=identity;this.alive=true;this.setData({saving:false,...(changed?{items:[],detail:null,images:[],error:''}:{})});this.load();},
+ onHide(){this.alive=false;this.sequence=(this.sequence||0)+1;},
+ onUnload(){this.alive=false;this.sequence=(this.sequence||0)+1;},
+ async onPullDownRefresh(){try{await this.load();}finally{wx.stopPullDownRefresh();}},
+ valid(sequence,identity){return this.alive&&sequence===this.sequence&&identity===actor();},
+ async load(){const sequence=this.sequence=(this.sequence||0)+1,identity=actor();this.setData({loading:true,error:'',detail:null,images:[],imageError:''});try{if(this.selectedId){const row=await api.request(`/announcements/${this.selectedId}`);if(!this.valid(sequence,identity))return;this.setData({detail:{...row,dateText:date.dateText(row.publishedAt||row.createdAt),nodes:nodes(row.content)}});await this.loadImages(row,sequence,identity);}else{const rows=await api.request('/announcements');if(this.valid(sequence,identity))this.setData({items:rows.map(r=>({...r,dateText:date.dateText(r.publishedAt||r.createdAt)}))});}}catch(e){if(this.valid(sequence,identity))this.setData({error:e.message});}finally{if(this.valid(sequence,identity))this.setData({loading:false});}},
+ async loadImages(row,sequence,identity){const images=[];let failed=false;for(const file of row.files){try{const path=await new Promise((resolve,reject)=>wx.downloadFile({url:`${api.apiBase()}/announcements/${row.id}/files/${file.id}`,header:api.authHeaders(),success:r=>r.statusCode===200&&r.tempFilePath?resolve(r.tempFilePath):reject(Error('图片读取失败')),fail:reject}));if(!this.valid(sequence,identity))return;images.push({id:file.id,path});}catch{failed=true;}}if(this.valid(sequence,identity))this.setData({images,imageError:failed?'部分图片读取失败，请刷新重试':''});},
+ open(e){this.selectedId=e.currentTarget.dataset.id;this.load();},
+ back(){this.selectedId='';this.setData({detail:null,error:'',images:[]});this.load();},
+ setFilter(e){this.setData({filter:e.currentTarget.dataset.filter});},
+ preview(e){wx.previewImage({current:e.currentTarget.dataset.path,urls:this.data.images.map(i=>i.path)});},
+ async sign(){if(this.data.saving||!this.data.detail||this.data.detail.signedAt)return;const id=this.data.detail.id,identity=actor(),sequence=this.sequence;this.setData({saving:true,error:''});try{await api.request(`/announcements/${id}/sign`,{method:'POST',data:{}});if(!this.valid(sequence,identity))return;wx.showToast({title:'已确认签收',icon:'success'});await this.load();}catch(e){if(this.valid(sequence,identity))this.setData({error:e.message});}finally{if(identity===actor()&&this.alive)this.setData({saving:false});}}
+});

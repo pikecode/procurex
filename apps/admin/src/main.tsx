@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { Alert, App as AntApp, Button, ConfigProvider, Drawer, Dropdown, Form, Input, Menu, Result, Spin, Tooltip, type MenuProps } from 'antd';
 import zhCN from 'antd/locale/zh_CN';
-import { BarChart3, Building2, ChevronDown, ChevronLeft, Folders, Landmark, Menu as MenuIcon, Package, Settings, ShoppingCart, SlidersHorizontal, Store as StoreIcon } from 'lucide-react';
+import { BarChart3, Building2, ChevronDown, ChevronLeft, Folders, Landmark, Megaphone, Menu as MenuIcon, Package, Settings, ShoppingCart, SlidersHorizontal, Store as StoreIcon } from 'lucide-react';
 import { clearSession, getSession, hasRole, login, logout, onExpired, restore, type User } from './lib/api';
 import './styles.css';
 
@@ -14,6 +14,7 @@ import { billingAccess } from './lib/billingAccess';
 import { tokenCssVars, tokens } from './lib/theme';
 import { avatarColor, identitySummary, initialOf } from './lib/identity';
 
+const Announcements = lazy(() => import('./pages/Announcements'));
 const Stores = lazy(() => import('./pages/Stores'));
 const Directories = lazy(() => import('./pages/Directories'));
 const CatalogRegistries = lazy(() => import('./pages/CatalogRegistries'));
@@ -52,6 +53,7 @@ const labels: Record<string, string> = { '/stores': '门店管理', '/store-grou
 labels['/reports'] = '业务报表'; labels['/settlement-differences'] = '结算差异';
 labels['/commands'] = '命令诊断';
 labels['/users'] = '用户管理';
+labels['/announcements'] = '公告';
 function Shell({ user, signedOut }: { user: User; signedOut: () => void }) {
   const [collapsed, setCollapsed] = useState(false); const [mobileOpen, setMobileOpen] = useState(false); const [leaving, setLeaving] = useState(false); const [passwordOpen, setPasswordOpen] = useState(false);
   const { message } = AntApp.useApp(); const location = useLocation(); const navigate = useNavigate();
@@ -83,6 +85,7 @@ function Shell({ user, signedOut }: { user: User; signedOut: () => void }) {
     if (item.children) item.children = item.children.filter(child => canAccessPage(user, child.key));
     if (item.children ? item.children.length === 0 : !canAccessPage(user, item.key)) items.splice(index, 1);
   }
+  if (canAccessPage(user, '/announcements')) items.push({ key: '/announcements', label: '公告', icon: <Megaphone size={16} /> });
   const activeGroup = items.find(item => item.children?.some(child => child.key === location.pathname))?.key;
   const displayName = user.displayName || user.username || '管理员';
   const identity = identitySummary(user);
@@ -123,6 +126,7 @@ function Shell({ user, signedOut }: { user: User; signedOut: () => void }) {
       </div>
     </header><main className="page-content">{authorized ? <Suspense fallback={<Spin />}><Routes>
       <Route path="/commands" element={hasRole(user, 'ADMIN') ? <Commands user={user} /> : <Result status="403" title="无权访问此页面" />} />
+      <Route path="/announcements" element={<Announcements key={user.id} user={user} />} />
       <Route path="/users" element={hasRole(user, 'ADMIN') ? <Users /> : <Result status="403" title="无权访问此页面" />} />
       <Route path="/stores" element={<Stores user={user} />} />
       <Route path="/store-orders" element={<StoreOrders user={user} />} />

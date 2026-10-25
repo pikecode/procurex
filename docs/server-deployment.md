@@ -1,12 +1,28 @@
 # 服务器部署
 
-更新：2026-10-24。
+更新：2026-10-25。
 
 ### 2026-10-24 安全事件及部署访问方式
 
 已确认root级入侵，完成已知恶意进程/cron隔离、恶意SSH密钥移除、原管理员公钥恢复和root密码轮换。当前SSH仅允许公钥，密码认证已禁用；本地 `.env` 已更新恢复密码，后续使用 `ssh fin-hub-server`。出站新建TCP22被临时阻断。业务容器保持运行，不代表系统已重新可信；应暂停在旧机继续扩大部署，按 [入侵处置记录](server-security-incident-20261024.md) 创建云快照并迁移到干净系统。此前“密码登录可用”的发布记录仅描述当时状态。
 
-### 最新发布：20261024-accept-received-settlement
+### 最新发布：20261025-announcement-editor
+
+- API、后台与 `current` 已切换为 `20261025-announcement-editor`，发布Quill所见即所得公告编辑器、标题/行内样式/列表/对齐的保存与跨端展示、角色/门店/供应商全选与取消全选，以及小程序无可见公告时隐藏入口。兼容已有正文，不重新要求历史公告签收。
+- 955个发布文件哈希核验通过；89个数据库定义/迁移文件与上一版完全一致，不执行迁移、初始化、业务数据清理或密码修改。部署前备份并校验 `backups/database-20261025T022210Z-announcements.dump` 及对应附件归档，数据库SHA256为 `1c2b05c0d77d843a07f9e052a7069a394cbbf3d8f8f51213d1fe6eeab1289b85`。门店、商品、供应商、用户、账户、下货单、供应商订单及付款记录的有序整行摘要部署前后相同。
+- 只构建及替换API/admin，数据库与fin-hub容器未重启。后台依赖新增固定版本Quill 2.0.3，生产静态产物一并发布；后端富文本校验编译文件与本地测试版本哈希一致。小程序公共入口JS/WXML与本地通过测试的源码哈希一致。
+- 本地290项后端单元、293项小程序、9项公告数据库集成及2项编辑器转换测试通过。线上HTTPS/readiness、六个SPA及静态资源、五类账号登录/公告查询/管理权限/订单读取/退出通过；真实浏览器验证富文本加粗、角色与门店全选、供应商列表及门店/供应商只读页面，无页面错误。检查未提交或发布测试公告、未执行线上签收。证据在 `/tmp/procurex-announcement-rich-server` 及 `/tmp/procurex-announcement-rich-*.log`。
+- 小程序源码随release留档并重新编译，仍使用线上HTTPS，未上传微信体验版/正式版。旧镜像、release、`shared/compose.env.rollback-20261025-announcement-editor`、`shared/compose.env.before-20261025-announcement-editor` 及对应rollback YAML保留。公钥SSH与出站隔离服务仍生效，既有root入侵后的干净系统重建事项保持待办。
+
+### 20261024-announcements
+
+- API、后台及 `current` 已切换到 `20261024-announcements`。上线公告草稿/发布、角色与门店/供应商接收范围、定时、置顶与撤回、独立阅读/签收、后台签收明细和小程序公告接口。此前已提交的供应商列表结算方式列随本次后台更新发布，配送联系人及配送联系号码同时可见。来源为 `a45b83a` 加尚未提交的公告实现，不包含本地测试业务数据。
+- 发布前备份并校验 `backups/database-20261024T134351Z-announcements.dump` 及对应 `-files.tar.gz`；数据库SHA256为 `e043d02d325c5a4417e656aa0bba7ea0a358197dfd89b16aa784186d05b21e97`。950个发布文件校验通过，旧迁移未修改；仅应用 `20261024090000_announcements`，线上共87条迁移完成。门店、商品、供应商、用户、门店账户、下货单、供应商订单及付款记录的有序整行摘要在迁移前后及发布后均一致。没有初始化、数据清理、账号或密码修改。
+- 利用构建缓存只更新API/admin，数据库与fin-hub容器未重启。新增公告和接收记录均为0，未自动发布测试公告或推进线上订单。定时任务随API启动，源码版本的核心公告编译文件哈希与本地通过测试的文件一致。
+- 本地289项后端单元、291项小程序、38项数据库集成及8项后台权限检查已通过。线上HTTPS readiness、六个SPA及JS/CSS资源、五类账号登录/身份/公告/订单查询/退出通过；管理员与采购可访问管理及范围接口，门店、供应商和财务返回403。真实浏览器核验管理员新增表单、供应商列表三列、供应商/门店公告只读入口及390宽页面，无页面错误；没有提交公告或签收写入。日志为本地 `/tmp/procurex-announcements-*.log`，截图在 `/tmp/procurex-announcements-server`。
+- 112个小程序文件随release校验留档，API维持线上HTTPS；已触发本地微信开发者工具重新编译，未上传体验版/正式版。旧镜像与release、`shared/compose.env.rollback-20261024-announcements`、`shared/compose.env.before-20261024-announcements`、`shared/rollback-20261024-announcements.yaml` 均保留。回退只回退应用，不自动删除公告表或还原数据库。SSH公钥与出站隔离服务仍有效，既有root入侵后的干净系统重建事项未因本次部署完成。
+
+### 20261024-accept-received-settlement
 
 - API 与 `current` 已更新为 `20261024-accept-received-settlement`。供应商接受数量异议并选择按实收结算后，直接解决当前异议；整单满足所有收货、补发及异常完成条件时，同一事务按实收结单与结算，不再要求门店重复同意。其他未完成事项继续处理，历史订单未批量改写。包含此前已提交的供应商账期账单展示补齐。
 - 增量仅构建及替换 API，后台复用 `20261024-order-print-totals` 镜像，重载 Nginx 解析新 API 容器地址；数据库及 fin-hub 容器未重启。866个源码文件哈希校验通过，88个实际数据库定义/迁移文件与旧版一致（排除旧归档的 AppleDouble 元数据），不执行迁移、初始化、数据恢复或密码修改。发布前数据库及附件备份均已校验，路径保存在 `shared/backup-20261024-accept-received-settlement.txt`。

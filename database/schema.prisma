@@ -211,6 +211,8 @@ model User {
   scopes        UserScope[]
   exportJobs    ExportJob[]
   notifications Notification[]
+  authoredAnnouncements Announcement[] @relation("AnnouncementAuthor")
+  announcementReceipts AnnouncementRecipient[]
   files         FileObject[]
   shipmentRevisions ShipmentRevision[]
   receiptExceptionReplies ReceiptExceptionReply[]
@@ -1298,6 +1300,8 @@ model FileObject {
   shipmentRevision ShipmentRevision? @relation(fields: [shipmentRevisionId], references: [id], onDelete: SetNull)
   receiptExceptionReply ReceiptExceptionReply? @relation(fields: [receiptExceptionReplyId], references: [id], onDelete: SetNull)
   product         Product?       @relation("ProductImage")
+  announcementId  String?        @db.Uuid
+  announcement    Announcement?  @relation(fields: [announcementId], references: [id], onDelete: Restrict)
 
   @@index([ownerId, status])
   @@index([paymentId])
@@ -1306,6 +1310,7 @@ model FileObject {
   @@index([clearingId])
   @@index([shipmentRevisionId])
   @@index([receiptExceptionReplyId])
+  @@index([announcementId])
 }
 
 model Overpayment {
@@ -1402,4 +1407,40 @@ model AccountLedger {
   @@unique([sourceType, sourceId, direction])
   @@index([accountId, occurredAt])
   @@index([requestId])
+}
+
+model Announcement {
+  id          String   @id @default(uuid()) @db.Uuid
+  authorId    String   @db.Uuid
+  author      User     @relation("AnnouncementAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  title       String   @db.VarChar(160)
+  content     Json
+  target      Json
+  pinned      Boolean  @default(false)
+  status      String   @default("DRAFT") @db.VarChar(20)
+  publishAt   DateTime? @db.Timestamptz(6)
+  publishedAt DateTime? @db.Timestamptz(6)
+  recalledAt  DateTime? @db.Timestamptz(6)
+  error       String?  @db.VarChar(500)
+  version     Int      @default(1)
+  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(6)
+  recipients  AnnouncementRecipient[]
+  files       FileObject[]
+
+  @@index([status, publishAt])
+  @@index([status, pinned, publishedAt])
+}
+
+model AnnouncementRecipient {
+  announcementId String @db.Uuid
+  userId         String @db.Uuid
+  announcement   Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  user           User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  readAt         DateTime? @db.Timestamptz(6)
+  signedAt       DateTime? @db.Timestamptz(6)
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@id([announcementId, userId])
+  @@index([userId, signedAt])
 }

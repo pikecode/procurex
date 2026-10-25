@@ -4,5 +4,5 @@ import { DatabaseModule } from '../database/database.module.js';
 import { FilesController } from './files.controller.js';
 import { FilesService } from './files.service.js';
 
-@Module({ imports: [AuthModule, DatabaseModule], controllers: [FilesController], providers: [FilesService] })
+@Module({ imports: [AuthModule, DatabaseModule], controllers: [FilesController], providers: [FilesService], exports: [FilesService] })
 export class FilesModule {}

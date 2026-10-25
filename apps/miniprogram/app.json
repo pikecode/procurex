@@ -12,7 +12,8 @@
     "pages/finance/index",
     "pages/finance-review/index",
     "pages/region/index",
-    "pages/finance-accounts/index"
+    "pages/finance-accounts/index",
+    "pages/announcements/index"
   ],
   "window": {
     "navigationBarTitleText": "ProcureX",
@@ -20,7 +21,11 @@
     "navigationBarTextStyle": "white",
     "backgroundColor": "#f7f9f8"
   },
-  "usingComponents": { "test-context": "/components/test-context/index", "supplier-price-notice": "/components/supplier-price-notice/index" },
+  "usingComponents": {
+    "test-context": "/components/test-context/index",
+    "supplier-price-notice": "/components/supplier-price-notice/index",
+    "announcement-inbox": "/components/announcement-inbox/index"
+  },
   "tabBar": {
     "custom": true,
     "color": "#7f8b85",

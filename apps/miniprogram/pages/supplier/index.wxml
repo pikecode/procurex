@@ -2,6 +2,7 @@
 <wxs src="../../utils/labels.wxs" module="labels" />
 <view class="page {{workspaceTabbarVisible ? 'has-workspace-tabbar' : ''}}{{activeView === 'orders' && selectedOrder && (selectedOrder.canShip || selectedOrder.canReject) || activeView === 'differences' && selectedDiscrepancy.canReplenish || activeView === 'payments' && selectedPayment.status === 'PENDING' ? 'has-action-bar' : ''}}">
   <view class="business-heading"><view><text class="business-title">供货管理</text><text class="muted">{{user.displayName}}</text></view><view class="heading-actions"><button class="ghost" bindtap="loadWork" loading="{{loading}}" disabled="{{loading}}">刷新</button></view></view>
+  <announcement-inbox wx:if="{{(activeView === 'tasks' && !requestId && !selected) || activeView === 'mine'}}" context="{{user.id + ':' + (storeId || '')}}" />
   <view class="workspace-loading" wx:if="{{loading}}">正在更新供货信息</view>
   <view wx:if="{{activeView === 'mine'}}" class="account-menu"><view class="account-menu-item" bindtap="openReports"><text>经营报表</text><text>›</text></view></view>
   <view wx:if="{{error}}" class="error-banner"><text>{{error}}</text><button class="ghost" bindtap="loadWork" disabled="{{loading || shipping || rejecting || paying}}">刷新数据</button></view>
