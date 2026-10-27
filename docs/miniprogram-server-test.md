@@ -5,7 +5,7 @@
 ## 配置
 
 - 项目目录：`apps/miniprogram`，原生微信小程序。
-- AppID：`wx770454dba63e25f0`，仍需项目管理员确认开发者权限。
+- AppID：`wx12d723a2fc46f234`，仍需项目管理员确认开发者权限。
 - 历史服务器测试 API：`http://8.138.19.56:8080/api/v1`。
 - API 地址统一在 `apps/miniprogram/app.js` 配置，登录页没有连接设置，旧缓存地址不再生效。
 - `project.config.json` 的 `urlCheck: false` 用于开发测试。IP + HTTP 不是正式发布配置；正式使用需配置 HTTPS 域名及微信合法域名。
