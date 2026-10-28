@@ -32,7 +32,7 @@ test('overview scopes supplier and assigned stores; empty results serialize as m
   const dates = { from: '2026-10-01', to: '2026-10-31' };
   await controller.overview(dates, { auth: { user: { roles: ['SUPPLIER'], scope: { type: 'SUPPLIER', supplierId: id } } } } as any);
   assert.equal(filters.supplierId, id);
-  assert.equal(filters.amountBasis, 'SUPPLY');
+  assert.equal(filters.amountBasis, 'SUPPLIER_RECEIVABLE');
   await controller.overview(dates, { auth: { user: { roles: ['REGION_FINANCE'], scope: { type: 'MULTI_STORE', storeIds: [id] } } } } as any);
   assert.deepEqual(filters.storeIds, [id]);
   assert.throws(() => controller.overview({ ...dates, supplierId: '00000000-0000-4000-8000-000000000002' },
@@ -68,4 +68,13 @@ test('closed generated orders use actual receipts, freight once and exclude stor
   assert.equal(report.totals.completedAmount, '4.51');
   assert.equal(report.totals.inProgressCount, 0);
   assert.equal(report.totals.termForecastAmount, '0.00');
+});
+
+test('supplier receivable overview separates direct-store settlement price from company supply price',async()=>{
+ const make=(mode:string,status:string,qty:string,freight:string)=>({supplierId:'s',supplier:{name:'供应商'},status,settlementMode:mode,createdAt:new Date('2026-10-27T01:00:00Z'),completedAt:status==='COMPLETED'?new Date('2026-10-27T02:00:00Z'):null,shipments:[{freight}],items:[{quantity:qty,receivedQuantity:status==='COMPLETED'?qty:'0',salesUnitPrice:'120',supplyUnitPrice:'100'}]});
+ const rows=[make('SUPPLIER_TERM','COMPLETED','4','500'),make('SUPPLIER_TERM','COMPLETED','10','0'),make('SUPPLIER_TERM','COMPLETED','1','0'),make('SUPPLIER_TERM','COMPLETED','3','0'),make('SUPPLIER_TERM','PUSHED','2','0')];
+ const service=new ReportsService({client:{supplierOrder:{findMany:async()=>rows}}} as any);
+ const result=await service.overview({amountBasis:'SUPPLIER_RECEIVABLE'});assert.equal(result.totals.generatedAmount,'2900.00');assert.equal(result.totals.completedAmount,'2660.00');assert.equal(result.totals.inProgressAmount,'240.00');
+ rows.push(make('COMPANY_TERM','COMPLETED','1','5'));
+ const mixed=await service.overview({amountBasis:'SUPPLIER_RECEIVABLE'});assert.equal(mixed.totals.completedAmount,'2765.00');assert.equal((await service.overview({amountBasis:'SUPPLY'})).totals.completedAmount,'2405.00');
 });

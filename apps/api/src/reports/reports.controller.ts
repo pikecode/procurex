@@ -101,7 +101,7 @@ function scopedFilters(filters: ReportFilters, request: AuthenticatedRequest): R
   if (roles.includes('SUPPLIER')) {
     const supplierId = request.auth?.user.scope?.supplierId;
     if (!supplierId || (filters.supplierId && filters.supplierId !== supplierId)) throw new BadRequestException({ code: 'SCOPE_MISMATCH', message: 'Report is outside the current supplier scope' });
-    return { ...filters, supplierId, amountBasis: 'SUPPLY' };
+    return { ...filters, supplierId, amountBasis: 'SUPPLIER_RECEIVABLE' };
   }
   return filters;
 }

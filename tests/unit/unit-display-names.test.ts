@@ -31,12 +31,14 @@ test('receipt details use the original unit identity instead of the current prod
   const service = new ShipmentsService({ client: {
     shipment: { findUnique: async () => ({ id: 'shipment', shipmentNo: 'S1', supplierOrderId: 'order', kind: 'NORMAL', shippedAt: new Date(), trackingNo: null,
       supplierOrder: { supplierOrderNo: 'O1', version: 1 }, receipts: [],
-      items: [{ id: 'item', orderItemId: 'line', quantity: { toString: () => '24' }, salesPriceSnapshot: { toString: () => '2' }, supplyPriceSnapshot: { toString: () => '1' }, receiptItems: [],
+      items: [{ id: 'item', orderItemId: 'line', gapAllocations: [{ quantity: '4' }], quantity: { toString: () => '24' }, salesPriceSnapshot: { toString: () => '2' }, supplyPriceSnapshot: { toString: () => '1' }, receiptItems: [],
         orderItem: { productId: 'product', unitSnapshot: snapshot, product: { name: 'Water', baseUnitId: 'new-sales-unit' } } }] }) },
     unit: { findMany: async () => [{ id: 'original-sales-unit', name: 'Renamed bottle' }] },
   } } as never);
   const view = await service.get('shipment');
   assert.equal(view.items[0]?.unitName, 'Renamed bottle');
   assert.equal(view.items[0]?.shippedQuantity, '24');
+  assert.equal(view.items[0]?.replenishmentQuantity, '4');
+  assert.equal(view.items[0]?.normalShipmentQuantity, '20');
   assert.equal(snapshot.salesUnitName, 'Original bottle');
 });

@@ -241,7 +241,7 @@ for (const roleCode of roles) test(`role privacy HTTP ${roleCode}: scope states,
         assert.equal((await call(`${route}/${foreignList[0].id}`)).status, 404);
       }
       const report = await get('/reports/order-amounts?from=2026-09-01&to=2026-09-30');
-      assert.equal(report.amountBasis, 'SUPPLY'); assert.equal(report.orders.find((row: any) => row.supplierOrderId === own.order.id).goodsAmount, '90.00');
+      assert.equal(report.amountBasis, 'SUPPLIER_RECEIVABLE'); assert.equal(report.orders.find((row: any) => row.supplierOrderId === own.order.id).goodsAmount, '90.00');
       assert.equal((await call('/exports', actor.token, 'POST', { reportType: 'profit' })).status, 403);
       const exported = await call('/exports', actor.token, 'POST', { reportType: 'order-amounts', filters: { from: '2026-09-01', to: '2026-09-30', amountBasis: 'SALES' } });
       assert.equal(exported.status, 202); const jobId = (await exported.json() as any).data.jobId;

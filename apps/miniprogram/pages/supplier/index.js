@@ -199,10 +199,11 @@ Page({
     const changed = event.currentTarget.dataset.view !== this.data.activeView;
     if (changed) {
       this.setData({ statementReturnId: '', statementParentId: '', statementKind: 'total' });
-      this.backToList();
+      this.backToList({ skipRefresh: true });
     }
     this.setData({ activeView: event.currentTarget.dataset.view, error: '' });
     if (changed && this.data.activeView === 'orders') return this.loadOrders();
+    if (changed && this.data.activeView === 'reports') return Promise.all([this.loadStatements(), this.loadReports(false)]);
   },
 
   openTaskOrder(event) {
@@ -225,8 +226,9 @@ Page({
     wx.navigateTo({ url: '/pages/supplier-products/index' });
   },
 
-  backToList() {
+  backToList(options = {}) {
     if (this.data.shipping || this.data.rejecting || this.data.resolving || this.data.paying || this.data.freightRequesting || this.data.evidenceLoading || this.data.revising || this.data.revisionUploading || this.data.exceptionReplyUploading || this.data.deliveryBusy) return;
+    const wasStatement = !!this.data.statementId;
     const returnId = this.data.statementReturnId;
     const returnKind = this.data.statementReturnKind;
     const returnParentId = this.data.statementReturnParentId;
@@ -242,6 +244,7 @@ Page({
       return this.selectStatement({ currentTarget: { dataset: { id: returnId, statementKind: returnKind, parentId: returnParentId } } });
     }
     if (parentId) return this.selectStatement({ currentTarget: { dataset: { id: parentId } } });
+    if (wasStatement && !options.skipRefresh && this.data.activeView === 'reports') return Promise.all([this.loadStatements(), this.loadReports(false)]);
   },
 
   async selectStatement(event) {
@@ -257,6 +260,7 @@ Page({
       const statement = await api.request(`${endpoint}/${encodeURIComponent(id)}`);
       if (this.data.statementId !== id || this.statementRequestSequence !== sequence) return;
       if (statementKind === 'store' && statement.parentStatementId !== statementParentId) throw new Error('分店账单不属于当前账单');
+      this.setData({ statements: this.data.statements.map(item => item.id === id && item.statementKind === statementKind ? { ...item, ...statement, periodText: view.statementPeriod(statement) } : item) });
       this.setData({ selectedStatement: { ...statement, periodText: view.statementPeriod(statement), lines: (statement.lines || []).map(line => ({ ...line,
         products: (line.products || []).map(product => ({ ...product, orderedText: view.decimalText(product.orderedQuantity),
           effectiveText: view.decimalText(product.effectiveQuantity), receivedText: view.decimalText(product.receivedQuantity), priceText: view.decimalText(product.supplyUnitPrice) })) })) }, statementLoading: false });
@@ -940,7 +944,11 @@ Page({
     }
   },
 
+  async refreshReconciliation() { return Promise.all([this.loadStatements(), this.loadReports(false)]); },
+
   async loadReports(toggleLoading = true) {
+    const actor = this.data.user.id;
+    const sequence = this.reportSequence = (this.reportSequence || 0) + 1;
     if (toggleLoading) this.setData({ loading: true, error: '' });
     try {
       const range = `from=${this.data.reportRange.from}&to=${this.data.reportRange.to}`;
@@ -949,11 +957,12 @@ Page({
         api.request(`/reports/product-quantities?${range}`),
         api.request(`/reports/overview?${range}`)
       ]);
+      if (actor !== this.data.user.id || sequence !== this.reportSequence) return;
       this.setData({ reports: { orderAmount, productQuantity, overview } });
     } catch (error) {
-      this.setData({ error: error.message });
+      if (actor === this.data.user.id && sequence === this.reportSequence) this.setData({ error: error.message });
     } finally {
-      if (toggleLoading) this.setData({ loading: false });
+      if (toggleLoading && sequence === this.reportSequence) this.setData({ loading: false });
     }
   },
 

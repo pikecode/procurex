@@ -10,6 +10,7 @@ import { SupplierStatementsService } from '../../apps/api/src/supplier-statement
 import { DirectStatementsService } from '../../apps/api/src/direct-statements/direct-statements.service.js';
 import { SupplierStoreStatementsService } from '../../apps/api/src/supplier-store-statements/supplier-store-statements.service.js';
 import { lockFundingRequest, synchronizeRequestFunding } from '../../apps/api/src/purchase-requests/request-funding.js';
+import { ReportsController } from '../../apps/api/src/reports/reports.controller.js';
 import { ReportsService } from '../../apps/api/src/reports/reports.service.js';
 import { PurchaseRequestsService } from '../../apps/api/src/purchase-requests/purchase-requests.service.js';
 import { PaymentRecordsService } from '../../apps/api/src/payment-records/payment-records.service.js';
@@ -80,6 +81,17 @@ for (const mode of ['STORED_VALUE', 'CREDIT', 'COMPANY_TERM', 'SUPPLIER_TERM'] a
         const paymentBill = mode === 'SUPPLIER_TERM'
           ? await new DirectStatementsService(database).get(directBills[0]!.id)
           : await new SupplierStatementsService(database).get(supplierBills[0]!.id);
+        const controller = new ReportsController(reports);
+        const reportDay = new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+        const supplierActor = {auth:{user:{roles:['SUPPLIER'],scope:{type:'SUPPLIER',supplierId:supplier.id}}}} as never;
+        const supplierReport = await controller.orderAmounts({from:reportDay,to:reportDay,includeItems:'true'},supplierActor);
+        assert.equal(supplierReport.amountBasis,'SUPPLIER_RECEIVABLE');
+        assert.equal(supplierReport.orders[0]?.totalAmount,paymentBill.totalAmount);
+        const overview = await controller.overview({from:reportDay,to:reportDay},supplierActor);
+        assert.equal(overview.totals.completedAmount,paymentBill.totalAmount);
+        const activity = await controller.activity({from:reportDay,to:reportDay,metric:'completed'},supplierActor);
+        assert.equal(activity.orders[0]?.totalAmount,paymentBill.totalAmount);
+        assert.equal(activity.orders[0]?.items[0]?.unitPrice,mode==='SUPPLIER_TERM'?'10.00':'8.00');
         const payments = new PaymentRecordsService(database);
         if (mode === 'COMPANY_TERM') {
           const storeBill = await new StoreStatementsService(database).get(storeBills[0]!.id);

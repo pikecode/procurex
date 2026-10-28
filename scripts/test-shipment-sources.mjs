@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+function load(name) {
+  const module = { exports: {} };
+  vm.runInNewContext(readFileSync(new URL(`../apps/miniprogram/utils/${name}.js`, import.meta.url), 'utf8'), { module, require: () => load('quantity') });
+  return module.exports;
+}
+const delivery = load('delivery');
+const plain = value => JSON.parse(JSON.stringify(value));
+const product = (id, quantity, shippedQuantity, gaps = []) => ({ id, quantity, shippedQuantity, replenishmentGaps: gaps });
+const gap = (id, remainingQuantity) => ({ id, remainingQuantity, status: 'PENDING', shipmentNo: 'SH-original', reason: '破损' });
+test('补发与原订单剩余分组，不把商品15当成异常补发', () => {
+  const lines = delivery.shipmentLines({ items: [product('15', '4', '3'), product('14', '6', '6', [gap('g14', '2')]), product('1', '8', '8', [gap('g1', '3')])] });
+  assert.deepEqual(plain(lines.map(x => [x.id, x.groupHeading, x.shipQuantity])), [['14', '异常补发', '2'], ['1', '', '3'], ['15', '原订单剩余未发', '1']]);
+  assert.equal(lines[0].gaps[0].shipmentNo, 'SH-original');
+  assert.deepEqual(plain(delivery.shipmentPayload(lines).map(x => [x.orderItemId, x.gapAllocations?.[0]?.quantity || '0'])), [['14', '2'], ['1', '3'], ['15', '0']]);
+});
+test('同商品未发和异常补发共用输入框并保持数量分配', () => {
+  const lines = delivery.shipmentLines({ items: [product('mixed', '10', '8', [gap('g', '3')])] });
+  assert.equal(lines[0].groupHeading, '剩余未发与异常补发');
+  assert.equal(lines[0].normalRemaining, '2');
+  assert.equal(lines[0].replenishmentRemaining, '3');
+  assert.equal(lines[0].shipQuantity, '5');
+  lines[0].shipQuantity = '4';
+  assert.deepEqual(plain(delivery.shipmentPayload(lines)[0].gapAllocations), [{ gapId: 'g', quantity: '2' }]);
+});
+test('已发完商品不产生空分组，普通发货不产生补发分配', () => {
+  const lines = delivery.shipmentLines({ items: [product('done', '1', '1'), product('normal', '2', '0')] });
+  assert.equal(lines[0].groupHeading, '');
+  assert.equal(lines[1].groupHeading, '原订单剩余未发');
+  assert.equal(delivery.shipmentPayload(lines).length, 1);
+  assert.equal(delivery.shipmentPayload(lines)[0].gapAllocations, undefined);
+});

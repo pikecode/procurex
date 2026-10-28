@@ -17,7 +17,7 @@ function supplierOrderState(order) {
 }
 
 function shipmentLines(order) {
-  return order.items.map(item => {
+  const lines = order.items.map(item => {
     const gaps = (item.replenishmentGaps || []).filter(gap => ['PENDING', 'PARTIAL_FILLED'].includes(gap.status) && Number(gap.remainingQuantity) > 0);
     const normal = item.remainingToShipQuantity || quantity.remaining(item.quantity, item.shippedQuantity);
     let remaining = quantity.sum([normal, ...gaps.map(gap => gap.remainingQuantity)]);
@@ -25,9 +25,20 @@ function shipmentLines(order) {
       const line = order.deliveryReview?.items.find(line => line.orderItemId === item.id);
       remaining = line ? quantity.remaining(line.quantity, quantity.remaining(item.shippedQuantity, line.shippedBefore)) : '0';
     }
-    return { ...item, normalRemaining: normal, remainingQuantity: remaining, shipQuantity: remaining,
+    const replacement = quantity.remaining(remaining, normal);
+    const group = Number(replacement) > 0 ? (Number(normal) > 0 ? 'mixed' : 'replacement') : 'normal';
+    return { ...item, shipmentGroup: group, replenishmentRemaining: replacement, normalRemaining: normal, remainingQuantity: remaining, shipQuantity: remaining,
       selectedForShipment: Number(remaining) > 0, shipQuantityError: '', gaps,
       imageUrl: '', imageFailed: false, imageLoading: Boolean(item.imageFile?.id || item.imageFileId) };
+  });
+  const titles = { replacement: '异常补发', mixed: '剩余未发与异常补发', normal: '原订单剩余未发' };
+  const rank = { replacement: 0, mixed: 1, normal: 2 };
+  const sorted = lines.sort((a, b) => rank[a.shipmentGroup] - rank[b.shipmentGroup]);
+  let previous;
+  return sorted.map(item => {
+    const groupHeading = Number(item.remainingQuantity) > 0 && previous !== item.shipmentGroup ? titles[item.shipmentGroup] : '';
+    if (Number(item.remainingQuantity) > 0) previous = item.shipmentGroup;
+    return { ...item, groupHeading };
   });
 }
 

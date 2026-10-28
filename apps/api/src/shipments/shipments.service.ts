@@ -80,6 +80,8 @@ export type ShipmentDetailItemView = {
   orderItemId: string;
   productId: string;
   productName: string;
+  replenishmentQuantity?: string;
+  normalShipmentQuantity?: string;
   shippedQuantity: string;
   currentReceivedQuantity: string | null;
   receiptLocked: boolean;
@@ -123,7 +125,7 @@ export class ShipmentsService {
       },
       include: {
         supplierOrder: true,
-        items: { include: { orderItem: { include: { product: true } }, receiptItems: { include: { discrepancy: { include: { returnRecord: true } } } } }, orderBy: { createdAt: 'asc' } },
+        items: { include: { gapAllocations: true, orderItem: { include: { product: true } }, receiptItems: { include: { discrepancy: { include: { returnRecord: true } } } } }, orderBy: { createdAt: 'asc' } },
         receipts: {
           where: { isCurrent: true },
           orderBy: { revision: 'desc' },
@@ -389,7 +391,7 @@ export class ShipmentsService {
 
 function toShipmentDetailView(shipment: Shipment & {
   supplierOrder: SupplierOrder;
-  items: Array<ShipmentItem & { orderItem: { productId: string; unitSnapshot?: Prisma.JsonValue | null; product: { name: string } }; receiptItems: Array<{ discrepancy: { status: DiscrepancyStatus; returnRecord?: unknown } | null }> }>;
+  items: Array<ShipmentItem & { gapAllocations?: Array<{ quantity: Decimal.Value }>; orderItem: { productId: string; unitSnapshot?: Prisma.JsonValue | null; product: { name: string } }; receiptItems: Array<{ discrepancy: { status: DiscrepancyStatus; returnRecord?: unknown } | null }> }>;
   receipts: Array<Receipt & { items: ReceiptItem[]; evidenceFiles?: FileObject[] }>;
 }, names: ReadonlyMap<string, string>): ShipmentDetailView {
   return {
@@ -416,6 +418,8 @@ function toShipmentDetailView(shipment: Shipment & {
       productId: item.orderItem.productId,
       productName: item.orderItem.product.name,
       unitName: displaySalesUnitName(item.orderItem.unitSnapshot, names),
+      replenishmentQuantity: (item.gapAllocations ?? []).reduce((sum, allocation) => sum.plus(allocation.quantity), new Decimal(0)).toString(),
+      normalShipmentQuantity: Decimal.max(0, new Decimal(item.quantity.toString()).minus((item.gapAllocations ?? []).reduce((sum, allocation) => sum.plus(allocation.quantity), new Decimal(0)))).toString(),
       shippedQuantity: item.quantity.toString(),
       currentReceivedQuantity: shipment.receipts[0]?.items.find(receiptItem => receiptItem.shipmentItemId === item.id)?.receivedQuantity.toString() ?? null,
       receiptLocked: Boolean(shipment.receipts[0]?.exceptionStatus) || Boolean((shipment.supplierOrder.deliveryReview as { requestedAt?: string } | null)?.requestedAt && shipment.shippedAt <= new Date((shipment.supplierOrder.deliveryReview as { requestedAt: string }).requestedAt)) || ['DISPUTED', 'DECLINED', 'COMPLETED'].includes(shipment.supplierOrder.deliveryState ?? '') || (Boolean(shipment.receipts[0]) && isReceiptItemLocked(item.receiptItems)),

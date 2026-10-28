@@ -108,7 +108,7 @@ export type SupplierOrderItemView = ReturnType<typeof transactionUnitView> & {
   productId: string;
   productName?: string;
   imageFile?: { id: string } | null;
-  replenishmentGaps?: Array<{ id: string; quantity: string; remainingQuantity: string; status: ReplenishmentGapStatus }>;
+  replenishmentGaps?: Array<{ id: string; quantity: string; remainingQuantity: string; status: ReplenishmentGapStatus; reason?: string | null; shipmentNo?: string | null }>;
   quantity: string;
   shippedQuantity: string;
   receivedQuantity: string;
@@ -299,7 +299,7 @@ export class SupplierOrdersService {
         request: { select: { requestNo: true } },
         supplier: { select: { deliveryMode: true, name: true, contactName: true, contactPhone: true, deliveryContactPhone: true, address: true } },
         store: { select: { name: true, address: true, contactName: true, contactPhone: true, receiptAddress: true, receiptContactName: true, receiptContactPhone: true } },
-        items: { orderBy: { createdAt: 'asc' }, include: { product: { select: { name: true, imageFile: { select: { id: true } } } }, shipmentItems: { select: { permanentlyReduced: true, gapAllocations: { select: { quantity: true } } } }, discrepancies: { include: { returnRecord: true } }, replenishmentGaps: { orderBy: { createdAt: 'asc' } } } },
+        items: { orderBy: { createdAt: 'asc' }, include: { product: { select: { name: true, imageFile: { select: { id: true } } } }, shipmentItems: { select: { permanentlyReduced: true, gapAllocations: { select: { quantity: true } } } }, discrepancies: { include: { returnRecord: true } }, replenishmentGaps: { orderBy: { createdAt: 'asc' }, include: { discrepancy: { include: { receiptItem: { include: { receipt: true, shipmentItem: { include: { shipment: true } } } } } } } } } },
         freightConfirmations: { orderBy: { createdAt: 'desc' } },
         shipments: { orderBy: { sequence: 'asc' }, include: {
           items: { include: { orderItem: true, gapAllocations: true } },
@@ -340,7 +340,7 @@ export class SupplierOrdersService {
       items: order.items.map(item => ({ ...toSupplierOrderItemView(item), ...transactionUnitView(item.unitSnapshot, item.salesUnitPrice.toString(), item.supplyUnitPrice.toString(), names), productName: item.product.name, imageFile: item.product.imageFile,
         effectiveQuantity: effectiveOrderItemQuantity(item).toString(),
         remainingToShipQuantity: remainingNormalShipmentQuantity(item).toString(),
-        replenishmentGaps: item.replenishmentGaps.map(gap => ({ id: gap.id, quantity: gap.quantity.toString(), remainingQuantity: gap.remainingQuantity.toString(), status: gap.status })) })),
+        replenishmentGaps: item.replenishmentGaps.map(gap => ({ id: gap.id, quantity: gap.quantity.toString(), remainingQuantity: gap.remainingQuantity.toString(), status: gap.status, reason: gap.discrepancy?.receiptItem.receipt.note ?? null, shipmentNo: gap.discrepancy?.receiptItem.shipmentItem.shipment.shipmentNo ?? null })) })),
       freightConfirmations: order.freightConfirmations.map(toFreightConfirmationView),
       shipments: order.shipments.map(shipment => {
         const currentReceipt = shipment.receipts[0];

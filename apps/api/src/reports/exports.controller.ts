@@ -82,7 +82,7 @@ function applyScope(filters: ReportFilters, request: AuthenticatedRequest): Repo
     return { ...filters, storeIds };
   }
   if (roles.some((r) => ['STORE', 'STORE_FINANCE'].includes(r))) { const storeId = request.auth!.user.scope?.storeId; if (!storeId || (filters.storeId && filters.storeId !== storeId)) throw new ForbiddenException(); return { ...filters, storeId }; }
-  if (roles.includes('SUPPLIER')) { const supplierId = request.auth!.user.scope?.supplierId; if (!supplierId || (filters.supplierId && filters.supplierId !== supplierId)) throw new ForbiddenException(); return { ...filters, supplierId, amountBasis: 'SUPPLY' }; }
+  if (roles.includes('SUPPLIER')) { const supplierId = request.auth!.user.scope?.supplierId; if (!supplierId || (filters.supplierId && filters.supplierId !== supplierId)) throw new ForbiddenException(); return { ...filters, supplierId, amountBasis: 'SUPPLIER_RECEIVABLE' }; }
   return filters;
 }
 function addMonths(date: string, months: number): string { const result = new Date(`${date}T00:00:00Z`); result.setUTCMonth(result.getUTCMonth() + months); return result.toISOString().slice(0, 10); }

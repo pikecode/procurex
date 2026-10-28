@@ -69,7 +69,7 @@ Page({
       const query = this.filterQuery();
       const [overview, activity] = await Promise.all([api.request(`/reports/overview?${query}`), api.request(`/reports/activity?${query}&metric=${this.data.metric}`)]);
       if (!this.active(sequence, identity)) return;
-      this.setData({ overview, supplierRole: overview.amountBasis === 'SUPPLY', tiles: this.data.metrics.map(item => ({ ...item, value: overview.totals[item.amount], orderCount: item.count ? overview.totals[item.count] : null })),
+      this.setData({ overview, supplierRole: ['SUPPLY','SUPPLIER_RECEIVABLE'].includes(overview.amountBasis), tiles: this.data.metrics.map(item => ({ ...item, value: overview.totals[item.amount], orderCount: item.count ? overview.totals[item.count] : null })),
         orders: this.decorate(activity.orders), cursor: activity.nextCursor });
     } catch (error) { if (this.active(sequence, identity)) this.setData({ error: error.message }); }
     finally { if (this.active(sequence, identity)) this.setData({ loading: false }); }

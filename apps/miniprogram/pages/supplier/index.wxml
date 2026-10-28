@@ -32,16 +32,21 @@
         <view class="shipment-modes"><button class="{{completeDelivery ? 'selected' : ''}}" data-mode="single" bindtap="chooseShipmentMode" disabled="{{shipping || rejecting || revisionUploading}}">一次发完</button><button class="{{!completeDelivery ? 'selected' : ''}}" data-mode="batch" bindtap="chooseShipmentMode" disabled="{{shipping || rejecting || revisionUploading}}">分批发货</button></view>
         <text class="shipment-mode-note">{{completeDelivery ? '本次发货后结束本单发货；缺货可减少数量并填写原因。' : '选择这次要发的商品和数量，剩余商品可在下一批继续发货。'}}</text>
       </view>
-      <view class="detail-section-heading" wx:if="{{orderMode !== 'revise'}}"><text>商品明细</text><text>{{shipmentItems.length}} 种</text></view>
-      <view class="row supplier-shipment-item" wx:if="{{orderMode !== 'revise' && (orderMode !== 'ship' || item.remainingQuantity > 0)}}" wx:for="{{shipmentItems}}" wx:key="id">
+      <view class="detail-section-heading" wx:if="{{orderMode !== 'revise'}}"><text>{{orderMode === 'ship' ? '本次待发商品' : '商品明细'}}</text><text wx:if="{{orderMode !== 'ship'}}">{{shipmentItems.length}} 种</text></view>
+      <block wx:for="{{shipmentItems}}" wx:key="id">
+      <view class="shipment-source-heading" wx:if="{{orderMode === 'ship' && item.groupHeading}}">{{item.groupHeading}}</view>
+      <view class="row supplier-shipment-item" wx:if="{{orderMode !== 'revise' && (orderMode !== 'ship' || item.remainingQuantity > 0)}}">
         <view wx:if="{{orderMode === 'ship' && !completeDelivery}}" class="shipment-selection" data-id="{{item.id}}" bindtap="selectShipmentItem"><checkbox checked="{{item.selectedForShipment}}" disabled="{{shipping}}" color="#176b4c" />本次发此商品</view>
-        <product-card product="{{item}}" bind:retryimage="retryProductImage"><view class="supplier-product-heading"><text>{{item.productName || '商品'}}</text><text wx:if="{{orderMode === 'ship'}}" class="status tone-brand">可发 {{item.remainingQuantity}} {{item.unitName}}</text></view>
+        <product-card product="{{item}}" bind:retryimage="retryProductImage"><view class="supplier-product-heading"><text>{{item.productName || '商品'}}</text><text wx:if="{{orderMode === 'ship'}}" class="status tone-brand">{{item.shipmentGroup === 'replacement' ? '待补发' : '待发'}} {{item.remainingQuantity}} {{item.unitName}}</text></view>
+          <view wx:if="{{orderMode === 'ship' && item.replenishmentRemaining > 0}}" class="shipment-source-note">异常补发 {{item.replenishmentRemaining}} {{item.unitName}}<text wx:if="{{item.normalRemaining > 0}}"> · 原订单未发 {{item.normalRemaining}} {{item.unitName}}</text></view>
+          <view wx:if="{{orderMode === 'ship'}}" class="muted" wx:for="{{item.gaps}}" wx:for-item="gap" wx:key="id">{{gap.reason || gap.note || '收货异常补发'}}<text wx:if="{{gap.shipmentNo}}"> · {{gap.shipmentNo}}</text></view>
           <view class="muted">订购 {{item.quantity}} · 已发 {{item.shippedQuantity}} · 实收 {{item.receivedQuantity}} {{item.unitName || '历史单位未记录'}}</view>
           <view class="muted" wx:if="{{item.unitSnapshot.purchaseUnitId}}">1 {{item.purchaseUnitName || item.unitSnapshot.purchaseUnitName}} = {{item.unitSnapshot.salesUnitsPerPurchaseUnit}} {{item.unitName}} · ¥{{labels.money(item.purchaseSupplyUnitPrice)}} / {{item.purchaseUnitName || item.unitSnapshot.purchaseUnitName}}</view>
           <view class="muted">供货单价 ¥{{labels.money(item.supplyUnitPrice)}} · 货款 ¥{{labels.money(item.supplyLineAmount)}}</view>
-          <view class="field" wx:if="{{selectedOrder.canShip && orderMode === 'ship' && item.selectedForShipment}}"><text class="field-label">本次发货数量（{{item.unitName}}）</text><input type="digit" value="{{item.shipQuantity}}" data-id="{{item.id}}" disabled="{{shipping || rejecting}}" bindinput="onShipQuantity" /><text wx:if="{{item.shipQuantityError}}" class="shipment-quantity-error">{{item.shipQuantityError}}</text></view>
+          <view class="field" wx:if="{{selectedOrder.canShip && orderMode === 'ship' && item.selectedForShipment}}"><text class="field-label">{{item.shipmentGroup === 'replacement' ? '本次补发数量' : '本次发货数量'}}（{{item.unitName}}）</text><input type="digit" value="{{item.shipQuantity}}" data-id="{{item.id}}" disabled="{{shipping || rejecting}}" bindinput="onShipQuantity" /><text wx:if="{{item.shipQuantityError}}" class="shipment-quantity-error">{{item.shipQuantityError}}</text></view>
         </product-card>
       </view>
+      </block>
       <view class="list shipment-history" wx:if="{{orderMode === 'detail' && selectedOrder.shipments.length}}">
         <view class="detail-section-heading"><text>发货记录</text><text>{{selectedOrder.shipments.length}} 批</text></view>
         <view class="row shipment-history-row" wx:for="{{selectedOrder.shipments}}" wx:key="id">
@@ -212,11 +217,11 @@
   <view class="card" wx:if="{{activeView === 'reports' && !statementId && !adjustmentId}}">
     <view class="section-head">
       <text class="card-title">统计概览</text>
-      <button class="ghost" loading="{{loading}}" bindtap="loadReports">刷新</button>
+      <button class="ghost" loading="{{loading}}" bindtap="refreshReconciliation">刷新</button>
     </view>
-    <view class="muted">{{reportRange.from}} 至 {{reportRange.to}}</view>
+    <view class="muted">{{reportRange.from}} 至 {{reportRange.to}} · 结算口径，含运费</view>
     <view class="metric-grid" wx:if="{{reports.overview.totals}}">
-      <view class="metric"><text class="metric-label">本月销售额</text><text class="metric-value">¥{{labels.money(reports.overview.totals.generatedAmount)}}</text><text class="metric-label">{{reports.overview.totals.generatedCount}} 笔生成订单</text></view>
+      <view class="metric"><text class="metric-label">本月订单金额</text><text class="metric-value">¥{{labels.money(reports.overview.totals.generatedAmount)}}</text><text class="metric-label">{{reports.overview.totals.generatedCount}} 笔生成订单</text></view>
       <view class="metric"><text class="metric-label">本月完成金额</text><text class="metric-value">¥{{labels.money(reports.overview.totals.completedAmount)}}</text><text class="metric-label">{{reports.overview.totals.completedCount}} 笔完成订单</text></view>
       <view class="metric"><text class="metric-label">本月在途金额</text><text class="metric-value">¥{{labels.money(reports.overview.totals.inProgressAmount)}}</text><text class="metric-label">{{reports.overview.totals.inProgressCount}} 笔未完成订单</text></view>
       <view class="metric"><text class="metric-label">账期订单金额</text><text class="metric-value">¥{{labels.money(reports.overview.totals.termForecastAmount)}}</text><text class="metric-label">包含在途预估</text></view>

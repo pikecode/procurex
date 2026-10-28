@@ -233,3 +233,9 @@ test('adjustment queries cannot cross a bound account scope', async () => {
   const request = { auth: { user: { scope: { type: 'STORE', storeId: '00000000-0000-4000-8000-000000000001' } } } } as any;
   assert.throws(() => controller.list({ storeId: '00000000-0000-4000-8000-000000000002' }, request), ForbiddenException);
 });
+
+test('supplier receivable detail uses direct settlement prices and company supply prices with freight once',async()=>{
+ const make=(mode:string)=>({id:mode,storeId:'store',supplierId:'supplier',settlementMode:mode,completedAt:new Date('2026-10-27T02:00:00Z'),shipments:[{freight:'5'}],items:[{receivedQuantity:'2',salesUnitPrice:'120',supplyUnitPrice:'100'}]});
+ const service=new ReportsService({client:{supplierOrder:{findMany:async()=>[make('SUPPLIER_TERM'),make('COMPANY_TERM')]}}} as any);
+ const result=await service.orderAmounts({amountBasis:'SUPPLIER_RECEIVABLE',includeItems:true});assert.equal(result.amountBasis,'SUPPLIER_RECEIVABLE');assert.equal(result.orders[0]?.totalAmount,'245.00');assert.equal(result.orders[1]?.totalAmount,'205.00');assert.equal(result.months[0]?.totalAmount,'450.00');assert.equal(result.orders[0]?.items?.[0]?.unitPrice,'120');assert.equal(result.orders[1]?.items?.[0]?.unitPrice,'100');
+});

@@ -279,3 +279,6 @@
 .shipment-modes button.selected { border-color: var(--brand); color: var(--brand); background: var(--brand-soft); font-weight: 600; }
 .shipment-mode-note { display: block; margin-top: 14rpx; color: var(--ink-3); font-size: 24rpx; line-height: 1.6; }
 .supplier-order-charges { margin: 20rpx 0; padding: 18rpx 0; border-top: 1rpx solid var(--line); border-bottom: 1rpx solid var(--line); }
+
+.shipment-source-heading { margin-top: 24rpx; padding: 18rpx 20rpx; border-radius: 12rpx; background: #edf5f1; color: #176b4c; font-size: 28rpx; font-weight: 600; }
+.shipment-source-note { color: #95631b; font-size: 24rpx; margin-top: 8rpx; }

@@ -3979,3 +3979,13 @@ test('announcement entrance is hidden for no visible notices but retained for si
 test('announcement rich text creates safe inline spans and ordered list numbering',async()=>{
  const p=page('announcements',async()=>({id:'a',createdAt:'2026-10-25',author:{},files:[],content:[{type:'heading',text:'标题',headingLevel:2,align:'center',runs:[{text:'标题',bold:true}]},{type:'list',listStyle:'ordered',text:'一',runs:[{text:'一',italic:true}]},{type:'list',listStyle:'ordered',text:'二',runs:[{text:'二',underline:true}]}]}),{currentUser:()=>({id:'u',roles:['STORE']})});p.alive=true;p.selectedId='a';await p.load();const nodes=p.data.detail.nodes;assert.equal(nodes[0].name,'h2');assert.match(nodes[0].attrs.style,/text-align:center/);assert.equal(nodes[1].children[0].text,'1. ');assert.equal(nodes[2].children[0].text,'2. ');assert.match(nodes[2].children[1].attrs.style,/underline/);
 });
+
+test('supplier opening fresh statement updates the cached list amount and preserves bill identity',async()=>{
+ const p=page('supplier',async path=>path.startsWith('/payment-records')?[]:{id:'bill',payableAmount:'2660.00',goodsAmount:'2160.00',freightAmount:'500.00',lines:[]});p.data.statements=[{id:'bill',statementKind:'direct',payableAmount:'480.00',settlementLabel:'门店直结'}];
+ await p.selectStatement(tap('bill',{statementKind:'direct'}));assert.equal(p.data.statements[0].payableAmount,'2660.00');assert.equal(p.data.statements[0].statementKind,'direct');assert.equal(p.data.statements[0].settlementLabel,'门店直结');
+});
+
+test('supplier reconciliation refresh reloads both bill list and monthly totals',async()=>{
+ const p=page('supplier');let bills=0,reports=0;p.loadStatements=async()=>{bills++;};p.loadReports=async()=>{reports++;};await p.refreshReconciliation();assert.equal(bills,1);assert.equal(reports,1);
+ p.data.activeView='payments';await p.changeView(tap('',{view:'reports'}));assert.equal(bills,2);assert.equal(reports,2);
+});
