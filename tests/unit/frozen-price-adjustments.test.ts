@@ -29,15 +29,14 @@ for (const mode of ['COMPANY_TERM', 'STORED_VALUE', 'CREDIT', 'SUPPLIER_TERM']) 
 }
 
 for (const status of [null, 'SUCCEEDED']) {
-  test(`frozen checkpoint rejects ${status ?? 'missing'} price-run source without writing prices`, async () => {
+  test(`frozen checkpoint preserves prices despite ${status ?? 'missing'} legacy price-run source`, async () => {
     const tx = {
       supplierOrder: { findUniqueOrThrow: async () => ({ id: 'order', supplierId: 'supplier', request: { templateId: 'template' }, settlementMode: 'STORED_VALUE', items: [{ productId: 'product', salesUnitPrice: '12', supplyUnitPrice: '9' }] }) },
       settlementItemSnapshot: { count: async () => 1 },
       priceVersion: { findFirst: async () => ({ id: 'version', salesPrice: '10', supplyPrice: '8' }) },
       priceChangeRunVersion: { findFirst: async () => status ? { run: { orders: [{ status, adjustment: null }] } } : null },
     };
-    await assert.rejects(applyEffectiveOrderPrices(tx as never, 'order', new Date()),
-      (error: any) => error.getResponse().code === 'FROZEN_PRICE_CHECKPOINT_RECONCILIATION_REQUIRED');
+    assert.deepEqual(await applyEffectiveOrderPrices(tx as never, 'order', new Date()), { changed: false, fundingHandled: false });
   });
 }
 

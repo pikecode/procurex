@@ -33,7 +33,7 @@ for (const mode of ['STORED_VALUE', 'CREDIT', 'COMPANY_TERM', 'SUPPLIER_TERM'] a
         await pricing.publishPrice({ productId: product.id, supplierId: supplier.id, salesPrice, supplyPrice: '9', effectiveAt: new Date('2000-01-01'), reason: 'Isolated matrix shared price' });
         const request = await db.purchaseRequest.create({ data: { requestNo: code, storeId: store.id, templateId: template.id,
           status: 'CONFIRMED', submittedAt: new Date('2026-09-20'), salesGoodsAmount: salesGoods, supplyGoodsAmount: '90',
-          items: { create: { productId: product.id, supplierId: supplier.id, quantity: '10', salesUnitPrice: salesPrice, supplyUnitPrice: '9', salesLineAmount: salesGoods, supplyLineAmount: '90' } } } });
+          items: { create: { productId: product.id, supplierId: supplier.id, settlementModeSnapshot: mode, settlementCycleSnapshot: 'MONTHLY', quantity: '10', salesUnitPrice: salesPrice, supplyUnitPrice: '9', salesLineAmount: salesGoods, supplyLineAmount: '90' } } } });
         const order = await db.supplierOrder.create({ data: { supplierOrderNo: code, requestId: request.id, storeId: store.id, supplierId: supplier.id,
           settlementMode: mode, settlementCycleSnapshot: 'MONTHLY', status: 'PUSHED', salesGoodsAmount: salesGoods, supplyGoodsAmount: '90',
           items: { create: { productId: product.id, quantity: '10', salesUnitPrice: salesPrice, supplyUnitPrice: '9', salesLineAmount: salesGoods, supplyLineAmount: '90' } } }, include: { items: true } });
@@ -52,12 +52,12 @@ for (const mode of ['STORED_VALUE', 'CREDIT', 'COMPANY_TERM', 'SUPPLIER_TERM'] a
           assert.equal(quote.templateId, template.id); assert.equal(quote.salesPrice.toString(), '10'); assert.equal(quote.supplyPrice.toString(), '9');
         }
         const run = await pricing.processRun(price.runId!);
-        assert.equal(run.affectedOrderCount, timing === 'PAST' ? 1 : 0);
+        assert.equal(run.affectedOrderCount, 0);
         const changed = await db.supplierOrder.findUniqueOrThrow({ where: { id: order.id } });
         await receiving.createReceipt(shipment.id, { expectedOrderVersion: changed.version, expectedReceiptRevision: 0,
           items: shipment.items.map(item => ({ shipmentItemId: item.id, receivedQuantity: '10' })) });
         const completed = await db.supplierOrder.findUniqueOrThrow({ where: { id: order.id } });
-        const expectedSales = mode === 'SUPPLIER_TERM' ? timing === 'PAST' ? '100.00' : '90.00' : timing === 'PAST' ? '130.00' : '120.00';
+        const expectedSales = mode === 'SUPPLIER_TERM' ? '90.00' : '120.00';
         const expectedSupply = '90.00';
         const expectedTotal = (Number(expectedSales) + 5).toFixed(2);
         assert.deepEqual([completed.status, completed.salesGoodsAmount.toFixed(2), completed.supplyGoodsAmount.toFixed(2)], ['COMPLETED', expectedSales, expectedSupply]);

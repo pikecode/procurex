@@ -7,7 +7,7 @@ await mkdir(output, { recursive: true });
 const browser = await chromium.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' });
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
-  const errors = []; let product = { id: 'p1', name: '测试大米', version: 1, categoryId: 'c1', baseUnitId: 'u1', defaultSalesPrice: '10', minOrderQty: '1', orderMultiple: '1', isActive: true, purchaseUnitConversion: null, imageFileId: null };
+  const errors = []; let product = { id: 'p1', name: '测试大米', version: 1, categoryId: 'c1', baseUnitId: 'u1', defaultSalesPrice: '10.123456', minOrderQty: '1', orderMultiple: '1', isActive: true, purchaseUnitConversion: null, imageFileId: null };
   let productWrites = 0;
   const user = { id: '11111111-1111-4111-8111-111111111111', displayName: '测试管理员', roles: ['ADMIN'], scope: { type: 'ADMIN' } };
   page.on('pageerror', error => errors.push(error.message));
@@ -18,6 +18,7 @@ try {
     if (method === 'PATCH' && path.endsWith('/products/p1')) {
       productWrites++;
       const body = route.request().postDataJSON();
+      assert.equal(body.defaultSalesPrice, '10.123456');
       assert.equal(Object.hasOwn(body, 'supplierIds'), false);
       assert.equal(Object.hasOwn(body, 'supplierPurchasePrices'), false);
       product = { ...product, ...body, version: 2 }; return fulfill(product);
@@ -34,8 +35,6 @@ try {
   });
   await page.goto('http://127.0.0.1:4174/products');
   assert.equal(await page.getByRole('menuitem', { name: '价格管理', exact: true }).count(), 0);
-  await page.goto('http://127.0.0.1:4174/prices?productId=p1');
-  await page.waitForURL('**/products');
   await page.getByRole('button', { name: '编辑测试大米', exact: true }).waitFor();
   assert.equal(await page.getByRole('button', { name: '供应商供货价测试大米', exact: true }).count(), 0);
   assert.equal(await page.getByRole('button', { name: '采购单位换算测试大米', exact: true }).count(), 0);
@@ -46,13 +45,13 @@ try {
   await page.locator('.ant-select-dropdown:visible').getByText('粮油', { exact: true }).click();
   assert.equal(await editor.getByRole('button', { name: '保存并维护采购价', exact: true }).count(), 0);
   assert.equal(await editor.getByLabel('生效时间', { exact: true }).count(), 0);
-  assert.equal(Number(await editor.getByLabel('商品价格（参考）', { exact: true }).inputValue()), 10);
+  assert.equal(Number(await editor.getByLabel('商品价格（参考）', { exact: true }).inputValue()), 10.123456);
   assert.equal(await editor.getByLabel('关联供应商', { exact: true }).count(), 0);
   assert.equal(await editor.getByLabel('关联供应商供货价', { exact: true }).count(), 0);
   await editor.getByLabel('商品名称', { exact: true }).fill('');
   await editor.getByRole('button', { name: '保存', exact: true }).click();
   await editor.getByLabel('商品名称', { exact: true }).waitFor({ state: 'visible' });
-  await editor.getByLabel('基本信息有错误', { exact: true }).waitFor();
+  await editor.getByText('请填写商品名称', { exact: true }).waitFor();
   assert.equal(productWrites, 0);
   await editor.getByLabel('商品名称', { exact: true }).fill('测试大米');
   for (const width of [1440, 390]) {

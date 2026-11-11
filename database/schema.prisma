@@ -686,6 +686,7 @@ model PriceChangeRunVersion {
 }
 
 model PriceChangeRunOrder {
+  skipReason String? @db.VarChar(160)
   runId           String                    @db.Uuid
   supplierOrderId String                    @db.Uuid
   status          PriceChangeRunOrderStatus @default(PENDING)
@@ -1443,4 +1444,19 @@ model AnnouncementRecipient {
 
   @@id([announcementId, userId])
   @@index([userId, signedAt])
+}
+
+model PriceManagementBatch {
+  id String @id @default(uuid()) @db.Uuid
+  actorUserId String @db.Uuid
+  status String @default("PREVIEW") @db.VarChar(20)
+  input Json
+  snapshot Json
+  preview Json
+  result Json?
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  expiresAt DateTime @db.Timestamptz(6)
+  publishedAt DateTime? @db.Timestamptz(6)
+
+  @@index([actorUserId, createdAt])
 }

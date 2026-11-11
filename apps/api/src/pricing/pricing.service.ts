@@ -1,13 +1,8 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { Decimal } from 'decimal.js';
-import { lineAmount, toMoney } from '../../../../packages/domain/src/money.js';
-import { effectiveOrderItemQuantity } from '../supplier-orders/fulfillment-status.js';
-import { lockFundingRequest, requestFundingWhere, synchronizeRequestFunding } from '../purchase-requests/request-funding.js';
-import { SupplierOrderStatus } from '../../../../packages/backend/generated/prisma/enums.js';
+import { toMoney } from '../../../../packages/domain/src/money.js';
 import { Prisma } from '../../../../packages/backend/generated/prisma/client.js';
 import { DatabaseService } from '../database/database.service.js';
 import { lockPricePublication } from './price-checkpoint.js';
-import { createFrozenPriceDocuments } from './frozen-price-adjustments.js';
 import { effectivePriceVersion } from './effective-price.js';
 
 export type PriceQuote = {
@@ -35,6 +30,7 @@ export type PriceChangeRunView = {
   orders: Array<{
     supplierOrderId: string;
     status: 'PENDING' | 'SUCCEEDED' | 'FAILED';
+    skipReason: string | null;
     salesDelta: string;
     supplyDelta: string;
     adjustment: { id: string; previousSalesPrice: string; newSalesPrice: string; previousSupplyPrice: string; newSupplyPrice: string } | null;
@@ -86,43 +82,9 @@ export class PricingService {
       where: { productId_supplierId_templateKey: { productId: input.productId, supplierId: input.supplierId, templateKey: input.templateId ?? '' } },
       include: { versions: { orderBy: [{ effectiveAt: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }] } },
     });
-    const nextVersion = scope?.versions.find((version) => version.effectiveAt > input.effectiveAt);
-    const orders = await this.database.client.supplierOrder.findMany({
-      where: {
-        supplierId: input.supplierId,
-        status: { notIn: [SupplierOrderStatus.COMPLETED, SupplierOrderStatus.CANCELED, SupplierOrderStatus.REJECTED] },
-        items: { some: { productId: input.productId } },
-      },
-      include: {
-        request: { select: { submittedAt: true, templateId: true } },
-        items: { where: { productId: input.productId }, include: { shipmentItems: true, discrepancies: { include: { returnRecord: true } } } },
-      },
-    });
-    const impacted = (await Promise.all(orders.map(async (order) => {
-      const baseline = order.firstShippedAt ?? order.request.submittedAt;
-      if (baseline < input.effectiveAt || (nextVersion && baseline >= nextVersion.effectiveAt)) return [];
-      if (input.templateId && order.request.templateId !== input.templateId) return [];
-      const current = await effectivePriceVersion(this.database.client, input.productId, input.supplierId, baseline, order.request.templateId);
-      const item = order.items[0];
-      if (!item) return [];
-      const salesPrice = input.templateId || !current?.scope.templateKey ? input.salesPrice : current.salesPrice;
-      const supplyPrice = input.templateId ? current?.supplyPrice ?? input.supplyPrice : input.supplyPrice;
-      if (!input.templateId && current?.scope.templateKey && lineAmount(effectiveOrderItemQuantity(item), salesPrice).eq(item.salesLineAmount) && lineAmount(effectiveOrderItemQuantity(item), supplyPrice).eq(item.supplyLineAmount)) return [];
-      return [{
-        supplierOrderId: order.id,
-        supplierOrderNo: order.supplierOrderNo,
-        salesDelta: lineAmount(effectiveOrderItemQuantity(item), salesPrice).minus(item.salesLineAmount).toFixed(2),
-        supplyDelta: lineAmount(effectiveOrderItemQuantity(item), supplyPrice).minus(item.supplyLineAmount).toFixed(2),
-      }];
-    }))).flat();
-    return {
-      scopeId: scope?.id ?? '',
-      effectiveAt: input.effectiveAt.toISOString(),
-      affectedOrderCount: impacted.length,
-      salesDelta: impacted.reduce((sum, order) => sum.plus(order.salesDelta), toMoney(0)).toFixed(2),
-      supplyDelta: impacted.reduce((sum, order) => sum.plus(order.supplyDelta), toMoney(0)).toFixed(2),
-      orders: impacted,
-    };
+    // Supplier orders are already procurement-confirmed and retain their price snapshots.
+    return { scopeId: scope?.id ?? '', effectiveAt: input.effectiveAt.toISOString(),
+      affectedOrderCount: 0, salesDelta: '0.00', supplyDelta: '0.00', orders: [] };
   }
 
   async publishPrice(input: PublishPriceInput, transaction?: Prisma.TransactionClient): Promise<PriceQuote> {
@@ -155,33 +117,7 @@ export class PricingService {
           data: { initialSalesPrice: current.salesPrice },
         });
       }
-      const nextVersion = await tx.priceVersion.findFirst({
-        where: { scopeId: scope.id, effectiveAt: { gt: input.effectiveAt } },
-        orderBy: { effectiveAt: 'asc' },
-      });
-      const orders = await tx.supplierOrder.findMany({
-        where: {
-          supplierId: input.supplierId,
-          status: { notIn: [SupplierOrderStatus.COMPLETED, SupplierOrderStatus.CANCELED, SupplierOrderStatus.REJECTED] },
-          items: { some: { productId: input.productId } },
-        },
-        include: { request: { select: { submittedAt: true, templateId: true } }, items: { where: { productId: input.productId }, include: { shipmentItems: true, discrepancies: { include: { returnRecord: true } } } } },
-      });
-      const impacted = (await Promise.all(orders.map(async (order) => {
-        const baseline = order.firstShippedAt ?? order.request.submittedAt;
-        const item = order.items[0];
-        if (!item || baseline < input.effectiveAt || (nextVersion && baseline >= nextVersion.effectiveAt)) return [];
-        if (input.templateId && order.request.templateId !== input.templateId) return [];
-        const current = await effectivePriceVersion(tx, input.productId, input.supplierId, baseline, order.request.templateId);
-        const salesPrice = input.templateId || !current?.scope.templateKey ? input.salesPrice : current.salesPrice;
-        const supplyPrice = input.templateId ? current?.supplyPrice ?? input.supplyPrice : input.supplyPrice;
-        if (!input.templateId && current?.scope.templateKey && lineAmount(effectiveOrderItemQuantity(item), salesPrice).eq(item.salesLineAmount) && lineAmount(effectiveOrderItemQuantity(item), supplyPrice).eq(item.supplyLineAmount)) return [];
-        return [{
-          supplierOrderId: order.id,
-          salesDelta: lineAmount(effectiveOrderItemQuantity(item), salesPrice).minus(item.salesLineAmount).toFixed(2),
-          supplyDelta: lineAmount(effectiveOrderItemQuantity(item), supplyPrice).minus(item.supplyLineAmount).toFixed(2),
-        }];
-      }))).flat();
+      const impacted: Array<{ supplierOrderId: string; salesDelta: string; supplyDelta: string }> = [];
       const run = await tx.priceChangeRun.create({
         data: {
           affectedOrderCount: impacted.length,
@@ -225,6 +161,7 @@ export class PricingService {
       orders: run.orders.map((order) => ({
         supplierOrderId: order.supplierOrderId,
         status: order.status,
+        skipReason: order.skipReason,
         salesDelta: order.salesDelta.toString(),
         supplyDelta: order.supplyDelta.toString(),
         adjustment: order.adjustment
@@ -244,6 +181,7 @@ export class PricingService {
   async processRun(id: string, transaction?: Prisma.TransactionClient): Promise<PriceChangeRunView> {
     const execute = async (tx: Prisma.TransactionClient) => {
       await lockPricePublication(tx);
+      await tx.$queryRaw`SELECT id FROM "PriceChangeRun" WHERE id = ${id}::uuid FOR UPDATE`;
       const run = await tx.priceChangeRun.findUnique({
         where: { id },
         include: {
@@ -253,89 +191,13 @@ export class PricingService {
       });
       if (!run) throw new NotFoundException({ code: 'PRICE_CHANGE_RUN_NOT_FOUND', message: 'Price change run was not found' });
       if (run.status !== 'PENDING') throw new ConflictException({ code: 'PRICE_CHANGE_RUN_ALREADY_PROCESSED', message: 'Price change run has already been processed' });
-      const version = run.versions[0]?.priceVersion;
-      if (!version) throw new ConflictException({ code: 'PRICE_CHANGE_RUN_INVALID', message: 'Price change run has no price version' });
-
-      for (const runOrder of run.orders) {
-        await lockSupplierOrder(tx, runOrder.supplierOrderId);
-        const lockedRunOrder = await tx.priceChangeRunOrder.findUniqueOrThrow({ where: {
-          runId_supplierOrderId: { runId: id, supplierOrderId: runOrder.supplierOrderId },
-        } });
-        if (lockedRunOrder.status !== 'PENDING') continue;
-        const order = await tx.supplierOrder.findUnique({
-          where: { id: runOrder.supplierOrderId },
-          include: { items: { where: { productId: version.scope.productId }, include: { shipmentItems: true, discrepancies: { include: { returnRecord: true } } } }, request: { select: { submittedAt: true, templateId: true } } },
-        });
-        const item = order?.items[0];
-        if (!order || !item || order.status === SupplierOrderStatus.COMPLETED || order.status === SupplierOrderStatus.CANCELED || order.status === SupplierOrderStatus.REJECTED) {
-          await tx.priceChangeRunOrder.update({ where: { runId_supplierOrderId: { runId: id, supplierOrderId: runOrder.supplierOrderId } }, data: { status: 'FAILED' } });
-          continue;
-        }
-        const baseline = order.firstShippedAt ?? order.request.submittedAt;
-        const currentVersion = await effectivePriceVersion(tx, item.productId, order.supplierId, baseline, order.request.templateId);
-        if (!currentVersion || (version.scope.templateKey ? currentVersion.id : currentVersion.supplyVersionId) !== version.id) {
-          await tx.priceChangeRunOrder.update({
-            where: { runId_supplierOrderId: { runId: id, supplierOrderId: runOrder.supplierOrderId } },
-            data: { status: 'SUCCEEDED', salesDelta: 0, supplyDelta: 0 },
-          });
-          continue;
-        }
-        const quantity = effectiveOrderItemQuantity(item);
-        const salesDelta = lineAmount(quantity, currentVersion.salesPrice).minus(item.salesLineAmount);
-        const supplyDelta = lineAmount(quantity, currentVersion.supplyPrice).minus(item.supplyLineAmount);
-        await tx.orderItem.update({
-          where: { id: item.id },
-          data: {
-            salesPriceVersionId: currentVersion.id, supplyPriceVersionId: currentVersion.supplyVersionId,
-            salesUnitPrice: currentVersion.salesPrice,
-            supplyUnitPrice: currentVersion.supplyPrice,
-            salesLineAmount: lineAmount(quantity, currentVersion.salesPrice),
-            supplyLineAmount: lineAmount(quantity, currentVersion.supplyPrice),
-          },
-        });
-        await tx.supplierOrder.update({
-          where: { id: order.id },
-          data: { salesGoodsAmount: { increment: salesDelta }, supplyGoodsAmount: { increment: supplyDelta }, version: { increment: 1 } },
-        });
-        const request = await tx.purchaseRequest.update({
-          where: { id: order.requestId },
-          data: { salesGoodsAmount: { increment: salesDelta }, supplyGoodsAmount: { increment: supplyDelta }, version: { increment: 1 } },
-        });
-        await tx.requestItem.updateMany({ where: { requestId: request.id, supplierId: order.supplierId, productId: item.productId }, data: {
-          priceVersionId: currentVersion.id, supplyPriceVersionId: currentVersion.supplyVersionId, salesUnitPrice: currentVersion.salesPrice, supplyUnitPrice: currentVersion.supplyPrice,
-          salesLineAmount: lineAmount(quantity, currentVersion.salesPrice), supplyLineAmount: lineAmount(quantity, currentVersion.supplyPrice),
-        } });
-        const adjustment = await tx.priceChangeAdjustment.create({
-          data: {
-            runId: id,
-            supplierOrderId: order.id,
-            orderItemId: item.id,
-            previousSalesPrice: item.salesUnitPrice,
-            newSalesPrice: currentVersion.salesPrice,
-            previousSupplyPrice: item.supplyUnitPrice,
-            newSupplyPrice: currentVersion.supplyPrice,
-            salesDelta,
-            supplyDelta,
-          },
-        });
-        const hasFunding = await tx.fundingAllocation.count({ where: requestFundingWhere(request.id) });
-        if (hasFunding) {
-          await synchronizeRequestFunding(tx, request.id, { sourceId: adjustment.id, priceAdjustmentId: adjustment.id });
-        } else {
-          // Legacy orders without booked funds must not acquire fictional payment through repricing.
-          await tx.purchaseRequest.update({ where: { id: request.id }, data: {
-            shortfallAmount: order.settlementMode === 'STORED_VALUE' ? Decimal.max(0, new Decimal(request.salesGoodsAmount).minus(request.paidAmount)) : 0,
-          } });
-        }
-        await createFrozenPriceDocuments(tx, { order, baseline, adjustmentId: adjustment.id, itemId: item.id, quantity,
-          salesDelta, supplyDelta, salesPrice: new Decimal(currentVersion.salesPrice), supplyPrice: new Decimal(currentVersion.supplyPrice) });
-        await tx.priceChangeRunOrder.update({
-          where: { runId_supplierOrderId: { runId: id, supplierOrderId: order.id } },
-          data: { status: 'SUCCEEDED', salesDelta, supplyDelta },
-        });
-      }
+      // Retire outstanding legacy repricing work without rewriting confirmed orders.
+      // Preserve completed adjustments and their audit trail.
+      await tx.priceChangeRunOrder.updateMany({ where: { runId: id, status: 'PENDING' },
+        data: { status: 'SUCCEEDED', skipReason: 'PROCUREMENT_CONFIRMED_PRICE_LOCKED', salesDelta: 0, supplyDelta: 0 } });
+      const actual = await tx.priceChangeAdjustment.aggregate({ where: { runId: id }, _sum: { salesDelta: true, supplyDelta: true }, _count: true });
       const failedOrders = await tx.priceChangeRunOrder.count({ where: { runId: id, status: 'FAILED' } });
-      await tx.priceChangeRun.update({ where: { id }, data: { status: failedOrders ? 'FAILED' : 'SUCCEEDED' } });
+      await tx.priceChangeRun.update({ where: { id }, data: { status: failedOrders ? 'FAILED' : 'SUCCEEDED', affectedOrderCount: actual._count, salesDelta: actual._sum.salesDelta ?? 0, supplyDelta: actual._sum.supplyDelta ?? 0 } });
       return this.getRun(id, tx);
     };
     return transaction ? execute(transaction) : this.database.client.$transaction(execute);
@@ -429,16 +291,4 @@ export class PricingService {
       if (!supply || !supply.supplyPrice.equals(input.supplyPrice)) throw new ConflictException({ code: 'TEMPLATE_SUPPLY_PRICE_READ_ONLY', message: 'Template prices must use the effective shared supplier cost; publish cost changes in the shared scope' });
     }
   }
-}
-
-async function lockSupplierOrder(tx: Prisma.TransactionClient, supplierOrderId: string): Promise<void> {
-  const order = await tx.supplierOrder.findUniqueOrThrow({ where: { id: supplierOrderId }, select: { storeId: true, requestId: true } });
-  await lockFundingRequest(tx, order.storeId, order.requestId);
-  const ids = (['DIRECT', 'STORE_RECEIVABLE', 'SUPPLIER_PAYABLE'] as const).map(kind => settlementItemId(kind, supplierOrderId)).sort();
-  for (const id of ids) await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${id}::text, 0))`;
-  await tx.$queryRaw`SELECT id FROM "SupplierOrder" WHERE id = ${supplierOrderId}::uuid FOR UPDATE`;
-}
-
-function settlementItemId(kind: 'STORE_RECEIVABLE' | 'SUPPLIER_PAYABLE' | 'DIRECT', supplierOrderId: string): string {
-  return Buffer.from(JSON.stringify({ kind, supplierOrderId })).toString('base64url');
 }

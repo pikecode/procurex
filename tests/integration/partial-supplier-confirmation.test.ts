@@ -24,6 +24,7 @@ test('partial supplier confirmation retains unfunded groups and reserves only ne
         const supplier = await tx.supplier.create({ data: { code: `${code}-${index}`, name: `${code}-${index}`, deliveryMode: 'SELF', defaultSettlementMode: modes[index]!, defaultSettlementCycle: 'MONTHLY' } });
         const product = await tx.product.create({ data: { sku: `${code}-${index}`, name: `${code}-${index}`, categoryId: category.id, baseUnitId: unit.id } });
         await tx.supplierProduct.create({ data: { supplierId: supplier.id, productId: product.id, supplyEnabled: true } });
+        await tx.priceScope.create({ data: { productId: product.id, supplierId: supplier.id, templateKey: '', versions: { create: { salesPrice: amounts[index]!, supplyPrice: amounts[index]!, effectiveAt: new Date('2020-01-01'), reason: 'confirmation fixture' } } } });
         lines.push({ supplierId: supplier.id, productId: product.id, quantity: '1', salesUnitPrice: amounts[index]!, supplyUnitPrice: amounts[index]!, salesLineAmount: amounts[index]!, supplyLineAmount: amounts[index]!, settlementModeSnapshot: modes[index]!, settlementCycleSnapshot: 'MONTHLY' });
       }
       const request = await tx.purchaseRequest.create({ data: { requestNo: code, storeId: store.id, templateId: template.id, status: 'PENDING_FUNDS', storedValueOnReceipt: true, salesGoodsAmount: '100', supplyGoodsAmount: '100', items: { create: lines } } });

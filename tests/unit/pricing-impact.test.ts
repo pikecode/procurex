@@ -1,46 +1,24 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { PricingService } from '../../apps/api/src/pricing/pricing.service.js';
+import { applyEffectiveOrderPrices } from '../../apps/api/src/pricing/price-checkpoint.js';
 
-test('price impact preview limits the effective interval and excludes completed orders', async () => {
-  let query: any;
-  const service = new PricingService({
-    client: {
-      priceVersion: { findFirst: async () => null },
-      priceScope: { findUnique: async () => ({
-        id: 'scope-1',
-        versions: [
-          { effectiveAt: new Date('2026-09-01T00:00:00Z'), revision: 2 },
-          { effectiveAt: new Date('2026-10-01T00:00:00Z'), revision: 3 },
-        ],
-      }) },
-      supplierOrder: { findMany: async (value: any) => {
-        query = value;
-        return [
-          {
-            id: 'order-1', supplierOrderNo: 'SO-1', firstShippedAt: null,
-            request: { submittedAt: new Date('2026-09-15T00:00:00Z') },
-            items: [{ quantity: '10', salesUnitPrice: '10', supplyUnitPrice: '8', salesLineAmount: '100', supplyLineAmount: '80', shipmentItems: [], discrepancies: [] }],
-          },
-          {
-            id: 'order-after-next-price', supplierOrderNo: 'SO-2', firstShippedAt: null,
-            request: { submittedAt: new Date('2026-10-01T00:00:00Z') }, items: [],
-          },
-        ];
-      } },
-    },
-  } as any);
+test('backdated and future publications leave confirmed orders unaffected', async () => {
+  const service = new PricingService({ client: {
+    priceScope: { findUnique: async () => ({ id: 'scope-1', versions: [] }) },
+    supplierOrder: { findMany: () => { throw new Error('Confirmed orders must not be repriced'); } },
+  } } as any);
+  for (const effectiveAt of [new Date('2020-01-01Z'), new Date('2099-01-01Z')]) {
+    const preview = await service.previewImpact({ productId: 'product-1', supplierId: 'supplier-1', salesPrice: '12', supplyPrice: '9', effectiveAt });
+    assert.equal(preview.affectedOrderCount, 0);
+    assert.equal(preview.salesDelta, '0.00');
+    assert.equal(preview.supplyDelta, '0.00');
+    assert.deepEqual(preview.orders, []);
+  }
+});
 
-  const preview = await service.previewImpact({
-    productId: 'product-1', supplierId: 'supplier-1', salesPrice: '12', supplyPrice: '9', effectiveAt: new Date('2026-09-01T00:00:00Z'),
-  });
-  assert.deepEqual(query.where.status.notIn, ['COMPLETED', 'CANCELED', 'REJECTED']);
-  assert.equal(preview.affectedOrderCount, 1);
-  assert.equal(preview.salesDelta, '20.00');
-  assert.equal(preview.supplyDelta, '10.00');
-  assert.equal(preview.orders[0]?.supplierOrderId, 'order-1');
-  const sameTimePreview = await service.previewImpact({
-    productId: 'product-1', supplierId: 'supplier-1', salesPrice: '12', supplyPrice: '9', effectiveAt: new Date('2026-10-01T00:00:00Z'),
-  });
-  assert.equal(sameTimePreview.affectedOrderCount, 0);
+test('shipment and receipt checkpoints never query current prices or mutate orders', async () => {
+  const forbidden = new Proxy({}, { get() { throw new Error('Snapshot checkpoint must not access mutable prices'); } });
+  assert.deepEqual(await applyEffectiveOrderPrices(forbidden as any, 'order-1', new Date(), { deferCreditShortfall: true }),
+    { changed: false, fundingHandled: false });
 });

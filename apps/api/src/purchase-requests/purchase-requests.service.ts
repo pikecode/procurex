@@ -1112,6 +1112,7 @@ export class PurchaseRequestsService {
     const suppliersById = new Map(suppliers.map((supplier) => [supplier.id, supplier]));
 
     const execute = async (tx: Prisma.TransactionClient) => {
+      await lockPricePublication(tx);
       await lockCatalog(tx, true);
       for (const item of effectiveItems) {
         const available = await tx.supplierProduct.findFirst({ where: { supplierId: item.supplierId, productId: item.productId,
@@ -1120,6 +1121,21 @@ export class PurchaseRequestsService {
       }
       await lockFundingRequest(tx, request.storeId, request.id);
       await requireRequestVersion(tx, request.id, expectedVersion);
+      const pricedAt = new Date();
+      // Only pending suppliers are repriced; existing supplier orders remain immutable.
+      for (const item of effectiveItems) {
+        const price = await effectivePriceVersion(tx, item.productId, item.supplierId, pricedAt, request.templateId);
+        if (!price) throw new ConflictException({ code: 'PRICE_NOT_FOUND', message: '商品缺少有效价格，请维护价格后再确认' });
+        const data = { priceVersionId: price.id, supplyPriceVersionId: price.supplyVersionId,
+          salesUnitPrice: new Decimal(price.salesPrice), supplyUnitPrice: new Decimal(price.supplyPrice),
+          salesLineAmount: lineAmount(item.quantity, price.salesPrice), supplyLineAmount: lineAmount(item.quantity, price.supplyPrice) };
+        await tx.requestItem.update({ where: { id: item.id }, data });
+        Object.assign(item, data);
+      }
+      await tx.purchaseRequest.update({ where: { id }, data: {
+        salesGoodsAmount: request.items.reduce((sum, item) => sum.plus(item.salesLineAmount), new Decimal(0)),
+        supplyGoodsAmount: request.items.reduce((sum, item) => sum.plus(item.supplyLineAmount), new Decimal(0)),
+      } });
       const account = await tx.storeAccount.findUniqueOrThrow({ where: { storeId: request.storeId } });
       const pendingAllocations = await tx.fundingAllocation.findMany({ where: { requestId: id, active: true, supplierOrderId: null } });
       const ownStored = pendingAllocations.filter(row => row.method === 'STORED_VALUE').reduce((sum, row) => sum.plus(row.netPaid).plus(row.reservedAmount), new Decimal(0));

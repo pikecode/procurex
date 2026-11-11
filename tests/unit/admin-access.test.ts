@@ -13,7 +13,7 @@ test('admin page whitelist covers the six fixed roles and rejects direct unautho
     assert.equal(canAccessPage(user, '/collection-accounts'), ['ADMIN', 'HQ_FINANCE'].includes(role));
     assert.equal(canAccessPage(user, '/discrepancies'), ['ADMIN', 'SUPPLIER'].includes(role));
     assert.equal(canAccessPage(user, '/store-orders'), role.startsWith('STORE'));
-    assert.equal(canAccessPage(user, '/prices'), ['ADMIN', 'PURCHASER', 'HQ_FINANCE'].includes(role));
+    assert.equal(canAccessPage(user, '/prices'), ['ADMIN', 'PURCHASER'].includes(role));
     assert.equal(canAccessPage(user, '/unregistered'), false);
   }
 });

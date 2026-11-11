@@ -8,7 +8,7 @@ import { modalWidth } from '../lib/theme';
 import { getSession, hasRole, request, type User } from '../lib/api';
 import { useRows } from '../lib/useRows';
 import { positiveIntegerRule } from '../lib/catalogTypes';
-import { money } from '../lib/money';
+const referencePrice = (value: string | null) => value ?? '—';
 
 interface Product { id: string; name: string; sku: string | null; version: number; categoryId: string; baseUnitId: string; brandId: string | null; brand: string | null; defaultSalesPrice: string | null; minOrderQty: string; orderMultiple: string; isActive: boolean; imageFileId: string | null; purchaseUnitConversion: { purchaseUnitId: string; salesUnitsPerPurchaseUnit: string } | null }
 interface Named { id: string; name: string }
@@ -170,10 +170,10 @@ const useNarrow = () => { const [narrow, setNarrow] = useState(() => typeof wind
           columns={[
             { title: '图片', width: 72, render: (_, row) => <ProductImage id={row.imageFileId} /> },
             { title: '商品名称', dataIndex: 'name', ellipsis: narrow, render: (_, row) => <span className="product-cell-name" title={row.name}>{row.name}</span> },
-            ...(narrow ? [{ title: '商品价格（参考）', dataIndex: 'defaultSalesPrice', align: 'right' as const, width: 118, render: money }] : [
+            ...(narrow ? [{ title: '商品价格（参考）', dataIndex: 'defaultSalesPrice', align: 'right' as const, width: 118, render: referencePrice }] : [
               { title: '分类', width: 130, render: (_: unknown, row: Product) => categories.rows.find(item => item.id === row.categoryId)?.name || '-' },
               { title: '销售单位', width: 92, render: (_: unknown, row: Product) => units.rows.find(item => item.id === row.baseUnitId)?.name || '-' },
-              { title: '商品价格（参考）', dataIndex: 'defaultSalesPrice', align: 'right' as const, width: 140, render: money },
+              { title: '商品价格（参考）', dataIndex: 'defaultSalesPrice', align: 'right' as const, width: 140, render: referencePrice },
               { title: '状态', width: 72, render: (_: unknown, row: Product) => <Tag color={row.isActive ? 'green' : 'default'}>{row.isActive ? '启用' : '停用'}</Tag> },
             ]),
             { title: '操作', align: 'right' as const, width: 168, fixed: narrow ? undefined : 'right', render: (_, row) => <RowActions ariaLabel={row.name} actions={[
@@ -196,7 +196,7 @@ const useNarrow = () => { const [narrow, setNarrow] = useState(() => typeof wind
         <Form.Item className="full-width" name="name" label="商品名称" rules={[{ required: true, whitespace: true, message: '请填写商品名称' }, { validator: (_, value) => value && data.rows.some(row => row.id !== editing?.id && row.name.trim().toLocaleLowerCase() === value.trim().toLocaleLowerCase()) ? Promise.reject(new Error('商品名称已存在，请使用其他名称')) : Promise.resolve() }]}><Input maxLength={200} /></Form.Item>
         <Form.Item name="categoryId" label="商品分类" rules={[{ required: true, message: '请选择商品分类' }]}><TreeSelect showSearch treeNodeFilterProp="title" treeDefaultExpandAll treeData={categoryTree} /></Form.Item>
         <Form.Item name="baseUnitId" label="销售单位" rules={[{ required: true, message: '请选择销售单位' }]}><Select showSearch optionFilterProp="label" options={options(units.rows)} onChange={() => form.setFieldsValue({ purchaseUnitId: undefined, salesUnitsPerPurchaseUnit: undefined })} /></Form.Item>
-        <Form.Item name="defaultSalesPrice" label="商品价格（参考）" rules={decimal('商品价格', 2)}><InputNumber aria-label="商品价格（参考）" stringMode min="0" precision={2} suffix={salesUnitId ? `元/${units.rows.find(row => row.id === salesUnitId)?.name || '销售单位'}` : '元'} style={{ width: '100%' }} /></Form.Item>
+        <Form.Item name="defaultSalesPrice" label="商品价格（参考）" rules={decimal('商品价格', 6)}><InputNumber aria-label="商品价格（参考）" stringMode min="0" precision={6} suffix={salesUnitId ? `元/${units.rows.find(row => row.id === salesUnitId)?.name || '销售单位'}` : '元'} style={{ width: '100%' }} /></Form.Item>
         <Form.Item name="storageCondition" label="储存条件"><Select options={[{ value: 'AMBIENT', label: '常温' }, { value: 'CHILLED', label: '冷藏' }, { value: 'FROZEN', label: '冷冻' }, { value: 'WARM', label: '保温' }]} /></Form.Item>
         <Form.Item name="brandId" label="品牌"><Select placeholder={editing?.brandId ? undefined : editing?.brand || undefined} allowClear showSearch optionFilterProp="label" options={options(brands.rows)} /></Form.Item>
         <Form.Item name="specification" label="规格"><Input maxLength={240} /></Form.Item>

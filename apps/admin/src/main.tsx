@@ -20,6 +20,7 @@ const Directories = lazy(() => import('./pages/Directories'));
 const CatalogRegistries = lazy(() => import('./pages/CatalogRegistries'));
 const Products = lazy(() => import('./pages/Products'));
 const Suppliers = lazy(() => import('./pages/Suppliers'));
+const PriceManagement = lazy(() => import('./pages/PriceManagement'));
 const Templates = lazy(() => import('./pages/Templates'));
 const PurchaseWorkspace = lazy(() => import('./pages/PurchaseWorkspace'));
 const SupplierOrders = lazy(() => import('./pages/SupplierOrders'));
@@ -50,6 +51,7 @@ function Login({ authenticated }: { authenticated: (user: User) => void }) {
   </section></main>;
 }
 const labels: Record<string, string> = { '/stores': '门店管理', '/store-groups': '门店分组', '/collection-accounts': '收款账户', '/categories': '商品分类', '/brands': '品牌管理', '/units': '单位管理', '/products': '商品管理', '/suppliers': '供应商管理', '/logistics-companies': '物流公司', '/templates': '订货模板', '/purchase-requests': '采购申请', '/supplier-orders': '供应商订单', '/discrepancies': '收货差异' };
+labels['/prices'] = '统一价格管理';
 labels['/reports'] = '业务报表'; labels['/settlement-differences'] = '结算差异';
 labels['/commands'] = '命令诊断';
 labels['/users'] = '用户管理';
@@ -70,7 +72,7 @@ function Shell({ user, signedOut }: { user: User; signedOut: () => void }) {
       { key: '/logistics-companies', label: '物流公司', icon: <Building2 size={16} /> },
     ] },
     { key: 'catalog', label: '商品资料', icon: <Package size={17} />, children: ['products', 'categories', 'brands', 'units'].map(kind => ({ key: `/${kind}`, label: labels[`/${kind}`], icon: <Folders size={16} /> })) },
-    ...(hasRole(user, 'ADMIN', 'PURCHASER') ? [{ key: 'ordering', label: '订货配置', icon: <SlidersHorizontal size={17} />, children: ['templates'].map(kind => ({ key: `/${kind}`, label: labels[`/${kind}`], icon: <Folders size={16} /> })) }] : []),
+    ...(hasRole(user, 'ADMIN', 'PURCHASER') ? [{ key: 'ordering', label: '订货配置', icon: <SlidersHorizontal size={17} />, children: ['templates', 'prices'].map(kind => ({ key: `/${kind}`, label: labels[`/${kind}`], icon: <Folders size={16} /> })) }] : []),
     { key: 'procurement', label: '采购履约', icon: <ShoppingCart size={17} />, children: ['purchase-requests', 'supplier-orders', ...(hasRole(user, 'ADMIN') ? ['discrepancies'] : [])].map(kind => ({ key: `/${kind}`, label: labels[`/${kind}`], icon: <Folders size={16} /> })) },
     ...(central || multiStore || hasRole(user, 'PURCHASER') ? [{ key: 'finance', label: '财务结算', icon: <Landmark size={17} />, children: [{ key: '/store-finance', label: '门店财务', icon: <Landmark size={16} /> }, { key: '/finance', label: billingLabel, icon: <Landmark size={16} /> }, { key: '/settlement-differences', label: '结算差异', icon: <Landmark size={16} /> }, { key: '/collection-accounts', label: '收款账户', icon: <Landmark size={16} /> }] }] : []),
   ];
@@ -139,7 +141,7 @@ function Shell({ user, signedOut }: { user: User; signedOut: () => void }) {
       <Route path="/suppliers" element={<Suppliers user={user} />} />
       <Route path="/logistics-companies" element={<CatalogRegistries key="logistics-companies" kind="logistics-companies" user={user} />} />
       <Route path="/templates" element={<Templates />} />
-      <Route path="/prices" element={<Navigate to="/products" replace />} />
+      <Route path="/prices" element={<PriceManagement user={user} />} />
       <Route path="/purchase-requests" element={<PurchaseWorkspace user={user} />} />
       <Route path="/supplier-orders" element={supplierRole ? <SupplierWorkspace user={user} /> : <SupplierOrders user={user} />} />
       <Route path="/discrepancies" element={<Discrepancies user={user} />} />
