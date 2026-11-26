@@ -1,3 +1,4 @@
+import { visibleStatement } from '../periodic-statements/periodic-policy.js';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import sharp from 'sharp';
@@ -15,8 +16,8 @@ export class FilesService {
 
   async create(ownerId: string, input: { filename: string; mimeType: string; sizeBytes: number; purpose: string }, roles?: string[]) {
     if (roles && ['RECHARGE', 'CLEARING'].includes(input.purpose) && !roles.some(role => ['ADMIN', 'HQ_FINANCE'].includes(role))) throw new ForbiddenException({ code: 'FILE_PURPOSE_FORBIDDEN', message: 'Account document evidence requires central finance' });
-    if (roles && !(input.purpose === 'ANNOUNCEMENT' ? roles.some(role => ['ADMIN', 'PURCHASER', 'PURCHASE_FOLLOWER'].includes(role)) : input.purpose === 'PRODUCT' ? roles.some(role => ['ADMIN', 'PURCHASER'].includes(role)) : ['SHIPMENT_ADJUSTMENT', 'RECEIPT_EXCEPTION_REPLY'].includes(input.purpose) ? roles.some(role => ['ADMIN', 'SUPPLIER'].includes(role)) : roles.some(role => ['ADMIN', 'HQ_FINANCE', 'STORE', 'STORE_FINANCE'].includes(role)))) throw new ForbiddenException({ code: 'FILE_PURPOSE_FORBIDDEN', message: 'File purpose is not allowed for the current role' });
-    if (!['ANNOUNCEMENT', 'PAYMENT', 'RECEIPT', 'PRODUCT', 'RECHARGE', 'CLEARING', 'SHIPMENT_ADJUSTMENT', 'RECEIPT_EXCEPTION_REPLY'].includes(input.purpose) || typeof input.filename !== 'string' || !input.filename.trim() || !mimeTypes.has(input.mimeType) || (['ANNOUNCEMENT', 'RECEIPT', 'PRODUCT', 'RECHARGE', 'CLEARING', 'SHIPMENT_ADJUSTMENT', 'RECEIPT_EXCEPTION_REPLY'].includes(input.purpose) && !input.mimeType.startsWith('image/')) || !Number.isInteger(input.sizeBytes) || input.sizeBytes < 1 || input.sizeBytes > (input.purpose === 'PRODUCT' ? 2 * 1024 * 1024 : MAX_BYTES) || input.filename.length > 255) {
+    if (roles && !(input.purpose === 'PURCHASE_PREPAYMENT' ? roles.some(role => ['ADMIN', 'PURCHASER', 'PURCHASE_FOLLOWER'].includes(role)) : input.purpose === 'STATEMENT_CONFIRMATION' ? roles.some(role => ['ADMIN', 'PURCHASER', 'PURCHASE_FOLLOWER', 'STORE', 'REGION_CHEF', 'STORE_FINANCE', 'HQ_FINANCE', 'REGION_FINANCE', 'GENERAL_MANAGER'].includes(role)) : input.purpose === 'ANNOUNCEMENT' ? roles.some(role => ['ADMIN', 'PURCHASER', 'PURCHASE_FOLLOWER'].includes(role)) : input.purpose === 'PRODUCT' ? roles.some(role => ['ADMIN', 'PURCHASER'].includes(role)) : ['SHIPMENT_ADJUSTMENT', 'RECEIPT_EXCEPTION_REPLY'].includes(input.purpose) ? roles.some(role => ['ADMIN', 'SUPPLIER'].includes(role)) : roles.some(role => ['ADMIN', 'HQ_FINANCE', 'STORE', 'STORE_FINANCE'].includes(role)))) throw new ForbiddenException({ code: 'FILE_PURPOSE_FORBIDDEN', message: 'File purpose is not allowed for the current role' });
+    if (!['PURCHASE_PREPAYMENT', 'STATEMENT_CONFIRMATION', 'ANNOUNCEMENT', 'PAYMENT', 'RECEIPT', 'PRODUCT', 'RECHARGE', 'CLEARING', 'SHIPMENT_ADJUSTMENT', 'RECEIPT_EXCEPTION_REPLY'].includes(input.purpose) || typeof input.filename !== 'string' || !input.filename.trim() || !mimeTypes.has(input.mimeType) || (['PURCHASE_PREPAYMENT', 'STATEMENT_CONFIRMATION', 'ANNOUNCEMENT', 'RECEIPT', 'PRODUCT', 'RECHARGE', 'CLEARING', 'SHIPMENT_ADJUSTMENT', 'RECEIPT_EXCEPTION_REPLY'].includes(input.purpose) && !input.mimeType.startsWith('image/')) || !Number.isInteger(input.sizeBytes) || input.sizeBytes < 1 || input.sizeBytes > (input.purpose === 'PRODUCT' ? 2 * 1024 * 1024 : MAX_BYTES) || input.filename.length > 255) {
       throw new ConflictException({ code: 'FILE_METADATA_INVALID', message: 'Evidence must be a supported file no larger than 10 MiB; receipt evidence requires JPEG or PNG' });
     }
     await this.removeExpiredUploads();
@@ -64,8 +65,21 @@ export class FilesService {
 
   async download(ownerId: string, id: string, scope?: BusinessScope, roles: string[] = []) {
     const storeIds = isCompanyUser({ roles }) ? undefined : assignedStoreIds(scope);
-    const file = await this.database.client.fileObject.findFirst({ where: { id, status: 'READY' }, include: { receiptExceptionReply: { select: { receipt: { select: { shipment: { select: { supplierOrder: { select: { storeId: true, supplierId: true } } } } } } } }, payment: { select: { storeId: true, supplierId: true, direction: true } }, receipt: { select: { shipment: { select: { supplierOrder: { select: { storeId: true, supplierId: true } } } } } }, shipmentRevision: { select: { shipment: { select: { supplierOrder: { select: { storeId: true, supplierId: true } } } } } }, recharge: { select: { storeId: true } }, clearing: { select: { storeId: true } } } });
+    const file = await this.database.client.fileObject.findFirst({ where: { id, status: 'READY' }, include: { statementConfirmation: { select: { statement: { select: { storeId: true, supplierId: true, kind: true } } } }, receiptExceptionReply: { select: { receipt: { select: { shipment: { select: { supplierOrder: { select: { storeId: true, supplierId: true } } } } } } } }, payment: { select: { storeId: true, supplierId: true, direction: true } }, receipt: { select: { shipment: { select: { supplierOrder: { select: { storeId: true, supplierId: true } } } } } }, shipmentRevision: { select: { shipment: { select: { supplierOrder: { select: { storeId: true, supplierId: true } } } } } }, recharge: { select: { storeId: true } }, clearing: { select: { storeId: true } } } });
     if (!file) throw new NotFoundException();
+    if (file.purpose === 'PURCHASE_PREPAYMENT') {
+      const company = (!scope || ['ADMIN', 'COMPANY'].includes(scope.type ?? '')) && roles.some(r => ['ADMIN', 'PURCHASER', 'HQ_FINANCE'].includes(r));
+      const assigned = scope?.type === 'MULTI_STORE' && roles.some(r => ['PURCHASE_FOLLOWER', 'REGION_FINANCE'].includes(r)) && !!file.payment?.storeId && !!storeIds?.includes(file.payment.storeId);
+      const supplier = scope?.type === 'SUPPLIER' && roles.includes('SUPPLIER') && !!scope.supplierId && file.payment?.supplierId === scope.supplierId;
+      const ownUpload = !file.paymentId && file.ownerId === ownerId && roles.some(r => ['ADMIN', 'PURCHASER', 'PURCHASE_FOLLOWER'].includes(r));
+      if (!company && !assigned && !supplier && !ownUpload) throw new NotFoundException();
+      return { file, bytes: await this.storage.get(file.objectKey) };
+    }
+    if (file.purpose === 'STATEMENT_CONFIRMATION') {
+      const document = file.statementConfirmation?.statement;
+      if (document ? !visibleStatement({ id: ownerId, roles, scope }, document) : file.ownerId !== ownerId) throw new NotFoundException();
+      return { file, bytes: await this.storage.get(file.objectKey) };
+    }
     if (file.purpose === 'ANNOUNCEMENT') {
       if (file.ownerId !== ownerId && !roles.includes('ADMIN')) throw new NotFoundException();
       return { file, bytes: await this.storage.get(file.objectKey) };

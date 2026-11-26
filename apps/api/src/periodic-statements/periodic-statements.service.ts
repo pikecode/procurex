@@ -1,0 +1,161 @@
+import { settledReceiptQuantity } from '../supplier-orders/fulfillment-status.js';
+import { randomUUID, createHash } from 'node:crypto';
+import { ConflictException, ForbiddenException, Injectable, Logger, NotFoundException, type OnModuleInit, type OnModuleDestroy } from '@nestjs/common';
+import { Decimal } from 'decimal.js';
+import type { Prisma, PeriodicStatement } from '../../../../packages/backend/generated/prisma/client.js';
+import { DatabaseService } from '../database/database.service.js';
+import { DirectStatementsService } from '../direct-statements/direct-statements.service.js';
+import { StoreStatementsService } from '../store-statements/store-statements.service.js';
+import { assignedStoreIds, storeFilter } from '../auth/store-scope.js';
+import { displaySalesUnitName, readUnitDisplayNames, readUnitSnapshot } from '../catalog/transaction-units.js';
+import { lockPricePublication } from '../pricing/price-checkpoint.js';
+import { assertStatementScope, canConfirmStatement, canGenerateStatements, nextStatementStage, shanghaiDay, stageLabels, type StatementActor } from './periodic-policy.js';
+const conflict = (message: string): never => { throw new ConflictException({ code: 'STATEMENT_CHANGED', message }); };
+type ContentLine = { settlementItemId: string; supplierOrderId: string; supplierOrderNo: string; goodsAmount: string; freightAmount: string; totalAmount: string; sourceRevision: number; goodsReconciliationAmount?: string; nonDefaultSupplier?: boolean; items: Array<{ id: string; productId: string; productName: string; unitId: string | null; unitName: string; quantity: string; unitPrice: string; amount: string }>; exceptions: unknown[] };
+export type StatementContent = { lines: ContentLine[]; adjustments: Array<{ settlementItemId: string; amount: string; supplierOrderId: string; supplierOrderNo?: string; reason?: string; originalPeriodKey?: string }> };
+@Injectable()
+export class PeriodicStatementsService implements OnModuleInit, OnModuleDestroy {
+  private timer?: ReturnType<typeof setInterval>;
+  private running?: Promise<unknown>;
+  private readonly logger = new Logger(PeriodicStatementsService.name);
+  constructor(private readonly database: DatabaseService) {}
+  onModuleInit() { if (process.env.PERIODIC_STATEMENTS_AUTO_GENERATE === 'off') return; this.timer = setInterval(() => { void this.tick(); }, 60_000); this.timer.unref(); }
+  async onModuleDestroy() { if (this.timer) clearInterval(this.timer); await this.running; }
+  tick() {
+    if (!this.running) this.running = this.generate().catch(error => this.logger.error('账期自动出账失败，可重试', (error as Error).message)).finally(() => { this.running = undefined; });
+    return this.running;
+  }
+  async generate(actor?: StatementActor, now = new Date()) {
+    if (actor && !canGenerateStatements(actor)) throw new ForbiddenException();
+    const today = shanghaiDay(now);
+    return this.database.client.$transaction(async tx => {
+      await lockPricePublication(tx);
+      const locked = await tx.$queryRaw<Array<{ locked: boolean }>>`SELECT pg_try_advisory_xact_lock(810092) AS locked`;
+      if (!locked[0]?.locked) return { createdCount: 0, busy: true };
+      const scope = actor?.scope;
+      const filters = scope?.type === 'MULTI_STORE' ? { storeIds: assignedStoreIds(scope) } : {};
+      const database = { client: tx } as unknown as DatabaseService;
+      const summaries = [...(await new DirectStatementsService(database).list(filters)).map(row => ({ ...row, kind: 'DIRECT' })), ...(await new StoreStatementsService(database).list(filters)).map(row => ({ ...row, kind: 'STORE' }))];
+      let createdCount = 0;
+      for (const summary of summaries) {
+        if (summary.cycle === 'IMMEDIATE' || summary.periodEndExclusive > today) continue;
+        const bill = summary.kind === 'DIRECT' ? await new DirectStatementsService(database).get(summary.id, scope) : await new StoreStatementsService(database).get(summary.id, scope);
+        const allIds = [...bill.lines.map(line => line.settlementItemId), ...bill.adjustmentItems.map(item => item.settlementItemId)];
+        const used = new Set((await tx.periodicStatementLine.findMany({ where: { settlementItemId: { in: allIds } }, select: { settlementItemId: true } })).map(row => row.settlementItemId));
+        const selectedLines = bill.lines.filter(line => !used.has(line.settlementItemId));
+        const selectedAdjustments = bill.adjustmentItems.filter(item => !used.has(item.settlementItemId));
+        if (!selectedLines.length && !selectedAdjustments.length) continue;
+        const decodeOrderId = (id: string): string => (JSON.parse(Buffer.from(id, 'base64url').toString()) as { supplierOrderId: string }).supplierOrderId;
+        const orderIds = [...new Set([...selectedLines.map(line => line.supplierOrderId), ...selectedAdjustments.map(item => decodeOrderId(item.settlementItemId))])].sort();
+        for (const id of orderIds) await tx.$queryRaw`SELECT id FROM "SupplierOrder" WHERE id = ${id}::uuid FOR UPDATE`;
+        const orders = await tx.supplierOrder.findMany({ where: { id: { in: orderIds } }, include: { store: { select: { name: true } }, supplier: { select: { name: true } }, shipments: { include: { receipts: { where: { isCurrent: true, hasException: true }, select: { note: true, exceptionStatus: true, exceptionResponse: true, exceptionResolution: true } } } }, items: { include: { product: { select: { name: true } } } } } });
+        const names = await readUnitDisplayNames(tx, orders.flatMap(order => order.items.map(item => item.unitSnapshot)));
+        const lines: ContentLine[] = [];
+        for (const line of selectedLines) {
+          const order = orders.find(order => order.id === line.supplierOrderId)!;
+          if (order.status !== 'COMPLETED') conflict('订单状态已变化，请重新生成结算单');
+          const existing = await tx.settlementItemSnapshot.findUnique({ where: { settlementItemId: line.settlementItemId } });
+          if (!existing && order.version !== line.sourceRevision) conflict('订单金额版本已变化，请重新生成结算单');
+          await tx.settlementItemSnapshot.createMany({ data: [{ settlementItemId: line.settlementItemId, supplierOrderId: order.id, kind: summary.kind === 'DIRECT' ? 'DIRECT' : 'STORE_RECEIVABLE', goodsAmount: line.goodsAmount, freightAmount: line.freightAmount, totalAmount: line.totalAmount, sourceVersion: line.sourceRevision }, ...(summary.kind === 'STORE' ? [{ settlementItemId: Buffer.from(JSON.stringify({ kind: 'SUPPLIER_PAYABLE', supplierOrderId: order.id })).toString('base64url'), supplierOrderId: order.id, kind: 'SUPPLIER_PAYABLE', goodsAmount: order.supplyGoodsAmount.toFixed(2), freightAmount: line.freightAmount, totalAmount: order.supplyGoodsAmount.plus(line.freightAmount).toFixed(2), sourceVersion: order.version }] : [])], skipDuplicates: true });
+          lines.push({ settlementItemId: line.settlementItemId, supplierOrderId: order.id, supplierOrderNo: order.supplierOrderNo, goodsAmount: line.goodsAmount, freightAmount: line.freightAmount, totalAmount: line.totalAmount, sourceRevision: line.sourceRevision, nonDefaultSupplier: order.nonDefaultSupplier,
+            items: order.items.map(item => ({ id: item.id, productId: item.productId, productName: item.product.name, unitId: readUnitSnapshot(item.unitSnapshot)?.salesUnitId ?? null, unitName: displaySalesUnitName(item.unitSnapshot, names) ?? '历史单位未记录', quantity: settledReceiptQuantity(item).toString(), receivedQuantity: item.receivedQuantity.toString(), normalLossQuantity: (item.normalLossQuantity ?? 0).toString(), unitPrice: item.salesUnitPrice.toString(), amount: settledReceiptQuantity(item).mul(item.salesUnitPrice).toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2) })),
+            exceptions: order.shipments.flatMap(batch => batch.receipts.map(receipt => ({ shipmentNo: batch.shipmentNo, note: receipt.note, status: receipt.exceptionStatus, response: receipt.exceptionResponse, resolution: receipt.exceptionResolution }))) });
+        }
+        for (const line of lines) {
+          const itemAmount = line.items.reduce((total, item) => total.plus(item.amount), new Decimal(0));
+          line.goodsReconciliationAmount = new Decimal(line.goodsAmount).minus(itemAmount).toFixed(2);
+        }
+        const adjustmentIds = selectedAdjustments.map(item => (JSON.parse(Buffer.from(item.settlementItemId, 'base64url').toString()) as { adjustmentDocumentId: string }).adjustmentDocumentId);
+        const adjustmentSources = await tx.adjustmentDocument.findMany({ where: { id: { in: adjustmentIds } } });
+        const content: StatementContent = { lines, adjustments: selectedAdjustments.map(item => {
+          const sourceId = (JSON.parse(Buffer.from(item.settlementItemId, 'base64url').toString()) as { adjustmentDocumentId: string }).adjustmentDocumentId;
+          const source = adjustmentSources.find(row => row.id === sourceId);
+          const supplierOrderId = decodeOrderId(item.settlementItemId);
+          return { ...item, supplierOrderId, supplierOrderNo: orders.find(order => order.id === supplierOrderId)?.supplierOrderNo,
+            originalPeriodKey: source?.originalPeriodKey, reason: source?.sourceDiscrepancyId ? '收货差异调整' : source?.sourceRejectedOrderId ? '拒单退款调整' : source?.sourceShipmentId ? '发货或运费调整' : source?.sourcePriceChangeId ? '价格调整' : '结算差额调整' };
+        }) };
+        const sourceKey = `${summary.kind}:${summary.storeId}:${summary.supplierId}:${summary.cycle}:${summary.periodStart}:${summary.periodEndExclusive}`;
+        const previous = await tx.periodicStatement.aggregate({ where: { sourceKey }, _max: { batch: true } });
+        const amount = (key: 'goodsAmount' | 'freightAmount') => lines.reduce((total, line) => total.plus(line[key]), new Decimal(0));
+        const goods = amount('goodsAmount'), freight = amount('freightAmount'), adjustment = selectedAdjustments.reduce((total, item) => total.plus(item.amount), new Decimal(0));
+        const doc = await tx.periodicStatement.create({ data: { statementNo: `PS${today.replaceAll('-', '')}${randomUUID().replaceAll('-', '').slice(0, 16).toUpperCase()}`, sourceKey, batch: (previous._max.batch ?? 0) + 1, kind: summary.kind, storeId: summary.storeId, supplierId: summary.supplierId,
+          storeName: orders[0]?.store.name ?? '', supplierName: orders[0]?.supplier.name ?? summary.supplierName, cycle: summary.cycle, periodStart: summary.periodStart, periodEndExclusive: summary.periodEndExclusive,
+          goodsAmount: goods, freightAmount: freight, adjustmentAmount: adjustment, totalAmount: goods.plus(freight).plus(adjustment), content: JSON.parse(JSON.stringify(content)) as Prisma.InputJsonValue,
+          lines: { create: [...lines.map(line => ({ settlementItemId: line.settlementItemId, supplierOrderId: line.supplierOrderId })), ...content.adjustments.map(item => ({ settlementItemId: item.settlementItemId, supplierOrderId: item.supplierOrderId }))] } } });
+        await this.notify(tx, doc);
+        if (actor) await this.audit(tx, actor, doc.id, 'statement.generate', { version: doc.version });
+        createdCount++;
+      }
+      return { createdCount, busy: false };
+    }, { timeout: 60_000 });
+  }
+  private where(actor: StatementActor): Prisma.PeriodicStatementWhereInput {
+    if (actor.roles.some(role => ['ADMIN', 'PURCHASER', 'HQ_FINANCE'].includes(role)) && (!actor.scope || actor.scope.type === 'COMPANY')) return {};
+    if (actor.roles.includes('GENERAL_MANAGER') && actor.scope?.type === 'COMPANY') return {};
+    if (actor.scope?.type === 'MULTI_STORE') return { storeId: storeFilter(undefined, assignedStoreIds(actor.scope)) };
+    if (['STORE', 'STORE_FINANCE'].includes(actor.scope?.type ?? '') && actor.scope?.storeId) return { storeId: actor.scope.storeId };
+    if (actor.roles.includes('SUPPLIER') && actor.scope?.supplierId) return { supplierId: actor.scope.supplierId, kind: 'DIRECT' };
+    throw new ForbiddenException();
+  }
+  async list(actor: StatementActor, query: { from?: string; to?: string; storeId?: string; supplierId?: string; todo?: boolean } = {}) {
+    const rows = await this.database.client.periodicStatement.findMany({ where: { AND: [this.where(actor), { ...(query.storeId ? { storeId: query.storeId } : {}), ...(query.supplierId ? { supplierId: query.supplierId } : {}), ...(query.from && query.to ? { periodStart: { lte: query.to }, periodEndExclusive: { gt: query.from } } : {}) }] }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }] });
+    return rows.filter(row => !query.todo || canConfirmStatement(actor, row)).map(row => this.summary(row, actor));
+  }
+  private summary(row: PeriodicStatement, actor: StatementActor) {
+    return { id: row.id, statementNo: row.statementNo, kind: row.kind, storeId: row.storeId, supplierId: row.supplierId, storeName: row.storeName, supplierName: row.supplierName, cycle: row.cycle, periodStart: row.periodStart, periodEndExclusive: row.periodEndExclusive, batch: row.batch, stage: row.stage, stageLabel: stageLabels[row.stage], version: row.version, goodsAmount: row.goodsAmount.toFixed(2), freightAmount: row.freightAmount.toFixed(2), adjustmentAmount: row.adjustmentAmount.toFixed(2), totalAmount: row.totalAmount.toFixed(2), createdAt: row.createdAt.toISOString(), approvedAt: row.approvedAt?.toISOString() ?? null, canConfirm: canConfirmStatement(actor, row), canGenerate: canGenerateStatements(actor), canWithdraw: canGenerateStatements(actor) && !['PURCHASE', 'RETURNED', 'APPROVED'].includes(row.stage) };
+  }
+  async get(actor: StatementActor, id: string) {
+    const row = await this.database.client.periodicStatement.findFirst({ where: { AND: [{ id }, this.where(actor)] }, include: { confirmations: { include: { evidenceFiles: { select: { id: true, filename: true, mimeType: true } } }, orderBy: { createdAt: 'asc' } }, lines: { select: { settlementItemId: true } } } });
+    if (!row) throw new NotFoundException();
+    const allocations = await this.database.client.paymentAllocation.findMany({ where: { settlementItemId: { in: row.lines.map(line => line.settlementItemId) }, state: { in: ['RESERVED', 'CONFIRMED'] } }, select: { amount: true, state: true } });
+    const paid = allocations.filter(item => item.state === 'CONFIRMED').reduce((sum, item) => sum.plus(item.amount), new Decimal(0));
+    const pending = allocations.filter(item => item.state === 'RESERVED').reduce((sum, item) => sum.plus(item.amount), new Decimal(0));
+    const related = await this.database.client.periodicStatement.findMany({ where: { sourceKey: row.sourceKey, id: { not: id } }, orderBy: { batch: 'asc' } });
+    const candidates = await this.actors(this.database.client as Prisma.TransactionClient);
+    const missingStages = ['PURCHASE', 'CHEF', 'COMPANY_FINANCE', 'STORE_FINANCE', 'DIRECTOR'].filter(stage => !candidates.some(candidate => !candidate.roles.includes('ADMIN') && canConfirmStatement(candidate, { ...row, stage })));
+    return { ...this.summary(row, actor), content: row.content as unknown as StatementContent, relatedStatements: related.map(item => this.summary(item, actor)), confirmations: row.confirmations.map(item => ({ id: item.id, actorName: item.actorName, action: item.action, fromStage: item.fromStage, toStage: item.toStage, stepLabel: item.fromStage === 'RETURNED' ? '采购重新提交' : (stageLabels[item.fromStage] ?? item.fromStage).replace(/^待/, ''), note: item.note, createdAt: item.createdAt.toISOString(), evidenceFiles: item.evidenceFiles })), missingStages: missingStages.map(stage => stageLabels[stage]), confirmedPaidAmount: paid.toFixed(2), pendingPaymentAmount: pending.toFixed(2), payableAmount: Decimal.max(0, row.totalAmount.minus(paid).minus(pending)).toFixed(2) };
+  }
+  async decide(actor: StatementActor, id: string, input: { expectedVersion: number; action: string; note: string; evidenceFileIds: string[] }, requestKey: string) {
+    const hash = createHash('sha256').update(JSON.stringify({ ...input, effectiveUserId: actor.id })).digest('hex');
+    return this.database.client.$transaction(async tx => {
+      await tx.$queryRaw`SELECT id FROM "PeriodicStatement" WHERE id = ${id}::uuid FOR UPDATE`;
+      const row = await tx.periodicStatement.findUnique({ where: { id } });
+      if (!row) throw new NotFoundException();
+      assertStatementScope(actor, row);
+      const actorId = actor.actorUserId ?? actor.id;
+      const existing = await tx.statementConfirmation.findUnique({ where: { statementId_actorUserId_requestKey: { statementId: id, actorUserId: actorId, requestKey } } });
+      if (existing) {
+        if (existing.requestHash !== hash) conflict('相同提交标识不能用于不同内容');
+        if (!canConfirmStatement(actor, { ...row, stage: existing.fromStage }) && !(existing.action === 'WITHDRAW' && canGenerateStatements(actor))) throw new ForbiddenException();
+        return { id, confirmationId: existing.id, stage: existing.toStage, version: input.expectedVersion + 1 };
+      }
+      if (!input.note.trim() || input.note.length > 500 || !['CONFIRM', 'RETURN', 'WITHDRAW'].includes(input.action) || input.evidenceFileIds.length > 6 || new Set(input.evidenceFileIds).size !== input.evidenceFileIds.length) conflict('请填写有效意见并检查图片数量');
+      if (row.version !== input.expectedVersion || row.stage === 'APPROVED') conflict('结算单已由其他人员处理，请刷新');
+      const withdraw = input.action === 'WITHDRAW';
+      if (!(withdraw ? canGenerateStatements(actor) && !['PURCHASE', 'RETURNED'].includes(row.stage) : canConfirmStatement(actor, row))) throw new ForbiddenException();
+      if (input.action === 'RETURN' && ['PURCHASE', 'RETURNED'].includes(row.stage)) conflict('当前结算单已在采购处理环节');
+      const files = await tx.fileObject.findMany({ where: { id: { in: input.evidenceFileIds }, ownerId: actor.id, purpose: 'STATEMENT_CONFIRMATION', status: 'READY', statementConfirmationId: null, mimeType: { startsWith: 'image/' } } });
+      if (files.length !== input.evidenceFileIds.length) conflict('凭证未上传完成、已被使用或不属于当前账号');
+      const next = nextStatementStage(row.stage, input.action) ?? conflict('无效的确认阶段');
+      const action = await tx.statementConfirmation.create({ data: { statementId: id, actorUserId: actorId, actorName: actor.displayName ?? actor.id, action: row.stage === 'RETURNED' && input.action === 'CONFIRM' ? 'RESUBMIT' : input.action, fromStage: row.stage, toStage: next, note: input.note, requestKey, requestHash: hash } });
+      const linked = await tx.fileObject.updateMany({ where: { id: { in: input.evidenceFileIds }, ownerId: actor.id, status: 'READY', purpose: 'STATEMENT_CONFIRMATION', statementConfirmationId: null }, data: { statementConfirmationId: action.id } });
+      if (linked.count !== input.evidenceFileIds.length) conflict('图片已被其他记录使用，请重试');
+      const updated = await tx.periodicStatement.update({ where: { id }, data: { stage: next, version: { increment: 1 }, ...(next === 'APPROVED' ? { approvedAt: new Date() } : {}) } });
+      await this.audit(tx, actor, id, 'statement.' + action.action.toLowerCase(), { fromStage: row.stage, stage: next, version: updated.version, note: input.note });
+      await this.notify(tx, updated);
+      return { id, confirmationId: action.id, stage: next, version: updated.version };
+    });
+  }
+  private async actors(tx: Prisma.TransactionClient): Promise<StatementActor[]> {
+    const users = await tx.user.findMany({ where: { status: 'ACTIVE' }, include: { roles: { include: { role: true } }, scopes: { include: { stores: true, storeGroups: { include: { group: { include: { stores: { select: { id: true } } } } } } } } } });
+    return users.map(user => { const scope = user.scopes[0]; return { id: user.id, displayName: user.displayName, roles: user.roles.map(item => item.role.code), scope: scope ? { type: scope.scopeType, storeId: scope.storeId ?? undefined, supplierId: scope.supplierId ?? undefined, storeGroupIds: scope.storeGroups.map(item => item.groupId), storeIds: [...new Set([...scope.stores.map(item => item.storeId), ...scope.storeGroups.filter(item => item.group.status === 'ACTIVE').flatMap(item => item.group.stores.map(store => store.id))])] } : undefined }; });
+  }
+  private async notify(tx: Prisma.TransactionClient, doc: PeriodicStatement) {
+    const recipients = (await this.actors(tx)).filter(actor => canConfirmStatement(actor, doc));
+    const first = await tx.periodicStatementLine.findFirst({ where: { statementId: doc.id } });
+    await tx.notification.createMany({ data: recipients.map(actor => ({ recipientId: actor.id, eventKey: `statement:${doc.id}:${doc.version}`, title: stageLabels[doc.stage] ?? '账期结算确认', body: `${doc.storeName} · ${doc.supplierName} · ${doc.totalAmount.toFixed(2)}元`, payload: { type: 'PERIODIC_STATEMENT', statementId: doc.id, ...(first ? { supplierOrderId: first.supplierOrderId } : {}) } })), skipDuplicates: true });
+  }
+  private audit(tx: Prisma.TransactionClient, actor: StatementActor, id: string, action: string, after: object) {
+    return tx.auditLog.create({ data: { actorUserId: actor.actorUserId ?? actor.id, activeScope: { ...(actor.scope ?? {}), effectiveUserId: actor.id }, action, entityType: 'PeriodicStatement', entityId: id, traceId: actor.traceId ?? randomUUID(), after: after as Prisma.InputJsonValue } });
+  }
+}

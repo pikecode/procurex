@@ -1,0 +1,88 @@
+import { PurchaseRequestsService } from '../../apps/api/src/purchase-requests/purchase-requests.service.js';
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { randomUUID } from 'node:crypto';
+import type { AddressInfo } from 'node:net';
+import { NestFactory } from '@nestjs/core';
+import { AppModule } from '../../apps/api/src/app.module.js';
+import { DatabaseService } from '../../apps/api/src/database/database.service.js';
+import { ApiExceptionFilter } from '../../apps/api/src/common/api-exception.filter.js';
+import { ResponseEnvelopeInterceptor } from '../../apps/api/src/common/response-envelope.interceptor.js';
+import { hashPassword } from '../../packages/domain/src/password.js';
+import { PURCHASE_PREPAYMENT_RULE } from '../../apps/api/src/supplier-prepayments/payment-policy.js';
+
+for (const scenario of ['full', 'loss', 'short']) test(`cash order journey (${scenario}): payment gate, proof, scope, split shipments and final balance`, async () => {
+ const normalLoss = scenario === 'loss', shortSupply = scenario === 'short';
+ const app = await NestFactory.create(AppModule, { logger: false });
+ app.setGlobalPrefix('api/v1'); app.useGlobalFilters(new ApiExceptionFilter()); app.useGlobalInterceptors(new ResponseEnvelopeInterceptor());
+ const db=app.get(DatabaseService).client;const code=randomUUID();const previous=process.env.PURCHASE_PREPAYMENT_ENABLED;process.env.PURCHASE_PREPAYMENT_ENABLED='true';
+ try {
+  const store=await db.store.create({data:{code,name:code}});
+  const supplier=await db.supplier.create({data:{code,name:code,deliveryMode:'SELF',defaultSettlementMode:'COMPANY_TERM',defaultSettlementCycle:'IMMEDIATE'}});
+  const template=await db.orderTemplate.create({data:{code,name:code}});
+  await db.storeAccount.create({data:{storeId:store.id}});
+  const category=await db.category.create({data:{code,name:code}});
+  const unit=await db.unit.create({data:{code,name:'件'}});
+  const product=await db.product.create({data:{sku:code,name:code,categoryId:category.id,baseUnitId:unit.id}});
+  await db.supplierProduct.create({data:{productId:product.id,supplierId:supplier.id}});
+  await db.priceScope.create({data:{productId:product.id,supplierId:supplier.id,templateKey:'',versions:{create:{salesPrice:'12',supplyPrice:'10',effectiveAt:new Date('2020-01-01'),reason:'cash acceptance'}}}});
+  const request=await db.purchaseRequest.create({data:{requestNo:code,storeId:store.id,templateId:template.id,status:'PENDING_PROCUREMENT',salesGoodsAmount:'120',supplyGoodsAmount:'100',items:{create:{productId:product.id,supplierId:supplier.id,quantity:'10',salesUnitPrice:'12',supplyUnitPrice:'10',salesLineAmount:'120',supplyLineAmount:'100'}}}});
+  const generated=await app.get(PurchaseRequestsService).confirm(request.id,request.version);
+  const order=await db.supplierOrder.findUniqueOrThrow({where:{id:generated.supplierOrderIds[0]!},include:{items:true}});
+  assert.equal(order.prepaymentRuleSnapshot,PURCHASE_PREPAYMENT_RULE);
+  process.env.PURCHASE_PREPAYMENT_ENABLED='false';
+  await app.listen(0,'127.0.0.1');const base=`http://127.0.0.1:${(app.getHttpServer().address() as AddressInfo).port}/api/v1`;
+  const passwordHash=await hashPassword('cash-http-test-password');
+  const login=async(roleCode:string,scope?:{scopeType:'SUPPLIER'|'STORE';supplierId?:string;storeId?:string})=>{
+   const role=await db.role.upsert({where:{code:roleCode},update:{},create:{code:roleCode,name:roleCode}});
+   const user=await db.user.create({data:{username:randomUUID(),displayName:roleCode,passwordHash,roles:{create:{roleId:role.id}}}});
+   if(scope)await db.userScope.create({data:{userId:user.id,...scope}});
+   const r=await fetch(base+'/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({username:user.username,password:'cash-http-test-password',client:'WEB'})});assert.equal(r.status,201);return (await r.json() as any).data.accessToken as string;
+  };
+  const admin=await login('ADMIN'),supplierToken=await login('SUPPLIER',{scopeType:'SUPPLIER',supplierId:supplier.id}),finance=await login('HQ_FINANCE');
+  const call=(token:string,action:string,body:object)=>fetch(`${base}/supplier-order-prepayments/${order.id}/${action}`,{method:'POST',headers:{authorization:`Bearer ${token}`,'content-type':'application/json'},body:JSON.stringify(body)});
+  assert.equal((await call(finance,'claim',{expectedVersion:1})).status,403);
+  assert.equal((await call(supplierToken,'claim',{expectedVersion:1})).status,403);
+  const blocked=await fetch(`${base}/supplier-orders/${order.id}/shipment-preview`,{method:'POST',headers:{authorization:`Bearer ${supplierToken}`,'content-type':'application/json'},body:JSON.stringify({expectedVersion:order.version,freight:'0',items:[{orderItemId:order.items[0]!.id,shipQuantity:'10',permanentlyReduceQuantity:'0'}]})});assert.equal(blocked.status,409);
+
+  assert.equal((await call(supplierToken,'confirm',{expectedVersion:1,freight:'1.111'})).status,409);
+  const confirmed=await call(supplierToken,'confirm',{expectedVersion:1,freight:'5.00'});assert.equal(confirmed.status,201);const confirmation=(await confirmed.json() as any).data;assert.equal(confirmation.confirmedPaymentAmount,'105.00');
+  const claimed=await call(admin,'claim',{expectedVersion:confirmation.version});assert.equal(claimed.status,201);const claim=(await claimed.json() as any).data;
+  assert.equal((await call(admin,'register',{expectedVersion:claim.version,evidenceFileIds:['bad'],businessDate:'2026-11-11'})).status,400);
+  assert.equal((await call(admin,'release',{expectedVersion:claim.version,reason:'确认尚未转账'})).status,201);
+  assert.equal((await db.supplierOrder.findUniqueOrThrow({where:{id:order.id}})).paymentClaimedBy,null);
+  const current=await db.supplierOrder.findUniqueOrThrow({where:{id:order.id}});
+  const reClaim=await call(admin,'claim',{expectedVersion:current.version});const reClaimed=(await reClaim.json() as any).data;
+  const bytes=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a6i8AAAAASUVORK5CYII=','base64');
+  const headers={authorization:`Bearer ${admin}`,'content-type':'application/json'};
+  const upload=await fetch(base+'/files/upload-sessions',{method:'POST',headers,body:JSON.stringify({purpose:'PURCHASE_PREPAYMENT',filename:'payment-proof.png',mimeType:'image/png',sizeBytes:bytes.length})});assert.equal(upload.status,201);const file=(await upload.json() as any).data;
+  const content=await fetch(`${base}/files/${file.id}/content`,{method:'POST',headers:{authorization:`Bearer ${admin}`,'content-type':'application/octet-stream','x-upload-token':file.uploadToken},body:bytes});assert.equal(content.status,201);
+  const complete=await fetch(`${base}/files/${file.id}/complete`,{method:'POST',headers});assert.equal(complete.status,201);
+  const paid=await call(admin,'register',{expectedVersion:reClaimed.version,evidenceFileIds:[file.id],businessDate:'2026-11-11',remark:'HTTP真实上传验收'});assert.equal(paid.status,201);
+  const view=await fetch(`${base}/supplier-order-prepayments/${order.id}`,{headers});assert.equal(view.status,200);const result=(await view.json() as any).data;assert.ok(result.registeredAt);assert.equal(result.receiptConfirmed,false);assert.equal(result.evidenceFiles.length,1);
+  const download=await fetch(`${base}/files/${file.id}/download`,{headers:{authorization:`Bearer ${supplierToken}`}});assert.equal(download.status,200);assert.deepEqual(Buffer.from(await download.arrayBuffer()),bytes);
+  const storeToken=await login('STORE',{scopeType:'STORE',storeId:store.id});assert.equal((await fetch(`${base}/supplier-order-prepayments/${order.id}`,{headers:{authorization:`Bearer ${storeToken}`}})).status,403);
+  assert.equal((await fetch(`${base}/files/${file.id}/download`,{headers:{authorization:`Bearer ${storeToken}`}})).status,404);
+  const repeated=await call(admin,'register',{expectedVersion:reClaimed.version,evidenceFileIds:[file.id],businessDate:'2026-11-11',remark:'HTTP真实上传验收'});assert.equal(repeated.status,201);
+  const command=async(path:string,token:string,body:object)=>{
+   const r=await fetch(base+path,{method:'POST',headers:{authorization:`Bearer ${token}`,'content-type':'application/json','idempotency-key':randomUUID()},body:JSON.stringify(body)});const json=await r.json() as any;assert.equal(r.status,201,JSON.stringify(json));return json.data;
+  };
+  for(let batch=0;batch<2;batch++){
+   const currentOrder=await db.supplierOrder.findUniqueOrThrow({where:{id:order.id}});
+   if(batch===1){const rejected=await fetch(`${base}/supplier-orders/${order.id}/shipment-preview`,{method:'POST',headers:{authorization:`Bearer ${supplierToken}`,'content-type':'application/json'},body:JSON.stringify({expectedVersion:currentOrder.version,freight:'5.00',items:[{orderItemId:order.items[0]!.id,shipQuantity:'5',permanentlyReduceQuantity:'0'}]})});assert.equal(rejected.status,409);}
+   const shipment=await command(`/supplier-orders/${order.id}/shipments`,supplierToken,{expectedVersion:currentOrder.version,freight:batch===0?'5.00':'0.00',...(shortSupply ? {completeDelivery:batch===1} : {}),note:shortSupply?'库存不足，剩余不再发货':'分批发货验收',items:[{orderItemId:order.items[0]!.id,shipQuantity:shortSupply?'4':'5',permanentlyReduceQuantity:'0'}]});
+   const shipped=await db.supplierOrder.findUniqueOrThrow({where:{id:order.id}});
+   await command(`/shipments/${shipment.id}/receipts`,storeToken,{expectedOrderVersion:shipped.version,expectedReceiptRevision:0,...(normalLoss && batch===0 ? {normalLossOrder:true,note:'运输水分损耗，按实发5结算'} : {}),items:shipment.items.map((item:any)=>({shipmentItemId:item.id,receivedQuantity:shortSupply || normalLoss && batch===0?'4':'5'}))});
+  }
+  if(shortSupply) await command(`/supplier-orders/${order.id}/confirm-receipt`,storeToken,{expectedVersion:(await db.supplierOrder.findUniqueOrThrow({where:{id:order.id}})).version});
+  const completed=await db.supplierOrder.findUniqueOrThrow({where:{id:order.id},include:{shipments:true}});
+  assert.equal(completed.status,'COMPLETED');assert.equal(completed.supplyGoodsAmount.toFixed(2),shortSupply?'80.00':'100.00');
+  const item=await db.orderItem.findUniqueOrThrow({where:{id:order.items[0]!.id}});assert.equal(item.receivedQuantity.toString(),shortSupply?'8':normalLoss?'9':'10');assert.equal(item.normalLossQuantity.toString(),normalLoss?'1':'0');
+  assert.deepEqual(completed.shipments.map(s=>s.freight.toFixed(2)).sort(),['0.00','5.00']);
+  const closing=await fetch(`${base}/supplier-order-prepayments/${order.id}`,{headers});const closed=(await closing.json() as any).data;
+  assert.equal(closed.finalPayable,shortSupply?'85.00':'105.00');assert.deepEqual(closed.balance,{remainingPayable:'0.00',overpaid:shortSupply?'20.00':'0.00'});
+  assert.equal(await db.paymentAllocation.count({where:{supplierOrderId:order.id}}),1);
+
+
+ } finally {if(previous===undefined)delete process.env.PURCHASE_PREPAYMENT_ENABLED;else process.env.PURCHASE_PREPAYMENT_ENABLED=previous;await app.close();}
+});

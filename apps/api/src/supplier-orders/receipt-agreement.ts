@@ -28,7 +28,10 @@ export function unagreedShortages(items: Array<FulfillmentStatusItem & { id: str
     approved.set(line.orderItemId, (approved.get(line.orderItemId) ?? new Decimal(0)).plus(line.quantity));
   }
   return items.flatMap(item => {
-    const quantity = effectiveOrderItemQuantity(item).minus(item.receivedQuantity).minus(approved.get(item.id) ?? 0);
+    // A supplier's explicit finish closes the unshipped original quantity, not a receipt shortage.
+    const target = ['FINISHED', 'DECLINED', 'COMPLETED'].includes(deliveryState ?? '')
+      ? Decimal.min(effectiveOrderItemQuantity(item), item.shippedQuantity) : effectiveOrderItemQuantity(item);
+    const quantity = target.minus(item.receivedQuantity).minus(item.normalLossQuantity ?? 0).minus(approved.get(item.id) ?? 0);
     return quantity.gt(0) ? [{ orderItemId: item.id, quantity: quantity.toString() }] : [];
   });
 }

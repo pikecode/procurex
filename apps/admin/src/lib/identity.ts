@@ -3,7 +3,7 @@ import type { User } from './api';
 // 角色与归属范围的中文表述。Users.tsx 的角色下拉、顶栏身份区共用这一份，
 // 避免同一个角色在不同页面出现两种叫法。
 export const roleLabels: Record<string, string> = {
-  ADMIN: '系统管理员', PURCHASER: '采购经理', PURCHASE_FOLLOWER: '采购跟单',
+  GENERAL_MANAGER: '总经理', ADMIN: '系统管理员', PURCHASER: '采购经理', PURCHASE_FOLLOWER: '采购跟单',
   HQ_FINANCE: '总部财务', REGION_FINANCE: '区域财务', REGION_MANAGER: '区域经理',
   STORE: '门店厨政经理', STORE_FINANCE: '门店财务', SUPPLIER: '供应商',
 };

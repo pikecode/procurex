@@ -491,6 +491,7 @@ Page({
     if (payment) await this.loadPayment(payment.id);
   },
 
+  async prepaymentChanged() { if(this.data.supplierOrderId) await this.loadOrder(this.data.supplierOrderId); },
   async selectOrder(event) {
     await this.loadOrder(event.currentTarget.dataset.id);
   },
@@ -527,9 +528,9 @@ Page({
             productPreview: items.length ? `${items[0].productName}${items.length > 1 ? ` 等 ${items.length} 种` : ''}` : '暂无商品' };
         }),
         canFinish: selectedOrder.shipments?.length > 0 && ['IN_PROGRESS', 'REPLENISHING'].includes(selectedOrder.deliveryState),
-        canShip: (!selectedOrder.deliveryState || ['IN_PROGRESS', 'REPLENISHING'].includes(selectedOrder.deliveryState)) && !['COMPLETED', 'REJECTED', 'CANCELED'].includes(selectedOrder.status) && shipmentItems.some(item => Number(item.remainingQuantity) > 0),
-        canReject: ['PUSHED', 'ACCEPTED'].includes(selectedOrder.status) && !selectedOrder.firstShippedAt && selectedOrder.fulfillmentStatus === 'PENDING'
-      }, freightChoices: [{ id: '', amount: '0.00', label: '无运费' }].concat((selectedOrder.freightConfirmations || [])
+        canShip: !selectedOrder.prepaymentStage && (!selectedOrder.deliveryState || ['IN_PROGRESS', 'REPLENISHING'].includes(selectedOrder.deliveryState)) && !['COMPLETED', 'REJECTED', 'CANCELED'].includes(selectedOrder.status) && shipmentItems.some(item => Number(item.remainingQuantity) > 0),
+        canReject: selectedOrder.prepaymentStage !== 'PENDING_PURCHASE_PAYMENT' && ['PUSHED', 'ACCEPTED'].includes(selectedOrder.status) && !selectedOrder.firstShippedAt && selectedOrder.fulfillmentStatus === 'PENDING'
+      }, freightChoices: selectedOrder.requiresPrepayment ? [{ id: '', amount: selectedOrder.firstShippedAt ? '0.00' : selectedOrder.confirmedFreight || '0.00', label: selectedOrder.firstShippedAt ? '后续批次运费为0' : `已确认运费 ¥${selectedOrder.confirmedFreight || '0.00'}` }] : [{ id: '', amount: '0.00', label: '无运费' }].concat((selectedOrder.freightConfirmations || [])
         .filter(item => selectedOrder.requiresFreightSnapshot !== false && item.status === 'CONFIRMED' && !item.usedAt).map(item => ({ ...item, label: `¥${view.moneyText(item.amount)} · ${item.reason}` }))),
       shipmentItems });
       this.loadOrderImages(id);

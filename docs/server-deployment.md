@@ -1,10 +1,81 @@
 # 服务器部署
 
-更新：2026-10-25。
+更新：2026-11-14。
+
+需求、优化、修复及迭代总览见 [修改记录](CHANGELOG.md)。本文保留部署、核验与回滚细节。
 
 ### 2026-10-24 安全事件及部署访问方式
 
 已确认root级入侵，完成已知恶意进程/cron隔离、恶意SSH密钥移除、原管理员公钥恢复和root密码轮换。当前SSH仅允许公钥，密码认证已禁用；本地 `.env` 已更新恢复密码，后续使用 `ssh fin-hub-server`。出站新建TCP22被临时阻断。业务容器保持运行，不代表系统已重新可信；应暂停在旧机继续扩大部署，按 [入侵处置记录](server-security-incident-20261024.md) 创建云快照并迁移到干净系统。此前“密码登录可用”的发布记录仅描述当时状态。
+
+### 2026-11-14 现结新单业务规则启用
+
+- 用户明确要求开启业务流程，已将当前release运行配置 `PURCHASE_PREPAYMENT_ENABLED` 从false改为true，仅重建API容器，运行时核验为true。release目录仍为 `20261112-cash-disabled`，目录名描述的是原发布时状态，不再代表当前开关状态。
+- 启用范围：之后新生成、命中COMPANY_TERM＋IMMEDIATE的订单。流程为供应商确认金额及运费→采购认领/登记付款和凭证→供应商发货→门店收货。额外的门店确认订单金额环节尚未实现，本次未增加。
+- 未迁移数据库或回填历史订单，启用前后付款规则快照非空订单均为0。未创建测试订单、付款或发货。HTTPS/readiness200，API running/healthy；价格及现结路由参数验证、查询接口和浏览器检查通过。
+- 配置备份：`shared/runtime.before-cash-enable-20261114T075655Z`。需停止新单命中时将开关改回false并重建API；已固化规则的存量单仍需付款，关闭开关不允许绕过。
+- 本次未上传或发布微信小程序，新组件仍需走微信体验/审核/发布流程。完整现结业务联合验收的既有缺口仍保留，不把启用开关写为全链路验收通过。
+- 本机日志 `/private/tmp/procurex-enable-cash.log`、`/private/tmp/procurex-enable-cash-smoke.log`。
+
+### 最新发布：20261112-cash-disabled（现结新单规则关闭）
+
+- 用户再次要求部署后，已明确告知按规则关闭方式发布代码。API/admin/current切换至 `20261112-cash-disabled`，`PURCHASE_PREPAYMENT_ENABLED=false` 已在运行容器验证。该发布不代表现结业务已开启或联合验收通过。
+- 基于已发布源码包增量加入现结接口、后台面板、凭证用途授权、认领/付款/通知及差额持久化；小程序组件仅源码留档，未上传或发布微信版本。未开启生产新单规则，已有订单规则快照非空数量为0。
+- 独立前后端构建及归档SHA256通过。暂停API写入后备份数据库/附件并验证目录，仅应用 `20261111100000_supplier_prepayment`。未初始化业务数据、修改账号或执行测试交易。
+- 备份 `database-20261112T025344Z-cash-disabled.dump` 与对应 `-files.tar.gz`，摘要 `shared/backup-20261112-cash-disabled.txt`；离机副本在本机 `/private/tmp/procurex-price-release/`。临时目录不替代长期异地备份。
+- 线上HTTPS/readiness、匿名401、管理员登录、价格/历史/商品/订单/报表读取、两位小数校验及价格页面浏览器通过。现结认领接口非法参数400验证路由已注册，未创建有效预览、付款或订单。API健康，PostgreSQL和其他业务容器未重启。
+- 保留上一release/镜像及 `shared/compose.env.rollback-20261112-cash-disabled`、`shared/rollback-20261112-cash-disabled.yaml`。回退应用保留新增字段/迁移记录，不能删除未来真实付款事实。
+- 日志 `/private/tmp/cash-disabled-{deploy,smoke}.log`，截图 `/private/tmp/procurex-price-release/production-cash-disabled-prices.png`。启用规则前仍需完成现结验收文档中的完整链路及小程序验证。
+
+### 最新发布：20261111-price-modes
+
+- 用户确认发布后上线明确的单模板/多模板改价入口。单模板点击“修改”直接显示目标、原价和新价，其他模板不变；多模板先勾选再设置统一价，预览列出影响范围。
+- 同步上线价格输入字符限制、显示/失焦补足两位小数，以及统一价格接口和发布事务的两位精度校验；历史价格版本及订单不改写，不执行数据库迁移，不包含未完成现结流程。
+- 独立发布包前后端构建及归档SHA256通过。API/admin/current已切换为 `20261111-price-modes`，数据库未重启。发布前逻辑备份已验证目录，摘要 `shared/backup-20261111-price-modes.txt`。保留上一release与镜像、rollback配置。
+- HTTPS/readiness、匿名401、管理员登录、价格/历史/商品/订单/报表接口通过。生产浏览器验证单模板目标提示、统一多个模板入口、字母/科学计数法/第三位小数拦截、未提交关闭提示和记录侧栏，无脚本错误。接口超两位精度请求返回400，未调用有效预览或价格发布，不修改生产价格。
+- 本地日志 `/private/tmp/price-modes-{deploy,smoke}.log`，截图 `/private/tmp/procurex-price-release/production-modes-prices.png`；回滚配置 `shared/compose.env.rollback-20261111-price-modes` 和 `shared/rollback-20261111-price-modes.yaml`。
+
+### 最新发布：20261111-price-compact
+
+- 用户确认发布后上线价格交互优化：商品/供应商合并行、基础列压缩、显示模板选择、点击售价预选模板、按当前价格类型聚焦、未提交关闭确认、分类路径记忆和展开/收起、列表独立滚动、发布后保留筛选并高亮商品。
+- 独立发布包后台构建通过，归档SHA256校验通过，仅重建admin；API和数据库保持运行，无数据库迁移，不包含未完成现结代码。current为 `20261111-price-compact`，保留上一release、镜像及rollback配置。
+- 线上健康、匿名401、管理员登录、价格/历史/商品/订单/报表读取通过。生产浏览器确认分类筛选、合并行、显示模板入口、点击售价选中一个模板、未保存提示及放弃关闭、调价记录侧栏，无脚本错误。输入仅在未提交表单中，未预览或发布生产价格。
+- 日志 `/private/tmp/price-compact-{deploy,smoke}.log`，截图 `/private/tmp/procurex-price-release/production-compact-prices.png`；回滚配置 `shared/compose.env.rollback-20261111-price-compact` 和 `shared/rollback-20261111-price-compact.yaml`。
+
+### 最新发布：20261111-price-visual
+
+- 用户确认发布后，上线统一价格管理视觉优化：默认展开供应商、商品/供应商层级区分、分类选中高亮、价格右对齐、模板名两行截断及完整名称提示、调价记录侧栏。
+- 基于上一release仅更新后台静态产物及两个价格页面源码文件，生产构建通过、归档SHA256核验通过；只重建admin容器，API及数据库未重启，无迁移及业务写入。API镜像增加新release标签用于后续统一启动，当前运行API仍为原版本。
+- 线上HTTPS/readiness、匿名401、管理员登录、价格矩阵/历史、商品/订单/报表读取通过。生产浏览器检查分类筛选、左右布局和调价记录侧栏开关，无脚本错误。
+- `current` 为 `20261111-price-visual`，保留上一release和回滚配置 `shared/compose.env.rollback-20261111-price-visual`、`shared/rollback-20261111-price-visual.yaml`。发布日志 `/private/tmp/price-visual-deploy.log`、核验日志 `/private/tmp/price-visual-smoke.log`，截图 `/private/tmp/procurex-price-release/production-visual-prices.png`。
+
+### 最新发布：20261111-price-category
+
+- 按用户要求上线价格管理左侧分类树、右侧商品价格列表。分类可搜索，选择父分类包含下级商品，保留供应商展开及模板批量改价。
+- 基于上一价格发布包仅更新价格页面、样式和矩阵分类查询服务，前后端独立构建通过；未包含现结开发代码、未执行数据库迁移。
+- API/admin/current 已切换为 `20261111-price-category`。发布前完成数据库逻辑备份并验证pg_restore目录，摘要在 `shared/backup-20261111-price-category.txt`；保留上一release及 `shared/compose.env.rollback-20261111-price-category`、`shared/rollback-20261111-price-category.yaml`。
+- HTTPS/readiness、匿名价格接口401、管理员登录、价格矩阵/历史、商品/订单/报表读取通过；生产浏览器确认分类导航位于商品左侧，点击分类请求200，无脚本错误。未执行生产改价。截图在本机 `/private/tmp/procurex-price-release/production-category-prices.png`，日志 `/private/tmp/price-category-{deploy,smoke}.log`。
+
+### 最新发布：20261111-price-management
+
+- 用户明确确认继续使用旧服务器后，发布统一价格管理及采购确认锁价。API/admin/current 已切换至 `20261111-price-management`。仅应用 `20261111090000_price_management`，未发布未完成的现结流程及其数据库迁移。
+- 发布从线上 `20261028-report-periodic` 基线提取，覆盖价格相关源文件并单独构建；前后端构建通过。未初始化数据库、清理业务数据、修改账号或发布微信版本。
+- 停止API写入后备份数据库与私有附件，校验pg_restore目录及附件归档。备份 `database-20261111T052733Z-price-management.dump` 和同名 `-files.tar.gz`，摘要位于 `shared/backup-20261111-price-management.txt`，离机副本在本机 `/private/tmp/procurex-price-release/`。临时副本不替代长期异地备份。
+- 上线验证：HTTPS/readiness、匿名价格接口401、管理员登录、价格矩阵/历史、商品、供应商订单、经营总览读取通过。真实浏览器确认 `/prices` 标题及价格矩阵列可见，无脚本错误；截图 `production-prices.png`。未在生产执行改价或付款测试。
+- 保留旧release/镜像、`shared/compose.env.rollback-20261111-price-management` 及 `shared/rollback-20261111-price-management.yaml`。回滚切回旧应用与配置，保留新增表和迁移记录。数据库及其他应用容器未重启。
+- 本地发布与核验日志位于 `/private/tmp/procurex-price-release/`。旧服务器入侵后的干净重建事项仍未完成，本次用户授权继续部署不代表系统已恢复可信。
+
+### 最新发布：20261028-report-periodic
+
+- API、后台及 `current` 已切换为 `20261028-report-periodic`，上线统一经营报表的商品统计/账期明细、结束账期自动冻结出账、补充单、采购→厨政→公司财务→门店财务→总经理确认链，以及相关范围授权和凭证权限。来源为 `0bca314` 加当前工作区未提交的报表实现；采购现结付款方案仍未实施。
+- 968个发布文件SHA256核验通过，原87条迁移逐一一致，仅应用 `20261028090000_periodic_statement_confirmation` 和 `20261028100000_periodic_statement_immutability`，线上共89条迁移完成。未初始化、重置、同步本地业务数据或修改账号密码。报表、账期服务和范围守卫的线上编译文件与本地通过测试版本SHA256一致。
+- 短暂停止API写入后备份数据库及私有附件，目录校验通过：`backups/database-20261028T045521Z-report-periodic.dump`、对应 `-files.tar.gz`。数据库SHA256为 `fdb427d5318e2c6e387c9123ad8ed177a654341546d798db4c20efd484a0211a`；附件SHA256为 `279919e2b8b42ff2d8ccc4e7298bc3cacd260711f1c72a38228ba6fdf0c104b0`。摘要记录在 `shared/backup-20261028-report-periodic.txt`。数据库和附件备份另复制至本机 `/tmp/procurex-report-release/`，SHA256一致、权限600；临时目录副本不替代长期异地备份。
+- 增量构建并替换API/admin，PostgreSQL、fin-hub及其入口容器启动时间未变化。门店、商品、供应商、用户、门店账户、下货单、供应商订单和付款记录的有序整行摘要在部署前后相同；定时任务后续仅按新规则生成冻结单和通知，不自动确认或登记付款。
+- 本地303项后端单元、313项小程序及15项集成回归已通过。本次再次完成后台生产构建、小程序313项测试、静态与接口契约检查。线上HTTPS/readiness、匿名401、admin/store1/supplier1/buyer1/fin1五类账号报表范围、商品统计、账期账单、待确认列表、四类分页订单金额与总览一致、非法参数400及退出均通过。真实浏览器核验五类账号报表和管理角色确认单页面，无脚本或资源请求错误；未执行线上发货、收货、确认账单或登记付款。
+- 自动任务已启用，每60秒检查；发布时当前3组账期均未结束，符合条件的结束账期为0，故冻结确认单为0。本次不人为提前出账或生成演示账单。发布后一段观察期API无账期任务错误。
+- 小程序源码随release留档，仍使用 `https://pr.moshuo.fun/api/v1`；微信开发者工具重新编译成功，未检出WXML/WXSS编译错误。未上传或发布微信版本，用户手机需另行更新体验版/正式版后使用新界面。原生真机视觉及线上完整写入业务验收不由只读部署检查替代。
+- 保留上一release/镜像、`shared/compose.env.rollback-20261028-report-periodic`、`shared/compose.env.before-20261028-report-periodic`、`shared/rollback-20261028-report-periodic.yaml`。回退仅切应用，保留新增表与迁移记录，不自动逆向迁移或删除已生成单据。SSH仍仅公钥，`incident-egress-guard.service` active；既有root入侵后的干净系统重建事项未完成。
+- 本地部署日志为 `/tmp/procurex-report-deploy-{server,smoke,browser,wechat,console}.log`，页面截图在 `/tmp/procurex-report-deploy-browser`；测试脚本已补齐供应商实际应收口径及新增报表接口的只读检查。
 
 ### 最新发布：20261025-announcement-editor
 
@@ -353,3 +424,12 @@ HTTPS、异地备份、OSS 保留策略、微信真机、客户财务签收未�
 - SSH 隧道已启动，本机 `http://127.0.0.1:4180` 可访问服务器后台，不是本地 Vite。
 - fin-hub 容器未重启，原入口仍返回 200。
 - 浏览器截图验证受本机沙箱限制，Chrome 启动 SIGABRT，未取得截图；没有用接口验证冒充浏览器视觉验收。
+
+
+### 本地线上数据副本测试（2026-11-11）
+
+- 通过SSH只读导出当前生产逻辑数据库及附件，恢复到本地独立容器 `procurex-production-copy`，数据库端口仅绑定 `127.0.0.1:55449`，独立卷 `procurex_production_copy_data`。不建立生产数据库直连或写回链路。
+- 副本含34家门店、93个商品、0张供应商订单、0条文件记录；清除副本57条线上会话。仅在副本应用当前本地现结字段迁移；生产未迁移。
+- 启动命令 `node scripts/start-production-copy.mjs`，后台 `http://127.0.0.1:4175`，API `http://127.0.0.1:3115/api/v1`。运行时固定本地数据库、附件目录和API代理，关闭周期出账及身份模拟，不启动worker，不加载生产OSS配置。
+- 数据备份及附件在Git忽略目录 `var/private-files/production-copy/`，权限受限；本地生成的上传也写入其中的 `private-files`。此副本不随线上自动同步，测试产生的数据不回传。
+- 已验证健康检查、管理员登录、价格/商品/订单/报表接口及浏览器分类导航和调价记录侧栏。日志 `/private/tmp/procurex-production-copy.log`、`/private/tmp/production-copy-smoke.log`。登录使用导入时的原账号密码，副本未修改业务密码。

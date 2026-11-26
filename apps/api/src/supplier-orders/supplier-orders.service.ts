@@ -1,3 +1,4 @@
+import { assertPrepaymentShipmentReleased, prepaymentShipmentFreight } from '../supplier-prepayments/payment-policy.js';
 import { randomInt } from 'node:crypto';
 import { orderChargeTotals } from '../common/order-charge-totals.js';
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
@@ -47,6 +48,9 @@ export type ListSupplierOrdersInput = {
 };
 
 export type SupplierOrderSummaryView = {
+  prepaymentStage?: string | null;
+  requiresPrepayment?: boolean;
+  confirmedFreight?: string | null;
   settlementMode?: string;
   settlementCycleSnapshot?: string;
   nonDefaultSupplier?: boolean;
@@ -111,6 +115,8 @@ export type SupplierOrderItemView = ReturnType<typeof transactionUnitView> & {
   replenishmentGaps?: Array<{ id: string; quantity: string; remainingQuantity: string; status: ReplenishmentGapStatus; reason?: string | null; shipmentNo?: string | null }>;
   quantity: string;
   shippedQuantity: string;
+  normalLossQuantity?: string;
+  settlementQuantity?: string;
   receivedQuantity: string;
   salesUnitPrice: string;
   supplyUnitPrice: string;
@@ -245,6 +251,8 @@ export type ShipmentPreviewItemView = {
   productId: string;
   orderedQuantity: string;
   shippedQuantity: string;
+  normalLossQuantity?: string;
+  settlementQuantity?: string;
   receivedQuantity: string;
   remainingQuantityBefore: string;
   shipQuantity: string;
@@ -346,7 +354,7 @@ export class SupplierOrdersService {
         const currentReceipt = shipment.receipts[0];
         const receiptDifferences = (currentReceipt?.items ?? []).flatMap(line => {
           const item = shipment.items.find(item => item.id === line.shipmentItemId);
-          if (!item || !line.receivedQuantity.lt(item.quantity)) return [];
+          if (!item || !line.receivedQuantity.plus(line.normalLossQuantity ?? 0).lt(item.quantity)) return [];
           return [{ productName: order.items.find(product => product.id === item.orderItemId)?.product.name ?? '商品', shippedQuantity: item.quantity.toString(), receivedQuantity: line.receivedQuantity.toString(), missingQuantity: item.quantity.minus(line.receivedQuantity).toString() }];
         });
         const review = readDeliveryReview(order.deliveryReview);
@@ -413,6 +421,8 @@ export class SupplierOrdersService {
       });
     }
 
+    assertPrepaymentShipmentReleased(order.prepaymentRuleSnapshot, order.prepaymentRegisteredAt);
+    if (order.prepaymentRuleSnapshot && !new Decimal(input.freight).eq(prepaymentShipmentFreight(order.confirmedFreight!.toString(), !!order.firstShippedAt))) throw new ConflictException({ code: 'CONFIRMED_FREIGHT_IMMUTABLE', message: '首次发货须使用已确认运费，后续发货运费为零' });
     // New shipments declare freight directly; explicit legacy approvals remain validated.
     const freightConfirmationId = input.freightConfirmationId
       ? await this.validateFreightConfirmation(order.id, input.freight, input.freightConfirmationId)
@@ -513,6 +523,8 @@ export class SupplierOrdersService {
         orderedQuantity: item.quantity.toString(),
         shippedQuantity: item.shippedQuantity.toString(),
         receivedQuantity: item.receivedQuantity.toString(),
+        normalLossQuantity: (item.normalLossQuantity ?? 0).toString(),
+        settlementQuantity: new Decimal(item.receivedQuantity).plus(item.normalLossQuantity ?? 0).toString(),
         remainingQuantityBefore: remainingBefore.toDecimalPlaces(6).toString(),
         shipQuantity: shipQuantity.toDecimalPlaces(6).toString(),
         permanentlyReduceQuantity: permanentlyReduceQuantity.toDecimalPlaces(6).toString(),
@@ -585,6 +597,7 @@ export class SupplierOrdersService {
       await lockFundingRequest(tx, order.storeId, order.requestId);
       const current = await tx.supplierOrder.findUniqueOrThrow({ where: { id: order.id } });
       if (current.version !== expectedVersion) throw new ConflictException({ code: 'VERSION_CONFLICT', message: 'Supplier order changed during shipment submission' });
+      assertPrepaymentShipmentReleased(current.prepaymentRuleSnapshot, current.prepaymentRegisteredAt);
       if (preview.freightConfirmationId) {
         const confirmation = await tx.freightConfirmation.findUniqueOrThrow({ where: { id: preview.freightConfirmationId } });
         if (confirmation.status !== FreightConfirmationStatus.CONFIRMED || !new Decimal(confirmation.amount).eq(preview.totals.freight)) {
@@ -798,6 +811,7 @@ export class SupplierOrdersService {
       });
     }
 
+    if (order.prepaymentRuleSnapshot && order.supplierConfirmedAt) throw new ConflictException('供应商确认后的现结订单不能拒单');
     if (order.status === SupplierOrderStatus.REJECTED) {
       return toRejectSupplierOrderResult(order);
     }
@@ -1033,6 +1047,9 @@ function toReconcileSupplierOrderFundingResult(
 
 function toSupplierOrderSummaryView(order: SupplierOrder): SupplierOrderSummaryView {
   return {
+    requiresPrepayment: !!order.prepaymentRuleSnapshot,
+    confirmedFreight: order.confirmedFreight?.toFixed(2) ?? null,
+    prepaymentStage: order.prepaymentRuleSnapshot && !order.prepaymentRegisteredAt ? order.supplierConfirmedAt ? 'PENDING_PURCHASE_PAYMENT' : 'PENDING_SUPPLIER_CONFIRMATION' : null,
     settlementMode: order.settlementMode,
     settlementCycleSnapshot: order.settlementCycleSnapshot,
     nonDefaultSupplier: order.nonDefaultSupplier,
@@ -1086,6 +1103,8 @@ function toSupplierOrderItemView(item: OrderItem): SupplierOrderItemView {
     quantity: item.quantity.toString(),
     shippedQuantity: item.shippedQuantity.toString(),
     receivedQuantity: item.receivedQuantity.toString(),
+        normalLossQuantity: (item.normalLossQuantity ?? 0).toString(),
+        settlementQuantity: new Decimal(item.receivedQuantity).plus(item.normalLossQuantity ?? 0).toString(),
     salesUnitPrice: item.salesUnitPrice.toString(),
     supplyUnitPrice: item.supplyUnitPrice.toString(),
     salesLineAmount: item.salesLineAmount.toFixed(2),

@@ -20,7 +20,8 @@ function groupAssignments(items) {
 }
 
 Page({
-  openReports() { if (!this.data.confirming && !this.data.reallocating) wx.navigateTo({ url: '/pages/reports/index' }); },
+  openReports(event) { if (!this.data.confirming && !this.data.reallocating) wx.navigateTo({ url: '/pages/reports/index?section=' + (event?.currentTarget?.dataset?.section || 'overview') }); },
+  toggleLegacyReports() { this.setData({ showLegacyReports: !this.data.showLegacyReports }); },
   data: {
     activeView: 'tasks',
     canReallocate: false,
@@ -302,6 +303,7 @@ Page({
     }
   },
 
+  async prepaymentChanged() { if(this.data.requestId) await this.selectRequest({currentTarget:{dataset:{id:this.data.requestId}}}); },
   async selectRequest(event) {
     if (this.data.confirming || this.data.reallocating || this.data.savingRequest) return;
     const requestId = event.currentTarget.dataset.id;

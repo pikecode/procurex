@@ -15,7 +15,7 @@ export class FilesController {
 
   @Post('upload-sessions')
   @AllowAssignedStores()
-  @RequireRoles('ADMIN', 'PURCHASER', 'HQ_FINANCE', 'STORE', 'STORE_FINANCE', 'SUPPLIER', 'PURCHASE_FOLLOWER')
+  @RequireRoles('GENERAL_MANAGER', 'REGION_CHEF', 'REGION_FINANCE', 'ADMIN', 'PURCHASER', 'HQ_FINANCE', 'STORE', 'STORE_FINANCE', 'SUPPLIER', 'PURCHASE_FOLLOWER')
   create(@CurrentAuth() auth: AuthenticatedSession, @Req() request: AuthenticatedRequest) {
     const body = (request as AuthenticatedRequest & { body?: { purpose?: string; filename?: string; mimeType?: string; sizeBytes?: number } }).body;
     return this.files.create(auth.user.id, { purpose: body?.purpose ?? '', filename: body?.filename ?? '', mimeType: body?.mimeType ?? '', sizeBytes: body?.sizeBytes ?? 0 }, auth.user.roles);
@@ -23,7 +23,7 @@ export class FilesController {
 
   @Post(':id/content')
   @AllowAssignedStores()
-  @RequireRoles('ADMIN', 'PURCHASER', 'HQ_FINANCE', 'STORE', 'STORE_FINANCE', 'SUPPLIER', 'PURCHASE_FOLLOWER')
+  @RequireRoles('GENERAL_MANAGER', 'REGION_CHEF', 'REGION_FINANCE', 'ADMIN', 'PURCHASER', 'HQ_FINANCE', 'STORE', 'STORE_FINANCE', 'SUPPLIER', 'PURCHASE_FOLLOWER')
   async upload(@CurrentAuth() auth: AuthenticatedSession, @Param('id') id: string, @Headers('x-upload-token') token: string, @Req() request: AuthenticatedRequest) {
     const chunks: Buffer[] = [];
     let length = 0;
@@ -38,12 +38,12 @@ export class FilesController {
 
   @Post(':id/complete')
   @AllowAssignedStores()
-  @RequireRoles('ADMIN', 'PURCHASER', 'HQ_FINANCE', 'STORE', 'STORE_FINANCE', 'SUPPLIER', 'PURCHASE_FOLLOWER')
+  @RequireRoles('GENERAL_MANAGER', 'REGION_CHEF', 'REGION_FINANCE', 'ADMIN', 'PURCHASER', 'HQ_FINANCE', 'STORE', 'STORE_FINANCE', 'SUPPLIER', 'PURCHASE_FOLLOWER')
   complete(@CurrentAuth() auth: AuthenticatedSession, @Param('id') id: string) { return this.files.complete(auth.user.id, id); }
 
   @Get(':id/download')
   @AllowAssignedStores()
-  @RequireRoles('ADMIN', 'PURCHASER', 'HQ_FINANCE', 'STORE', 'STORE_FINANCE', 'SUPPLIER', ...ASSIGNED_STORE_ROLES)
+  @RequireRoles('GENERAL_MANAGER', 'REGION_CHEF', 'ADMIN', 'PURCHASER', 'HQ_FINANCE', 'STORE', 'STORE_FINANCE', 'SUPPLIER', ...ASSIGNED_STORE_ROLES)
   async download(@CurrentAuth() auth: AuthenticatedSession, @Param('id') id: string, @Res() response: { setHeader(name: string, value: string): void; end(bytes: Buffer): void }) {
     const result = await this.files.download(auth.user.id, id, auth.user.scope, auth.user.roles);
     response.setHeader('content-type', result.file.mimeType);

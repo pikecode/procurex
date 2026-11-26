@@ -1,3 +1,5 @@
+import { SupplierPrepaymentsController } from '../supplier-prepayments/supplier-prepayments.controller.js';
+import { SupplierConfirmationService } from '../supplier-prepayments/supplier-confirmation.service.js';
 import { Module } from '@nestjs/common';
 import { AuditModule } from '../audit/audit.module.js';
 import { AuthModule } from '../auth/auth.module.js';
@@ -8,7 +10,7 @@ import { SupplierOrdersService } from './supplier-orders.service.js';
 
 @Module({
   imports: [AuthModule, AuditModule, CommandsModule, FreightConfirmationsModule],
-  controllers: [SupplierOrdersController],
-  providers: [SupplierOrdersService],
+  controllers: [SupplierOrdersController, SupplierPrepaymentsController],
+  providers: [SupplierOrdersService, SupplierConfirmationService],
 })
 export class SupplierOrdersModule {}

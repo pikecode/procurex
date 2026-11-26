@@ -6,6 +6,7 @@ import {
 } from '../../../../packages/backend/generated/prisma/enums.js';
 
 export type FulfillmentStatusItem = {
+  normalLossQuantity?: Decimal.Value;
   closedQuantity?: Decimal.Value;
   quantity: Decimal;
   shippedQuantity: Decimal;
@@ -42,7 +43,7 @@ export function resolveSupplierOrderFulfillmentStatus(items: FulfillmentStatusIt
     });
     const effectiveTarget = Decimal.max(new Decimal(0), new Decimal(item.quantity).minus(permanentlyReduced).minus(acceptedMissing).minus(item.closedQuantity ?? 0));
 
-    return !hasBlockingDiscrepancy && new Decimal(item.receivedQuantity).gte(effectiveTarget);
+    return !hasBlockingDiscrepancy && new Decimal(item.receivedQuantity).plus(item.normalLossQuantity ?? 0).gte(effectiveTarget);
   });
 
   if (allComplete) {
@@ -71,4 +72,9 @@ export function remainingNormalShipmentQuantity(item: {
     .reduce((quantity, allocation) => quantity.plus(allocation.quantity), new Decimal(0))), new Decimal(0));
   // Gap replacements repair earlier shipments; they do not consume the unshipped original quantity.
   return Decimal.max(0, new Decimal(item.quantity).minus(item.shippedQuantity).minus(reduced).plus(replenished));
+}
+
+/** Financial quantity includes explicitly accepted transport loss; inventory remains actual received. */
+export function settledReceiptQuantity(item: { receivedQuantity: Decimal.Value; normalLossQuantity?: Decimal.Value }): Decimal {
+  return new Decimal(item.receivedQuantity).plus(item.normalLossQuantity ?? 0);
 }

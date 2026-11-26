@@ -25,6 +25,7 @@ Page({
         wx.reLaunch({ url: '/pages/test-workbench/index' });
         return;
       }
+      if (user?.roles?.includes('GENERAL_MANAGER')) { wx.reLaunch({ url: '/pages/reports/index' }); return; }
       const workspace = api.workspaceNames(user)[0];
       if (workspace) {
         wx.switchTab({ url: `/pages/${workspace}/index` });
@@ -58,6 +59,7 @@ Page({
         wx.reLaunch({ url: '/pages/test-workbench/index' });
         return;
       }
+      if (user?.roles?.includes('GENERAL_MANAGER')) { wx.reLaunch({ url: '/pages/reports/index' }); return; }
       const workspace = api.workspaceNames(user)[0];
       if (workspace) {
         wx.switchTab({ url: `/pages/${workspace}/index` });

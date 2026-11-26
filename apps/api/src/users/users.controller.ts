@@ -18,7 +18,7 @@ type PatchUserBody = {
   role?: unknown;
 };
 
-const userRoles = ['ADMIN', 'PURCHASER', 'HQ_FINANCE', 'STORE', 'STORE_FINANCE', 'SUPPLIER', ...MULTI_STORE_ROLES];
+const userRoles = ['GENERAL_MANAGER', 'ADMIN', 'PURCHASER', 'HQ_FINANCE', 'STORE', 'STORE_FINANCE', 'SUPPLIER', ...MULTI_STORE_ROLES];
 
 @Controller('users')
 @UseGuards(AuthGuard, RolesGuard)
@@ -38,7 +38,7 @@ export class UsersController {
     if (typeof body.password !== 'string' || body.password.length < 8 || body.password.length > 128) issues.push({ field: 'password', code: 'INVALID_PASSWORD', message: '密码需为8至128位' });
     if (typeof body.displayName !== 'string' || !body.displayName.trim() || body.displayName.trim().length > 120) issues.push({ field: 'displayName', code: 'INVALID_DISPLAY_NAME', message: '请填写姓名，最多120字' });
     if (typeof body.role !== 'string' || !userRoles.includes(body.role)) issues.push({ field: 'role', code: 'INVALID_ROLE', message: '请选择有效角色' });
-    const type = body.role === 'SUPPLIER' ? UserScopeType.SUPPLIER : ['STORE', 'STORE_FINANCE'].includes(String(body.role)) ? UserScopeType.STORE
+    const type = body.role === 'STORE_FINANCE' && (body.storeIds != null || body.storeGroupIds != null) ? UserScopeType.MULTI_STORE : body.role === 'SUPPLIER' ? UserScopeType.SUPPLIER : ['STORE', 'STORE_FINANCE'].includes(String(body.role)) ? UserScopeType.STORE
       : (MULTI_STORE_ROLES as readonly string[]).includes(String(body.role)) ? UserScopeType.MULTI_STORE : UserScopeType.COMPANY;
     if (type === UserScopeType.STORE) issues.push(...validateUuid('storeId', body.storeId));
     if (type === UserScopeType.SUPPLIER) issues.push(...validateUuid('supplierId', body.supplierId));

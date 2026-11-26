@@ -92,3 +92,50 @@ test('custom invalid dates never issue report requests', async () => {
   assert.equal(count, 0);
   assert.ok(instance.data.error);
 });
+
+test('product section aggregates all results and filters parent categories and status without mixing dates', async () => {
+  const paths = [];
+  const instance = page(async path => {
+    paths.push(path);
+    if (path.startsWith('/reports/product-activity')) return { products: [
+      { key: 'p:bag', productId: 'p', productName: '大米', unitId: 'bag', unitName: '袋', categoryId: 'child', categoryName: '大米', parentCategoryId: 'root', parentCategoryName: '粮油', completedQuantity: '8', inProgressQuantity: '2', totalQuantity: '10' },
+      { key: 'q:box', productId: 'q', productName: '纸巾', unitName: '箱', categoryId: 'other', categoryName: '日用', completedQuantity: '0', inProgressQuantity: '4', totalQuantity: '4' } ] };
+    return { orders: [order('trace')], nextCursor: null };
+  });
+  await instance.changeSection(tap('products'));
+  assert.equal(instance.data.visibleProducts.length, 2);
+  instance.chooseCategory({ detail: { value: '1' } });
+  assert.equal(instance.data.visibleProducts.length, 1);
+  instance.chooseProductState(tap('completed'));
+  await instance.traceProduct(tap('p:bag'));
+  assert.ok(paths.at(-1).includes('metric=generated'));
+  assert.ok(paths.at(-1).includes('productState=completed'));
+  assert.ok(paths.at(-1).includes('productUnitId=bag'));
+});
+
+test('statement detail preserves list filters and opens a readonly source order', async () => {
+  const paths = [];
+  const instance = page(async path => {
+    paths.push(path);
+    if (path.startsWith('/reports/statements?')) return { statements: [{ id: 'bill', kind: 'DIRECT', supplierName: '供应商1', periodStart: '2026-10-01', periodEndExclusive: '2026-10-16', cycle: 'HALF_MONTHLY', settlementStatus: 'OPEN' }], inTransitOrders: [], payableAmount: '70.00' };
+    if (path.startsWith('/reports/statements/')) return { lines: [{ supplierOrderId: 'order1' }], products: [] };
+    return { id: 'order1', items: [] };
+  });
+  await instance.changeSection(tap('statements'));
+  instance.chooseStatementState(tap('OPEN'));
+  await instance.openStatement(tap('DIRECT:bill'));
+  await instance.openOrder(tap('order1'));
+  assert.equal(instance.data.detailOrder.id, 'order1');
+  instance.closeOrder(); assert.equal(instance.data.selectedStatement.id, 'bill');
+  instance.closeStatement(); assert.equal(instance.data.statementState, 'OPEN');
+  assert.ok(paths.every(path => !path.includes('payments')));
+});
+
+test('profit tab is limited to existing company permissions, never store or supplier roles', async () => {
+  const request = async path => path === '/reports/options' ? { stores: [], suppliers: [] } : path.includes('/overview') ? { totals } : { orders: [], nextCursor: null };
+  const instance = page(request);
+  await instance.onShow();
+  assert.equal(instance.data.sections.some(row => row.id === 'profit'), false);
+  const company = page(request, { currentUser: () => ({ id: 'finance', roles: ['HQ_FINANCE'] }) });
+  await company.onShow(); assert.equal(company.data.sections.some(row => row.id === 'profit'), true);
+});

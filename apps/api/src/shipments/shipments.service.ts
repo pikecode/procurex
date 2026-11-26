@@ -1,3 +1,4 @@
+import { synchronizePrepaymentSettlement } from '../supplier-prepayments/prepayment-settlement.js';
 import { randomInt } from 'node:crypto';
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
@@ -18,6 +19,7 @@ import { assignedStoreIds, type BusinessScope } from '../auth/store-scope.js';
 import { pendingReceiptKind } from './receipt-progress.js';
 
 export type CreateReceiptInput = {
+  normalLossOrder?: boolean;
   hasException?: boolean;
   note?: string;
   expectedOrderVersion: number;
@@ -32,6 +34,7 @@ export type ReceiptItemInput = {
 };
 
 export type ReceiptView = {
+  normalLossOrder: boolean;
   exceptionStatus: string | null;
   hasException: boolean;
   note: string | null;
@@ -48,12 +51,14 @@ export type ReceiptView = {
 type ReceiptEvidenceView = { id: string; filename: string; mimeType: string; sizeBytes: string };
 
 export type ReceiptItemView = {
+  normalLossQuantity: string;
   id: string;
   shipmentItemId: string;
   receivedQuantity: string;
 };
 
 export type ShipmentDetailView = {
+  receiptNormalLossOrder: boolean;
   nonDefaultSupplier?: boolean;
   receiptExceptionStatus: string | null;
   receiptHasException: boolean;
@@ -146,6 +151,7 @@ export class ShipmentsService {
   }
 
   async createReceipt(shipmentId: string, input: CreateReceiptInput, scope?: { type: string; storeId?: string }, actorUserId?: string, transaction?: Prisma.TransactionClient): Promise<ReceiptView> {
+    if (input.normalLossOrder && input.hasException) throw new ConflictException({ code: 'RECEIPT_MODE_CONFLICT', message: '正常损耗和真实异常请分别登记；存在质量等异常时请选择异常收货' });
     if (input.hasException === true && !input.note?.trim()) throw new ConflictException({ code: 'RECEIPT_NOTE_REQUIRED', message: '请填写异常收货备注' });
     if (input.hasException === true && !input.evidenceFileIds?.length) throw new ConflictException({ code: 'RECEIPT_EVIDENCE_INVALID', message: '异常收货请上传收货凭证' });
     if (input.note !== undefined && (typeof input.note !== 'string' || input.note.trim().length > 500)) throw new ConflictException({ code: 'INVALID_RECEIPT_NOTE', message: '收货备注最多500字' });
@@ -236,13 +242,18 @@ export class ShipmentsService {
 
       const receiptLocked = Boolean(currentReceipt) && isReceiptItemLocked(shipmentItem.receiptItems);
       const previous = currentReceipt?.items.find(item => item.shipmentItemId === shipmentItem.id);
+      const normalLossQuantity = receiptLocked && previous ? new Decimal(previous.normalLossQuantity)
+        : input.normalLossOrder ? new Decimal(shipmentItem.quantity).minus(receivedQuantity) : new Decimal(0);
       if (receiptLocked && (!previous || !receivedQuantity.eq(previous.receivedQuantity))) {
         throw new ConflictException({ code: 'RECEIPT_REVISION_NOT_REPLACEABLE', message: 'Resolved or replenishment receipt quantities cannot be changed', details: { shipmentItemId: shipmentItem.id } });
       }
-      return { shipmentItem, receivedQuantity, receiptLocked };
+      return { shipmentItem, receivedQuantity, normalLossQuantity, receiptLocked };
     });
 
-    const hasException = input.hasException === true || receiptItems.some(item => item.receivedQuantity.lt(item.shipmentItem.quantity));
+    const hasException = input.hasException === true || receiptItems.some(item => !item.receiptLocked && !input.normalLossOrder && item.receivedQuantity.lt(item.shipmentItem.quantity));
+    if (receiptItems.some(item => !item.receiptLocked && item.normalLossQuantity.gt(0)) && !input.note?.trim()) {
+      throw new ConflictException({ code: 'LOSS_REASON_REQUIRED', message: '请填写本次正常损耗说明，确认按发货数量结算' });
+    }
     if (hasException && !input.note?.trim()) {
       throw new ConflictException({ code: 'RECEIPT_NOTE_REQUIRED', message: '请填写异常收货备注' });
     }
@@ -283,6 +294,7 @@ export class ShipmentsService {
           shipmentId: shipment.id,
           revision: currentRevision + 1,
           note: input.note?.trim() || null,
+          normalLossOrder: input.normalLossOrder === true,
           hasException,
           exceptionStatus: hasException ? 'SUBMITTED' : null,
         },
@@ -302,10 +314,11 @@ export class ShipmentsService {
             receiptId: created.id,
             shipmentItemId: item.shipmentItem.id,
             receivedQuantity: item.receivedQuantity.toDecimalPlaces(6).toString(),
+            normalLossQuantity: item.normalLossQuantity.toDecimalPlaces(6).toString(),
           },
         });
         const missingQuantity = new Decimal(item.shipmentItem.quantity).minus(item.receivedQuantity);
-        if (missingQuantity.gt(0) && !item.receiptLocked) {
+        if (missingQuantity.gt(0) && !item.receiptLocked && !input.normalLossOrder) {
           const discrepancy = await tx.discrepancy.create({
             data: {
               receiptItemId: createdReceiptItem.id,
@@ -321,6 +334,7 @@ export class ShipmentsService {
           where: { id: item.shipmentItem.orderItemId },
           data: {
             receivedQuantity: { increment: receivedDelta.toDecimalPlaces(6).toString() },
+            normalLossQuantity: { increment: item.normalLossQuantity.minus(oldReceiptItemsByShipmentItemId.get(item.shipmentItem.id)?.normalLossQuantity ?? 0).toString() },
           },
         });
       }
@@ -346,6 +360,7 @@ export class ShipmentsService {
           version: { increment: 1 },
         },
       });
+      await synchronizePrepaymentSettlement(tx, lockedOrder.id);
       const fundingRequest = await tx.purchaseRequest.findUniqueOrThrow({ where: { id: lockedOrder.requestId } });
       if (fundingRequest.storedValueOnReceipt) await synchronizeRequestFunding(tx, lockedOrder.requestId, { requireFull: true, sourceId: created.id, deferCreditShortfall: true });
 
@@ -410,6 +425,7 @@ function toShipmentDetailView(shipment: Shipment & {
     currentReceiptRevision: shipment.receipts[0]?.revision ?? 0,
     receiptNote: shipment.receipts[0]?.note ?? null,
     receiptHasException: shipment.receipts[0]?.hasException ?? false,
+    receiptNormalLossOrder: shipment.receipts[0]?.normalLossOrder ?? false,
     receiptExceptionStatus: shipment.receipts[0]?.exceptionStatus ?? null,
     evidenceFiles: (shipment.receipts[0]?.evidenceFiles ?? []).map(toEvidenceView),
     items: shipment.items.map((item) => ({
@@ -448,6 +464,7 @@ function toReceiptView(receipt: Receipt & { items: ReceiptItem[]; evidenceFiles?
     isCurrent: receipt.isCurrent,
     submittedAt: receipt.submittedAt.toISOString(),
     note: receipt.note ?? null,
+    normalLossOrder: receipt.normalLossOrder ?? false,
     hasException: receipt.hasException ?? false,
     exceptionStatus: receipt.exceptionStatus ?? null,
     evidenceFiles: (receipt.evidenceFiles ?? []).map(toEvidenceView),
@@ -455,6 +472,7 @@ function toReceiptView(receipt: Receipt & { items: ReceiptItem[]; evidenceFiles?
       id: item.id,
       shipmentItemId: item.shipmentItemId,
       receivedQuantity: item.receivedQuantity.toString(),
+      normalLossQuantity: item.normalLossQuantity.toString(),
     })),
   };
 }

@@ -1,24 +1,45 @@
+<test-context wx:if="{{director}}" />
 <wxs src="../../utils/labels.wxs" module="labels" />
 <view class="report-page">
+  <block wx:if="{{detailOrder}}">
+    <view class="report-detail-nav"><button class="text-button" bindtap="closeOrder">‹ 返回{{selectedStatement ? '结算单' : '报表'}}</button><text>订单详情</text></view>
+    <view class="report-panel"><view class="order-heading"><text>{{detailOrder.storeName}}</text><text class="status order-state {{labels.orderTone(detailOrder.status)}}">{{labels.status(detailOrder.status)}}</text></view><text class="detail-line">{{detailOrder.supplierName}}</text><document-no value="{{detailOrder.supplierOrderNo}}" /><supplier-price-notice visible="{{detailOrder.nonDefaultSupplier && !supplierRole}}" /><text class="muted">{{detailOrder.settlementMode === 'SUPPLIER_TERM' ? '供应商账期' : detailOrder.settlementMode === 'COMPANY_TERM' ? '公司账期' : detailOrder.settlementMode === 'CREDIT' ? '挂账' : '储值'}}</text></view>
+    <view class="report-panel"><view class="report-heading"><text>商品清单</text><text>{{detailOrder.items.length}} 种</text></view><view class="report-product" wx:for="{{detailOrder.items}}" wx:key="id"><product-card product="{{item}}" variant="compact"><text class="product-name">{{item.productName}}</text><view class="product-detail">订购 {{labels.quantity(item.quantity)}} · 已发 {{labels.quantity(item.shippedQuantity)}} · 实收 {{labels.quantity(item.receivedQuantity)}} {{item.unitName}}</view><text class="muted">{{supplierRole ? '供货单价' : '销售价格'}} ¥{{labels.money(supplierRole ? item.supplyUnitPrice : item.salesUnitPrice)}}</text></product-card></view></view>
+    <view class="report-error" wx:if="{{detailError}}">{{detailError}}</view><view class="report-empty" wx:if="{{detailLoading}}">正在读取订单</view>
+  </block>
+  <block wx:else>
+  <block wx:if="{{selectedStatement}}">
+    <view class="report-detail-nav"><button class="text-button" bindtap="closeStatement">‹ 返回结算单</button><text>账期明细</text></view>
+    <view class="report-panel"><text class="statement-supplier">{{selectedStatement.supplierName}}</text><supplier-price-notice visible="{{selectedStatement.nonDefaultSupplier && !supplierRole}}" /><text class="detail-line">{{selectedStatement.scopeText}}</text><text class="detail-line">{{selectedStatement.periodText}}</text><view class="bill-total"><text>未结金额</text><text>¥{{labels.money(selectedStatement.payableAmount)}}</text></view><view class="bill-row"><text>货款</text><text>¥{{labels.money(selectedStatement.goodsAmount)}}</text></view><view class="bill-row"><text>运费</text><text>¥{{labels.money(selectedStatement.freightAmount)}}</text></view><view class="bill-row"><text>调整</text><text>¥{{labels.money(selectedStatement.adjustmentAmount)}}</text></view><view class="bill-row"><text>已结算</text><text>¥{{labels.money(selectedStatement.confirmedPaidAmount)}}</text></view><view class="bill-row"><text>待确认付款</text><text>¥{{labels.money(selectedStatement.pendingPaymentAmount)}}</text></view></view>
+    <view class="report-panel" wx:if="{{selectedStatement.products.length}}"><view class="report-heading">商品实收汇总</view><view class="bill-row" wx:for="{{selectedStatement.products}}" wx:key="key"><text>{{item.productName}}</text><text>{{labels.quantity(item.quantity)}} {{item.unitName}}</text></view></view>
+    <view class="report-panel" wx:for="{{selectedStatement.lines}}" wx:key="supplierOrderId" wx:for-item="order"><view class="order-heading"><text>{{order.storeName}}</text><text>¥{{labels.money(order.totalAmount)}}</text></view><view class="bill-order-link" data-id="{{order.supplierOrderId}}" bindtap="openOrder"><document-no value="{{order.supplierOrderNo}}" /><text>查看订单 ›</text></view><text class="muted">货款 ¥{{labels.money(order.goodsAmount)}} · 运费 ¥{{labels.money(order.freightAmount)}}</text><view class="bill-row" wx:for="{{order.items}}" wx:key="id"><text>{{item.productName}}</text><text>{{labels.quantity(item.quantity)}} {{item.unitName}}</text></view><view class="statement-exception" wx:for="{{order.exceptions}}" wx:key="shipmentNo"><text>收货异常 · {{item.shipmentNo}}</text><text>{{item.note || '收货差异'}}</text><text wx:if="{{item.response}}">供应商处理：{{item.response}}</text><text wx:if="{{item.resolution}}">处理结果：{{item.resolution}}</text><view wx:for="{{item.actions}}" wx:for-item="action" wx:key="id"><text>{{action.decision === 'REPLENISH' ? '安排补发' : action.decision === 'SETTLE_ACTUAL' ? '按实收结算' : '处理记录'}} · {{action.note}}</text></view><text>{{item.status === 'RESOLVED' ? '已解决' : '异常处理中'}}</text></view></view>
+    <view class="report-error" wx:if="{{detailError}}">{{detailError}}</view><view class="report-empty" wx:if="{{detailLoading}}">正在读取结算明细</view>
+  </block>
+  <block wx:else>
+  <text class="report-caption" wx:if="{{director}}">总经理 · {{directorName}}</text><statement-inbox wx:if="{{director}}" context="{{directorName}}" /><view class="report-detail-nav"><button class="text-button" bindtap="openConfirmations">账期结算确认 ›</button><text wx:if="{{director}}" bindtap="logoutDirector">退出登录</text></view>
+  <view class="report-sections"><button wx:for="{{sections}}" wx:key="id" class="{{section === item.id ? 'selected' : ''}}" data-id="{{item.id}}" bindtap="changeSection">{{item.label}}</button></view>
   <view class="report-filters">
     <view class="period-modes"><button class="{{mode === 'month' ? 'selected' : ''}}" data-mode="month" bindtap="setMode">月份</button><button class="{{mode === 'quarter' ? 'selected' : ''}}" data-mode="quarter" bindtap="setMode">季度</button><button class="{{mode === 'custom' ? 'selected' : ''}}" data-mode="custom" bindtap="setMode">自定义</button></view>
-    <picker wx:if="{{mode === 'month'}}" mode="date" fields="month" value="{{month}}" start="2000-01" end="2099-12" bindchange="chooseMonth"><view class="report-select"><text>{{month}}</text><text>⌄</text></view></picker>
+    <view wx:if="{{mode === 'month'}}" class="month-switch"><button data-direction="-1" bindtap="stepMonth" aria-label="上个月">‹</button><picker mode="date" fields="month" value="{{month}}" start="2000-01" end="2099-12" bindchange="chooseMonth"><view class="report-select"><text>{{month}}</text><text>⌄</text></view></picker><button data-direction="1" bindtap="stepMonth" aria-label="下个月">›</button></view>
     <picker wx:if="{{mode === 'quarter'}}" range="{{quarters}}" range-key="name" value="{{quarterIndex}}" bindchange="chooseQuarter"><view class="report-select"><text>{{quarters[quarterIndex].name}}</text><text>⌄</text></view></picker>
     <view wx:if="{{mode === 'custom'}}" class="date-range"><picker mode="date" value="{{draft.from}}" data-field="from" bindchange="chooseDate"><view class="report-select">{{draft.from}} ⌄</view></picker><text>至</text><picker mode="date" value="{{draft.to}}" data-field="to" bindchange="chooseDate"><view class="report-select">{{draft.to}} ⌄</view></picker></view>
     <view class="scope-filters">
-      <picker wx:if="{{stores.length > 2}}" range="{{stores}}" range-key="name" value="{{storeIndex}}" data-field="storeIndex" bindchange="chooseEntity"><view class="report-select"><text>{{stores[storeIndex].name}}</text><text>⌄</text></view></picker>
-      <picker wx:if="{{!supplierRole && suppliers.length > 2}}" range="{{suppliers}}" range-key="name" value="{{supplierIndex}}" data-field="supplierIndex" bindchange="chooseEntity"><view class="report-select"><text>{{suppliers[supplierIndex].name}}</text><text>⌄</text></view></picker>
+      <picker wx:if="{{stores.length > 1}}" range="{{stores}}" range-key="name" value="{{storeIndex}}" data-field="storeIndex" bindchange="chooseEntity"><view class="report-select"><text>{{stores[storeIndex].name}}</text><text>⌄</text></view></picker>
+      <picker wx:if="{{!supplierRole && suppliers.length > 1}}" range="{{suppliers}}" range-key="name" value="{{supplierIndex}}" data-field="supplierIndex" bindchange="chooseEntity"><view class="report-select"><text>{{suppliers[supplierIndex].name}}</text><text>⌄</text></view></picker>
     </view>
     <button class="primary query-button" loading="{{loading || optionsLoading}}" disabled="{{loading || moreLoading || optionsLoading}}" bindtap="query">查询</button>
   </view>
   <view class="report-error" wx:if="{{error}}">{{error}}</view>
-  <view class="report-period">{{range.from}} 至 {{range.to}}</view>
+  <view class="report-period">已应用范围 · {{range.from}} 至 {{range.to}}</view>
+  <block wx:if="{{section === 'overview'}}">
+  <view wx:if="{{traceProductId}}" class="report-trace"><text>{{traceProductName}} · 来源订单</text><text bindtap="clearTrace">返回商品统计 ›</text></view>
   <view class="report-metrics" wx:if="{{overview}}">
     <view class="report-tile {{metric === item.id ? 'selected' : ''}}" wx:for="{{tiles}}" wx:key="id" data-id="{{item.id}}" bindtap="chooseMetric">
       <view class="tile-label"><text>{{item.label}}</text><text>›</text></view><text class="tile-amount">¥{{labels.money(item.value)}}</text>
-      <text class="tile-note">{{item.id === 'termForecast' ? '含在途预估，非待付款' : item.orderCount + ' 笔'}}</text>
+      <text class="tile-note">{{item.id === 'termForecast' ? '含在途，非正式未结金额' : item.orderCount + ' 笔'}}</text>
     </view>
   </view>
+  <view class="report-panel" wx:if="{{metric === 'termForecast' && supplierBreakdown.length && !supplierRole && !traceProductId}}"><view class="report-heading">供应商账期预计金额</view><view wx:for="{{supplierBreakdown}}" wx:key="supplierId" wx:if="{{item.termForecastAmount > 0}}" class="bill-row bill-order-link" data-id="{{item.supplierId}}" bindtap="chooseSupplierBreakdown"><text>{{item.supplierName}}</text><text>¥{{labels.money(item.termForecastAmount)}} ›</text></view></view>
   <view class="report-heading"><text>{{metricLabel}}</text><text class="muted">{{metric === 'completed' ? '按完成日期' : '按生成日期'}}</text></view>
   <view class="report-order" wx:for="{{orders}}" wx:key="id" wx:for-item="order">
     <view class="order-summary" data-id="{{order.id}}" bindtap="toggleOrder">
@@ -28,6 +49,7 @@
       <text class="muted">{{order.settlementText}}</text>
       <supplier-price-notice visible="{{order.nonDefaultSupplier && !supplierRole}}" />
       <view class="order-foot"><text>{{order.items.length}} 种 · {{order.dateText}}</text><text class="order-amount">¥{{labels.money(order.totalAmount)}}</text></view>
+      <view class="bill-order-link" data-id="{{order.id}}" catchtap="openOrder"><text>查看订单详情</text><text>›</text></view>
       <view class="order-open"><text>{{order.quantityBasis === 'RECEIVED' ? '按实收' : '未完成，金额预估'}}</text><text>{{order.open ? '收起商品 ∧' : '商品明细 ⌄'}}</text></view>
     </view>
     <view class="order-items" wx:if="{{order.open}}">
@@ -38,4 +60,24 @@
   <view class="report-empty" wx:if="{{loading || moreLoading}}">正在加载</view>
   <view class="report-empty" wx:if="{{!loading && !moreLoading && !error && overview && !orders.length}}">该范围暂无{{metricLabel}}</view>
   <button wx:if="{{cursor}}" class="secondary more-button" loading="{{moreLoading}}" disabled="{{loading || moreLoading}}" bindtap="nextOrders">加载更多</button>
+
+  </block>
+  <block wx:if="{{section === 'products'}}">
+    <view class="product-controls"><input placeholder="搜索商品名称" value="{{productSearch}}" bindinput="searchProducts" /><picker range="{{categories}}" range-key="name" value="{{categoryIndex}}" bindchange="chooseCategory"><view class="report-select">{{categories[categoryIndex].name}} ⌄</view></picker></view>
+    <view class="report-state-tabs"><button class="{{productState === 'all' ? 'selected' : ''}}" data-id="all" bindtap="chooseProductState">全部</button><button class="{{productState === 'inProgress' ? 'selected' : ''}}" data-id="inProgress" bindtap="chooseProductState">在途</button><button class="{{productState === 'completed' ? 'selected' : ''}}" data-id="completed" bindtap="chooseProductState">已完成</button></view>
+    <text class="report-caption">按生成日期统计 · 完成按实收，在途按订购</text>
+    <view class="report-panel product-statistic" wx:for="{{visibleProducts}}" wx:key="key"><view class="order-heading"><text>{{item.productName}}</text><text class="muted">{{item.unitName}}</text></view><text class="muted">{{item.parentCategoryName ? item.parentCategoryName + ' / ' : ''}}{{item.categoryName}}</text><view class="quantity-grid"><view><text>合计</text><text>{{labels.quantity(item.totalQuantity)}}</text></view><view><text>在途</text><text>{{labels.quantity(item.inProgressQuantity)}}</text></view><view><text>已完成</text><text>{{labels.quantity(item.completedQuantity)}}</text></view></view><view class="bill-order-link" data-id="{{item.key}}" bindtap="traceProduct"><text>来源订单</text><text>查看 ›</text></view></view>
+    <view class="report-empty" wx:if="{{!loading && !visibleProducts.length && !error}}">暂无符合条件的商品</view>
+  </block>
+  <block wx:if="{{section === 'statements'}}"><text class="report-caption">按账期与所选日期相交展示完整结算单。</text><text class="report-caption" wx:if="{{supplierRole && filters.storeId}}">公司结算账单按关联门店筛选，金额保留跨门店完整账单，不拆分已付款。</text>
+    <view class="report-panel" wx:if="{{statementSummary}}"><text class="muted">账期未结金额 · 仅已完成订单</text><text class="statement-amount">¥{{labels.money(statementSummary.payableAmount)}}</text><text class="report-caption">待确认付款 ¥{{labels.money(statementSummary.pendingPaymentAmount)}} · 与订单预计金额分别统计</text></view>
+    <view class="report-state-tabs"><button class="{{statementState === 'ALL' ? 'selected' : ''}}" data-id="ALL" bindtap="chooseStatementState">全部</button><button class="{{statementState === 'OPEN' ? 'selected' : ''}}" data-id="OPEN" bindtap="chooseStatementState">待结清</button><button class="{{statementState === 'SETTLED' ? 'selected' : ''}}" data-id="SETTLED" bindtap="chooseStatementState">已结清</button></view>
+    <view class="report-panel" wx:if="{{inTransitOrders.length}}"><view class="report-heading" bindtap="toggleTransit"><text>未纳入结算的在途订单</text><text>{{inTransitOrders.length}} 笔 {{transitExpanded ? '∧' : '⌄'}}</text></view><view wx:if="{{transitExpanded}}" class="bill-order-link" wx:for="{{inTransitOrders}}" wx:key="id" data-id="{{item.id}}" bindtap="openOrder"><view><text>{{item.supplierName}} · {{item.storeName}}</text><document-no value="{{item.supplierOrderNo}}" /></view><text>›</text></view></view>
+    <view class="report-panel statement-card" wx:for="{{visibleStatements}}" wx:key="key" data-id="{{item.key}}" bindtap="openStatement"><view class="order-heading"><text class="statement-supplier">{{item.supplierName}}</text><text class="status {{item.settlementStatus === 'SETTLED' ? 'tone-brand' : 'tone-warn'}}">{{item.settlementStatus === 'SETTLED' ? '已结清' : '待结清'}}</text></view><supplier-price-notice visible="{{item.nonDefaultSupplier && !supplierRole}}" /><text class="detail-line">{{item.scopeText}}</text><text class="detail-line">{{item.periodText}}</text><text class="report-caption">{{item.periodClosed ? '账期已结束' : '本期累计 · 账期未结束'}}</text><view class="bill-total"><text>未结金额</text><text>¥{{labels.money(item.payableAmount)}}</text></view><text class="report-caption">已结算 ¥{{labels.money(item.confirmedPaidAmount)}} · 待确认 ¥{{labels.money(item.pendingPaymentAmount)}}</text><view class="bill-order-link" wx:for="{{item.confirmationDocuments}}" wx:for-item="confirmation" wx:key="id" data-id="{{confirmation.id}}" catchtap="openConfirmation"><text>第{{confirmation.batch}}批结算确认</text><text>{{confirmation.stage === 'APPROVED' ? '确认完成' : '查看进度'}} ›</text></view><view class="bill-order-link"><text>{{item.lineCount}} 笔订单</text><text>查看结算明细 ›</text></view></view>
+    <view class="report-empty" wx:if="{{!loading && !visibleStatements.length && !error}}">暂无该范围的账期结算单</view>
+  </block>
+  <block wx:if="{{section === 'profit' && profit}}"><view class="report-panel"><text class="muted">已完成非直结订单 · 按完成日期</text><view class="bill-total"><text>商品毛利</text><text>¥{{labels.money(profit.totals.profit)}}</text></view><view class="bill-row"><text>销售货款</text><text>¥{{labels.money(profit.totals.salesGoodsAmount)}}</text></view><view class="bill-row"><text>供应商货款</text><text>¥{{labels.money(profit.totals.supplyGoodsAmount)}}</text></view><text class="report-caption">运费单列 ¥{{labels.money(profit.totals.freightAmount)}}，不计入商品毛利</text></view><view class="report-panel" wx:for="{{profit.rows}}" wx:key="index"><view class="order-heading"><text>{{item.productName}}</text><text>¥{{labels.money(item.profit)}}</text></view><text class="detail-line">{{item.storeName}} · {{item.supplierName}}</text><view class="bill-order-link" data-id="{{item.supplierOrderId}}" bindtap="openOrder"><document-no value="{{item.supplierOrderNo}}" /><text>›</text></view></view><view class="report-empty" wx:if="{{!profit.rows.length}}">暂无已完成非直结订单</view></block>
+  <view class="report-empty" wx:if="{{section !== 'overview' && loading}}">正在加载</view>
+  </block>
+  </block>
 </view>

@@ -1,0 +1,25 @@
+const api = require('../../utils/api');
+Component({
+ properties: { orderId: { type: String, observer() { this.setData({view:null,files:[],error:'',freight:'',reason:''}); this.load(); } } },
+ data: { view: null, error: '', busy: false, freight: '', reason: '', files: [], date: '', payer: false, manager: false, supplier: false, mine: false },
+ lifetimes: { attached() { this.load(); } },
+ methods: {
+  async load() {
+   if (!this.properties.orderId) return;
+   const user=api.currentUser();const roles=user?.roles||[];
+   if (!roles.some(r=>['ADMIN','PURCHASER','PURCHASE_FOLLOWER','HQ_FINANCE','REGION_FINANCE','SUPPLIER'].includes(r))) return;
+   const id=this.properties.orderId;
+   try { const view=await api.request(`/supplier-order-prepayments/${id}`);if(id!==this.properties.orderId)return;
+    const date=new Date(); const localDate=`${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
+    this.setData({view,error:'',date:this.data.date||localDate,payer:roles.some(r=>['ADMIN','PURCHASER','PURCHASE_FOLLOWER'].includes(r)),manager:roles.some(r=>['ADMIN','PURCHASER'].includes(r)),supplier:roles.some(r=>['ADMIN','SUPPLIER'].includes(r)),mine:view.claimedBy===user.id});
+   }catch(e){this.setData({error:e.message});}
+  },
+  input(e){const key=e.currentTarget.dataset.field;if(['freight','reason','date'].includes(key))this.setData({[key]:e.detail.value});},
+  async action(e){if(this.data.busy||!this.data.view)return;const action=e.currentTarget.dataset.action;if(!['confirm','claim','release','takeover','register'].includes(action))return;
+   if(['release','takeover','register'].includes(action)){const confirmed=await new Promise(resolve=>wx.showModal({title:action==='register'?'确认已线下付款？':'请核实转账情况',content:action==='register'?`登记金额 ¥${this.data.view.amount}，登记后允许供应商发货。`:'接管或释放前必须确认实际转账情况，避免重复付款。',success:r=>resolve(r.confirm),fail:()=>resolve(false)}));if(!confirmed)return;}
+   this.setData({busy:true,error:''});try{await api.request(`/supplier-order-prepayments/${this.properties.orderId}/${action}`,{method:'POST',data:{expectedVersion:this.data.view.version,freight:this.data.freight,reason:this.data.reason,businessDate:this.data.date,evidenceFileIds:this.data.files.map(f=>f.id)}});await this.load();this.triggerEvent('changed');}catch(e){await this.load();this.setData({error:e.message});}finally{this.setData({busy:false});}
+  },
+  async upload(){if(this.data.busy)return;this.setData({busy:true,error:''});try{const paths=await api.chooseEvidence();for(const path of paths){if(this.data.files.length>=9)break;const file=await api.uploadEvidence(path,'PURCHASE_PREPAYMENT');this.setData({files:[...this.data.files,file]});}}catch(e){this.setData({error:e.message});}finally{this.setData({busy:false});}},
+  remove(e){if(!this.data.busy)this.setData({files:this.data.files.filter(f=>f.id!==e.currentTarget.dataset.id)});}
+ }
+});

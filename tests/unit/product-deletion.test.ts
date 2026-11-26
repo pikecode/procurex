@@ -1,18 +1,17 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { CatalogService } from '../../apps/api/src/catalog/catalog.service.js';
-
-for (const reference of ['requestItem', 'orderItem', 'templateItem', 'supplierProduct', 'priceScope']) {
-  test(`product deletion preserves ${reference} references`, async () => {
-    let deleted = false;
-    const tx = {
-      $executeRaw: async () => 1,
-      product: { findUnique: async () => ({ id: 'product', updatedAt: new Date(1000) }), delete: async () => { deleted = true; } },
-      ...Object.fromEntries(['requestItem', 'orderItem', 'templateItem', 'supplierProduct', 'priceScope'].map(name => [name, { count: async () => name === reference ? 1 : 0 }])),
-      productUnitConversion: { deleteMany: async () => { throw new Error('Must not delete configuration before checking references'); } },
-    };
-    const service = new CatalogService({ client: { $transaction: async (work: (tx: unknown) => unknown) => work(tx) } } as never, {} as never);
-    await assert.rejects(service.deleteProduct('product', 1000), /不能删除/);
-    assert.equal(deleted, false);
-  });
-}
+for (const blocked of ['request', 'order', null]) test(`product archive checks active business and preserves historical references: ${blocked}`, async () => {
+ const changes: string[]=[];
+ const tx={ $executeRaw:async()=>1,
+  product:{findUnique:async()=>({id:'product',updatedAt:new Date(1000)}),update:async({data}:any)=>{assert.equal(data.isActive,false);assert.ok(data.deletedAt instanceof Date);changes.push('archive');}},
+  requestItem:{findMany:async()=>blocked==='request'?[{requestId:'request'}]:[]},
+  orderItem:{findMany:async()=>blocked==='order'?[{supplierOrderId:'order'}]:[]},
+  templateItem:{findMany:async()=>[{templateId:'template'}],deleteMany:async()=>changes.push('unlink-template')},
+  supplierProduct:{updateMany:async()=>changes.push('disable-supply')},
+  orderTemplate:{update:async()=>changes.push('invalidate-template')},
+ };
+ const service=new CatalogService({client:{$transaction:async(work:any)=>work(tx)}} as never,{} as never);
+ if(blocked){await assert.rejects(service.deleteProduct('product',1000),/不能删除/);assert.deepEqual(changes,[]);}
+ else {assert.deepEqual(await service.deleteProduct('product',1000),{id:'product',deleted:true});assert.deepEqual(changes,['unlink-template','disable-supply','invalidate-template','archive']);}
+});

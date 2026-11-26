@@ -1,3 +1,4 @@
+import { prepaymentRuleSnapshot } from '../supplier-prepayments/payment-policy.js';
 import { randomInt } from 'node:crypto';
 import { orderChargeTotals } from '../common/order-charge-totals.js';
 import { assignedStoreIds, storeFilter, type BusinessScope } from '../auth/store-scope.js';
@@ -856,6 +857,7 @@ export class PurchaseRequestsService {
               storeId: request.storeId,
               supplierId: priced.assignment.supplierId!,
               nonDefaultSupplier: await usesNonDefaultSupplier(tx, request.templateId, priced.assignment.supplierId!, [priced.item.productId]),
+              prepaymentRuleSnapshot: prepaymentRuleSnapshot(reassignmentSuppliersById.get(priced.assignment.supplierId!)!.defaultSettlementMode, (await resolveSettlementTerms(tx, request.templateId, [priced.assignment.supplierId!], request.storeId)).get(priced.assignment.supplierId!)!.cycle, process.env.PURCHASE_PREPAYMENT_ENABLED === 'true'),
               requiresFreightSnapshot: reassignmentSuppliersById.get(priced.assignment.supplierId!)!.requiresFreight,
               settlementMode: reassignmentSuppliersById.get(priced.assignment.supplierId!)!.defaultSettlementMode,
               settlementCycleSnapshot: (await resolveSettlementTerms(tx, request.templateId, [priced.assignment.supplierId!], request.storeId)).get(priced.assignment.supplierId!)!.cycle,
@@ -869,6 +871,7 @@ export class PurchaseRequestsService {
           });
           request.supplierOrders.push(targetOrder);
         } else {
+          if (targetOrder.prepaymentRuleSnapshot && targetOrder.supplierConfirmedAt) throw new ConflictException('现结订单已由供应商确认，不能追加改派商品');
           await tx.supplierOrder.update({
             where: { id: targetOrder.id },
             data: {
@@ -1168,6 +1171,7 @@ export class PurchaseRequestsService {
             supplierId,
             nonDefaultSupplier: await usesNonDefaultSupplier(tx, request.templateId, supplierId, items.map(item => item.productId)),
             settlementMode: snapshotItems.find(item => item.supplierId === supplierId)?.settlementModeSnapshot ?? terms.get(supplierId)!.mode,
+            prepaymentRuleSnapshot: prepaymentRuleSnapshot(snapshotItems.find(item => item.supplierId === supplierId)?.settlementModeSnapshot ?? terms.get(supplierId)!.mode, snapshotItems.find(item => item.supplierId === supplierId)?.settlementCycleSnapshot ?? terms.get(supplierId)!.cycle, process.env.PURCHASE_PREPAYMENT_ENABLED === 'true'),
             requiresFreightSnapshot: suppliersById.get(supplierId)!.requiresFreight,
             settlementCycleSnapshot: snapshotItems.find(item => item.supplierId === supplierId)?.settlementCycleSnapshot ?? (await resolveSettlementTerms(tx, request.templateId, [supplierId], request.storeId)).get(supplierId)!.cycle,
             status: SupplierOrderStatus.PUSHED,
@@ -1233,7 +1237,7 @@ export class PurchaseRequestsService {
         supplierOrders: { where: { withdrawnAt: null }, include: { _count: { select: { shipments: true, paymentAllocations: true, settlementItemSnapshots: true } } } },
       } });
       if (request.status !== 'CONFIRMED' || !request.supplierOrders.length) throw new ConflictException({ code: 'PURCHASE_REQUEST_NOT_WITHDRAWABLE', message: '仅已确认且尚未履约的下货单可以撤回' });
-      if (request.supplierOrders.some(order => !['DRAFT', 'PUSHED', 'ACCEPTED'].includes(order.status) || order.firstShippedAt || order._count.shipments || order._count.paymentAllocations || order._count.settlementItemSnapshots)
+      if (request.supplierOrders.some(order => !!(order.prepaymentRuleSnapshot && order.supplierConfirmedAt) || !['DRAFT', 'PUSHED', 'ACCEPTED'].includes(order.status) || order.firstShippedAt || order._count.shipments || order._count.paymentAllocations || order._count.settlementItemSnapshots)
         || await tx.fundingAllocation.count({ where: { requestId: id, OR: [{ netPaid: { gt: 0 } }, { clearingItems: { some: {} } }] } })) {
         throw new ConflictException({ code: 'PURCHASE_REQUEST_ALREADY_EXECUTED', message: '已有发货、付款或结算记录，不能撤回；请按异常或售后流程处理' });
       }

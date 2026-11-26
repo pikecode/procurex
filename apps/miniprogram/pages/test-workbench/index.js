@@ -1,7 +1,7 @@
 const api = require('../../utils/api');
-const labels = { STORE: '门店厨政经理', STORE_FINANCE: '门店财务', SUPPLIER: '供应商', PURCHASER: '公司采购', HQ_FINANCE: '公司财务' };
-const roleOrder = ['STORE', 'STORE_FINANCE', 'SUPPLIER', 'PURCHASER', 'HQ_FINANCE'];
-const tones = { STORE: 'store', STORE_FINANCE: 'store-finance', SUPPLIER: 'supplier', PURCHASER: 'purchaser', HQ_FINANCE: 'finance' };
+const labels = { STORE: '门店厨政经理', STORE_FINANCE: '门店财务', SUPPLIER: '供应商', PURCHASER: '公司采购', HQ_FINANCE: '公司财务', GENERAL_MANAGER: '总经理' };
+const roleOrder = ['STORE', 'STORE_FINANCE', 'SUPPLIER', 'PURCHASER', 'HQ_FINANCE', 'GENERAL_MANAGER'];
+const tones = { STORE: 'store', STORE_FINANCE: 'store-finance', SUPPLIER: 'supplier', PURCHASER: 'purchaser', HQ_FINANCE: 'finance', GENERAL_MANAGER: 'finance' };
 
 Page({
   data: { user: null, currentUserId: '', items: [], groups: [], loading: false, switching: false, error: '' },
@@ -36,7 +36,7 @@ Page({
       const user = await api.switchTestIdentity(id || null);
       // Recreate cached tab pages so another identity cannot retain the previous account's data.
       const workspace = api.workspaceNames(user)[0];
-      wx.reLaunch({ url: workspace ? `/pages/${workspace}/index` : '/pages/test-workbench/index' });
+      wx.reLaunch({ url: user.roles?.includes('GENERAL_MANAGER') ? '/pages/reports/index' : workspace ? `/pages/${workspace}/index` : '/pages/test-workbench/index' });
     } catch (error) { this.setData({ error: error.message }); }
     finally { this.setData({ switching: false }); }
   },

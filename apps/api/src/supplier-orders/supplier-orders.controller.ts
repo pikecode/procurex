@@ -93,7 +93,7 @@ export class SupplierOrdersController {
 
   @Get()
   @AllowAssignedStores()
-  @RequireRoles('ADMIN', 'PURCHASER', 'HQ_FINANCE', 'SUPPLIER', 'STORE', 'STORE_FINANCE', ...ASSIGNED_STORE_ROLES)
+  @RequireRoles('GENERAL_MANAGER', 'REGION_CHEF', 'ADMIN', 'PURCHASER', 'HQ_FINANCE', 'SUPPLIER', 'STORE', 'STORE_FINANCE', ...ASSIGNED_STORE_ROLES)
   list(@Req() request: AuthenticatedRequest, @Query() query: ListQuery): Promise<SupplierOrderSummaryView[]> {
     const scope = supplierScope(request);
     const input = parseListQuery(query);
@@ -125,7 +125,7 @@ export class SupplierOrdersController {
 
   @Get(':id')
   @AllowAssignedStores()
-  @RequireRoles('ADMIN', 'PURCHASER', 'HQ_FINANCE', 'SUPPLIER', 'STORE', 'STORE_FINANCE', ...ASSIGNED_STORE_ROLES)
+  @RequireRoles('GENERAL_MANAGER', 'REGION_CHEF', 'ADMIN', 'PURCHASER', 'HQ_FINANCE', 'SUPPLIER', 'STORE', 'STORE_FINANCE', ...ASSIGNED_STORE_ROLES)
   get(@Req() request: AuthenticatedRequest, @Param('id') id: string): Promise<SupplierOrderDetailView> {
     throwIfInvalid(validateUuid('id', id));
     const scope = !isCompanyUser(request.auth!.user) ? request.auth!.user.scope : undefined;

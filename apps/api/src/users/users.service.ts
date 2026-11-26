@@ -193,7 +193,7 @@ async function validateUserScope(tx: Prisma.TransactionClient, roles: string[], 
   for (const role of roles) {
     const required = role === 'SUPPLIER' ? UserScopeType.SUPPLIER : ['STORE', 'STORE_FINANCE'].includes(role) ? UserScopeType.STORE
       : (MULTI_STORE_ROLES as readonly string[]).includes(role) ? UserScopeType.MULTI_STORE : UserScopeType.COMPANY;
-    if (scope.type !== required) throw new BadRequestException({ code: 'INVALID_SCOPE', message: '角色与所属范围不匹配' });
+    if (scope.type !== required && !(role === 'STORE_FINANCE' && scope.type === UserScopeType.MULTI_STORE)) throw new BadRequestException({ code: 'INVALID_SCOPE', message: '角色与所属范围不匹配' });
   }
   if ((scope.type !== UserScopeType.STORE && scope.storeId != null) || (scope.type !== UserScopeType.SUPPLIER && scope.supplierId != null)
     || (scope.type !== UserScopeType.MULTI_STORE && (scope.storeIds != null || scope.storeGroupIds != null))) throw new BadRequestException({ code: 'INVALID_SCOPE', message: '角色与所属范围不匹配' });

@@ -12,7 +12,7 @@ import { validateUuid } from '../../../../packages/domain/src/validation.js';
 @Controller('exports')
 @UseGuards(AuthGuard, RolesGuard, BusinessScopeGuard)
 @AllowAssignedStores()
-@RequireRoles('ADMIN', 'HQ_FINANCE', 'PURCHASER', 'STORE', 'STORE_FINANCE', 'SUPPLIER', ...ASSIGNED_STORE_ROLES)
+@RequireRoles('GENERAL_MANAGER', 'REGION_CHEF', 'ADMIN', 'HQ_FINANCE', 'PURCHASER', 'STORE', 'STORE_FINANCE', 'SUPPLIER', ...ASSIGNED_STORE_ROLES)
 export class ExportsController {
   constructor(private readonly reports: ReportsService) {}
 
@@ -22,7 +22,7 @@ export class ExportsController {
     const type = body.reportType;
     if (type !== 'order-amounts' && type !== 'product-quantities' && type !== 'profit') throw new BadRequestException({ code: 'INVALID_REPORT_TYPE', message: 'Unsupported reportType' });
     const roles = request.auth!.user.roles;
-    if (type === 'profit' && !roles.some((role) => ['ADMIN', 'HQ_FINANCE', 'PURCHASER'].includes(role))) throw new ForbiddenException();
+    if (type === 'profit' && !roles.some((role) => ['ADMIN', 'HQ_FINANCE', 'PURCHASER', 'GENERAL_MANAGER', 'REGION_FINANCE'].includes(role))) throw new ForbiddenException();
     const filters = applyScope(parseFilters((body.filters ?? {}) as Record<string, unknown>, type === 'product-quantities'), request);
     return this.reports.createExport(request.auth!.user.id, request.auth!.user.scope, type, filters);
   }
@@ -75,7 +75,7 @@ function date(value: unknown): string | undefined { if (value === undefined) ret
 function id(value: unknown): string | undefined { if (value === undefined) return; if (typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)) return value; throw new BadRequestException({ code: 'INVALID_REPORT_FILTER', message: 'Filters must be UUIDs' }); }
 function applyScope(filters: ReportFilters, request: AuthenticatedRequest): ReportFilters {
   const roles = request.auth!.user.roles;
-  if (roles.some(role => ['ADMIN', 'HQ_FINANCE', 'PURCHASER'].includes(role))) return filters;
+  if (roles.some(role => ['ADMIN', 'HQ_FINANCE', 'PURCHASER', 'GENERAL_MANAGER'].includes(role))) return filters;
   if (request.auth!.user.scope?.type === 'MULTI_STORE') {
     const storeIds = assignedStoreIds(request.auth!.user.scope)!;
     storeFilter(filters.storeId, storeIds);

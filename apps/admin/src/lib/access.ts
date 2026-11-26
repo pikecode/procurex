@@ -6,7 +6,7 @@ const storePages = ['/store-orders', '/store-finance', '/finance', '/settlement-
 const supplierPages = ['/supplier-orders', '/discrepancies', '/finance', '/settlement-differences', '/reports'];
 
 function baseAllowedPages(user: AccessUser): string[] {
-  if (user.scope?.type === 'MULTI_STORE') return user.scope.storeIds?.length && user.roles.some(role => ['REGION_MANAGER', 'REGION_FINANCE', 'PURCHASE_FOLLOWER'].includes(role)) ? ['/purchase-requests', '/supplier-orders', '/store-finance', '/finance', '/reports', ...(user.roles.includes('REGION_FINANCE') ? ['/finance-review'] : [])] : [];
+  if (user.scope?.type === 'MULTI_STORE') return user.scope.storeIds?.length && user.roles.some(role => ['REGION_MANAGER', 'REGION_FINANCE', 'PURCHASE_FOLLOWER', 'STORE_FINANCE', 'REGION_CHEF'].includes(role)) ? ['/purchase-requests', '/supplier-orders', '/store-finance', '/finance', '/reports', ...(user.roles.includes('REGION_FINANCE') ? ['/finance-review'] : [])] : [];
   if (user.scope?.type === 'SUPPLIER') return user.roles.includes('SUPPLIER') ? supplierPages : [];
   if (['STORE', 'STORE_FINANCE'].includes(user.scope?.type || '')) return user.roles.some(role => ['STORE', 'STORE_FINANCE'].includes(role)) ? storePages : [];
   if (user.roles.includes('ADMIN')) return [...companyPages, ...financePages, '/templates', '/prices', '/discrepancies', '/users', '/commands'];
@@ -16,7 +16,7 @@ function baseAllowedPages(user: AccessUser): string[] {
   return [...pages];
 }
 
-export function allowedPages(user: AccessUser): string[] { const pages = baseAllowedPages(user); return pages.length ? [...pages, '/announcements'] : []; }
+export function allowedPages(user: AccessUser): string[] { if (user.roles.includes('GENERAL_MANAGER') && !user.roles.some(role => ['ADMIN', 'PURCHASER', 'HQ_FINANCE'].includes(role))) return user.scope?.type === 'COMPANY' ? ['/reports', '/periodic-statements', '/supplier-orders'] : []; const pages = baseAllowedPages(user); return pages.length ? [...pages, '/announcements', '/periodic-statements'] : []; }
 
 export function canAccessPage(user: AccessUser, path: string): boolean {
   const pages = allowedPages(user);

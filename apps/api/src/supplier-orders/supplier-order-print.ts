@@ -6,7 +6,7 @@ import type { SupplierOrderDetailView } from './supplier-orders.service.js';
 export function supplierOrderPrint(order: SupplierOrderDetailView) {
   const completed = order.status === 'COMPLETED';
   const items = order.items.map(item => {
-    const quantity = completed ? item.receivedQuantity : item.effectiveQuantity ?? item.quantity;
+    const quantity = completed ? item.settlementQuantity ?? item.receivedQuantity : item.effectiveQuantity ?? item.quantity;
     return { id: item.id, name: item.productName || '历史商品', unit: item.unitName || '-', quantity,
       unitPrice: new Decimal(item.salesUnitPrice).toFixed(2), amount: new Decimal(item.salesLineAmount).toFixed(2) };
   });

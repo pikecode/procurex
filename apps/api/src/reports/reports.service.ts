@@ -1,12 +1,13 @@
+import { settledReceiptQuantity } from '../supplier-orders/fulfillment-status.js';
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
 import { SettlementMode, SupplierOrderStatus } from '../../../../packages/backend/generated/prisma/enums.js';
 import { DatabaseService } from '../database/database.service.js';
 import { assignedStoreIds, storeFilter, type BusinessScope } from '../auth/store-scope.js';
-import { readUnitDisplayNames, displaySalesUnitName } from '../catalog/transaction-units.js';
+import { readUnitDisplayNames, displaySalesUnitName, readUnitSnapshot } from '../catalog/transaction-units.js';
 import type { Prisma } from '../../../../packages/backend/generated/prisma/client.js';
 
-export type ReportFilters = { from?: string; to?: string; storeId?: string; storeIds?: string[]; supplierId?: string; productId?: string; amountBasis?: 'SALES' | 'SUPPLY' | 'SUPPLIER_RECEIVABLE'; profitDateBasis?: 'completedAt' | 'firstShippedAt'; includeItems?: boolean };
+export type ReportFilters = { from?: string; to?: string; storeId?: string; storeIds?: string[]; supplierId?: string; productId?: string; amountBasis?: 'SALES' | 'SUPPLY' | 'SUPPLIER_RECEIVABLE'; activityState?: 'completed' | 'inProgress'; productUnitId?: string; profitDateBasis?: 'completedAt' | 'firstShippedAt'; includeItems?: boolean };
 export type ReportType = 'order-amounts' | 'product-quantities' | 'profit';
 export type ExportHealthView = {
   generatedAt: string;
@@ -49,6 +50,40 @@ export class ReportsService implements OnModuleInit, OnModuleDestroy {
     })().catch(() => { this.logger.error('Export maintenance cycle failed'); })
       .finally(() => { this.maintenance = undefined; });
     return this.maintenance;
+  }
+
+  async normalLosses(filters: ReportFilters) {
+    const rows = await this.database.client.receiptItem.findMany({
+      where: { receipt: { isCurrent: true,
+        submittedAt: filters.from && filters.to ? { gte: shanghaiMidnight(filters.from), lt: shanghaiMidnight(addDays(filters.to)) } : undefined,
+        shipment: { supplierOrder: { storeId: storeFilter(filters.storeId, filters.storeIds), supplierId: filters.supplierId } } },
+        shipmentItem: { orderItem: { productId: filters.productId } } },
+      include: { receipt: { include: { shipment: { include: { supplierOrder: { include: { store: true, supplier: true } } } } } },
+        shipmentItem: { include: { orderItem: { include: { product: true } } } } },
+      orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+    });
+    const names = await readUnitDisplayNames(this.database.client as Prisma.TransactionClient, rows.map(row => row.shipmentItem.orderItem.unitSnapshot));
+    const groups = new Map<string, { productId: string; productName: string; unit: string; shipped: Decimal; received: Decimal; loss: Decimal }>();
+    const details = [];
+    for (const row of rows) {
+      const item = row.shipmentItem.orderItem, order = row.receipt.shipment.supplierOrder;
+      const snapshot = readUnitSnapshot(item.unitSnapshot);
+      const unit = displaySalesUnitName(item.unitSnapshot, names) ?? '历史单位未记录';
+      // Product + historical sales unit, never add quantities of unlike units.
+      const key = `${item.productId}:${snapshot?.salesUnitId ?? unit}`;
+      const group = groups.get(key) ?? { productId: item.productId, productName: item.product.name, unit, shipped: new Decimal(0), received: new Decimal(0), loss: new Decimal(0) };
+      group.shipped = group.shipped.plus(row.shipmentItem.quantity); group.received = group.received.plus(row.receivedQuantity); group.loss = group.loss.plus(row.normalLossQuantity); groups.set(key, group);
+      if (row.normalLossQuantity.lte(0)) continue;
+      details.push({ id: row.id, receiptId: row.receiptId, supplierOrderId: order.id, supplierOrderNo: order.supplierOrderNo,
+        storeId: order.storeId, storeName: order.store.name, supplierId: order.supplierId, supplierName: order.supplier.name,
+        productId: item.productId, productName: item.product.name, unit, submittedAt: row.receipt.submittedAt.toISOString(),
+        shippedQuantity: row.shipmentItem.quantity.toString(), receivedQuantity: row.receivedQuantity.toString(), normalLossQuantity: row.normalLossQuantity.toString(),
+        lossRate: new Decimal(row.normalLossQuantity).div(row.shipmentItem.quantity).mul(100).toFixed(2), reason: row.receipt.note });
+    }
+    return { asOf: new Date().toISOString(), dateBasis: 'receiptSubmittedAt', rows: details,
+      products: [...groups.values()].filter(group => group.loss.gt(0)).map(group => ({ productId: group.productId, productName: group.productName, unit: group.unit,
+        shippedQuantity: group.shipped.toString(), receivedQuantity: group.received.toString(), normalLossQuantity: group.loss.toString(),
+        lossRate: group.shipped.gt(0) ? group.loss.div(group.shipped).mul(100).toFixed(2) : '0.00' })) };
   }
 
   async createExport(userId: string, scope: unknown, reportType: ReportType, filters: ReportFilters) {
@@ -174,10 +209,10 @@ export class ReportsService implements OnModuleInit, OnModuleDestroy {
     const orders = await this.database.client.supplierOrder.findMany({
       where: {
         storeId: storeFilter(filters.storeId, filters.storeIds), supplierId: filters.supplierId,
-        status: metric === 'completed' ? 'COMPLETED' : { in: metric === 'inProgress' ? ['PUSHED', 'ACCEPTED', 'PARTIAL_SHIPPED', 'SHIPPED'] : ['PUSHED', 'ACCEPTED', 'PARTIAL_SHIPPED', 'SHIPPED', 'COMPLETED'] },
+        status: metric === 'completed' || filters.activityState === 'completed' ? 'COMPLETED' : { in: metric === 'inProgress' || filters.activityState === 'inProgress' ? ['PUSHED', 'ACCEPTED', 'PARTIAL_SHIPPED', 'SHIPPED'] : ['PUSHED', 'ACCEPTED', 'PARTIAL_SHIPPED', 'SHIPPED', 'COMPLETED'] },
         ...(metric === 'termForecast' ? { settlementMode: { in: ['SUPPLIER_TERM', 'COMPANY_TERM'] } } : {}),
         [dateField]: { ...(metric === 'completed' ? { not: null } : {}), ...(filters.from && filters.to ? { gte: shanghaiMidnight(filters.from), lt: shanghaiMidnight(addDays(filters.to)) } : {}) },
-        ...(filters.productId ? { items: { some: { productId: filters.productId } } } : {}),
+        ...(filters.productId ? { items: { some: { productId: filters.productId, ...(filters.productUnitId ? { unitSnapshot: { path: ['salesUnitId'], equals: filters.productUnitId } } : {}) } } } : {}),
         ...(cursor ? { AND: [{ OR: [{ [dateField]: { lt: new Date(cursor.date) } }, { [dateField]: new Date(cursor.date), id: { lt: cursor.id } }] }] } : {}),
       },
       orderBy: [{ [dateField]: 'desc' }, { id: 'desc' }], take: 11,
@@ -189,7 +224,7 @@ export class ReportsService implements OnModuleInit, OnModuleDestroy {
     const rows = page.map(order => {
       const completed = order.status === 'COMPLETED';
       const items = order.items.map(item => {
-        const quantity = completed ? item.receivedQuantity : item.quantity;
+        const quantity = completed ? settledReceiptQuantity(item) : item.quantity;
         const price = reportUnitPrice(item, order.settlementMode, filters.amountBasis);
         return { id: item.id, productId: item.productId, productName: item.product.name, imageFile: item.product.imageFile,
           unitName: displaySalesUnitName(item.unitSnapshot, unitNames) ?? '历史单位未记录', quantity: quantity.toString(),
@@ -218,7 +253,7 @@ export class ReportsService implements OnModuleInit, OnModuleDestroy {
       },
       select: { supplierId: true, supplier: { select: { name: true } }, status: true, settlementMode: true,
         createdAt: true, completedAt: true, shipments: { select: { freight: true } },
-        items: { select: { quantity: true, receivedQuantity: true, salesUnitPrice: true, supplyUnitPrice: true } } },
+        items: { select: { quantity: true, receivedQuantity: true, normalLossQuantity: true, salesUnitPrice: true, supplyUnitPrice: true } } },
     });
     const empty = () => ({ generatedAmount: new Decimal(0), generatedCount: 0, completedAmount: new Decimal(0), completedCount: 0,
       inProgressAmount: new Decimal(0), inProgressCount: 0, termForecastAmount: new Decimal(0) });
@@ -229,7 +264,7 @@ export class ReportsService implements OnModuleInit, OnModuleDestroy {
       const group = suppliers.get(order.supplierId) ?? { ...empty(), supplierId: order.supplierId, supplierName: order.supplier.name };
       suppliers.set(order.supplierId, group);
       const completed = order.status === 'COMPLETED';
-      const amount = (actual: boolean) => new Decimal(sum(order.items.map(item => new Decimal(actual ? item.receivedQuantity : item.quantity)
+      const amount = (actual: boolean) => new Decimal(sum(order.items.map(item => new Decimal(actual ? settledReceiptQuantity(item) : item.quantity)
         .mul(reportUnitPrice(item, order.settlementMode, filters.amountBasis)).toDecimalPlaces(2, Decimal.ROUND_HALF_UP))))
         .plus(sum(order.shipments.map(shipment => shipment.freight)));
       const generated = inRange(order.createdAt);
@@ -266,7 +301,7 @@ export class ReportsService implements OnModuleInit, OnModuleDestroy {
     const unitNames = filters.includeItems ? await readUnitDisplayNames(this.database.client as Prisma.TransactionClient, orders.flatMap(order => order.items.map(item => item.unitSnapshot))) : new Map<string, string>();
     const months = new Map<string, { orderCount: number; goodsAmount: Decimal; freightAmount: Decimal }>();
     const rows = orders.map((order) => {
-      const goodsAmount = sum(order.items.map((item) => new Decimal(item.receivedQuantity).mul(reportUnitPrice(item, order.settlementMode, filters.amountBasis)).toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2)));
+      const goodsAmount = sum(order.items.map((item) => settledReceiptQuantity(item).mul(reportUnitPrice(item, order.settlementMode, filters.amountBasis)).toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2)));
       const freightAmount = sum(order.shipments.map((shipment) => shipment.freight));
       const month = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit' }).format(order.completedAt!);
       const total = months.get(month) ?? { orderCount: 0, goodsAmount: new Decimal(0), freightAmount: new Decimal(0) };
@@ -278,8 +313,8 @@ export class ReportsService implements OnModuleInit, OnModuleDestroy {
         ...(filters.includeItems ? { items: order.items.map(item => {
           const price = reportUnitPrice(item, order.settlementMode, filters.amountBasis);
           return { id: item.id, productId: item.productId, productName: item.product?.name ?? '', imageFile: item.product?.imageFile ?? null,
-            unitName: displaySalesUnitName(item.unitSnapshot, unitNames) ?? '历史单位未记录', receivedQuantity: item.receivedQuantity.toString(), unitPrice: price.toString(),
-            goodsAmount: new Decimal(item.receivedQuantity).mul(price).toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2) };
+            unitName: displaySalesUnitName(item.unitSnapshot, unitNames) ?? '历史单位未记录', receivedQuantity: item.receivedQuantity.toString(), settlementQuantity: settledReceiptQuantity(item).toString(), normalLossQuantity: (item.normalLossQuantity ?? 0).toString(), unitPrice: price.toString(),
+            goodsAmount: settledReceiptQuantity(item).mul(price).toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2) };
         }) } : {}) };
     });
     return envelope('completedAt', filters.amountBasis === 'SUPPLIER_RECEIVABLE' ? 'Supplier receivable: direct settlement uses store settlement prices; company settlement uses supply prices; freight is included.' : filters.amountBasis === 'SUPPLY' ? 'Completed order supply goods amount plus freight, including every settlement mode.' : 'Completed order sales goods amount plus freight, including every settlement mode.', {
@@ -287,6 +322,37 @@ export class ReportsService implements OnModuleInit, OnModuleDestroy {
       months: [...months.entries()].map(([month, totals]) => ({ month, orderCount: totals.orderCount, goodsAmount: totals.goodsAmount.toFixed(2), freightAmount: totals.freightAmount.toFixed(2), totalAmount: totals.goodsAmount.plus(totals.freightAmount).toFixed(2) })),
       orders: rows,
     });
+  }
+
+  async productActivity(filters: ReportFilters) {
+    const orders = await this.database.client.supplierOrder.findMany({
+      where: { storeId: storeFilter(filters.storeId, filters.storeIds), supplierId: filters.supplierId,
+        status: { in: ['PUSHED', 'ACCEPTED', 'PARTIAL_SHIPPED', 'SHIPPED', 'COMPLETED'] },
+        createdAt: { gte: shanghaiMidnight(filters.from!), lt: shanghaiMidnight(addDays(filters.to!)) } },
+      select: { status: true, items: { where: filters.productId ? { productId: filters.productId } : undefined,
+        select: { id: true, productId: true, quantity: true, receivedQuantity: true, unitSnapshot: true,
+          product: { select: { name: true, imageFile: { select: { id: true } }, category: { select: { id: true, name: true, parentId: true, parent: { select: { id: true, name: true } } } } } } } } } });
+    const names = await readUnitDisplayNames(this.database.client as Prisma.TransactionClient, orders.flatMap(order => order.items.map(item => item.unitSnapshot)));
+    const products = new Map<string, { key: string; productId: string; productName: string; imageFile: { id: string } | null;
+      unitName: string; unitId: string | null; categoryId: string; categoryName: string; parentCategoryId: string | null; parentCategoryName: string | null;
+      completedQuantity: Decimal; inProgressQuantity: Decimal; completedCount: number; inProgressCount: number }>();
+    for (const order of orders) for (const item of order.items) {
+      const snapshot = readUnitSnapshot(item.unitSnapshot);
+      // Unknown historical units stay isolated instead of being merged into today's unit.
+      const key = `${item.productId}:${snapshot?.salesUnitId ?? 'legacy:' + item.id}`;
+      const category = item.product.category;
+      const row = products.get(key) ?? { key, productId: item.productId, productName: item.product.name, imageFile: item.product.imageFile,
+        unitName: displaySalesUnitName(item.unitSnapshot, names) ?? '历史单位未记录', unitId: snapshot?.salesUnitId ?? null, categoryId: category.id, categoryName: category.name,
+        parentCategoryId: category.parentId, parentCategoryName: category.parent?.name ?? null,
+        completedQuantity: new Decimal(0), inProgressQuantity: new Decimal(0), completedCount: 0, inProgressCount: 0 };
+      if (order.status === 'COMPLETED') { row.completedQuantity = row.completedQuantity.plus(item.receivedQuantity); row.completedCount++; }
+      else { row.inProgressQuantity = row.inProgressQuantity.plus(item.quantity); row.inProgressCount++; }
+      products.set(key, row);
+    }
+    return envelope('createdAt', 'Generated orders: completed uses receipts, in-progress uses ordered quantities; separate transaction units.', {
+      products: [...products.values()].sort((a, b) => a.productName.localeCompare(b.productName, 'zh-CN') || a.key.localeCompare(b.key)).map(row => ({ ...row,
+        completedQuantity: row.completedQuantity.toString(), inProgressQuantity: row.inProgressQuantity.toString(),
+        totalQuantity: row.completedQuantity.plus(row.inProgressQuantity).toString() })) });
   }
 
   async productQuantities(filters: ReportFilters) {
@@ -309,7 +375,7 @@ export class ReportsService implements OnModuleInit, OnModuleDestroy {
       orderBy: [{ [dateBasis]: 'desc' }, { id: 'desc' }],
     });
     const rows = orders.flatMap((order) => order.items.map((item) => {
-      const quantity = new Decimal(item.receivedQuantity);
+      const quantity = settledReceiptQuantity(item);
       const sales = quantity.mul(item.salesUnitPrice).toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
       const supply = quantity.mul(item.supplyUnitPrice).toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
       return { supplierOrderId: order.id, supplierOrderNo: order.supplierOrderNo, requestNo: order.request?.requestNo ?? '', storeName: order.store?.name ?? '', supplierName: order.supplier?.name ?? '', completedAt: order.completedAt?.toISOString() ?? null, storeId: order.storeId, supplierId: order.supplierId, productId: item.productId, productName: item.product.name, unit: item.product.baseUnit.name, firstShippedAt: order.firstShippedAt?.toISOString() ?? null, quantity: quantity.toFixed(6), salesGoodsAmount: sales.toFixed(2), supplyGoodsAmount: supply.toFixed(2), profit: sales.minus(supply).toFixed(2), freightAmount: '0.00' };
@@ -324,9 +390,9 @@ export class ReportsService implements OnModuleInit, OnModuleDestroy {
 }
 
 function authorizedExport(job: { reportType: string; permissionScope: unknown; filters?: unknown }, roles: string[], scope?: unknown) {
-  if (job.reportType === 'profit' && !roles.some((role) => ['ADMIN', 'HQ_FINANCE', 'PURCHASER'].includes(role))) return false;
+  if (job.reportType === 'profit' && !roles.some((role) => ['ADMIN', 'HQ_FINANCE', 'PURCHASER', 'GENERAL_MANAGER', 'REGION_FINANCE'].includes(role))) return false;
   // Historical supplier order exports were sales-based; never expose their cached CSV.
-  if (job.reportType === 'order-amounts' && roles.includes('SUPPLIER') && !roles.some(role => ['ADMIN', 'HQ_FINANCE', 'PURCHASER'].includes(role))
+  if (job.reportType === 'order-amounts' && roles.includes('SUPPLIER') && !roles.some(role => ['ADMIN', 'HQ_FINANCE', 'PURCHASER', 'GENERAL_MANAGER', 'REGION_FINANCE'].includes(role))
     && !['SUPPLY', 'SUPPLIER_RECEIVABLE'].includes((job.filters as ReportFilters | undefined)?.amountBasis ?? '')) return false;
   const saved = (job.permissionScope ?? {}) as BusinessScope;
   const current = (scope ?? {}) as BusinessScope;

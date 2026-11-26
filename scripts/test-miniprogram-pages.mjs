@@ -3989,3 +3989,41 @@ test('supplier reconciliation refresh reloads both bill list and monthly totals'
  const p=page('supplier');let bills=0,reports=0;p.loadStatements=async()=>{bills++;};p.loadReports=async()=>{reports++;};await p.refreshReconciliation();assert.equal(bills,1);assert.equal(reports,1);
  p.data.activeView='payments';await p.changeView(tap('',{view:'reports'}));assert.equal(bills,2);assert.equal(reports,2);
 });
+
+
+test('order-level normal loss expands all products and submits actual receipts without exception routing', async () => {
+  let sent;
+  const store = page('store', async (path, options) => {
+    if (options) { sent = options.data; return { id: 'receipt', revision: 1 }; }
+    return { id: 'batch', supplierOrderId: 'o', supplierOrderVersion: 1, currentReceiptRevision: 0,
+      items: [{ id: 'fungus', shippedQuantity: '5' }, { id: 'other', shippedQuantity: '3' }] };
+  });
+  await store.selectShipment(tap('batch'));
+  store.markReceiptNormalLoss();
+  store.onReceiptQuantity({ currentTarget: { dataset: { id: 'fungus' } }, detail: { value: '4' } });
+  assert.equal(store.data.receiptNormalLoss, true); assert.equal(store.data.receiptException, false);
+  assert.equal(store.data.receiptItems[0].lossRate, '20.00');
+  store.data.receiptNote = '运输水分损耗，按实发结算';
+  await store.receiveShipment(tap('', { mode: 'LOSS' }));
+  assert.equal(sent.normalLossOrder, true); assert.equal(sent.hasException, undefined);
+  assert.deepEqual(JSON.parse(JSON.stringify(sent.items)), [{ shipmentItemId: 'fungus', receivedQuantity: '4' }, { shipmentItemId: 'other', receivedQuantity: '3' }]);
+});
+
+test('switching normal loss back to normal receipt resets only editable current-batch quantities', async () => {
+  const store = page('store', async () => ({ id: 'batch', supplierOrderVersion: 1, currentReceiptRevision: 0,
+    items: [{ id: 'a', shippedQuantity: '5' }, { id: 'locked', shippedQuantity: '5', currentReceivedQuantity: '4', receiptLocked: true }] }));
+  await store.selectShipment(tap('batch')); store.markReceiptNormalLoss();
+  store.onReceiptQuantity({ currentTarget: { dataset: { id: 'a' } }, detail: { value: '3' } });
+  store.fillReceipt();
+  assert.equal(store.data.receiptNormalLoss, false);
+  assert.deepEqual(JSON.parse(JSON.stringify(store.data.receiptItems.map(row => row.receivedQuantity))), ['5', '4']);
+});
+
+test('historical normal-loss receipt keeps its classification and visible computed loss', async () => {
+  const store = page('store', async () => ({ id: 'batch', supplierOrderVersion: 3, currentReceiptRevision: 1, receiptNormalLossOrder: true,
+    items: [{ id: 'a', shippedQuantity: '5', currentReceivedQuantity: '4', receiptLocked: true }] }));
+  await store.selectShipment(tap('batch'));
+  assert.equal(store.data.receiptNormalLoss, true); assert.equal(store.data.receiptException, false);
+  assert.equal(store.data.receiptItems[0].lossRate, '20.00'); assert.equal(store.data.receiptItems[0].missingQuantity, '1');
+  assert.equal(store.data.selectedShipment.canReceive, false);
+});

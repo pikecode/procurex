@@ -33,3 +33,12 @@ test('legacy whole-order acceptance needs an actual supplier response before it 
   assert.equal(unagreedShortages([item()], [], 'DECLINED', { ...review, respondedAt: '2026-10-17T00:00:00Z' }).length, 0);
   assert.equal(unagreedShortages([item()], [], 'FINISHED', { ...review, respondedAt: '2026-10-17T00:00:00Z' }).length, 1);
 });
+
+test('normal loss authorizes only its actual missing quantity and finished short supply is not receipt shortage', () => {
+  assert.deepEqual(unagreedShortages([{ ...item(), normalLossQuantity: '1' }], [], 'FINISHED'), []);
+  assert.deepEqual(unagreedShortages([{ ...item(), receivedQuantity: new Decimal(8), normalLossQuantity: '1' }], [], 'FINISHED'), [{ orderItemId: 'item', quantity: '1' }]);
+  const short = { ...item(), shippedQuantity: new Decimal(4), receivedQuantity: new Decimal(4) };
+  assert.deepEqual(unagreedShortages([short], [], 'FINISHED'), []);
+  assert.deepEqual(unagreedShortages([short], [], 'IN_PROGRESS'), [{ orderItemId: 'item', quantity: '6' }]);
+  assert.deepEqual(unagreedShortages([{ ...short, receivedQuantity: new Decimal(3) }], [], 'FINISHED'), [{ orderItemId: 'item', quantity: '1' }]);
+});

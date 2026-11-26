@@ -216,6 +216,7 @@ model User {
   files         FileObject[]
   shipmentRevisions ShipmentRevision[]
   receiptExceptionReplies ReceiptExceptionReply[]
+  statementConfirmations StatementConfirmation[]
   auditLogs     AuditLog[]
 }
 
@@ -488,6 +489,7 @@ model Unit {
 }
 
 model Product {
+  deletedAt DateTime? @db.Timestamptz(6)
   id            String                 @id @default(uuid()) @db.Uuid
   sku           String?                @unique @db.VarChar(100)
   defaultSalesPrice Decimal?           @db.Decimal(20, 6)
@@ -827,6 +829,15 @@ model SupplierOrder {
   supplierId              String                   @db.Uuid
   settlementMode          SettlementMode           @default(COMPANY_TERM)
   settlementCycleSnapshot String                   @default("MONTHLY") @db.VarChar(40)
+  prepaymentRuleSnapshot String? @db.VarChar(40)
+  supplierConfirmedAt DateTime? @db.Timestamptz(6)
+  supplierConfirmedBy String? @db.Uuid
+  confirmedFreight Decimal? @db.Decimal(20, 2)
+  confirmedPaymentAmount Decimal? @db.Decimal(20, 2)
+  paymentClaimedBy String? @db.Uuid
+  paymentClaimedAt DateTime? @db.Timestamptz(6)
+  prepaymentRegisteredAt DateTime? @db.Timestamptz(6)
+  prepaymentPaymentId String? @unique @db.Uuid
   requiresFreightSnapshot Boolean?
   status                  SupplierOrderStatus      @default(DRAFT)
   fulfillmentStatus       FulfillmentStatus        @default(PENDING)
@@ -884,6 +895,7 @@ model OrderItem {
   quantity               Decimal                 @db.Decimal(20, 6)
   shippedQuantity        Decimal                 @default(0) @db.Decimal(20, 6)
   receivedQuantity       Decimal                 @default(0) @db.Decimal(20, 6)
+  normalLossQuantity     Decimal                 @default(0) @db.Decimal(20, 6)
   closedQuantity         Decimal                 @default(0) @db.Decimal(20, 6)
   salesUnitPrice         Decimal                 @db.Decimal(20, 6)
   supplyUnitPrice        Decimal                 @db.Decimal(20, 6)
@@ -1007,6 +1019,7 @@ model Receipt {
   revision    Int
   isCurrent   Boolean       @default(true)
   note        String?       @db.VarChar(500)
+  normalLossOrder Boolean   @default(false)
   hasException Boolean      @default(false)
   exceptionStatus String?   @db.VarChar(20)
   exceptionResponse String? @db.VarChar(500)
@@ -1041,6 +1054,7 @@ model ReceiptItem {
   id               String       @id @default(uuid()) @db.Uuid
   receiptId        String       @db.Uuid
   shipmentItemId   String       @db.Uuid
+  normalLossQuantity Decimal    @default(0) @db.Decimal(20, 6)
   receivedQuantity Decimal      @db.Decimal(20, 6)
   createdAt        DateTime     @default(now()) @db.Timestamptz(6)
   receipt          Receipt      @relation(fields: [receiptId], references: [id], onDelete: Cascade)
@@ -1286,6 +1300,8 @@ model FileObject {
   purpose         String         @db.VarChar(40)
   status          String         @default("UPLOADING") @db.VarChar(20)
   ownerId         String         @db.Uuid
+  statementConfirmationId String? @db.Uuid
+  statementConfirmation StatementConfirmation? @relation(fields: [statementConfirmationId], references: [id], onDelete: Restrict)
   paymentId       String?        @db.Uuid
   receiptId       String?        @db.Uuid
   rechargeId      String?        @db.Uuid
@@ -1444,6 +1460,68 @@ model AnnouncementRecipient {
 
   @@id([announcementId, userId])
   @@index([userId, signedAt])
+}
+
+// Immutable periodic snapshots; supplements use a separate batch and never rewrite closed documents.
+model PeriodicStatement {
+  id String @id @default(uuid()) @db.Uuid
+  statementNo String @unique @db.VarChar(80)
+  sourceKey String @db.VarChar(250)
+  batch Int @default(1)
+  kind String @db.VarChar(20)
+  storeId String @db.Uuid
+  supplierId String @db.Uuid
+  storeName String @db.VarChar(160)
+  supplierName String @db.VarChar(160)
+  cycle String @db.VarChar(20)
+  periodStart String @db.VarChar(10)
+  periodEndExclusive String @db.VarChar(10)
+  stage String @default("PURCHASE") @db.VarChar(30)
+  version Int @default(1)
+  goodsAmount Decimal @db.Decimal(20, 2)
+  freightAmount Decimal @db.Decimal(20, 2)
+  adjustmentAmount Decimal @db.Decimal(20, 2)
+  totalAmount Decimal @db.Decimal(20, 2)
+  content Json
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  approvedAt DateTime? @db.Timestamptz(6)
+  lines PeriodicStatementLine[]
+  confirmations StatementConfirmation[]
+
+  @@unique([sourceKey, batch])
+  @@index([storeId, stage, periodStart])
+  @@index([supplierId, periodStart])
+  @@index([stage, createdAt])
+}
+
+model PeriodicStatementLine {
+  id String @id @default(uuid()) @db.Uuid
+  statementId String @db.Uuid
+  settlementItemId String @unique @db.VarChar(500)
+  supplierOrderId String @db.Uuid
+  document PeriodicStatement @relation(fields: [statementId], references: [id], onDelete: Restrict)
+
+  @@index([supplierOrderId])
+}
+
+model StatementConfirmation {
+  id String @id @default(uuid()) @db.Uuid
+  statementId String @db.Uuid
+  actorUserId String @db.Uuid
+  actorName String @db.VarChar(120)
+  action String @db.VarChar(20)
+  fromStage String @db.VarChar(30)
+  toStage String @db.VarChar(30)
+  note String @db.VarChar(500)
+  requestKey String @db.VarChar(128)
+  requestHash String @db.Char(64)
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  statement PeriodicStatement @relation(fields: [statementId], references: [id], onDelete: Restrict)
+  actor User @relation(fields: [actorUserId], references: [id], onDelete: Restrict)
+  evidenceFiles FileObject[]
+
+  @@unique([statementId, actorUserId, requestKey])
+  @@index([statementId, createdAt])
 }
 
 model PriceManagementBatch {

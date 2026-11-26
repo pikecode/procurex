@@ -1,6 +1,6 @@
 const api = require('../../utils/api');
 const view = require('../../utils/store-view');
-const roles = { REGION_MANAGER: '区域经理', REGION_FINANCE: '区域财务', PURCHASE_FOLLOWER: '采购跟单' };
+const roles = { REGION_MANAGER: '区域经理', REGION_FINANCE: '区域财务', STORE_FINANCE: '门店财务', PURCHASE_FOLLOWER: '采购跟单' };
 const books = { company: 'store-statements', direct: 'direct-statements' };
 
 Page({
@@ -11,10 +11,10 @@ Page({
   onShow() {
     const user = api.openWorkspace('region');
     if (!user) return;
-    const role = user.roles.includes('PURCHASE_FOLLOWER') ? 'PURCHASE_FOLLOWER' : user.roles.includes('REGION_FINANCE') ? 'REGION_FINANCE' : 'REGION_MANAGER';
+    const role = user.roles.includes('PURCHASE_FOLLOWER') ? 'PURCHASE_FOLLOWER' : user.roles.includes('REGION_FINANCE') ? 'REGION_FINANCE' : user.roles.includes('STORE_FINANCE') ? 'STORE_FINANCE' : 'REGION_MANAGER';
     if (this.data.user.id !== user.id || JSON.stringify(this.data.user.scope) !== JSON.stringify(user.scope) || JSON.stringify(this.data.user.roles) !== JSON.stringify(user.roles)) this.setData({ stores: [], storeOptions: [], storeIndex: 0, search: '', rows: [], visibleRows: [], tasks: [],
-      selected: null, report: null, range: view.monthRange(), book: 'company', activeView: role === 'PURCHASE_FOLLOWER' ? 'tasks' : role === 'REGION_FINANCE' ? 'books' : 'orders' });
-    this.setData({ user, roleText: roles[role], canFinanceReview: role === 'REGION_FINANCE', canConfirm: role === 'PURCHASE_FOLLOWER', selected: null, detailing: false });
+      selected: null, report: null, range: view.monthRange(), book: 'company', activeView: role === 'PURCHASE_FOLLOWER' ? 'tasks' : ['REGION_FINANCE', 'STORE_FINANCE'].includes(role) ? 'books' : 'orders' });
+    this.setData({ user, roleText: roles[role], canFinanceReview: role === 'REGION_FINANCE', canStatementReview: ['REGION_FINANCE', 'STORE_FINANCE'].includes(role), canConfirm: role === 'PURCHASE_FOLLOWER', selected: null, detailing: false });
     this.syncCommand();
     return this.loadWork();
   },

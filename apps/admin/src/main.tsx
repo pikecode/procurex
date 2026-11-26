@@ -14,6 +14,7 @@ import { billingAccess } from './lib/billingAccess';
 import { tokenCssVars, tokens } from './lib/theme';
 import { avatarColor, identitySummary, initialOf } from './lib/identity';
 
+const PeriodicStatements = lazy(() => import('./pages/PeriodicStatements'));
 const Announcements = lazy(() => import('./pages/Announcements'));
 const Stores = lazy(() => import('./pages/Stores'));
 const Directories = lazy(() => import('./pages/Directories'));
@@ -63,7 +64,7 @@ function Shell({ user, signedOut }: { user: User; signedOut: () => void }) {
   const supplierRole = user.scope?.type === 'SUPPLIER' || (!storeRole && !hasRole(user, 'ADMIN', 'HQ_FINANCE', 'PURCHASER') && hasRole(user, 'SUPPLIER'));
   const multiStore = user.scope?.type === 'MULTI_STORE';
   const billingLabel = billingAccess(user).readonly ? '账单查询' : supplierRole ? '账单与收款' : '账单与付款';
-  const home = supplierRole ? '/supplier-orders' : storeRole ? '/store-orders' : multiStore ? hasRole(user, 'REGION_FINANCE') ? '/store-finance' : '/purchase-requests' : '/stores'; const supported = allowedPages(user).length > 0;
+  const home = hasRole(user, 'GENERAL_MANAGER') ? '/reports' : supplierRole ? '/supplier-orders' : storeRole ? '/store-orders' : multiStore ? hasRole(user, 'REGION_FINANCE') ? '/store-finance' : '/purchase-requests' : '/stores'; const supported = allowedPages(user).length > 0;
   const items: { key: string; label: string; icon: ReactNode; children?: { key: string; label: string; icon: ReactNode }[] }[] = storeRole ? [{ key: '/store-orders', label: '门店订单', icon: <StoreIcon size={16} /> }, { key: '/store-finance', label: '门店账户', icon: <Landmark size={16} /> }, { key: '/finance', label: billingLabel, icon: <Landmark size={16} /> }] : [
     { key: 'master', label: '基础资料', icon: <StoreIcon size={17} />, children: [
       { key: '/stores', label: '门店管理', icon: <StoreIcon size={16} /> },
@@ -87,6 +88,7 @@ function Shell({ user, signedOut }: { user: User; signedOut: () => void }) {
     if (item.children) item.children = item.children.filter(child => canAccessPage(user, child.key));
     if (item.children ? item.children.length === 0 : !canAccessPage(user, item.key)) items.splice(index, 1);
   }
+  if (canAccessPage(user, '/periodic-statements')) { const item = { key: '/periodic-statements', label: '账期结算确认', icon: <Landmark size={16} /> }; const group = items.find(entry => entry.key === 'finance' && entry.children); if (group?.children) group.children.push(item); else items.push(item); }
   if (canAccessPage(user, '/announcements')) items.push({ key: '/announcements', label: '公告', icon: <Megaphone size={16} /> });
   const activeGroup = items.find(item => item.children?.some(child => child.key === location.pathname))?.key;
   const displayName = user.displayName || user.username || '管理员';
@@ -136,6 +138,7 @@ function Shell({ user, signedOut }: { user: User; signedOut: () => void }) {
       <Route path="/finance" element={<Billing user={user} />} />
       <Route path="/finance-review" element={<Navigate to="/purchase-requests" replace />} />
       <Route path="/settlement-differences" element={<SettlementDifferences user={user} />} />
+      <Route path="/periodic-statements" element={<PeriodicStatements user={user} />} />
       <Route path="/reports" element={<Reports user={user} />} />
       <Route path="/products" element={<Products user={user} />} />
       <Route path="/suppliers" element={<Suppliers user={user} />} />

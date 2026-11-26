@@ -26,6 +26,7 @@
 <view class="page {{workspaceTabbarVisible ? 'has-workspace-tabbar' : ''}}{{user.testWorkbenchEnabled && !user.testIdentity ? 'has-test-workbench-root' : ''}} {{requestId && selectedRequest && (activeView === 'rejections' || selectedRequest.status === 'PENDING_PROCUREMENT' || selectedRequest.status === 'PENDING_FUNDS' || selectedRequest.status === 'PENDING_FINANCE' || selectedRequest.canGenerateRemaining) || activeView === 'freight' && selectedFreight.status === 'PENDING' ? 'has-action-bar' : ''}}">
   <view class="business-heading" wx:if="{{!requestId && !selectedFreight}}"><view><text class="business-title">采购管理</text><text class="muted">{{user.displayName}}</text></view><view class="heading-actions" wx:if="{{!requestId && activeView !== 'reports' && (activeView !== 'orders' || recordType === 'requests')}}"><button class="ghost" bindtap="loadWork" loading="{{loading}}" disabled="{{loading}}">刷新</button></view></view>
   <announcement-inbox wx:if="{{(activeView === 'tasks' && !requestId && !selected) || activeView === 'mine'}}" context="{{user.id + ':' + (storeId || '')}}" />
+  <statement-inbox wx:if="{{(activeView === 'tasks' && !requestId && !selected) || activeView === 'mine'}}" context="{{user.id + ':' + (storeId || '')}}" />
   <view class="workspace-loading" wx:if="{{loading}}">正在更新采购信息</view>
   <view wx:if="{{error && !detailError}}" class="error-banner"><text>{{error}}</text><button class="ghost" bindtap="loadWork" disabled="{{loading || confirming || reallocating || freightReviewing}}">刷新数据</button></view>
   <view wx:if="{{pendingCommand}}" class="command-recovery"><view><text class="row-title">{{pendingCommand.title}} · 结果待确认</text><text class="muted">{{pendingCommand.dateText}}</text></view><button class="secondary" bindtap="recoverCommand" disabled="{{recovering || confirming || reallocating || freightReviewing}}" loading="{{recovering}}">确认提交结果</button></view>
@@ -120,6 +121,7 @@
       </view>
       <view class="price-details-control"><text>供应商价格明细</text><switch aria-label="显示供应商价格明细" checked="{{showPriceDetails}}" bindchange="togglePriceDetails" color="#167e5a" /></view>
       <view wx:for="{{selectedRequest.supplierOrders}}" wx:key="id" class="generated-order-card" wx:if="{{activeView !== 'rejections' || !rejectedOrderId || item.id === rejectedOrderId}}">
+        <order-prepayment order-id="{{item.id}}" bind:changed="prepaymentChanged" />
         <view class="supplier-order-toggle pressable" data-id="{{item.id}}" bindtap="toggleSupplierOrder">
           <view class="generated-order-top"><view class="generated-order-heading"><text class="generated-order-supplier">{{item.supplierName || '供应商'}}</text><text class="status order-state {{labels.orderTone(item.status)}}">{{labels.status(item.status)}}</text></view><button class="generated-order-follow" data-id="{{item.id}}" catchtap="openGeneratedOrder">跟进订单 ›</button></view>
           <view class="generated-order-no"><text>供应商订单号</text><document-no value="{{item.supplierOrderNo}}" /></view>
@@ -266,7 +268,8 @@
     </view>
   </view>
 
-  <view class="card" wx:if="{{activeView === 'reports'}}">
+  <view class="card" wx:if="{{activeView === 'reports'}}"><view class="section-head"><text class="card-title">采购报表</text></view><view class="task-entry" data-section="overview" bindtap="openReports"><text>订单金额与供应商汇总</text><text>›</text></view><view class="task-entry" data-section="products" bindtap="openReports"><text>商品采购统计</text><text>›</text></view><view class="task-entry" data-section="statements" bindtap="openReports"><text>账期结算明细</text><text>›</text></view><view class="task-entry" bindtap="toggleLegacyReports"><text>已完成订单明细</text><text>{{showLegacyReports ? '∧' : '⌄'}}</text></view></view>
+  <view class="card" wx:if="{{activeView === 'reports' && showLegacyReports}}">
     <view class="report-page-heading"><text>采购统计</text><text>按供应商订单的完成情况汇总</text></view>
     <view class="report-filter-panel">
       <view class="report-filter-heading"><text>统计筛选</text><text>最多查询三个月</text></view>

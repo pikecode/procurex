@@ -19,6 +19,7 @@
     <view wx:if="{{orderLoading}}" class="muted">正在读取订单明细</view>
     <view wx:if="{{selectedOrder}}">
       <supplier-price-notice visible="{{selectedOrder.nonDefaultSupplier}}" />
+      <order-prepayment order-id="{{selectedOrder.id}}" bind:changed="prepaymentChanged" />
       <view class="supplier-order-summary"><text class="summary-store">{{selectedOrder.destination.name || selectedOrder.storeName || '收货门店'}}</text><text class="status order-state {{labels.orderTone(selectedOrder.listState)}}">{{selectedOrder.displayStatus}}</text></view>
       <view class="supplier-detail-number"><text>订单号</text><document-no wx:if="{{selectedOrder.supplierOrderNo}}" value="{{selectedOrder.supplierOrderNo}}" /><text wx:else>暂未获取</text></view>
       <view class="muted" wx:if="{{selectedOrder.settlementMode}}">{{labels.status(selectedOrder.settlementMode)}}<text wx:if="{{selectedOrder.settlementMode === 'SUPPLIER_TERM' || selectedOrder.settlementMode === 'COMPANY_TERM'}}"> · {{labels.status(selectedOrder.settlementCycleSnapshot)}}</text></view>

@@ -67,10 +67,10 @@ export class NotificationsService {
   }
 
   private async filterVisible<T extends { payload: unknown }>(rows: T[], user: ScopeUser): Promise<T[]> {
-    if (isCompanyUser(user)) return rows;
+    if (isCompanyUser(user) || user.roles.includes('GENERAL_MANAGER') && user.scope?.type === 'COMPANY') return rows;
     const scope = user.scope;
     let where;
-    if (user.roles.some(role => ['REGION_MANAGER', 'PURCHASE_FOLLOWER', 'REGION_FINANCE'].includes(role)) && scope?.type === 'MULTI_STORE') {
+    if (user.roles.some(role => ['REGION_MANAGER', 'PURCHASE_FOLLOWER', 'REGION_FINANCE', 'STORE_FINANCE', 'REGION_CHEF'].includes(role)) && scope?.type === 'MULTI_STORE') {
       where = { storeId: { in: assignedStoreIds(scope) } };
     } else if (user.roles.some(role => ['STORE', 'STORE_FINANCE'].includes(role)) && ['STORE', 'STORE_FINANCE'].includes(scope?.type ?? '') && scope?.storeId) {
       where = { storeId: scope.storeId };

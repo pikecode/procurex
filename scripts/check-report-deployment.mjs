@@ -27,7 +27,11 @@ for (const username of usernames) {
     if (supplier) assert.ok(options.suppliers.every(row => row.id === login.user.scope.supplierId));
     if (login.user.scope?.type === 'STORE') assert.ok(options.stores.every(row => row.id === login.user.scope.storeId));
     const overview = await get(`/reports/overview?${range}`);
-    assert.equal(overview.amountBasis, supplier ? 'SUPPLY' : 'SALES');
+    await get(`/reports/product-activity?${range}`);
+    const bills = await get(`/reports/statements?${range}`);
+    assert.ok(Array.isArray(bills.statements), `${username}: statement list`);
+    await get('/periodic-statements?todo=true');
+    assert.equal(overview.amountBasis, supplier ? 'SUPPLIER_RECEIVABLE' : 'SALES');
     for (const [metric, amountKey, countKey] of [['generated', 'generatedAmount', 'generatedCount'], ['completed', 'completedAmount', 'completedCount'],
       ['inProgress', 'inProgressAmount', 'inProgressCount'], ['termForecast', 'termForecastAmount', null]]) {
       let cursor = null, amount = 0n;
@@ -37,7 +41,7 @@ for (const username of usernames) {
         assert.ok(++pages <= 100, 'Unexpected pagination loop');
         const page = await get(`/reports/activity?${range}&metric=${metric}${cursor ? '&cursorDate=' + encodeURIComponent(cursor.date) + '&cursorId=' + encodeURIComponent(cursor.id) : ''}`);
         assert.ok(page.orders.length <= 10);
-        assert.equal(page.amountBasis, supplier ? 'SUPPLY' : 'SALES');
+        assert.equal(page.amountBasis, supplier ? 'SUPPLIER_RECEIVABLE' : 'SALES');
         for (const order of page.orders) {
           assert.ok(!ids.has(order.id), 'Duplicate order across pages');
           ids.add(order.id);

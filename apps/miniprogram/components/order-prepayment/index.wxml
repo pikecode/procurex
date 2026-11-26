@@ -1,0 +1,12 @@
+<view class="prepayment" wx:if="{{view.applicable}}">
+ <view class="heading">现结付款</view><view wx:if="{{error}}" class="error">{{error}}</view>
+ <view>商品金额 ¥{{view.goodsAmount}} · 运费 ¥{{view.freight || '待确认'}}</view><view>付款合计 ¥{{view.amount || '待确认'}}</view>
+ <view wx:if="{{!view.confirmedAt && supplier}}"><input type="digit" placeholder="确认运费（无运费填0）" value="{{freight}}" data-field="freight" bindinput="input"/><button disabled="{{busy || freight === ''}}" data-action="confirm" bindtap="action">确认订单及运费</button></view>
+ <view wx:if="{{view.confirmedAt && !view.registeredAt && payer}}">
+  <view>处理人：{{view.claimantName || '尚未认领'}}，请先认领再线下转账。</view><button wx:if="{{!view.claimedBy}}" disabled="{{busy}}" data-action="claim" bindtap="action">认领并开始付款</button>
+  <view wx:if="{{view.claimedBy}}"><input placeholder="释放或接管原因" maxlength="500" value="{{reason}}" data-field="reason" bindinput="input"/><button wx:if="{{mine}}" disabled="{{busy || !reason}}" data-action="release" bindtap="action">尚未转账，释放认领</button><button wx:elif="{{manager}}" disabled="{{busy || !reason}}" data-action="takeover" bindtap="action">核实后接管</button></view>
+  <view wx:if="{{mine}}"><picker mode="date" value="{{date}}" data-field="date" bindchange="input"><view>付款日期：{{date}}</view></picker><button disabled="{{busy || files.length >= 9}}" bindtap="upload">上传付款图片（{{files.length}}/9）</button><view wx:for="{{files}}" wx:key="id">{{item.filename}}<text data-id="{{item.id}}" bindtap="remove"> 移除</text></view><button disabled="{{busy || !files.length || !date}}" data-action="register" bindtap="action">已线下付款，登记并放行</button></view>
+ </view>
+ <view wx:if="{{view.registeredAt}}">采购已登记付款；{{view.receiptConfirmed ? '供应商已确认收款' : '尚未确认收款'}}。登记不等于银行到账。<evidence-files files="{{view.evidenceFiles}}"/></view>
+ <view wx:if="{{view.balance}}">最终应付 ¥{{view.finalPayable}} · 待补付 ¥{{view.balance.remainingPayable}} · 超付待处理 ¥{{view.balance.overpaid}}</view>
+</view>

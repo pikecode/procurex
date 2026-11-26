@@ -1,3 +1,4 @@
+import { synchronizePrepaymentSettlement } from '../supplier-prepayments/prepayment-settlement.js';
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
 import {
@@ -496,6 +497,7 @@ export class PaymentRecordsService {
       const overpayments = new Map<string, { paymentId: string; storeId: string; supplierId: string; amount: Decimal; sourceRevision: number }>();
       for (const allocation of result.allocations) {
         const order = ordersById.get(allocation.supplierOrderId)!;
+        if (order.prepaymentPaymentId === result.id) { await synchronizePrepaymentSettlement(tx, order.id); continue; }
         const decoded = decodeSettlementItemId(allocation.settlementItemId);
         if ((decoded.kind === 'STORE_RECEIVABLE' || (decoded.kind === 'ADJUSTMENT' && decoded.adjustmentSide === 'STORE'))
           && (order.settlementMode === 'STORED_VALUE' || order.settlementMode === 'CREDIT')) {
@@ -558,6 +560,7 @@ export class PaymentRecordsService {
         message: 'Payment record was not found',
       });
     }
+    if (await (transaction ?? (this.database.client as Prisma.TransactionClient)).supplierOrder.count({ where: { prepaymentPaymentId: id } })) throw new ConflictException({ code: 'PREPAYMENT_FACT_IMMUTABLE', message: '现结预付款已登记并放行订单，不能直接拒绝或撤销，请通过差额处理保留付款事实' });
     if (payment.version !== expectedVersion) {
       throw new ConflictException({
         code: 'VERSION_CONFLICT',
@@ -603,6 +606,7 @@ export class PaymentRecordsService {
         message: 'Payment record was not found',
       });
     }
+    if (await (transaction ?? (this.database.client as Prisma.TransactionClient)).supplierOrder.count({ where: { prepaymentPaymentId: id } })) throw new ConflictException({ code: 'PREPAYMENT_FACT_IMMUTABLE', message: '现结预付款已登记并放行订单，不能直接拒绝或撤销，请通过差额处理保留付款事实' });
     if (payment.version !== expectedVersion) {
       throw new ConflictException({
         code: 'VERSION_CONFLICT',

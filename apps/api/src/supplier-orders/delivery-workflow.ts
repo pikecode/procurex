@@ -1,3 +1,4 @@
+import { synchronizePrepaymentSettlement } from '../supplier-prepayments/prepayment-settlement.js';
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
 import type { Prisma } from '../../../../packages/backend/generated/prisma/client.js';
@@ -183,6 +184,7 @@ export async function transitionDelivery(tx: Prisma.TransactionClient, id: strin
     if (complete) { data = { ...data, ...await completeAtReceived(tx, current, now) }; automaticallyCompleted = true; }
   }
   const result = await tx.supplierOrder.update({ where: { id }, data });
+  await synchronizePrepaymentSettlement(tx, id);
   if (action === 'confirm-receipt' || automaticallyCompleted) await synchronizeRequestFunding(tx, order.requestId, { requireFull: true, sourceId: id, deferCreditShortfall: true });
   const supplierRecipient = action === 'raise-objection' || action === 'submit-receipt-exception' || action === 'confirm-receipt-exception';
   const recipients = await tx.user.findMany({ where: { status: 'ACTIVE', scopes: { some: supplierRecipient ? { scopeType: 'SUPPLIER', supplierId: order.supplierId } : { scopeType: 'STORE', storeId: order.storeId } } }, select: { id: true } });
@@ -209,7 +211,7 @@ async function completeAtReceived(tx: Prisma.TransactionClient, order: Awaited<R
     const lines: Parameters<typeof createReductionDocuments>[1]['lines'] = [];
     for (const item of items) {
       const target = effectiveOrderItemQuantity(item);
-      const quantity = new Decimal(item.receivedQuantity);
+      const quantity = new Decimal(item.receivedQuantity).plus(item.normalLossQuantity ?? 0);
       if (quantity.gt(target)) throw new ConflictException({ code: 'RECEIVED_QUANTITY_EXCEEDED', message: '累计实收超过订单有效数量，请核对后再确认' });
       const sales = lineAmount(quantity, item.salesUnitPrice), supply = lineAmount(quantity, item.supplyUnitPrice);
       const salesChange = sales.minus(item.salesLineAmount), supplyChange = supply.minus(item.supplyLineAmount);

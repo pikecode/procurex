@@ -21,7 +21,7 @@ export class PriceManagementService {
 
   async matrix(search = '', templateSearch = '', supplierId?: string, categoryId?: string, page = 1) {
     const at = new Date();
-    const where: Prisma.ProductWhereInput = { ...(search ? { OR: [{ name: { contains: search, mode: 'insensitive' } }, { sku: { contains: search, mode: 'insensitive' } }] } : {}),
+    const where: Prisma.ProductWhereInput = { deletedAt: null, ...(search ? { OR: [{ name: { contains: search, mode: 'insensitive' } }, { sku: { contains: search, mode: 'insensitive' } }] } : {}),
       ...(supplierId ? { suppliers: { some: { supplierId } } } : {}), ...(categoryId ? { categoryId } : {}) };
     return this.database.client.$transaction(async tx => {
       if (categoryId) {

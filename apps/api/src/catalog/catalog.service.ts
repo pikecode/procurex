@@ -178,7 +178,7 @@ export class CatalogService {
   }
 
   async listProducts(): Promise<ProductView[]> {
-    const products = await this.database.client.product.findMany({ include: { suppliers: { where: { supplyEnabled: true } }, imageFile: true, brandRecord: true, conversion: true }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }] });
+    const products = await this.database.client.product.findMany({ where: { deletedAt: null }, include: { suppliers: { where: { supplyEnabled: true } }, imageFile: true, brandRecord: true, conversion: true }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }] });
     return this.withPurchasePrices(this.database.client, products.map(toProductView));
   }
 
@@ -204,7 +204,7 @@ export class CatalogService {
 
   async updateProduct(id: string, input: UpdateProductInput, actorUserId?: string, context?: MasterDataAuditContext): Promise<ProductView> {
     const existing = await this.database.client.product.findUnique({ where: { id } });
-    if (!existing) {
+    if (!existing || existing.deletedAt) {
       throw new NotFoundException({
         code: 'PRODUCT_NOT_FOUND',
         message: 'Product was not found',
@@ -268,14 +268,15 @@ export class CatalogService {
       const product = await tx.product.findUnique({ where: { id } });
       if (!product) throw new NotFoundException({ code: 'PRODUCT_NOT_FOUND', message: '商品不存在' });
       if (productVersion(product) !== expectedVersion) throw new ConflictException({ code: 'VERSION_CONFLICT', message: '商品已变更，请刷新后重试' });
-      const linked = await tx.requestItem.count({ where: { productId: id } })
-        || await tx.orderItem.count({ where: { productId: id } })
-        || await tx.templateItem.count({ where: { productId: id } })
-        || await tx.supplierProduct.count({ where: { productId: id } })
-        || await tx.priceScope.count({ where: { productId: id } });
-      if (linked) throw new ConflictException({ code: 'PRODUCT_IN_USE', message: '商品已关联供应商、模板、价格或订单，不能删除；请先解除关联，已有交易的商品请停用' });
-      await tx.productUnitConversion.deleteMany({ where: { productId: id } });
-      await tx.product.delete({ where: { id } });
+      if (product.deletedAt) return { id, deleted: true };
+      const requests = await tx.requestItem.findMany({ where: { productId: id, request: { status: { notIn: ['COMPLETED', 'CANCELED'] } } }, select: { requestId: true }, take: 10 });
+      const orders = await tx.orderItem.findMany({ where: { productId: id, supplierOrder: { status: { notIn: ['COMPLETED', 'CANCELED', 'REJECTED'] } } }, select: { supplierOrderId: true }, take: 10 });
+      if (requests.length || orders.length) throw new ConflictException({ code: 'PRODUCT_ACTIVE_ORDERS', message: '商品有未完成下货单或订单，暂不能删除', details: { requestIds: requests.map(r => r.requestId), supplierOrderIds: orders.map(o => o.supplierOrderId) } });
+      const templates = await tx.templateItem.findMany({ where: { productId: id }, select: { templateId: true } });
+      await tx.templateItem.deleteMany({ where: { productId: id } });
+      await tx.supplierProduct.updateMany({ where: { productId: id }, data: { supplyEnabled: false } });
+      for (const item of templates) await tx.orderTemplate.update({ where: { id: item.templateId }, data: { updatedAt: new Date() } });
+      await tx.product.update({ where: { id }, data: { isActive: false, deletedAt: new Date() } });
       return { id, deleted: true };
     });
   }

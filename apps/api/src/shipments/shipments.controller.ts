@@ -21,6 +21,7 @@ import {
 } from '../../../../packages/domain/src/validation.js';
 
 type CreateReceiptBody = {
+  normalLossOrder?: unknown;
   hasException?: unknown;
   note?: unknown;
   expectedOrderVersion?: unknown;
@@ -167,6 +168,7 @@ function parseCreateReceiptBody(id: string, body: CreateReceiptBody): { id: stri
     }
   }
 
+  if (body.normalLossOrder !== undefined && typeof body.normalLossOrder !== 'boolean') issues.push({ field: 'normalLossOrder', code: 'INVALID_LOSS_MODE', message: '正常损耗标记必须为布尔值' });
   if (body.hasException !== undefined && typeof body.hasException !== 'boolean') issues.push({ field: 'hasException', code: 'INVALID_RECEIPT_EXCEPTION', message: '异常收货标记必须为布尔值' });
   if (body.note !== undefined && (typeof body.note !== 'string' || body.note.trim().length > 500)) issues.push({ field: 'note', code: 'INVALID_RECEIPT_NOTE', message: '收货备注最多500字' });
   const evidenceFileIds: string[] | undefined = body.evidenceFileIds === undefined ? undefined : [];
@@ -189,6 +191,7 @@ function parseCreateReceiptBody(id: string, body: CreateReceiptBody): { id: stri
       expectedReceiptRevision: body.expectedReceiptRevision as number,
       items,
       evidenceFileIds,
+      ...(typeof body.normalLossOrder === 'boolean' ? { normalLossOrder: body.normalLossOrder } : {}),
       ...(typeof body.hasException === 'boolean' ? { hasException: body.hasException } : {}),
       ...(typeof body.note === 'string' ? { note: body.note.trim() } : {}),
     },

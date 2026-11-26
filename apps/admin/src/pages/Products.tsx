@@ -179,7 +179,7 @@ const useNarrow = () => { const [narrow, setNarrow] = useState(() => typeof wind
             { title: '操作', align: 'right' as const, width: 168, fixed: narrow ? undefined : 'right', render: (_, row) => <RowActions ariaLabel={row.name} actions={[
               { key: 'edit', label: writable ? '编辑' : '查看', icon: <Pencil size={15} />, onClick: () => edit(row) },
               writable && { key: 'delete', label: '删除', icon: <Trash2 size={15} />, danger: true,
-                confirm: { title: `删除“${row.name}”？`, description: '仅未关联供应商、模板、价格或订单的商品可以删除，已有交易的商品请停用。' },
+                confirm: { title: `删除“${row.name}”？`, description: '删除后自动移出订货模板并停止订购；历史订单和价格保留。有未完成业务时不能删除。' },
                 onClick: async () => { try { await request(`/products/${row.id}`, { method: 'DELETE', body: { expectedVersion: row.version } }); data.reload(); message.success('商品已删除'); } catch (failure) { message.error((failure as Error).message); } } },
             ]} /> },
           ]} />

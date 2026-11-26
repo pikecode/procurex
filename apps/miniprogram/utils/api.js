@@ -142,7 +142,7 @@ function selectStore(storeId, options) {
 const roleFlights = new Set();
 function roleStorage(workspace) {
   const user = currentUser();
-  if (!user || !user.id || !['purchaser', 'supplier', 'finance', 'store'].includes(workspace)) throw new Error('请重新登录');
+  if (!user || !user.id || !['purchaser', 'supplier', 'finance', 'store', 'statements'].includes(workspace)) throw new Error('请重新登录');
   return `procurexRoleCommands:${encodeURIComponent(apiBase())}:${user.id}:${workspace}`;
 }
 function roleCommandState(workspace) {
@@ -197,11 +197,11 @@ function workspaceNames(user) {
   // Business and master-data work must use an explicit target identity or the desktop admin.
   if (roles.includes('ADMIN') && !user.testIdentity) return [];
   const workspaces = [];
-  if (roles.includes('STORE') || roles.includes('STORE_FINANCE') || roles.includes('REGION_CHEF')) workspaces.push('store');
+  if (roles.includes('STORE') || roles.includes('STORE_FINANCE') && user.scope?.type !== 'MULTI_STORE' || roles.includes('REGION_CHEF')) workspaces.push('store');
   if (roles.includes('SUPPLIER')) workspaces.push('supplier');
   if (roles.includes('PURCHASER') || roles.includes('ADMIN')) workspaces.push('purchaser');
   if (roles.includes('HQ_FINANCE') || roles.includes('ADMIN')) workspaces.push('finance');
-  if (user.scope?.type === 'MULTI_STORE' && (user.scope.storeIds?.length || user.scope.storeGroupIds?.length) && roles.some(role => ['REGION_MANAGER', 'REGION_FINANCE', 'PURCHASE_FOLLOWER'].includes(role))) workspaces.push('region');
+  if (user.scope?.type === 'MULTI_STORE' && (user.scope.storeIds?.length || user.scope.storeGroupIds?.length) && roles.some(role => ['REGION_MANAGER', 'REGION_FINANCE', 'PURCHASE_FOLLOWER', 'STORE_FINANCE'].includes(role))) workspaces.push('region');
   return workspaces;
 }
 
@@ -282,7 +282,7 @@ async function uploadEvidence(path, purpose) {
     : signature[0] === 137 && signature[1] === 80 && signature[2] === 78 && signature[3] === 71 ? 'image/png' : '';
   const maxBytes = (purpose === 'PRODUCT' ? 2 : 10) * 1024 * 1024;
   if (!mimeType || !bytes.byteLength || bytes.byteLength > maxBytes) throw new Error(purpose === 'PRODUCT' ? '商品图片需为2MB以内的JPEG或PNG' : '请选择10MB以内的JPEG或PNG图片');
-  const prefix = purpose === 'PRODUCT' ? 'product' : purpose === 'SHIPMENT_ADJUSTMENT' ? 'shipment-adjustment' : purpose === 'RECEIPT_EXCEPTION_REPLY' ? 'exception-reply' : 'receipt';
+  const prefix = purpose === 'STATEMENT_CONFIRMATION' ? 'statement-confirmation' : purpose === 'PRODUCT' ? 'product' : purpose === 'SHIPMENT_ADJUSTMENT' ? 'shipment-adjustment' : purpose === 'RECEIPT_EXCEPTION_REPLY' ? 'exception-reply' : 'receipt';
   const filename = `${prefix}-${Date.now()}.${mimeType === 'image/png' ? 'png' : 'jpg'}`;
   const session = await request('/files/upload-sessions', { method: 'POST', data: { purpose, filename, mimeType, sizeBytes: bytes.byteLength } });
   await request(`/files/${session.id}/content`, { method: 'POST', data: bytes,

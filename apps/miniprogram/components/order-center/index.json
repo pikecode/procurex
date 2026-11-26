@@ -3,6 +3,7 @@
   "usingComponents": {
     "document-no": "../document-no/index",
     "product-card": "../product-card/index",
-    "evidence-files": "../evidence/index"
+    "evidence-files": "../evidence/index",
+    "order-prepayment": "../order-prepayment/index"
   }
 }

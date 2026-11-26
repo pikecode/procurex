@@ -33,3 +33,11 @@ test('已发完商品不产生空分组，普通发货不产生补发分配', ()
   assert.equal(delivery.shipmentPayload(lines).length, 1);
   assert.equal(delivery.shipmentPayload(lines)[0].gapAllocations, undefined);
 });
+
+test('cash orders show supplier confirmation and payment stages before shipment', () => {
+  const order = { status: 'PUSHED', fulfillmentStatus: 'PENDING' };
+  assert.equal(delivery.supplierOrderLabel({ ...order, prepaymentStage: 'PENDING_SUPPLIER_CONFIRMATION' }), '待供应商确认');
+  assert.equal(delivery.supplierOrderLabel({ ...order, prepaymentStage: 'PENDING_PURCHASE_PAYMENT' }), '待采购付款');
+  assert.equal(delivery.supplierOrderLabel({ ...order, status: 'ACCEPTED', prepaymentStage: null }), '待发货');
+  assert.equal(delivery.supplierOrderLabel({ ...order, status: 'CANCELED', prepaymentStage: 'PENDING_PURCHASE_PAYMENT' }), '已关闭 · 已取消');
+});

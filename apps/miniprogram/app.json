@@ -13,7 +13,8 @@
     "pages/finance-review/index",
     "pages/region/index",
     "pages/finance-accounts/index",
-    "pages/announcements/index"
+    "pages/announcements/index",
+    "pages/statement-confirmations/index"
   ],
   "window": {
     "navigationBarTitleText": "ProcureX",
@@ -24,7 +25,8 @@
   "usingComponents": {
     "test-context": "/components/test-context/index",
     "supplier-price-notice": "/components/supplier-price-notice/index",
-    "announcement-inbox": "/components/announcement-inbox/index"
+    "announcement-inbox": "/components/announcement-inbox/index",
+    "statement-inbox": "/components/statement-inbox/index"
   },
   "tabBar": {
     "custom": true,

@@ -1,5 +1,5 @@
 const api = require('../../utils/api');
-const roles = { STORE: '门店厨政经理', STORE_FINANCE: '门店财务', SUPPLIER: '供应商', PURCHASER: '公司采购', HQ_FINANCE: '公司财务', ADMIN: '管理员' };
+const roles = { STORE: '门店厨政经理', STORE_FINANCE: '门店财务', SUPPLIER: '供应商', PURCHASER: '公司采购', HQ_FINANCE: '公司财务', ADMIN: '管理员', GENERAL_MANAGER: '总经理' };
 Component({
   data: { enabled: false, label: '', roleText: '' },
   lifetimes: { attached() { this.refresh(); } },

@@ -1,5 +1,6 @@
 <wxs src="../../utils/labels.wxs" module="labels" />
 <view class="center {{canReceive && selected.canFinalize ? 'has-finalize-action' : ''}}" wx:if="{{active}}">
+  <order-prepayment wx:if="{{selectedId && selected && mode === 'purchaser'}}" order-id="{{selected.id}}" bind:changed="prepaymentChanged" />
   <view wx:if="{{pendingDelivery}}" class="band"><text>整单收货提交结果待确认</text><button bindtap="recoverDelivery" disabled="{{deliveryBusy}}" loading="{{deliveryBusy}}">核对原提交结果</button></view>
   <block wx:if="{{!selectedId}}">
     <view class="controls">
@@ -59,7 +60,7 @@
 
       <view class="band detail-panel" wx:if="{{detailTab === 'products'}}">
         <view class="section-heading"><text class="title">商品明细</text><view class="price-switch" wx:if="{{mode === 'purchaser'}}"><text>供应商价格</text><switch checked="{{showPrices}}" bindchange="prices" color="#167e5a" /></view></view>
-        <view class="product" wx:for="{{selected.items}}" wx:key="id"><product-card product="{{item}}" variant="compact" bind:retryimage="retryImage"><view class="row"><text class="product-name">{{item.productName}}</text><text class="money">¥{{labels.money(item.salesLineAmount)}}</text></view><text class="meta">{{labels.quantity(item.quantity)}} {{item.unitName || item.unitSnapshot.salesUnitName || ''}} × ¥{{labels.money(item.salesUnitPrice)}}</text><text class="meta">已发 {{labels.quantity(item.shippedQuantity)}} · 已收 {{labels.quantity(item.receivedQuantity)}}</text><text class="meta" wx:if="{{showPrices && mode === 'purchaser'}}">供应商价格 ¥{{labels.money(item.supplyUnitPrice)}} · 金额 ¥{{labels.money(item.supplyLineAmount)}}</text></product-card></view>
+        <view class="product" wx:for="{{selected.items}}" wx:key="id"><product-card product="{{item}}" variant="compact" bind:retryimage="retryImage"><view class="row"><text class="product-name">{{item.productName}}</text><text class="money">¥{{labels.money(item.salesLineAmount)}}</text></view><text class="meta">{{labels.quantity(item.quantity)}} {{item.unitName || item.unitSnapshot.salesUnitName || ''}} × ¥{{labels.money(item.salesUnitPrice)}}</text><text class="meta">已发 {{labels.quantity(item.shippedQuantity)}} · 已收 {{labels.quantity(item.receivedQuantity)}}</text><text class="meta" wx:if="{{item.normalLossQuantity > 0}}">正常损耗 {{labels.quantity(item.normalLossQuantity)}} · 结算 {{labels.quantity(item.settlementQuantity)}}（含损耗）</text><text class="meta" wx:if="{{showPrices && mode === 'purchaser'}}">供应商价格 ¥{{labels.money(item.supplyUnitPrice)}} · 金额 ¥{{labels.money(item.supplyLineAmount)}}</text></product-card></view>
       </view>
 
       <view class="band detail-panel" wx:if="{{detailTab === 'shipments'}}">

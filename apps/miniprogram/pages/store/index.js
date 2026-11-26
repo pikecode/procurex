@@ -58,6 +58,7 @@ Page({
       } catch (error) { if (actor === this.data.user.id && storeId === this.data.storeId) this.setData({ notificationsError: error.message }); return; }
     }
     if (this.data.activeView !== 'tasks') return;
+    if (row.payload?.type === 'PERIODIC_STATEMENT' && row.payload.statementId) { wx.navigateTo({ url: '/pages/statement-confirmations/index?id=' + encodeURIComponent(row.payload.statementId) }); return; }
     if (row.payload?.supplierOrderId) this.openTaskOrderDetail(row.payload.supplierOrderId);
     else wx.showModal({ title: row.title || '通知', content: row.body || '暂无详细内容', showCancel: false });
   },
@@ -106,6 +107,7 @@ Page({
     formalOrderOpen: false,
     receiptOrigin: null,
     receiptBackText: '‹ 返回待收货批次',
+    receiptNormalLoss: false,
     receiptException: false,
     receiptNote: '',
     orderRevision: 0,
@@ -573,11 +575,11 @@ Page({
     this.receiptUploadSequence = (this.receiptUploadSequence || 0) + 1;
     this.setData({ activeView: 'receive', shipmentId, selectedShipment: null, receiptItems: [], receiptEvidence: [], receiptEvidenceReady: false,
       receiptOrigin: origin, receiptBackText: origin.kind === 'order' ? '‹ 返回订单详情' : origin.kind === 'request' ? '‹ 返回下货单详情' : '‹ 返回待收货批次',
-      receiptResult: null, receiptException: false, receiptNote: '', receiptDifferencesOnly: false, shipmentLoading: true, error: '' });
+      receiptResult: null, receiptNormalLoss: false, receiptException: false, receiptNote: '', receiptDifferencesOnly: false, shipmentLoading: true, error: '' });
     try {
       const selectedShipment = await api.request(`/shipments/${this.data.shipmentId}`);
       if (this.data.shipmentId !== shipmentId) return;
-      this.setData({ activeView: 'receive', selectedShipment: { ...selectedShipment, shippedDate: storeView.dateText(selectedShipment.shippedAt), canReceive: !selectedShipment.receiptExceptionStatus && selectedShipment.items.some(item => !item.receiptLocked) },
+      this.setData({ activeView: 'receive', receiptNormalLoss: selectedShipment.receiptNormalLossOrder === true, selectedShipment: { ...selectedShipment, shippedDate: storeView.dateText(selectedShipment.shippedAt), canReceive: !selectedShipment.receiptExceptionStatus && selectedShipment.items.some(item => !item.receiptLocked) },
         receiptItems: selectedShipment.items.map(item => ({ ...item, receivedQuantity: item.currentReceivedQuantity == null ? item.shippedQuantity : item.currentReceivedQuantity })) });
       if (origin.kind === 'order') this.setData({ receiptOrigin: { ...origin, orderId: selectedShipment.supplierOrderId || origin.orderId } });
       this.refreshReceiptSummary();
@@ -661,11 +663,11 @@ Page({
       let quantityError = '';
       try { quantity.validate(item.receivedQuantity, { allowZero: true, max: item.shippedQuantity }); }
       catch (error) { quantityError = error.message.includes('超过') ? `实收不能超过本批发货 ${item.shippedQuantity} ${item.unitName || ''}` : error.message; }
-      return { ...item, quantityError, missingQuantity: quantityError ? '0' : quantity.remaining(item.shippedQuantity, item.receivedQuantity) };
+      return { ...item, quantityError, missingQuantity: quantityError ? '0' : quantity.remaining(item.shippedQuantity, item.receivedQuantity), lossRate: !quantityError && Number(item.shippedQuantity) > 0 ? (Number(quantity.remaining(item.shippedQuantity, item.receivedQuantity)) / Number(item.shippedQuantity) * 100).toFixed(2) : '0.00' };
     });
     const invalid = receiptItems.some(item => !item.receiptLocked && item.quantityError);
     this.setData({ receiptItems,
-      receiptException: this.data.receiptException || receiptItems.some(item => !item.receiptLocked && Number(item.missingQuantity) > 0),
+      receiptException: this.data.receiptException || !this.data.receiptNormalLoss && receiptItems.some(item => !item.receiptLocked && Number(item.missingQuantity) > 0),
       receiptDifferenceCount: receiptItems.filter(item => !item.receiptLocked && !item.quantityError && Number(item.missingQuantity) > 0).length,
       receiptQuantityInvalid: invalid,
       receiptHasDifference: receiptItems.some(item => !item.receiptLocked && Number(item.receivedQuantity) !== Number(item.shippedQuantity)),
@@ -674,13 +676,19 @@ Page({
 
   fillReceipt() {
     if (this.data.receiving || this.data.pendingReceipt) return;
-    this.setData({ receiptException: false, receiptItems: this.data.receiptItems.map(item => item.receiptLocked ? item : { ...item, receivedQuantity: item.shippedQuantity }) });
+    this.setData({ receiptNormalLoss: false, receiptException: false, receiptItems: this.data.receiptItems.map(item => item.receiptLocked ? item : { ...item, receivedQuantity: item.shippedQuantity }) });
+    this.refreshReceiptSummary();
+  },
+
+  markReceiptNormalLoss() {
+    if (!this.data.canWrite || this.data.receiving || this.data.pendingReceipt || !this.data.selectedShipment?.canReceive) return;
+    this.setData({ receiptNormalLoss: true, receiptException: false, error: '' });
     this.refreshReceiptSummary();
   },
 
   markReceiptException() {
     if (!this.data.canWrite || this.data.receiving || this.data.pendingReceipt || !this.data.selectedShipment?.canReceive) return;
-    this.setData({ receiptException: true, error: '' });
+    this.setData({ receiptNormalLoss: false, receiptException: true, error: '' });
   },
 
   addToCart() {
@@ -1054,7 +1062,7 @@ Page({
         shipmentItemId: item.id,
         receivedQuantity: mode === 'FULL' && !item.receiptLocked ? item.shippedQuantity : quantity.validate(item.receivedQuantity, { allowZero: true, max: item.shippedQuantity })
       }));
-      if (!this.data.pendingReceipt && mode === 'SHORT' && !this.data.receiptNote.trim()) throw new Error('请填写异常收货备注');
+      if (!this.data.pendingReceipt && (mode === 'SHORT' || mode === 'LOSS') && !this.data.receiptNote.trim()) throw new Error(mode === 'LOSS' ? '请填写正常损耗说明' : '请填写异常收货备注');
       if (!this.data.pendingReceipt && shipment.currentReceiptRevision > 0 && this.data.receiptItems.every(item => {
         const next = items.find(line => line.shipmentItemId === item.id);
         return item.currentReceivedQuantity != null && Number(next.receivedQuantity) === Number(item.currentReceivedQuantity);
@@ -1064,7 +1072,7 @@ Page({
         if (this.data.receiptEvidence.some(file => file.status !== 'READY' || !file.id)) throw new Error('请先完成收货凭证上传');
         const pendingReceipt = { key: `mini-store-receipt-${mode}-${Date.now()}`, mode, shipmentId: this.data.shipmentId, shipmentNo: shipment.shipmentNo,
           supplierOrderId: shipment.supplierOrderId, deliveryState: shipment.deliveryState, origin: this.data.receiptOrigin,
-          body: { expectedOrderVersion: shipment.supplierOrderVersion, expectedReceiptRevision: shipment.currentReceiptRevision, items, ...(mode === 'SHORT' ? { hasException: true, note: this.data.receiptNote.trim() } : {}), ...(this.data.receiptEvidence.length ? { evidenceFileIds: this.data.receiptEvidence.map(file => file.id) } : {}) } };
+          body: { expectedOrderVersion: shipment.supplierOrderVersion, expectedReceiptRevision: shipment.currentReceiptRevision, items, ...(mode === 'LOSS' ? { normalLossOrder: true, note: this.data.receiptNote.trim() } : mode === 'SHORT' ? { hasException: true, note: this.data.receiptNote.trim() } : {}), ...(this.data.receiptEvidence.length ? { evidenceFileIds: this.data.receiptEvidence.map(file => file.id) } : {}) } };
         this.setData({ pendingReceipt }); this.savePending('receipt', pendingReceipt);
       }
       const pending = this.data.pendingReceipt;
@@ -1082,7 +1090,7 @@ Page({
           title: receipt.receiptNo || receipt.id,
           status: mode === 'SHORT' ? 'SHORT_RECEIVED' : 'RECEIVED',
           detail: pending.deliveryState
-            ? mode === 'SHORT' ? '异常收货已提交，等待供应商处理。' : '本批实收已登记，请核对整单收货进度。'
+            ? mode === 'SHORT' ? '异常收货已提交，等待供应商处理。' : mode === 'LOSS' ? '正常损耗已登记，按本批发货数量结算，请核对整单收货进度。' : '本批实收已登记，请核对整单收货进度。'
             : `发货单 ${pending.shipmentNo} 已提交第 ${receipt.revision} 版收货`
         }
       });

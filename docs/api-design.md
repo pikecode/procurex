@@ -569,3 +569,34 @@ R04 `POST /exports` 返回 202 和 jobId；`GET /exports` 返回本人最近未�
 订单金额接口可选 `includeItems=true` 返回按订单嵌套的商品明细，包含图片文件ID、商品名称、交易单位、实收数量、单价及实收商品金额；金额按实收数量和对应单价计算，逐行四舍五入到分。默认不返回嵌套商品。供应商范围使用供货单价/金额，不泄露门店销售单价；`includeItems` 非true/false返回400。日期、门店、供应商范围约束与原接口保持一致。
 
 `GET /reports/profit` 增加可选 `dateBasis=completedAt|firstShippedAt`，非法值返回400。省略时保持历史首次发货日期口径；采购小程序显式传入 `completedAt`，与金额及商品数量报表统一，按北京时间开始日00:00至结束日次日00:00（左闭右开）查询已完成订单。毛利继续排除供应商账期订单，不含运费。明细增加 `supplierOrderNo`、`storeName`、`supplierName`、`completedAt`，权限保持不变。无数据库结构变更。
+### 2026-10-28 经营报表补充（待部署）
+
+- `GET /reports/product-activity?from&to&storeId&supplierId`：按生成周期汇总有效供应商订单。返回商品分类及父分类、交易单位、已完成实收数量、在途订购数量及合计；不同单位身份不合并，未知单位按历史行隔离，不返回价格或毛利。
+- `GET /reports/activity` 增加 `productState=all|completed|inProgress` 和可选 UUID `productUnitId`，用于商品来源追溯。保持生成周期筛选时，仅进一步筛选状态，不切换完成日期；仍以完整订单分页，商品明细不被分页截断。
+- `GET /reports/statements?from&to&storeId&supplierId`：返回与所选日期相交的账期结算视图（排除即时结算），复用正式账单余额，附账期结束标记及尚未完成的已发货账期订单提醒。门店、采购、财务返回直结及门店公司账期应付；供应商返回直结与公司向供应商应付。
+- `GET /reports/statements/:kind/:id`：`kind` 为 `DIRECT`、`STORE`、`SUPPLIER`，按当前身份与数据范围鉴权，返回账单余额、商品实收汇总、来源订单及当前收货异常/处理记录。门店身份不能读取供应商公司应付账单，供应商不能读取门店向公司应付账单。
+- 供应商公司账单可能跨门店：选择门店时按关联订单筛选整单，`wholeSupplierBill=true` 明确金额保留完整账单，不拆分或虚构付款分配。账单详情中的实时商品数量不替换已冻结账单金额。
+- 以上均为只读接口，不生成付款、不审批、不冻结出账，也不改变历史报表与结算接口。
+
+### 2026-10-28 自动账期结算与逐级确认（本地实施）
+
+- `GET /periodic-statements?todo=true|false&from&to&storeId&supplierId`：按当前身份与授权范围查询冻结确认单，`todo=true` 只返回当前节点可由该账号处理的单据；不按付款状态代替确认状态。
+- `POST /periodic-statements/generate`：采购、采购跟单或管理员手动补偿生成到期结算单。和每60秒的自动任务共用事务锁、结算项目唯一归属及补充批次规则；即时结算不参加。
+- `GET /periodic-statements/{id}`：冻结的订单、商品、货款、运费、调整和收货异常信息，确认历史、可选图片、同账期补充单，以及动态付款余额。供应商仅可读自己的门店直结确认单，不能读取公司账期的门店价格快照。
+- `POST /periodic-statements/{id}/decide`：必需 `idempotency-key`，请求为 `expectedVersion`、`action=CONFIRM|RETURN|WITHDRAW`、非空500字以内 `note`、可选最多6个 `evidenceFileIds`。版本与权限在行锁后核验，同键同内容返回原操作结果；同键不同内容拒绝。
+- 阶段为 `PURCHASE → CHEF → COMPANY_FINANCE → STORE_FINANCE → DIRECTOR → APPROVED`；退回/采购撤回进入 `RETURNED`，采购重新提交后从厨政重新确认。每一步允许同范围任一合格人员处理，管理员可有审计地代办。不会自动付款、销账或修改订单状态。
+- 图片用途 `STATEMENT_CONFIRMATION` 仅供确认参与角色上传，元数据、所有者、READY状态与未关联状态均校验；下载按所属确认单当前权限核验，已失去门店权限的上传者也不能绕过。
+- 新增 `GENERAL_MANAGER` 公司范围角色：只读报表、订单及导出、最终结算确认；不获得商品/供应商维护、发货、调价或付款登记权限。区域财务利润查询/导出严格限定授权门店。
+- 门店财务兼容原 `STORE` 范围，并允许 `MULTI_STORE` 绑定多个门店或门店分组，动态范围沿用现有认证解析。
+- 新增两份增量迁移：确认单/项目归属/确认历史及图片关联、总经理角色；数据库约束及快照不可变触发器。生成完成订单的金额快照复用原付款结算快照，不覆盖已有快照；晚完成和差额均生成补充单。
+
+
+## 2026-11-27 简化损耗收货补充
+
+`POST /shipments/:id/receipts` 增加可选 `normalLossOrder: boolean`，默认 false。开启时按当前发货批次所有商品提交 `items[{shipmentItemId, receivedQuantity}]`，服务端计算逐商品正常损耗，必须说明 `note`（有损耗时），不允许与 `hasException: true` 同时提交。损耗数量不能单独由客户端传入，实收范围仍为0至本批实发。未开启时少收继续原异常规则。沿用原版本号、收货修订号、命令幂等、权限与审计。
+
+返回收货对象增加 `normalLossOrder`、商品 `normalLossQuantity`。发货详情增加 `receiptNormalLossOrder`；订单商品增加 `normalLossQuantity` 和 `settlementQuantity`。实际实收不被损耗覆盖。结算数量为实收＋正常损耗，金额分别使用订单锁定销售/供货单价。
+
+`GET /reports/normal-losses?from=YYYY-MM-DD&to=YYYY-MM-DD[&storeId=&supplierId=&productId=]`：必传完整日期，最长3个月，按北京时间收货提交日期统计当前有效收货修订。返回 `rows`（有损耗商品的收货明细）和 `products`（商品/历史交易单位汇总）。汇总分母为筛选期间该商品已收货实发总量，包含无损耗批次；不跨单位累计。复用报表角色与门店/供应商范围，不返回供货成本。首版后台查看，不新增异步CSV导出类型。
+
+显式结束发货的订单，未发部分属于缺货关闭，不再要求门店对未发数量提收货异议；已发商品的少收仍需正常损耗确认或原异常协商。整单完成后关闭未供应量，按实际供货（含已确认运输损耗）结算。

@@ -160,7 +160,7 @@ export class AuthService {
       entityName: user.scopes[0]?.store?.name || user.scopes[0]?.supplier?.name || '' })))).filter(user => {
         if (user.roles.length !== 1) return false;
         const role = user.roles[0];
-        return ['PURCHASER', 'HQ_FINANCE'].includes(role!) || (role === 'REGION_CHEF' && user.scope?.type === 'MULTI_STORE') ||
+        return ['GENERAL_MANAGER', 'PURCHASER', 'HQ_FINANCE'].includes(role!) || (['REGION_CHEF', 'STORE_FINANCE'].includes(role!) && user.scope?.type === 'MULTI_STORE') ||
           (['STORE', 'STORE_FINANCE'].includes(role!) && Boolean(user.scope?.storeId) && ['STORE', 'STORE_FINANCE'].includes(user.scope!.type)) ||
           (role === 'SUPPLIER' && user.scope?.type === 'SUPPLIER' && Boolean(user.scope.supplierId));
       });
