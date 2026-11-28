@@ -53,3 +53,6 @@ skills-lock.json
 /var/user-group-authorization/
 /var/admin-master-data-updates/
 /var/procurement-withdrawal-ui/
+
+# Local mini-program upload receipts and logs
+/var/releases/
