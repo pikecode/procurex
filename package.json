@@ -12,6 +12,8 @@
     "start:admin": "npm --prefix apps/admin run dev",
     "build:admin": "npm --prefix apps/admin run build",
     "check:admin": "npm --prefix apps/admin run typecheck",
+    "test:admin:request": "node --test scripts/test-admin-request.mjs",
+    "test:admin:login": "node scripts/check-admin-login.mjs",
     "test:admin": "node scripts/check-react-admin.mjs",
     "test:admin:r2": "node scripts/check-react-admin-r2.mjs",
     "test:admin:r3": "node scripts/check-react-admin-r3.mjs",

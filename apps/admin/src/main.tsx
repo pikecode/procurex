@@ -1,10 +1,10 @@
-import { lazy, StrictMode, Suspense, useEffect, useState, type ReactNode } from 'react';
+import { lazy, StrictMode, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { Alert, App as AntApp, Button, ConfigProvider, Drawer, Dropdown, Form, Input, Menu, Result, Spin, Tooltip, type MenuProps } from 'antd';
 import zhCN from 'antd/locale/zh_CN';
 import { BarChart3, Building2, ChevronDown, ChevronLeft, Folders, Landmark, Megaphone, Menu as MenuIcon, Package, Settings, ShoppingCart, SlidersHorizontal, Store as StoreIcon } from 'lucide-react';
-import { clearSession, getSession, hasRole, login, logout, onExpired, restore, type User } from './lib/api';
+import { clearSession, getSession, getLoginDiagnostic, hasRole, login, logout, onExpired, restore, type LoginDiagnostic, type User } from './lib/api';
 import './styles.css';
 
 import { Notifications } from './components/Notifications';
@@ -37,13 +37,15 @@ const Users = lazy(() => import('./pages/Users'));
 
 function Login({ authenticated }: { authenticated: (user: User) => void }) {
   const [loading, setLoading] = useState(false); const [error, setError] = useState('');
+  const [diagnostic, setDiagnostic] = useState<LoginDiagnostic | null>(null); const submitting = useRef(false);
   return <main className="login-page"><section className="login-form">
     <div className="login-brand"><span className="login-mark"><Building2 size={20} /></span><div><h1>ProcureX</h1><span>后台管理</span></div></div>
     {error && <Alert type="error" showIcon title={error} />}
+    {diagnostic && <details className="login-diagnostic"><summary>查看登录排查信息</summary><pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', fontSize: 12 }}>{JSON.stringify(diagnostic, null, 2)}</pre></details>}
     <Form layout="vertical" onFinish={async ({ username, password }) => {
-      if (loading) return; setLoading(true); setError('');
-      try { authenticated(await login(username.trim(), password)); } catch (failure) { setError((failure as Error).message); }
-      finally { setLoading(false); }
+      if (submitting.current) return; submitting.current = true; setLoading(true); setError(''); setDiagnostic(null);
+      try { authenticated(await login(username.trim(), password)); } catch (failure) { setError((failure as Error).message); setDiagnostic(getLoginDiagnostic()); }
+      finally { submitting.current = false; setLoading(false); }
     }} disabled={loading}>
       <Form.Item label="用户名" name="username" rules={[{ required: true, whitespace: true, message: '请输入用户名' }]}><Input autoComplete="username" /></Form.Item>
       <Form.Item label="密码" name="password" rules={[{ required: true, message: '请输入密码' }]}><Input.Password autoComplete="current-password" /></Form.Item>

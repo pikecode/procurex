@@ -97,35 +97,91 @@ const messages: Record<string, string> = {
 export class ApiError extends Error {
   constructor(message: string, readonly status: number, readonly code?: string) { super(message); }
 }
+export type LoginDiagnostic = { id: string; at: string; reason: string; elapsedMs: number; status?: number; traceId?: string; browser: string };
+let loginDiagnostic: LoginDiagnostic | null = null;
+export function getLoginDiagnostic() { return loginDiagnostic; }
+function recordLoginFailure(id: string, started: number, reason: string, status?: number, traceId?: unknown) {
+  const safeTrace = typeof traceId === 'string' && /^[a-zA-Z0-9._:-]{1,100}$/.test(traceId) ? traceId : id;
+  loginDiagnostic = { id, at: new Date().toISOString(), reason, elapsedMs: Date.now() - started,
+    status, traceId: safeTrace, browser: typeof navigator === 'undefined' ? '' : navigator.userAgent.slice(0, 300) };
+  // Store only bounded support metadata; never credentials, tokens, request bodies or raw exception text.
+  try {
+    const saved = JSON.parse(sessionStorage.getItem('procurex-login-diagnostics-v1') || '[]');
+    const history = Array.isArray(saved) ? saved.slice(-4).map(row => ({ id: row.id, at: row.at, reason: row.reason,
+      elapsedMs: row.elapsedMs, status: row.status, traceId: row.traceId, browser: row.browser })) : [];
+    sessionStorage.setItem('procurex-login-diagnostics-v1', JSON.stringify([...history, loginDiagnostic]));
+  } catch { /* Diagnostics must not prevent login when storage is unavailable. */ }
+}
 export async function request<T>(path: string, options: { method?: string; body?: unknown; signal?: AbortSignal; headers?: Record<string, string> } = {}): Promise<T> {
   const currentEpoch = epoch; const token = session?.accessToken;
-  let response: Response;
+  const isLogin = path === '/auth/login'; const started = Date.now();
+  const diagnosticId = isLogin ? `login-${started.toString(36)}-${Math.random().toString(36).slice(2, 10)}` : '';
+  const isWrite = !['GET', 'HEAD'].includes((options.method || 'GET').toUpperCase());
+  const uncertain = '提交结果暂未确认，请刷新列表核对后再操作。';
+  if (options.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+  // Older embedded browsers can lack AbortSignal.timeout/any. A timer race also works without AbortController.
+  const controller = typeof AbortController === 'function' ? new AbortController() : undefined;
+  let timedOut = false; let timer: ReturnType<typeof setTimeout> | undefined; let cancel: (() => void) | undefined;
+  let response: Response; let envelope: any;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => { timedOut = true; controller?.abort(); reject(new Error('Request deadline exceeded')); }, isLogin ? 30000 : 15000);
+    cancel = () => { controller?.abort(); reject(new DOMException('Aborted', 'AbortError')); };
+    options.signal?.addEventListener('abort', cancel, { once: true });
+  });
   try {
-    response = await fetch(`/api/v1${path}`, {
-      method: options.method || 'GET',
-      signal: options.signal ? AbortSignal.any([options.signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000),
-      headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...options.headers },
-      body: options.body === undefined ? undefined : JSON.stringify(options.body),
-    });
+    const operation = (async () => {
+      const result = await fetch(`/api/v1${path}`, {
+        method: options.method || 'GET', signal: controller?.signal || options.signal,
+        headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+          ...options.headers, ...(isLogin ? { 'x-trace-id': diagnosticId } : {}) },
+        body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      });
+      const body = await result.json().catch(() => null);
+      return { response: result, envelope: body };
+    })();
+    ({ response, envelope } = await Promise.race([operation, deadline]));
   } catch {
     if (options.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-    throw new Error(options.method && options.method !== 'GET' ? '提交结果暂未确认，请刷新列表核对后再操作。' : '连接失败，请重试。');
+    if (isLogin) {
+      const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+      const reason = timedOut ? 'LOGIN_TIMEOUT' : offline ? 'LOGIN_OFFLINE' : 'LOGIN_CONNECTION_FAILED';
+      recordLoginFailure(diagnosticId, started, reason);
+      throw new ApiError(timedOut ? '登录请求超时，请检查网络后重新登录。' : offline ? '当前网络不可用，请连接网络后重新登录。'
+        : '登录连接失败，请检查网络或使用系统浏览器重试。', 0, reason);
+    }
+    throw new Error(isWrite ? uncertain : '连接失败，请重试。');
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+    if (cancel) options.signal?.removeEventListener('abort', cancel);
   }
   if (currentEpoch !== epoch) throw new Error('登录状态已变更，请重新读取数据。');
-  const envelope = await response.json().catch(() => null);
   if (!response.ok) {
-    if (response.status === 401 && path !== '/auth/login') { clearSession(); expired(); }
+    if (response.status === 401 && !isLogin) { clearSession(); expired(); }
     const detail = envelope?.error || envelope || {};
+    if (isLogin) {
+      recordLoginFailure(diagnosticId, started, `LOGIN_HTTP_${response.status}`, response.status, detail.traceId || envelope?.traceId);
+      throw new ApiError(response.status === 401 ? '账号或密码不正确，请核对后重试。' : response.status === 429 ? '登录过于频繁，请稍后重试。'
+        : response.status >= 500 ? '登录服务暂时不可用，请稍后重试。' : messages[detail.code] || '登录请求失败，请稍后重试。', response.status, detail.code);
+    }
     throw new ApiError(messages[detail.code] || (response.status === 403 ? '当前账号无权执行此操作。'
-      : response.status === 401 ? '登录已失效，请重新登录。' : response.status >= 500 && options.method
-        ? '提交结果暂未确认，请刷新列表核对后再操作。' : detail.message || `请求失败（${response.status}）`), response.status, detail.code);
+      : response.status === 401 ? '登录已失效，请重新登录。' : response.status >= 500 && isWrite
+        ? uncertain : detail.message || `请求失败（${response.status}）`), response.status, detail.code);
   }
-  if (!envelope || !Object.hasOwn(envelope, 'data')) throw new Error('接口返回异常，请刷新核对。');
+  if (!envelope || typeof envelope !== 'object' || !Object.prototype.hasOwnProperty.call(envelope, 'data')) {
+    if (isLogin) recordLoginFailure(diagnosticId, started, 'LOGIN_INVALID_RESPONSE', response.status);
+    throw new ApiError(isLogin ? '登录服务返回异常，请稍后重新登录。' : '接口返回异常，请刷新核对。', response.status, 'INVALID_RESPONSE');
+  }
   return envelope.data as T;
 }
 export async function login(username: string, password: string) {
+  loginDiagnostic = null;
   clearSession();
   const next = await request<Session>('/auth/login', { method: 'POST', body: { username, password, client: 'WEB' } });
+  if (!next || typeof next.accessToken !== 'string' || !next.accessToken || !next.user || !Array.isArray(next.user.roles) || !Number.isFinite(Date.parse(next.expiresAt))) {
+    const id = `login-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+    recordLoginFailure(id, Date.now(), 'LOGIN_INVALID_SESSION');
+    throw new ApiError('登录服务返回异常，请稍后重新登录。', 200, 'INVALID_RESPONSE');
+  }
   persist(next); return next.user;
 }
 export async function restore() {
