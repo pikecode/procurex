@@ -4,6 +4,17 @@
 
 需求、优化、修复及迭代总览见 [修改记录](CHANGELOG.md)。本文保留部署、核验与回滚细节。
 
+### 最新发布：20261128-admin-login（2026-11-28）
+
+- 来源提交`810a1f5`：修复网页登录异常提示及内置浏览器兼容，移除共享JSON请求对AbortSignal.timeout/any、Object.hasOwn的依赖；登录网络/离线/超时/401/429/5xx/异常响应分别提示。请求取消与计时器在完成时清理，截止时间覆盖响应体读取。
+- 登录30秒、其他请求15秒；不自动重试登录或业务写入，业务POST结果不确定保护保留。新增可展开登录排查元信息与x-trace-id，当前浏览器会话保留至多5条，不记录账号、密码、令牌、请求正文和原始异常文本。
+- 新发布归档SHA256 `91bf65cee07d517351c921ab5c5467baa442953e805fc1e788398400e4aca758`核验通过。只构建并替换admin；运行API继续`20261127-normal-loss`，镜像ID及启动时间前后完全一致；给同一API镜像追加新release标签供后续统一Compose使用。数据库和fin-hub未重启，无迁移、初始化或业务数据修改。
+- 8项请求测试、后台类型/生产构建、Mock API登录浏览器（网络、401、503、异常响应、超时、登录/恢复，模拟缺少新接口）、正常损耗收货和报表页面回归通过。
+- 线上HTTPS/readiness、公网HTML及主JS与本地构建哈希一致；真实管理员登录/身份只读/退出、请求trace-id与服务端响应一致检查通过。线上浏览器模拟缺少AbortSignal.timeout/any与Object.hasOwn后，真实登录和刷新会话恢复通过；拦截的网络/503显示专用提示，排查信息无凭据，390px无溢出。未推进生产订单、付款或收货，不等同于用户企业微信设备实测。
+- 运行current为`/opt/procurex/releases/20261128-admin-login`。保留前版release与admin镜像、`shared/compose.env.rollback-20261128-admin-login`及激活工具生成的`.before-20261128-admin-login`；如需回退仅切admin与发布指针，不回滚数据库。
+- 日志及截图：本机`/private/tmp/procurex-release-20261128-admin-login/`；最终浏览器日志`browser-final-verified.log`、结果`browser-result.json`。部分前期浏览器脚本因按钮中文自动空格匹配和导航等待超时失败，调整定位/等待后最终通过，未将失败尝试计入通过证据。
+- 小程序版本保持1.0.1，未进行微信上传；本次只更新网页登录后台。原旧服务器安全事项继续按历史记录处理。
+
 ### 2026-11-28 小程序1.0.1规范版本上传
 
 - 小程序对外版本改用主版本.次版本.修订版本，唯一配置`releases/miniprogram.json`，统一使用`npm run mini:upload`。日期只记录上传时间。

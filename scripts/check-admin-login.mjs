@@ -35,7 +35,7 @@ try {
    await page.getByLabel('用户名').fill('DO_NOT_LOG_USERNAME'); await page.getByLabel('密码', { exact: true }).fill('DO_NOT_LOG_PASSWORD');
    const before = calls.length;
    if (mode === 'timeout') await page.locator('form').evaluate(form => { form.requestSubmit(); form.requestSubmit(); });
-   else await page.getByRole('button', { name: '登录', exact: true }).click();
+   else await page.getByRole('button', { name: /^登\s*录$/ }).click();
    await page.getByRole('alert').filter({ hasText: message }).waitFor();
    assert.equal(calls.length, before + 1, 'Single submit, no automatic retries');
    assert.ok(calls.at(-1).traceId.startsWith('login-'));
@@ -48,7 +48,7 @@ try {
  }
  mode = 'success'; await page.goto(base + '/');
  await page.getByLabel('用户名').fill('DO_NOT_LOG_USERNAME'); await page.getByLabel('密码', { exact: true }).fill('DO_NOT_LOG_PASSWORD');
- await page.getByRole('button', { name: '登录', exact: true }).click(); await page.getByRole('heading', { name: '门店管理', exact: true }).waitFor();
+ await page.getByRole('button', { name: /^登\s*录$/ }).click(); await page.getByRole('heading', { name: '门店管理', exact: true }).waitFor();
  await page.reload(); await page.getByRole('heading', { name: '门店管理', exact: true }).waitFor();
  checks.push('login and session restore without modern AbortSignal methods or Object.hasOwn');
  assert.deepEqual(errors, []);
