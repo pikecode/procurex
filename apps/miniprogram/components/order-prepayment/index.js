@@ -19,7 +19,22 @@ Component({
    if(['release','takeover','register'].includes(action)){const confirmed=await new Promise(resolve=>wx.showModal({title:action==='register'?'确认已线下付款？':'请核实转账情况',content:action==='register'?`登记金额 ¥${this.data.view.amount}，登记后允许供应商发货。`:'接管或释放前必须确认实际转账情况，避免重复付款。',success:r=>resolve(r.confirm),fail:()=>resolve(false)}));if(!confirmed)return;}
    this.setData({busy:true,error:''});try{await api.request(`/supplier-order-prepayments/${this.properties.orderId}/${action}`,{method:'POST',data:{expectedVersion:this.data.view.version,freight:this.data.freight,reason:this.data.reason,businessDate:this.data.date,evidenceFileIds:this.data.files.map(f=>f.id)}});await this.load();this.triggerEvent('changed');}catch(e){await this.load();this.setData({error:e.message});}finally{this.setData({busy:false});}
   },
-  async upload(){if(this.data.busy)return;this.setData({busy:true,error:''});try{const paths=await api.chooseEvidence();for(const path of paths){if(this.data.files.length>=9)break;const file=await api.uploadEvidence(path,'PURCHASE_PREPAYMENT');this.setData({files:[...this.data.files,file]});}}catch(e){this.setData({error:e.message});}finally{this.setData({busy:false});}},
+  async upload() {
+   if (this.data.busy || this.data.files.length >= 9) return;
+   const orderId = this.properties.orderId;
+   this.setData({ busy: true, error: '' });
+   try {
+    const selected = await api.chooseEvidence(9 - this.data.files.length);
+    for (const image of selected) {
+     if (orderId !== this.properties.orderId || this.data.files.length >= 9) break;
+     const file = await api.uploadEvidence(image.path, 'PURCHASE_PREPAYMENT');
+     if (orderId !== this.properties.orderId) break;
+     this.setData({ files: [...this.data.files, file] });
+    }
+   } catch (error) {
+    if (orderId === this.properties.orderId) this.setData({ error: error.message });
+   } finally { this.setData({ busy: false }); }
+  },
   remove(e){if(!this.data.busy)this.setData({files:this.data.files.filter(f=>f.id!==e.currentTarget.dataset.id)});}
  }
 });

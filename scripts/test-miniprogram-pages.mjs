@@ -4027,3 +4027,56 @@ test('historical normal-loss receipt keeps its classification and visible comput
   assert.equal(store.data.receiptItems[0].lossRate, '20.00'); assert.equal(store.data.receiptItems[0].missingQuantity, '1');
   assert.equal(store.data.selectedShipment.canReceive, false);
 });
+
+
+function prepaymentUploadComponent(api) {
+  let definition;
+  vm.runInNewContext(readFileSync('apps/miniprogram/components/order-prepayment/index.js', 'utf8'), {
+    require: () => api, Component: value => { definition = value; }
+  });
+  return { properties: { orderId: 'order' }, data: JSON.parse(JSON.stringify(definition.data)), ...definition.methods,
+    setData(values) { Object.assign(this.data, values); } };
+}
+
+test('procurement payment selection passes a native string path through real binary upload and completion', async () => {
+  const calls = [], module = { exports: {} };
+  const bytes = Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10]).buffer;
+  let selectedCount;
+  vm.runInNewContext(readFileSync('apps/miniprogram/utils/api.js', 'utf8'), { module, Uint8Array,
+    getApp: () => ({ globalData: { apiBase: 'http://local/api/v1' } }),
+    wx: { getStorageSync: () => '',
+      chooseImage: options => { selectedCount = options.count; options.success({ tempFiles: [{ path: 'wxfile://proof.png', size: bytes.byteLength }] }); },
+      getFileSystemManager: () => ({ readFile: options => {
+        if (typeof options.filePath !== 'string') { options.fail({ errMsg: 'invalid filePath' }); return; }
+        assert.equal(options.filePath, 'wxfile://proof.png'); options.success({ data: bytes });
+      } }),
+      request: options => { calls.push(options); options.success({ statusCode: 201, data: { data: calls.length === 1 ? { id: 'proof', uploadToken: 'upload-token' } : calls.length === 3 ? { status: 'READY' } : { uploaded: true } } }); }
+    }
+  });
+  const component = prepaymentUploadComponent(module.exports);
+  component.data.files = [{ id: 'existing' }];
+  await component.upload();
+  assert.equal(selectedCount, 8); assert.equal(component.data.error, ''); assert.equal(component.data.busy, false);
+  assert.equal(component.data.files.length, 2); assert.equal(component.data.files[1].id, 'proof');
+  assert.equal(calls[0].data.purpose, 'PURCHASE_PREPAYMENT'); assert.equal(calls[1].data, bytes);
+  assert.match(calls[2].url, /\/complete$/);
+});
+
+test('procurement payment upload preserves completed evidence on cancellation and read failure', async () => {
+  const component = prepaymentUploadComponent({ chooseEvidence: async () => [], uploadEvidence: async () => { throw new Error('图片读取失败，请重新选择'); } });
+  component.data.files = [{ id: 'existing' }]; await component.upload();
+  assert.equal(component.data.files.length, 1); assert.equal(component.data.error, ''); assert.equal(component.data.busy, false);
+  const failed = prepaymentUploadComponent({ chooseEvidence: async () => [{ path: 'unreadable' }], uploadEvidence: async () => { throw new Error('图片读取失败，请重新选择'); } });
+  failed.data.files = [{ id: 'existing' }]; await failed.upload();
+  assert.equal(failed.data.files.length, 1); assert.match(failed.data.error, /图片读取失败/); assert.equal(failed.data.busy, false);
+});
+
+test('payment evidence returning after order navigation cannot attach to the new order', async () => {
+  let finish;
+  const component = prepaymentUploadComponent({ chooseEvidence: async () => [{ path: 'photo' }], uploadEvidence: () => new Promise(resolve => { finish = resolve; }) });
+  const pending = component.upload();
+  for (let i = 0; i < 5 && !finish; i++) await Promise.resolve();
+  component.properties.orderId = 'different-order'; component.data.files = [];
+  finish({ id: 'old-order-proof' }); await pending;
+  assert.equal(component.data.files.length, 0); assert.equal(component.data.busy, false);
+});
