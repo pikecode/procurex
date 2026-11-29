@@ -4,7 +4,14 @@
 
 需求、优化、修复及迭代总览见 [修改记录](CHANGELOG.md)。本文保留部署、核验与回滚细节。
 
-### 最新修复：20261129-assets-retained（2026-11-29）
+### 最新修复：20261129-template-editor（2026-11-29）
+
+- 用户进一步明确空白发生于模板列表点击“配置商品”。真实浏览器复现`Cannot read properties of undefined (reading productId)`：Form.List已提供行字段，但useWatch首次渲染尚未提供对应值，异常筛选访问未就绪商品造成React树崩溃。上一轮仅验证模板列表，旧资源404修复未覆盖该故障，不能视为此问题已解决。
+- 源码修复`989e75f`：useWatch未就绪时回退读取当前Form store，筛选同时跳过未就绪行，不改写商品、价格或首选供应商。类型检查、后台生产构建通过。
+- 后台已发布`20261129-template-editor`，保留上一在线版本全部静态资源。API仅新增同名标签，容器ID和启动时间未变，无迁移及业务写入；current指向同名release，保留上一目录与`shared/compose.env.before-20261129-template-editor`供后台回退。
+- 本地新构建连接真实API及线上构建均完成7个模板“配置商品”逐个打开/关闭，无页面异常；线上额外检查异常筛选切换、商品价格展开、已选/待添加商品切换。只读/界面操作，未保存模板配置。复验脚本本机`/private/tmp/procurex-template-editor-verify.mjs`。
+
+### 历史修复：20261129-assets-retained（2026-11-29）
 
 - 用户反馈`/templates`白屏。新会话可正常加载模板列表；定位到发布替换静态目录后，上一版按需加载的`/assets/Templates-Cu7rdcWf.js`返回404，旧页面仍引用它时无法加载路由。前次只验证新构建入口和审核页，未覆盖旧会话跨发布导航。
 - 将上一版`20261128-admin-login`的完整哈希静态资源合并到新后台构建，仅补充不存在的文件，不覆盖本次资源；新镜像`procurex-admin:20261129-assets-retained`已部署，current指向同名release。API仅追加同名镜像标签，实际API容器ID/启动时间未变，无数据库迁移或业务写入。
