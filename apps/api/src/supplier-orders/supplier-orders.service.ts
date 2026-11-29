@@ -7,7 +7,7 @@ import { Decimal } from 'decimal.js';
 import { readUnitDisplayNames, transactionUnitView } from '../catalog/transaction-units.js';
 import { evaluateStoredValueFunding } from '../../../../packages/domain/src/funding.js';
 import { lineAmount, toMoney } from '../../../../packages/domain/src/money.js';
-import { effectiveOrderItemQuantity, remainingNormalShipmentQuantity, resolveSupplierOrderFulfillmentStatus } from './fulfillment-status.js';
+import { effectiveOrderItemQuantity, remainingNormalShipmentQuantity, regularShipmentCapacity, settledReceiptQuantity, resolveSupplierOrderFulfillmentStatus } from './fulfillment-status.js';
 import { applyEffectiveOrderPrices, lockPricePublication } from '../pricing/price-checkpoint.js';
 import { createReductionDocuments, createFrozenFreightDocuments } from './reduction-adjustments.js';
 import { readDeliveryReview, transitionDelivery, type DeliveryAction, type DeliveryInput } from './delivery-workflow.js';
@@ -108,6 +108,8 @@ export type SupplierOrderDetailView = SupplierOrderSummaryView & {
 export type SupplierOrderItemView = ReturnType<typeof transactionUnitView> & {
   effectiveQuantity?: string;
   remainingToShipQuantity?: string;
+  regularShipmentCapacity?: string;
+  freeOverdeliveryQuantity?: string;
   salesPriceVersionId: string | null;
   supplyPriceVersionId: string | null;
   id: string;
@@ -260,6 +262,8 @@ export type ShipmentPreviewItemView = {
   shipQuantity: string;
   permanentlyReduceQuantity: string;
   remainingQuantityAfter: string;
+  freeOverdeliveryQuantity?: string;
+  chargeableQuantity?: string;
   salesLineAmount: string;
   supplyLineAmount: string;
   gapAllocations: ShipmentPreviewGapAllocationView[];
@@ -353,6 +357,7 @@ export class SupplierOrdersService {
       items: order.items.map(item => ({ ...toSupplierOrderItemView(item), ...transactionUnitView(item.unitSnapshot, item.salesUnitPrice.toString(), item.supplyUnitPrice.toString(), names), productName: item.product.name, imageFile: item.product.imageFile,
         effectiveQuantity: effectiveOrderItemQuantity(item).toString(),
         remainingToShipQuantity: remainingNormalShipmentQuantity(item).toString(),
+        regularShipmentCapacity: regularShipmentCapacity(item).toString(),
         replenishmentGaps: item.replenishmentGaps.map(gap => ({ id: gap.id, quantity: gap.quantity.toString(), remainingQuantity: gap.remainingQuantity.toString(), status: gap.status, reason: gap.discrepancy?.receiptItem.receipt.note ?? null, shipmentNo: gap.discrepancy?.receiptItem.shipmentItem.shipment.shipmentNo ?? null })) })),
       freightConfirmations: order.freightConfirmations.map(toFreightConfirmationView),
       shipments: order.shipments.map(shipment => {
@@ -518,9 +523,14 @@ export class SupplierOrdersService {
         });
       }
 
-      if (handledQuantity.minus(allocatedGapQuantity).gt(remainingBefore)) {
-        throw new ConflictException({ code: 'INVALID_SHIPMENT_QUANTITY', message: 'Shipment quantities cannot exceed remaining quantity plus allocated replenishment gaps' });
+      const regular=handledQuantity.minus(allocatedGapQuantity);
+      const capacity=regularShipmentCapacity(item);
+      const isReplenishment=allocatedGapQuantity.gt(0)||order.deliveryState==='REPLENISHING';
+      if (isReplenishment ? regular.gt(remainingBefore) : regular.gte(capacity.plus(1))) {
+        throw new ConflictException({ code: 'INVALID_SHIPMENT_QUANTITY', message: isReplenishment ? '补发数量不能超过授权待补数量' : '累计普通发货数量必须小于订购数量加1，超出订购量的部分免费' });
       }
+      const freeOverdeliveryAfter=isReplenishment?new Decimal(item.freeOverdeliveryQuantity ?? 0):Decimal.max(0,regular.minus(capacity));
+      const chargedQuantity=shipQuantity.minus(Decimal.max(0,freeOverdeliveryAfter.minus(item.freeOverdeliveryQuantity ?? 0)));
       const remainingAfter = Decimal.max(0, remainingBefore.minus(handledQuantity).plus(allocatedGapQuantity));
       return {
         orderItemId: item.id,
@@ -529,13 +539,15 @@ export class SupplierOrdersService {
         shippedQuantity: item.shippedQuantity.toString(),
         receivedQuantity: item.receivedQuantity.toString(),
         normalLossQuantity: (item.normalLossQuantity ?? 0).toString(),
-        settlementQuantity: new Decimal(item.receivedQuantity).plus(item.normalLossQuantity ?? 0).toString(),
+        settlementQuantity: settledReceiptQuantity(item).toString(),
         remainingQuantityBefore: remainingBefore.toDecimalPlaces(6).toString(),
+        freeOverdeliveryQuantity:freeOverdeliveryAfter.toString(),
+        chargeableQuantity:chargedQuantity.toString(),
         shipQuantity: shipQuantity.toDecimalPlaces(6).toString(),
         permanentlyReduceQuantity: permanentlyReduceQuantity.toDecimalPlaces(6).toString(),
         remainingQuantityAfter: remainingAfter.toDecimalPlaces(6).toString(),
-        salesLineAmount: shipQuantity.mul(item.salesUnitPrice).toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2),
-        supplyLineAmount: shipQuantity.mul(item.supplyUnitPrice).toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2),
+        salesLineAmount: chargedQuantity.mul(item.salesUnitPrice).toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2),
+        supplyLineAmount: chargedQuantity.mul(item.supplyUnitPrice).toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2),
         gapAllocations,
       };
     });
@@ -654,8 +666,8 @@ export class SupplierOrdersService {
             permanentlyReduced: previewItem.permanentlyReduceQuantity,
             salesPriceSnapshot: orderItem.salesUnitPrice,
             supplyPriceSnapshot: orderItem.supplyUnitPrice,
-            salesLineAmount: lineAmount(previewItem.shipQuantity, orderItem.salesUnitPrice),
-            supplyLineAmount: lineAmount(previewItem.shipQuantity, orderItem.supplyUnitPrice),
+            salesLineAmount: lineAmount(previewItem.chargeableQuantity ?? previewItem.shipQuantity, orderItem.salesUnitPrice),
+            supplyLineAmount: lineAmount(previewItem.chargeableQuantity ?? previewItem.shipQuantity, orderItem.supplyUnitPrice),
           },
         });
         for (const allocation of previewItem.gapAllocations) {
@@ -681,6 +693,7 @@ export class SupplierOrdersService {
           where: { id: orderItem.id },
           data: {
             shippedQuantity: { increment: previewItem.shipQuantity },
+            freeOverdeliveryQuantity:previewItem.freeOverdeliveryQuantity ?? orderItem.freeOverdeliveryQuantity,
           },
         });
       }
@@ -1107,9 +1120,10 @@ function toSupplierOrderItemView(item: OrderItem): SupplierOrderItemView {
     productId: item.productId,
     quantity: item.quantity.toString(),
     shippedQuantity: item.shippedQuantity.toString(),
+    freeOverdeliveryQuantity:(item.freeOverdeliveryQuantity ?? new Decimal(0)).toString(),
     receivedQuantity: item.receivedQuantity.toString(),
         normalLossQuantity: (item.normalLossQuantity ?? 0).toString(),
-        settlementQuantity: new Decimal(item.receivedQuantity).plus(item.normalLossQuantity ?? 0).toString(),
+        settlementQuantity: settledReceiptQuantity(item).toString(),
     salesUnitPrice: item.salesUnitPrice.toString(),
     supplyUnitPrice: item.supplyUnitPrice.toString(),
     salesLineAmount: item.salesLineAmount.toFixed(2),

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Decimal } from 'decimal.js';
-import { resolveSupplierOrderFulfillmentStatus, effectiveOrderItemQuantity } from '../../apps/api/src/supplier-orders/fulfillment-status.js';
+import { resolveSupplierOrderFulfillmentStatus, effectiveOrderItemQuantity, settledReceiptQuantity, regularShipmentCapacity } from '../../apps/api/src/supplier-orders/fulfillment-status.js';
 import { isReceiptItemLocked } from '../../apps/api/src/shipments/shipments.service.js';
 import { pendingReceiptKind } from '../../apps/api/src/shipments/receipt-progress.js';
 
@@ -47,3 +47,8 @@ test('receipt revisions unlock returned/open items but keep accepted and repleni
   assert.equal(isReceiptItemLocked([{ discrepancy: { status: 'REPLENISH_PENDING' } }]), true);
   assert.equal(isReceiptItemLocked([{ discrepancy: { status: 'SUPERSEDED', returnRecord: {} } }]), false);
 });
+
+
+test('billing quantity is capped while exact shipment capacity retains negative overdelivery',()=>{assert.equal(settledReceiptQuantity({quantity:'5',receivedQuantity:'5.5'}).toString(),'5');assert.equal(settledReceiptQuantity({quantity:'5',receivedQuantity:'4',normalLossQuantity:'1.5'}).toString(),'5');assert.equal(settledReceiptQuantity({quantity:'5',receivedQuantity:'4'}).toString(),'4');assert.equal(regularShipmentCapacity({quantity:'5',shippedQuantity:'5.5',shipmentItems:[]}).toString(),'-0.5');});
+
+test('accepted shortages consume free overdelivery before reducing the bill',()=>{const base={quantity:new Decimal(5),freeOverdeliveryQuantity:'0.5',shipmentItems:[],discrepancies:[{missingQuantity:new Decimal('0.5'),status:'RESOLVED' as const}]};assert.equal(effectiveOrderItemQuantity(base).toString(),'5');base.discrepancies[0]!.missingQuantity=new Decimal('1');assert.equal(effectiveOrderItemQuantity(base).toString(),'4.5');});

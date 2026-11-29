@@ -26,9 +26,10 @@ function shipmentLines(order) {
       const line = order.deliveryReview?.items.find(line => line.orderItemId === item.id);
       remaining = line ? quantity.remaining(line.quantity, quantity.remaining(item.shippedQuantity, line.shippedBefore)) : '0';
     }
+    const maxShipQuantity = gaps.length || order.deliveryState === 'REPLENISHING' || item.regularShipmentCapacity == null ? remaining : Math.max(0, Number(item.regularShipmentCapacity) + 0.999999).toFixed(6);
     const replacement = quantity.remaining(remaining, normal);
     const group = Number(replacement) > 0 ? (Number(normal) > 0 ? 'mixed' : 'replacement') : 'normal';
-    return { ...item, shipmentGroup: group, replenishmentRemaining: replacement, normalRemaining: normal, remainingQuantity: remaining, shipQuantity: remaining,
+    return { ...item, shipmentGroup: group, replenishmentRemaining: replacement, normalRemaining: normal, remainingQuantity: remaining, maxShipQuantity, shipQuantity: remaining,
       selectedForShipment: Number(remaining) > 0, shipQuantityError: '', gaps,
       imageUrl: '', imageFailed: false, imageLoading: Boolean(item.imageFile?.id || item.imageFileId) };
   });
@@ -56,7 +57,7 @@ function needsExplanation(items, completeDelivery) {
 
 function shipmentPayload(items) {
   return items.filter(item => item.selectedForShipment !== false).map(item => {
-    const shipQuantity = quantity.validate(item.shipQuantity, { allowZero: true, max: item.remainingQuantity });
+    const shipQuantity = quantity.validate(item.shipQuantity, { allowZero: true, max: item.maxShipQuantity ?? item.remainingQuantity });
     let replacement = quantity.remaining(shipQuantity, item.normalRemaining || '0');
     const gapAllocations = [];
     for (const gap of item.gaps || []) {

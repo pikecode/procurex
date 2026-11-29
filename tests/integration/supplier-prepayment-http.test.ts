@@ -11,8 +11,8 @@ import { ResponseEnvelopeInterceptor } from '../../apps/api/src/common/response-
 import { hashPassword } from '../../packages/domain/src/password.js';
 import { PURCHASE_PREPAYMENT_RULE } from '../../apps/api/src/supplier-prepayments/payment-policy.js';
 
-for (const scenario of ['full', 'loss', 'short']) test(`cash order journey (${scenario}): payment gate, proof, scope, split shipments and final balance`, async () => {
- const normalLoss = scenario === 'loss', shortSupply = scenario === 'short';
+for (const scenario of ['full', 'loss', 'short', 'over', 'over-loss']) test(`cash order journey (${scenario}): payment gate, proof, scope, split shipments and final balance`, async () => {
+ const normalLoss = scenario === 'loss'||scenario === 'over-loss', shortSupply = scenario === 'short', overSupply=scenario.startsWith('over');
  const app = await NestFactory.create(AppModule, { logger: false });
  app.setGlobalPrefix('api/v1'); app.useGlobalFilters(new ApiExceptionFilter()); app.useGlobalInterceptors(new ResponseEnvelopeInterceptor());
  const db=app.get(DatabaseService).client;const code=randomUUID();const previous=process.env.PURCHASE_PREPAYMENT_ENABLED;process.env.PURCHASE_PREPAYMENT_ENABLED='true';
@@ -74,18 +74,18 @@ for (const scenario of ['full', 'loss', 'short']) test(`cash order journey (${sc
   for(let batch=0;batch<2;batch++){
    const currentOrder=await db.supplierOrder.findUniqueOrThrow({where:{id:order.id}});
    if(batch===1){const rejected=await fetch(`${base}/supplier-orders/${order.id}/shipment-preview`,{method:'POST',headers:{authorization:`Bearer ${supplierToken}`,'content-type':'application/json'},body:JSON.stringify({expectedVersion:currentOrder.version,freight:'5.00',items:[{orderItemId:order.items[0]!.id,shipQuantity:'5',permanentlyReduceQuantity:'0'}]})});assert.equal(rejected.status,409);}
-   const shipment=await command(`/supplier-orders/${order.id}/shipments`,supplierToken,{expectedVersion:currentOrder.version,freight:batch===0?'5.00':'0.00',...(shortSupply ? {completeDelivery:batch===1} : {}),note:shortSupply?'库存不足，剩余不再发货':'分批发货验收',items:[{orderItemId:order.items[0]!.id,shipQuantity:shortSupply?'4':'5',permanentlyReduceQuantity:'0'}]});
+   const shipment=await command(`/supplier-orders/${order.id}/shipments`,supplierToken,{expectedVersion:currentOrder.version,freight:batch===0?'5.00':'0.00',...(shortSupply || overSupply ? {completeDelivery:batch===1} : {}),note:shortSupply?'库存不足，剩余不再发货':'分批发货验收',items:[{orderItemId:order.items[0]!.id,shipQuantity:shortSupply?'4':overSupply&&batch===1?'5.5':'5',permanentlyReduceQuantity:'0'}]});
    const shipped=await db.supplierOrder.findUniqueOrThrow({where:{id:order.id}});
    const receiptUpload=await fetch(base+'/files/upload-sessions',{method:'POST',headers:{authorization:`Bearer ${storeToken}`,'content-type':'application/json'},body:JSON.stringify({purpose:'RECEIPT',filename:'receipt.png',mimeType:'image/png',sizeBytes:bytes.length})});
    assert.equal(receiptUpload.status,201);const receiptFile=(await receiptUpload.json() as any).data;
    assert.equal((await fetch(`${base}/files/${receiptFile.id}/content`,{method:'POST',headers:{authorization:`Bearer ${storeToken}`,'content-type':'application/octet-stream','x-upload-token':receiptFile.uploadToken},body:bytes})).status,201);
    assert.equal((await fetch(`${base}/files/${receiptFile.id}/complete`,{method:'POST',headers:{authorization:`Bearer ${storeToken}`}})).status,201);
-   await command(`/shipments/${shipment.id}/receipts`,storeToken,{evidenceFileIds:[receiptFile.id],expectedOrderVersion:shipped.version,expectedReceiptRevision:0,...(normalLoss && batch===0 ? {normalLossOrder:true,note:'运输水分损耗，按实发5结算'} : {}),items:shipment.items.map((item:any)=>({shipmentItemId:item.id,receivedQuantity:shortSupply || normalLoss && batch===0?'4':'5'}))});
+   await command(`/shipments/${shipment.id}/receipts`,storeToken,{evidenceFileIds:[receiptFile.id],expectedOrderVersion:shipped.version,expectedReceiptRevision:0,...(normalLoss && batch===0 ? {normalLossOrder:true,note:'运输水分损耗，按实发5结算'} : {}),items:shipment.items.map((item:any)=>({shipmentItemId:item.id,receivedQuantity:shortSupply || normalLoss && batch===0?'4':overSupply&&batch===1?'5.5':'5'}))});
   }
-  if(shortSupply) await command(`/supplier-orders/${order.id}/confirm-receipt`,storeToken,{expectedVersion:(await db.supplierOrder.findUniqueOrThrow({where:{id:order.id}})).version});
+  if(shortSupply||overSupply) await command(`/supplier-orders/${order.id}/confirm-receipt`,storeToken,{expectedVersion:(await db.supplierOrder.findUniqueOrThrow({where:{id:order.id}})).version});
   const completed=await db.supplierOrder.findUniqueOrThrow({where:{id:order.id},include:{shipments:true}});
   assert.equal(completed.status,'COMPLETED');assert.equal(completed.supplyGoodsAmount.toFixed(2),shortSupply?'80.00':'100.00');
-  const item=await db.orderItem.findUniqueOrThrow({where:{id:order.items[0]!.id}});assert.equal(item.receivedQuantity.toString(),shortSupply?'8':normalLoss?'9':'10');assert.equal(item.normalLossQuantity.toString(),normalLoss?'1':'0');
+  const item=await db.orderItem.findUniqueOrThrow({where:{id:order.items[0]!.id}});assert.equal(item.receivedQuantity.toString(),shortSupply?'8':overSupply?(normalLoss?'9.5':'10.5'):normalLoss?'9':'10');assert.equal(item.normalLossQuantity.toString(),normalLoss?'1':'0');
   assert.deepEqual(completed.shipments.map(s=>s.freight.toFixed(2)).sort(),['0.00','5.00']);
   const closing=await fetch(`${base}/supplier-order-prepayments/${order.id}`,{headers});const closed=(await closing.json() as any).data;
   assert.equal(closed.finalPayable,shortSupply?'85.00':'105.00');assert.deepEqual(closed.balance,{remainingPayable:'0.00',overpaid:shortSupply?'20.00':'0.00'});

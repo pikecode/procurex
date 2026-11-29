@@ -212,8 +212,9 @@ async function completeAtReceived(tx: Prisma.TransactionClient, order: Awaited<R
     const lines: Parameters<typeof createReductionDocuments>[1]['lines'] = [];
     for (const item of items) {
       const target = effectiveOrderItemQuantity(item);
-      const quantity = new Decimal(item.receivedQuantity).plus(item.normalLossQuantity ?? 0);
-      if (quantity.gt(target)) throw new ConflictException({ code: 'RECEIVED_QUANTITY_EXCEEDED', message: '累计实收超过订单有效数量，请核对后再确认' });
+      const actual = new Decimal(item.receivedQuantity).plus(item.normalLossQuantity ?? 0);
+      if (actual.gt(target.plus(item.freeOverdeliveryQuantity ?? 0))) throw new ConflictException({ code: 'RECEIVED_QUANTITY_EXCEEDED', message: '累计实收超过订单有效数量，请核对后再确认' });
+      const quantity = Decimal.min(actual,target);
       const sales = lineAmount(quantity, item.salesUnitPrice), supply = lineAmount(quantity, item.supplyUnitPrice);
       const salesChange = sales.minus(item.salesLineAmount), supplyChange = supply.minus(item.supplyLineAmount);
       salesDelta = salesDelta.plus(salesChange); supplyDelta = supplyDelta.plus(supplyChange);

@@ -897,6 +897,7 @@ model OrderItem {
   shippedQuantity        Decimal                 @default(0) @db.Decimal(20, 6)
   receivedQuantity       Decimal                 @default(0) @db.Decimal(20, 6)
   normalLossQuantity     Decimal                 @default(0) @db.Decimal(20, 6)
+  freeOverdeliveryQuantity Decimal               @default(0) @db.Decimal(20, 6)
   closedQuantity         Decimal                 @default(0) @db.Decimal(20, 6)
   salesUnitPrice         Decimal                 @db.Decimal(20, 6)
   supplyUnitPrice        Decimal                 @db.Decimal(20, 6)

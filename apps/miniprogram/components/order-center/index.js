@@ -162,7 +162,7 @@ Component({
           receiptExceptionLabel: shipment.receiptExceptionDecision === 'REPLENISH' && shipment.canConfirmReceiptException === false ? '补发处理中' : ({ RETURNED:'已退回 · 请重新核对收货', REGISTERED: '已登记 · 未提交', SUBMITTED: '待供应商处理', RESPONDED: '待门店确认', RESOLVED: '已解决' })[shipment.receiptExceptionStatus] || (shipment.receiptDifferences?.length ? '数量差异已登记' : '异常已登记') }));
         const receiptExceptions = shipments.filter(shipment => shipment.receiptHasException);
         this.setData({ detailTab: receiptExceptions.some(item => item.receiptExceptionStatus !== 'RESOLVED') && order.status !== 'COMPLETED' ? 'exceptions' : pendingReceiptCount > 0 ? 'shipments' : 'products',
-          selected: { ...orderView({ ...order, pendingReceiptCount }),
+          selected: { ...orderView({ ...order, pendingReceiptCount }),hasFreeOverdelivery:order.items.some(item=>Number(item.freeOverdeliveryQuantity)>0),
           canFinalize, canRaiseObjection, shortageAgreementRequired,
           items: order.items.map(item => ({ ...item, imageLoading: !!item.imageFile })),
           shipments,

@@ -576,7 +576,7 @@ Page({
   onShipQuantity(event) {
     if (this.data.shipping || this.data.rejecting) return;
     this.setData({ shipmentItems: this.data.shipmentItems.map(item => item.id === event.currentTarget.dataset.id
-      ? { ...item, shipQuantity: event.detail.value, shipQuantityError: shipmentQuantityError(event.detail.value, item.remainingQuantity, item.unitName) } : item) });
+      ? { ...item, shipQuantity: event.detail.value, shipQuantityError: shipmentQuantityError(event.detail.value, item.maxShipQuantity ?? item.remainingQuantity, item.unitName) } : item) });
     this.refreshShipmentExplanation();
   },
 

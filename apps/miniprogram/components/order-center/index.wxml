@@ -39,7 +39,7 @@
     <view class="empty" wx:if="{{detailing}}">正在读取订单</view>
     <view class="error" wx:if="{{detailError}}">{{detailError}}<button bindtap="open">重试</button></view>
     <block wx:if="{{selected}}">
-      <supplier-price-notice visible="{{selected.nonDefaultSupplier}}" />
+      <supplier-price-notice visible="{{selected.nonDefaultSupplier}}" /><view class="meta" wx:if="{{selected.hasFreeOverdelivery}}">超发部分免费，商品计费数量不超过原订购量；实发、实收及损耗按实际记录。</view>
       <view class="band order-overview">
         <view class="row"><text class="overview-name">{{mode === 'store' ? selected.supplierName : selected.storeName}}</text><text class="detail-status order-state {{labels.orderTone(selected.stage)}}">{{selected.displayStatus}}</text></view>
         <text class="meta" wx:if="{{mode === 'purchaser'}}">{{selected.supplierName}}</text>

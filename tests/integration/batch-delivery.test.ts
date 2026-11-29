@@ -534,3 +534,24 @@ test('full-quantity quality exception can be returned and reclassified as normal
  const corrected=await f.receiving.createReceipt(batch.id,{expectedOrderVersion:(await f.current()).version,expectedReceiptRevision:1,note:'核实无异常',evidenceFileIds:[(await f.proof('RECEIPT')).id],items:batch.items.map(row=>({shipmentItemId:row.id,receivedQuantity:'10'}))},undefined,f.actor.id);assert.equal(corrected.hasException,false);assert.equal(corrected.exceptionStatus,null);
  await f.act('confirm-receipt');assert.equal((await f.current()).salesGoodsAmount.toString(),'200');
 }));
+
+for(const mode of ['COMPANY_TERM','SUPPLIER_TERM','STORED_VALUE','CREDIT'] as const)test(`free overdelivery ${mode}: actual receipt preserved and both settlement sides capped`,()=>fixture(mode,async f=>{
+ const batch=await f.ship([0,1],'10.5');assert.ok(batch.items.every(row=>row.quantity==='10.5'&&row.salesLineAmount==='100.00'&&row.supplyLineAmount==='80.00'));
+ await f.receive(batch,'10.5');await f.act('confirm-receipt');const order=await f.current();assert.equal(order.status,'COMPLETED');assert.equal(order.salesGoodsAmount.toString(),'200');assert.equal(order.supplyGoodsAmount.toString(),'160');const rows=await f.db.orderItem.findMany({where:{supplierOrderId:f.order.id}});assert.ok(rows.every(row=>row.receivedQuantity.eq('10.5')&&row.freeOverdeliveryQuantity.eq('0.5')&&row.quantity.eq('10')));
+}));
+
+test('free overdelivery with normal loss keeps the real loss and caps settlement',()=>fixture('COMPANY_TERM',async f=>{
+ const batch=await f.ship([0,1],'10.5');await f.receiving.createReceipt(batch.id,{expectedOrderVersion:(await f.current()).version,expectedReceiptRevision:0,normalLossOrder:true,note:'运输损耗，超发部分免费',evidenceFileIds:[(await f.proof('RECEIPT')).id],items:batch.items.map(row=>({shipmentItemId:row.id,receivedQuantity:'9'}))},undefined,f.actor.id);await f.act('confirm-receipt');assert.equal((await f.current()).salesGoodsAmount.toString(),'200');const rows=await f.db.orderItem.findMany({where:{supplierOrderId:f.order.id}});assert.ok(rows.every(row=>row.receivedQuantity.eq(9)&&row.normalLossQuantity.eq('1.5')));
+}));
+
+for(const actual of ['10','9'])test(`free overdelivery with agreed actual ${actual} does not discount the free allowance twice`,()=>fixture('COMPANY_TERM',async f=>{
+ const batch=await f.ship([0,1],'10.5');const receipt=await f.receive(batch,actual);await f.act('respond-receipt-exception',{receiptId:receipt.id,decision:'ACCEPT_SHORTAGE',reason:'接受实收，免费超发不计费'});const order=await f.current();assert.equal(order.status,'COMPLETED');assert.equal(order.salesGoodsAmount.toString(),actual==='10'?'200':'180');assert.equal(order.supplyGoodsAmount.toString(),actual==='10'?'160':'144');
+}));
+
+test('regular capacity is cumulative, strictly below ordered plus one, and previews charge only the original remainder',()=>fixture('COMPANY_TERM',async f=>{
+ await f.ship([0],'6',false);const preview=await f.shipping.shipmentPreview(f.order.id,(await f.current()).version,{freight:'0',completeDelivery:false,items:[{orderItemId:f.order.items[0]!.id,shipQuantity:'4.5',permanentlyReduceQuantity:'0'}]});assert.equal(preview.items[0]!.chargeableQuantity,'4');assert.equal(preview.items[0]!.salesLineAmount,'40.00');await f.ship([0],'4.5',false);await assert.rejects(f.ship([0],'0.5',false),/累计普通发货/);await f.ship([0],'0.499999',false);await assert.rejects(f.ship([0],'0.000001',false),/累计普通发货/);assert.equal((await f.db.orderItem.findUniqueOrThrow({where:{id:f.order.items[0]!.id}})).freeOverdeliveryQuantity.toString(),'0.999999');
+}));
+
+test('concurrent free-overdelivery batches cannot both consume the same remaining allowance',()=>fixture('COMPANY_TERM',async f=>{
+ await f.ship([0],'10.2',false);const version=(await f.current()).version;const input={freight:'0',completeDelivery:false,items:[{orderItemId:f.order.items[0]!.id,shipQuantity:'0.6',permanentlyReduceQuantity:'0'}]};const results=await Promise.allSettled([f.shipping.createShipment(f.order.id,version,input),f.shipping.createShipment(f.order.id,version,input)]);assert.equal(results.filter(row=>row.status==='fulfilled').length,1);assert.equal((await f.db.orderItem.findUniqueOrThrow({where:{id:f.order.items[0]!.id}})).freeOverdeliveryQuantity.toString(),'0.8');
+}));
