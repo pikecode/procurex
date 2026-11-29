@@ -1,10 +1,21 @@
 # 服务器部署
 
-更新：2026-11-29。
+更新：2026-11-30。
 
 需求、优化、修复及迭代总览见 [修改记录](CHANGELOG.md)。本文保留部署、核验与回滚细节。
 
-### 最新修复：20261129-template-editor（2026-11-29）
+### 最新发布：20261130-feedback（2026-11-30）
+
+- 网页后台、API已部署旧服务器，来源`2f699d1`（实现`d1c8461`）。当前目录`/opt/procurex/releases/20261130-feedback`，后台/API镜像均使用该标签；北京时间05:28完成最终公网验证。网站 https://pr.moshuo.fun 。
+- 包SHA256 `8fc4516027a7bc5cc57957f2e5e182b41655b277799a05f8260bfe7ecc1fa37f`，传输前后一致；重新生成Prisma、编译并在Linux镜像通过312项单测。后台重新构建，合并上一在线版本完整累积哈希资源，未覆盖本次资源，保留旧会话跨版本加载能力。
+- 本轮无新增迁移，线上94条迁移保持不变。停API写入后备份DB与凭证并校验pg_restore目录及tar目录；前后77张既有业务表所有字段的行数及内容哈希一致，之后认证验证正常产生会话/审计。Postgres与其他项目共6个容器的ID、启动时间一致；`PURCHASE_PREPAYMENT_ENABLED=true`保持。未初始化、改密或推进真实订单、发货、收货、付款、改价。
+- 服务器备份`/opt/procurex/backups/20261130-feedback/`，本机副本`/private/tmp/procurex-release-20261130-feedback/backup/`。DB SHA256 `a07439efaea273207578b1bcba3e58dfef744cb82daf5fbabc9fc140f314f639`，凭证归档 `6c86b3b764563e97aadd592a582778394dace3ddd3890a73ceb14af6ef29b103`，本机校验一致。
+- 最终公网检查：HTTPS入口/审核页/模板/商品/报表等SPA、本次HTML与入口JS/CSS哈希、API readiness、未登录401、管理员登录/退出及业务只读接口通过；新商品模板关联接口读取真实数据200。新MINIPROGRAM登录会话有效期30天验证通过并注销，网页期限规则未改。
+- 浏览器审核页与刷新恢复、390px无页面溢出/JS异常通过；线上逐个打开关闭7个模板商品配置，并验证异常筛选、价格展开、已选/待选切换，未保存配置。证据`/private/tmp/procurex-release-20261130-feedback/public-result.json`、`template-editor-verify.log`等。首次公网有效期校验使用本机时间，约60ms时钟差使精确30天上限断言失败；改用服务端Date基准及秒级容差后通过，首份日志单独保留，不视作业务故障或删除失败记录。
+- 小程序兼容功能版本`1.2.0`于北京时间05:24上传成功，780777字节，来源`2f699d1fec522e08042b5f388830dc51e3dec94f`；回执`var/releases/miniprogram/1.2.0/uploaded.json`。尚未设体验版、提审或正式发布；真机收货、选图等验收仍待完成。超发结算及整单零发仍未实施，见[反馈范围](procurement-1129-test-feedback.md)。
+- 回退保留前目录`20261129-template-editor`、对应镜像与`shared/compose.env.rollback-20261130-feedback`及`.before-20261130-feedback`。如回退应用，只恢复旧发布指针/compose.env并启动旧api/admin，保留新增审核、回复和收货历史，禁止直接恢复旧全库覆盖已发生业务。服务端临时验证凭据已清理。
+
+### 历史修复：20261129-template-editor（2026-11-29）
 
 - 用户进一步明确空白发生于模板列表点击“配置商品”。真实浏览器复现`Cannot read properties of undefined (reading productId)`：Form.List已提供行字段，但useWatch首次渲染尚未提供对应值，异常筛选访问未就绪商品造成React树崩溃。上一轮仅验证模板列表，旧资源404修复未覆盖该故障，不能视为此问题已解决。
 - 源码修复`989e75f`：useWatch未就绪时回退读取当前Form store，筛选同时跳过未就绪行，不改写商品、价格或首选供应商。类型检查、后台生产构建通过。
