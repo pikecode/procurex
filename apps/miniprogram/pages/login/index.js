@@ -2,6 +2,7 @@ const api = require('../../utils/api');
 
 Page({
   data: {
+    accountHistory: [],
     username: '',
     password: '',
     loading: false,
@@ -11,7 +12,7 @@ Page({
 
   onLoad() {
     this.setData({
-      username: wx.getStorageSync('procurexLastUsername') || ''
+      username: wx.getStorageSync('procurexLastUsername') || '',accountHistory:Array.isArray(wx.getStorageSync('procurexAccountHistory'))?wx.getStorageSync('procurexAccountHistory'):[]
     });
     this.restoreLogin();
   },
@@ -39,6 +40,8 @@ Page({
     }
   },
 
+  chooseAccount(event) {if(this.data.loading)return;this.setData({username:event.currentTarget.dataset.username,password:'',error:''});},
+  retryRestore() {if(!this.data.loading)this.restoreLogin();},
   onInput(event) {
     this.setData({ [event.currentTarget.dataset.field]: event.detail.value });
   },

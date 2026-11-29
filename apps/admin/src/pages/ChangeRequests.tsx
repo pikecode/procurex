@@ -3,7 +3,7 @@ import { Alert, Button, Input, Modal, Select, Space, Table, Tag } from 'antd';
 import { request } from '../lib/api';
 type Change = { id:string;kind:string;targetName:string;applicantName:string;status:string;before:Record<string,unknown>;proposed:Record<string,unknown>;reviewerName?:string;reason?:string;createdAt:string;reviewedAt?:string };
 const kinds:Record<string,string>={STORE_PROFILE:'门店资料',SUPPLIER_PROFILE:'供应商资料',SUPPLY_PRICE:'供货价'};
-const fields:Record<string,string>={contactName:'联系人',contactPhone:'电话',address:'地址',receiptAddress:'收货地址',receiptContactName:'收货人',receiptContactPhone:'收货电话',bankName:'开户银行',bankAccountName:'银行户名',bankAccount:'银行账号',taxpayerId:'税号',invoiceTitle:'开票抬头'};
+const fields:Record<string,string>={contactName:'联系人',contactPhone:'电话',deliveryContactName:'配送联系人',deliveryContactPhone:'配送联系号码',address:'地址',receiptAddress:'收货地址',receiptContactName:'收货人',receiptContactPhone:'收货电话',bankName:'开户银行',bankAccountName:'银行户名',bankAccount:'银行账号',taxpayerId:'税号',invoiceTitle:'开票抬头'};
 export default function ChangeRequests(){
  const [rows,setRows]=useState<Change[]>([]),[error,setError]=useState(''),[busy,setBusy]=useState(false),[loading,setLoading]=useState(false),[selected,setSelected]=useState<Change>(),[reason,setReason]=useState(''),[filter,setFilter]=useState('PENDING'),[revision,setRevision]=useState(0);const lock=useRef(false);
  useEffect(()=>{const c=new AbortController();setLoading(true);request<Change[]>('/change-requests',{signal:c.signal}).then(setRows).catch(e=>{if(!c.signal.aborted)setError(e.message);}).finally(()=>{if(!c.signal.aborted)setLoading(false);});return()=>c.abort();},[revision]);

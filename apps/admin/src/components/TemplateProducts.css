@@ -63,3 +63,5 @@
   .template-settlement-picker aside { border-right: 0; border-bottom: 1px solid var(--lineSoft); padding-right: 0; padding-bottom: 8px; }
   .template-store-list { max-height: 160px; }
 }
+
+.template-primary-supplier{font-weight:650;color:#12644d;background:#eef7f2;border-radius:4px;padding:4px 8px}.template-primary-supplier-row>td{background:#eef7f2!important}

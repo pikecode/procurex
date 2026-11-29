@@ -6,3 +6,4 @@
 }
 .doc-no-date { font-weight: 600; }
 .doc-no-seq { font-weight: 400; color: var(--ink-4); }
+.doc-no-copy{display:inline-flex;align-items:center;gap:12rpx;max-width:100%;}.doc-no-plain{min-width:0;word-break:break-all}.doc-copy-button{flex:none;margin:0;padding:4rpx 12rpx;min-height:0;height:auto;line-height:1.5;font-size:22rpx;color:#167e5a;background:#e7f3ed;border:0}.doc-copy-button::after{border:0}

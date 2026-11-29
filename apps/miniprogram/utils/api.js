@@ -73,6 +73,8 @@ async function login(username, password) {
     method: 'POST',
     data: { username, password, client: 'MINIPROGRAM' }
   });
+  const history=wx.getStorageSync('procurexAccountHistory');
+  wx.setStorageSync('procurexAccountHistory',[String(username).trim(),...(Array.isArray(history)?history:[])].filter((value,index,rows)=>typeof value==='string'&&value&&rows.indexOf(value)===index).slice(0,8));
   wx.setStorageSync(tokenKey, result.accessToken);
   wx.setStorageSync(userKey, result.user);
   return result.user;
@@ -233,9 +235,11 @@ function openWorkspace(name) {
 }
 
 function logout() {
+  const revoke=wx.getStorageSync(tokenKey)?request('/auth/logout',{method:'POST'}).catch(()=>{}):Promise.resolve();
   wx.removeStorageSync(tokenKey);
   wx.removeStorageSync(userKey);
   refreshWorkspaceNavigation();
+  return revoke;
 }
 
 function downloadEvidence(file) {

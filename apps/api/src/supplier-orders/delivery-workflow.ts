@@ -16,7 +16,7 @@ export type DeliveryReview = {
   items: Array<{ orderItemId: string; quantity: string; shippedBefore: string }>;
 };
 export type DeliveryAction = 'finish-delivery' | 'confirm-receipt' | 'raise-objection' | 'respond-objection' | 'submit-receipt-exception' | 'respond-receipt-exception' | 'confirm-receipt-exception';
-export type DeliveryInput = { expectedVersion: number; reason?: string; receiptId?: string; decision?: 'HANDLED' | 'DECLINED' | 'REPLENISH' | 'ACCEPT_SHORTAGE'; evidenceFileIds?: string[]; response?: 'REPLENISH' | 'DECLINE'; items?: Array<{ orderItemId: string; quantity: string }> };
+export type DeliveryInput = { expectedVersion: number; reason?: string; receiptId?: string; decision?: 'HANDLED' | 'DECLINED' | 'REPLENISH' | 'ACCEPT_SHORTAGE' | 'RETURN'; evidenceFileIds?: string[]; response?: 'REPLENISH' | 'DECLINE'; items?: Array<{ orderItemId: string; quantity: string }> };
 
 export function readDeliveryReview(value: unknown): DeliveryReview | null {
   if (!value || typeof value !== 'object' || !Array.isArray((value as DeliveryReview).items)) return null;
@@ -60,7 +60,8 @@ export async function transitionDelivery(tx: Prisma.TransactionClient, id: strin
         const quantity = source.quantity.minus(line.receivedQuantity).minus(line.normalLossQuantity ?? 0);
         return quantity.gt(0) ? [{ line, source, quantity }] : [];
       });
-      if (!(shortages.length ? ['REPLENISH', 'ACCEPT_SHORTAGE', 'DECLINED'] : ['HANDLED', 'DECLINED']).includes(input.decision ?? '')) fail('INVALID_EXCEPTION_DECISION', shortages.length ? '少收异常请选择安排补发或按实收结算' : '请选择已处理或无法处理');
+      if (input.decision === 'RETURN' && receipt!.items.some(line => line.discrepancy && !['OPEN','SUPERSEDED'].includes(line.discrepancy.status))) fail('EXCEPTION_ALREADY_PROCESSED','异常已有补发或结算处理，不能退回修改收货');
+      if (!(shortages.length ? ['REPLENISH', 'ACCEPT_SHORTAGE', 'DECLINED', 'RETURN'] : ['HANDLED', 'DECLINED', 'RETURN']).includes(input.decision ?? '')) fail('INVALID_EXCEPTION_DECISION', shortages.length ? '少收异常请选择安排补发或按实收结算' : '请选择已处理或无法处理');
       acceptedShortage = shortages.length > 0 && ['ACCEPT_SHORTAGE', 'DECLINED'].includes(input.decision ?? '');
       const decision = acceptedShortage ? 'ACCEPT_SHORTAGE' : input.decision!;
       if (input.decision === 'REPLENISH') {
@@ -91,7 +92,7 @@ export async function transitionDelivery(tx: Prisma.TransactionClient, id: strin
         const linked = await tx.fileObject.updateMany({ where: { id: { in: input.evidenceFileIds }, ownerId: actorUserId, purpose: 'RECEIPT_EXCEPTION_REPLY', status: 'READY', mimeType: { in: ['image/jpeg', 'image/png'] }, receiptExceptionReplyId: null, shipmentRevisionId: null, receiptId: null, paymentId: null, rechargeId: null, clearingId: null }, data: { receiptExceptionReplyId: reply.id } });
         if (linked.count !== input.evidenceFileIds.length) fail('EXCEPTION_EVIDENCE_INVALID', '处理凭证无效、未上传完成、已使用或不属于当前账号');
       }
-      await tx.receipt.update({ where: { id: receipt!.id }, data: { exceptionStatus: acceptedShortage ? 'RESOLVED' : 'RESPONDED', exceptionDecision: decision,
+      await tx.receipt.update({ where: { id: receipt!.id }, data: { exceptionStatus: input.decision === 'RETURN' ? 'RETURNED' : acceptedShortage ? 'RESOLVED' : 'RESPONDED', exceptionDecision: decision,
         exceptionResponse: input.reason!.trim(), ...(acceptedShortage ? { exceptionResolution: input.reason!.trim() } : {}) } });
     } else {
       if (receipt!.exceptionStatus !== 'RESPONDED') fail('EXCEPTION_NOT_CONFIRMABLE', '请等待供应商回复后再确认解决');

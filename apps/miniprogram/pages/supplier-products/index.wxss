@@ -38,3 +38,5 @@
 .catalog-status.is-disabled { color: var(--ink-4); }
 .catalog-listing { flex: none; width: 108rpx; min-width: 108rpx; height: 56rpx; min-height: 56rpx; line-height: 54rpx; padding: 0 12rpx; margin: 0; font-size: 23rpx; box-sizing: border-box; border-radius: 8rpx; }
 .empty-state { padding: 56rpx 20rpx; color: var(--ink-3); text-align: center; }
+
+.catalog-supply-price{display:block;color:#b45309;font-size:30rpx;font-weight:700;margin:10rpx 0}.listing-filters{display:flex;gap:12rpx;padding:16rpx}.listing-filters button{flex:1;margin:0;font-size:25rpx}.listing-filters .is-active{color:#fff;background:#167e5a}.price-preview-mask{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1000;display:flex;align-items:flex-end}.price-preview-sheet{background:#fff;width:100%;padding:28rpx 24rpx calc(24rpx + env(safe-area-inset-bottom));box-sizing:border-box}.price-preview-list{max-height:55vh}.price-preview-list view{padding:18rpx 0;border-bottom:1rpx solid #eee;display:flex;justify-content:space-between;gap:16rpx}.price-edit-entry{margin:20rpx;font-weight:600}

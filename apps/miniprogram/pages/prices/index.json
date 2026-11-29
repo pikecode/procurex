@@ -1,1 +1,6 @@
-{"navigationBarTitleText":"快速改价"}
+{
+  "navigationBarTitleText": "快速改价",
+  "usingComponents": {
+    "document-no": "../../components/document-no/index"
+  }
+}

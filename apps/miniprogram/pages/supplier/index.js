@@ -98,6 +98,7 @@ Page({
     shipmentNeedsExplanation: false,
     revisionShipment: null,
     revisionItems: [],
+    orderStoreId: '', orderStoreIndex: 0, orderStoreOptions: [{id:'',name:'全部门店'}],
     revisionNote: '',
     revisionEvidence: [],
     finishNeedsMaterials: false,
@@ -381,15 +382,17 @@ Page({
     if (filter) this.refreshList();
   },
 
+  filterOrderStore(event) { const row=(this.data.orderStoreOptions||[])[Number(event.detail.value)];this.setData({orderStoreId:row?.id||''});this.refreshList(); },
   nextOrders() { this.refreshList((this.data.orderLimit || 10) + 10); },
   refreshList(limit = 10) {
     const search = this.data.search.trim().toLowerCase();
+    const storeOptions = [{id:'',name:'全部门店'}, ...Array.from(new Map(this.data.orders.map(row=>[row.storeId,{id:row.storeId,name:row.storeName||'收货门店'}])).values()).filter(row=>row.id)];
     const searched = sortSupplierOrders(this.data.orders).filter(item =>
-      [item.supplierOrderNo, item.requestNo, item.storeName, item.productSummary].some(value => String(value || '').toLowerCase().includes(search)));
+      (!this.data.orderStoreId || item.storeId === this.data.orderStoreId) && [item.supplierOrderNo, item.requestNo, item.storeName, item.productSummary].some(value => String(value || '').toLowerCase().includes(search)));
     const matches = (item, filter) => filter === 'all' || (filter === 'closed' ? ['REJECTED', 'CANCELED'].includes(delivery.supplierOrderState(item)) : delivery.supplierOrderState(item) === filter);
     const filtered = searched.filter(item => matches(item, this.data.statusFilter));
     const tab = orderTabs.find(item => item.value === this.data.statusFilter);
-    this.setData({ visibleOrders: filtered.slice(0, limit), orderLimit: limit, orderTotal: filtered.length, moreOrders: filtered.length > limit,
+    this.setData({ orderStoreOptions:storeOptions, orderStoreIndex:Math.max(0,storeOptions.findIndex(row=>row.id===this.data.orderStoreId)), visibleOrders: filtered.slice(0, limit), orderLimit: limit, orderTotal: filtered.length, moreOrders: filtered.length > limit,
       orderTabs: orderTabs.map(tab => ({ ...tab, count: searched.filter(item => matches(item, tab.value)).length })),
       orderEmptyText: search ? '当前搜索条件下没有匹配的订单' : `当前供应商暂无${tab?.value === 'all' ? '' : tab?.label || '该状态'}订单` });
   },
@@ -514,12 +517,14 @@ Page({
     try {
       const selectedOrder = await api.request(`/supplier-orders/${id}`);
       if (this.data.supplierOrderId !== id || this.data.user.id !== actorId) return;
+      const exceptionIds=new Set((selectedOrder.shipments||[]).flatMap(batch=>(batch.receiptDifferences||[]).map(row=>row.orderItemId)).filter(Boolean));
+      selectedOrder.items=[...selectedOrder.items].sort((a,b)=>Number(exceptionIds.has(b.id))-Number(exceptionIds.has(a.id)));
       const shipmentItems = delivery.shipmentLines(selectedOrder);
       this.setData({ completeDelivery: true, deliveryBusy: false, finishNeedsMaterials: false });
       const deliveryChoices = [{ value: 'SELF', label: '自配送' }, { value: 'LOGISTICS', label: '物流' }]
         .sort((a, b) => Number(b.value === selectedOrder.defaultDeliveryMode) - Number(a.value === selectedOrder.defaultDeliveryMode));
       this.setData({ deliveryChoices, deliveryIndex: 0, deliveryMode: deliveryChoices[0].value, selectedOrder: { ...selectedOrder,
-        listState: delivery.supplierOrderState(selectedOrder), displayStatus: delivery.supplierOrderLabel(selectedOrder),
+        createdText:view.dateText(selectedOrder.createdAt), listState: delivery.supplierOrderState(selectedOrder), displayStatus: delivery.supplierOrderLabel(selectedOrder),
         canRequestFreight: selectedOrder.requiresFreightSnapshot !== false,
         shipments: (selectedOrder.shipments || []).map(shipment => {
           const items = shipment.items.map(line => ({ ...line, productName: selectedOrder.items.find(item => item.id === line.orderItemId)?.productName || '商品' }));
@@ -576,7 +581,8 @@ Page({
   },
 
   refreshShipmentExplanation() {
-    this.setData({ shipmentNeedsExplanation: delivery.needsExplanation(this.data.shipmentItems, this.data.completeDelivery) });
+    const shipmentNeedsExplanation = delivery.needsExplanation(this.data.shipmentItems, this.data.completeDelivery);
+    this.setData({ shipmentNeedsExplanation, ...(!shipmentNeedsExplanation ? { revisionNote: '', revisionEvidence: [] } : {}) });
   },
   selectShipmentItem(event) {
     if (this.data.shipping || this.data.completeDelivery) return;
@@ -626,7 +632,7 @@ Page({
     const { receiptId, decision } = event.currentTarget.dataset;
     const batch = this.data.selectedOrder.shipments.find(item => item.receiptId === receiptId);
     const changingPlan = batch?.receiptExceptionStatus === 'RESPONDED' && batch.receiptExceptionDecision === 'REPLENISH' && decision === 'ACCEPT_SHORTAGE';
-    if ((!changingPlan && batch?.receiptExceptionStatus !== 'SUBMITTED') || !['HANDLED', 'DECLINED', 'REPLENISH', 'ACCEPT_SHORTAGE'].includes(decision)) return;
+    if ((!changingPlan && batch?.receiptExceptionStatus !== 'SUBMITTED') || !['HANDLED', 'DECLINED', 'REPLENISH', 'ACCEPT_SHORTAGE', 'RETURN'].includes(decision)) return;
     this.setData({ exceptionReplyReceiptId: receiptId, exceptionReplyDecision: decision, exceptionReplyNote: '', exceptionReplyEvidence: [], error: '' });
   },
   cancelReceiptExceptionReply() {
@@ -656,7 +662,7 @@ Page({
     const receiptId = this.data.exceptionReplyReceiptId, decision = this.data.exceptionReplyDecision;
     const batch = this.data.selectedOrder.shipments.find(item => item.receiptId === receiptId);
     const changingPlan = batch?.receiptExceptionStatus === 'RESPONDED' && batch.receiptExceptionDecision === 'REPLENISH' && decision === 'ACCEPT_SHORTAGE';
-    if ((!changingPlan && batch?.receiptExceptionStatus !== 'SUBMITTED') || !['HANDLED', 'DECLINED', 'REPLENISH', 'ACCEPT_SHORTAGE'].includes(decision)) return;
+    if ((!changingPlan && batch?.receiptExceptionStatus !== 'SUBMITTED') || !['HANDLED', 'DECLINED', 'REPLENISH', 'ACCEPT_SHORTAGE', 'RETURN'].includes(decision)) return;
     const reason = this.data.exceptionReplyNote.trim();
     if (!reason) { this.setData({ error: '请填写处理说明' }); return; }
     if (reason.length > 500) { this.setData({ error: '处理说明最多500字' }); return; }
@@ -805,6 +811,7 @@ Page({
   },
 
   async loadWork() {
+    this.setData({orderStoreId:'',orderStoreIndex:0});
     this.setData({ loading: true, error: '' });
     try {
       await Promise.all([
@@ -984,7 +991,8 @@ Page({
       if (shortShipment && !this.data.revisionNote.trim()) throw new Error('请填写发货调整或缺货说明');
       const reduced=this.data.shipmentItems.filter(item=>Number(item.remainingQuantity)>Number(item.selectedForShipment===false?0:item.shipQuantity||0));
       if(reduced.length){
-        const result=await new Promise(resolve=>wx.showModal({title:this.data.completeDelivery?'确认少发并结束发货？':'确认分批发货？',content:reduced.map(item=>`${item.productName}：本次${item.selectedForShipment===false?0:item.shipQuantity||0}，待发${item.remainingQuantity}`).join('；')+(this.data.completeDelivery?'。剩余数量不再供货。':'。剩余数量保留待发。'),confirmText:'核对后确认',success:resolve,fail:()=>resolve({confirm:false})}));
+        const result=await new Promise(resolve=>wx.showModal({title:this.data.completeDelivery?'确认少发并结束发货？':'确认分批发货？',content:reduced.map(item=>`${item.productName}：本次${item.selectedForShipment===false?0:item.shipQuantity||0}，待发${item.remainingQuantity}`).join('；')+(this.data.completeDelivery?'。剩余数量不再供货。':'。剩余数量保留待发。'),confirmText:'确认发货',success:resolve,fail:()=>resolve({confirm:false,promptFailed:true})}));
+        if(result.promptFailed)throw new Error('无法打开少发确认弹窗，请重试');
         if(!result.confirm)return;
       }
       const amount = order.requiresPrepayment ? order.firstShippedAt ? '0.00' : order.confirmedFreight || '0.00' : String(this.data.freightRequestAmount || '').trim() || '0';
@@ -1000,8 +1008,8 @@ Page({
           expectedVersion: order.version,
           completeDelivery: this.data.completeDelivery,
           items,
-          ...(this.data.revisionNote.trim() ? { note: this.data.revisionNote.trim() } : {}),
-          ...(this.data.revisionEvidence.length ? { evidenceFileIds: this.data.revisionEvidence.map(file => file.id) } : {}),
+          ...(shortShipment && this.data.revisionNote.trim() ? { note: this.data.revisionNote.trim() } : {}),
+          ...(shortShipment && this.data.revisionEvidence.length ? { evidenceFileIds: this.data.revisionEvidence.map(file => file.id) } : {}),
           freight: freight.amount,
           deliveryMode: this.data.deliveryChoices[this.data.deliveryIndex].value,
           ...(logistics ? { carrierId: this.data.carrierId, trackingNo: this.data.trackingNo.trim() || undefined } : {})

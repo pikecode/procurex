@@ -83,6 +83,7 @@ export type ShipmentDetailView = {
 };
 
 export type ShipmentDetailItemView = {
+  hasException?: boolean;
   unitName: string | null;
   id: string;
   orderItemId: string;
@@ -188,7 +189,7 @@ export class ShipmentsService {
     }
 
     const currentReceipt = shipment.receipts[0];
-    if (currentReceipt?.exceptionStatus) throw new ConflictException({ code: 'RECEIPT_EXCEPTION_OPEN', message: '本批异常已提交，收货记录已锁定，请在订单详情继续处理' });
+    if (currentReceipt?.exceptionStatus && currentReceipt.exceptionStatus !== 'RETURNED') throw new ConflictException({ code: 'RECEIPT_EXCEPTION_OPEN', message: '本批异常已提交，收货记录已锁定，请在订单详情继续处理' });
     const currentRevision = currentReceipt?.revision ?? 0;
     if (input.expectedReceiptRevision !== currentRevision) {
       throw new ConflictException({
@@ -197,7 +198,7 @@ export class ShipmentsService {
         details: { expectedReceiptRevision: input.expectedReceiptRevision, currentRevision },
       });
     }
-    if (currentReceipt && shipment.items.every(item => isReceiptItemLocked(item.receiptItems))) {
+    if (currentReceipt && currentReceipt.exceptionStatus !== 'RETURNED' && shipment.items.every(item => isReceiptItemLocked(item.receiptItems))) {
       throw new ConflictException({
         code: 'RECEIPT_REVISION_NOT_REPLACEABLE',
         message: 'Receipt has no open or returned discrepancies to revise',
@@ -242,7 +243,8 @@ export class ShipmentsService {
         });
       }
 
-      const receiptLocked = Boolean(currentReceipt) && isReceiptItemLocked(shipmentItem.receiptItems);
+      const returnedException = currentReceipt?.exceptionStatus === 'RETURNED' && (currentReceipt.items.some(row=>row.shipmentItemId===shipmentItem.id && row.hasException) || (currentReceipt.hasException && !currentReceipt.items.some(row=>row.hasException)));
+      const receiptLocked = Boolean(currentReceipt) && !returnedException && isReceiptItemLocked(shipmentItem.receiptItems);
       const previous = currentReceipt?.items.find(item => item.shipmentItemId === shipmentItem.id);
       const normalLossQuantity = receiptLocked && previous ? new Decimal(previous.normalLossQuantity)
         : input.normalLossOrder && !item.hasException ? new Decimal(shipmentItem.quantity).minus(receivedQuantity) : new Decimal(0);
@@ -442,8 +444,9 @@ function toShipmentDetailView(shipment: Shipment & {
       replenishmentQuantity: (item.gapAllocations ?? []).reduce((sum, allocation) => sum.plus(allocation.quantity), new Decimal(0)).toString(),
       normalShipmentQuantity: Decimal.max(0, new Decimal(item.quantity.toString()).minus((item.gapAllocations ?? []).reduce((sum, allocation) => sum.plus(allocation.quantity), new Decimal(0)))).toString(),
       shippedQuantity: item.quantity.toString(),
+      hasException: shipment.receipts[0]?.items.find(row=>row.shipmentItemId===item.id)?.hasException ?? false,
       currentReceivedQuantity: shipment.receipts[0]?.items.find(receiptItem => receiptItem.shipmentItemId === item.id)?.receivedQuantity.toString() ?? null,
-      receiptLocked: Boolean(shipment.receipts[0]?.exceptionStatus) || Boolean((shipment.supplierOrder.deliveryReview as { requestedAt?: string } | null)?.requestedAt && shipment.shippedAt <= new Date((shipment.supplierOrder.deliveryReview as { requestedAt: string }).requestedAt)) || ['DISPUTED', 'DECLINED', 'COMPLETED'].includes(shipment.supplierOrder.deliveryState ?? '') || (Boolean(shipment.receipts[0]) && isReceiptItemLocked(item.receiptItems)),
+      receiptLocked: (Boolean(shipment.receipts[0]?.exceptionStatus) && shipment.receipts[0]?.exceptionStatus !== 'RETURNED') || Boolean((shipment.supplierOrder.deliveryReview as { requestedAt?: string } | null)?.requestedAt && shipment.shippedAt <= new Date((shipment.supplierOrder.deliveryReview as { requestedAt: string }).requestedAt)) || ['DISPUTED', 'DECLINED', 'COMPLETED'].includes(shipment.supplierOrder.deliveryState ?? '') || (Boolean(shipment.receipts[0]) && !(shipment.receipts[0]?.exceptionStatus === 'RETURNED' && (shipment.receipts[0]?.items.some(row=>row.shipmentItemId===item.id && row.hasException) || (shipment.receipts[0]?.hasException && !shipment.receipts[0]?.items.some(row=>row.hasException)))) && isReceiptItemLocked(item.receiptItems)),
       salesPriceSnapshot: item.salesPriceSnapshot.toString(),
       supplyPriceSnapshot: item.supplyPriceSnapshot.toString(),
     })),

@@ -1791,7 +1791,7 @@ test('native own profiles require a binding and never enumerate foreign entities
   await catalog.loadProducts();
   assert.deepEqual(calls, ['/suppliers/own', '/change-requests', '/suppliers/own/managed-products']);
   assert.equal(profile.data.profile.id, 'own');
-  assert.equal(profile.data.fields.find(item => item.label === '银行账号').value, 'own-bank');
+  assert.equal(profile.data.fields.find(item => item.label === '银行账户').value, 'own-bank');
   assert.deepEqual(plain(catalog.data.categories.map(item => [item.name, item.level, item.count])), [
     ['全部商品', 0, 3], ['饮品', 1, 2], ['粮油', 1, 1]
   ]);
@@ -4101,7 +4101,7 @@ test('supplier can submit selected products with distinct prices for approval wi
  const pageInstance=page('supplier-products',async(path,options)=>{writes.push({path,...options});return{id:'proposal'};},{currentUser:()=>user},{showToast(){}});
  pageInstance.data.products=[{id:'a',name:'菌子',supplyEnabled:true},{id:'b',name:'大米',supplyEnabled:false},{id:'c',name:'未选择'}];
  pageInstance.togglePriceSelection(tap('a'));pageInstance.togglePriceSelection(tap('b'));
- pageInstance.data.priceDrafts={a:'9.25',b:'12.00'};await pageInstance.submitPrices();
+ pageInstance.data.priceDrafts={a:'9.25',b:'12.00'};await pageInstance.submitPrices();assert.equal(writes.length,0);assert.equal(pageInstance.data.pricePreviewOpen,true);assert.equal(pageInstance.data.pricePreview.length,2);await pageInstance.submitPrices({currentTarget:{dataset:{confirm:'yes'}}});
  assert.equal(writes.length,1);assert.equal(writes[0].path,'/change-requests');assert.deepEqual(plain(writes[0].data.changes.items),[{productId:'a',supplyPrice:'9.25'},{productId:'b',supplyPrice:'12.00'}]);
  assert.equal(pageInstance.data.products[1].supplyEnabled,false);
  pageInstance.data.selectedIds=['a'];pageInstance.data.priceDrafts={a:'x1'};await pageInstance.submitPrices();assert.equal(writes.length,1);assert.match(pageInstance.data.error,/2位小数/);
@@ -4121,4 +4121,29 @@ test('supplier short-shipment confirmation cancellation preserves draft and send
  supplier.data.selectedOrder={id:'o',version:1};supplier.data.supplierOrderId='o';supplier.data.deliveryChoices=[{value:'SELF'}];supplier.data.deliveryIndex=0;supplier.data.completeDelivery=false;
  supplier.data.shipmentItems=[{id:'a',productName:'菌子',remainingQuantity:'5',shipQuantity:'4',selectedForShipment:true}];
  await supplier.shipOrder();assert.equal(writes,0);assert.match(confirmation.content,/剩余数量保留待发/);assert.equal(supplier.data.shipmentItems[0].shipQuantity,'4');assert.equal(supplier.data.shipping,false);
+});
+
+
+test('short shipment confirmation respects WeChat four-character button limit and submits proof',async()=>{
+ const calls=[];const supplier=page('supplier',async(path,options)=>{calls.push({path,...options});return{};},{},{showModal:options=>{if((options.confirmText||'').length>4){options.fail({errMsg:'confirmText length exceeded'});return;}options.success({confirm:true});}});
+ supplier.data.selectedOrder={id:'o',version:1};supplier.data.supplierOrderId='o';supplier.data.deliveryChoices=[{value:'SELF'}];supplier.data.deliveryIndex=0;supplier.data.completeDelivery=true;
+ supplier.data.shipmentItems=[{id:'a',productName:'菌子',remainingQuantity:'5',shipQuantity:'4',normalRemaining:'5',selectedForShipment:true}];supplier.data.revisionNote='缺货少发';supplier.data.revisionEvidence=[{id:'proof'}];supplier.loadOrders=async()=>true;
+ await supplier.shipOrder();assert.equal(supplier.data.error,'');assert.equal(calls.length,2);assert.equal(calls[1].data.note,'缺货少发');assert.deepEqual(plain(calls[1].data.evidenceFileIds),['proof']);
+});
+
+test('changing a shortage draft back to full shipment clears hidden notes and attachments',()=>{
+ const supplier=page('supplier');supplier.data.completeDelivery=true;supplier.data.shipmentItems=[{id:'a',remainingQuantity:'5',shipQuantity:'4',selectedForShipment:true}];supplier.data.revisionNote='旧缺货草稿';supplier.data.revisionEvidence=[{id:'old-proof'}];supplier.onShipQuantity({currentTarget:{dataset:{id:'a'}},detail:{value:'5'}});assert.equal(supplier.data.shipmentNeedsExplanation,false);assert.equal(supplier.data.revisionNote,'');assert.equal(supplier.data.revisionEvidence.length,0);
+});
+
+test('supplier store filter scopes all status counts and preserves access to every matching state',()=>{
+ const supplier=page('supplier');supplier.data.orders=[{id:'a',storeId:'s1',storeName:'甲',status:'PUSHED'},{id:'b',storeId:'s2',storeName:'乙',status:'PUSHED'},{id:'c',storeId:'s1',storeName:'甲',status:'COMPLETED'}];supplier.refreshList();supplier.filterOrderStore({detail:{value:1}});assert.equal(supplier.data.visibleOrders.length,2);supplier.filterStatus(tap('',{filter:'COMPLETED'}));assert.deepEqual(plain(supplier.data.visibleOrders.map(row=>row.id)),['c']);assert.equal(supplier.data.orderStoreId,'s1');
+});
+
+test('profile address picker submits canonical region names with separate detail through approval',async()=>{
+ const writes=[];const profile=page('profile',async(path,options)=>{if(options){writes.push(options.data);return{};}return path==='/change-requests'?[]:{id:'s',name:'门店',address:'广东省 / 深圳市 / 南山区 / 旧址'};},{currentUser:()=>({id:'u',roles:['STORE'],scope:{storeId:'s'}})},{showToast(){}});profile.onLoad({kind:'store'});await profile.loadProfile();const address=profile.data.edits.find(row=>row.key==='address');assert.equal(address.value,'旧址');profile.editField({currentTarget:{dataset:{key:'address'}},detail:{value:'新址1号'}});await profile.submitChanges();assert.equal(writes[0].changes.address,'广东省 / 深圳市 / 南山区 / 新址1号');
+});
+
+test('returned quality receipt permits normal resubmission with unchanged quantities and fresh proof',async()=>{
+ let body;const shipment={id:'batch',supplierOrderId:'order',supplierOrderVersion:3,currentReceiptRevision:1,receiptHasException:true,receiptExceptionStatus:'RETURNED',items:[{id:'i',shippedQuantity:'5',currentReceivedQuantity:'5',receiptLocked:false}]};
+ const store=page('store',async(path,options)=>options?(body=options.data,{id:'receipt',revision:2}):shipment);await store.selectShipment(tap('batch'));assert.equal(store.data.selectedShipment.canReceive,true);store.fillReceipt();assert.equal(store.data.receiptCanSubmit,true);store.data.receiptEvidence=[{id:'new-proof',status:'READY'}];await store.receiveShipment(tap('',{mode:'FULL'}));assert.ok(body);assert.equal(body.items[0].receivedQuantity,'5');assert.equal(body.expectedReceiptRevision,1);assert.equal(body.hasException,undefined);
 });

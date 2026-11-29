@@ -32,6 +32,8 @@ export default function Products({ user }: { user: User }) {
   const templates=useRows<{id:string;name:string;version:number;isArchived:boolean}>(hasRole(user,'ADMIN','PURCHASER')?'/templates':null);
   const supplierOptions=useRows<{id:string;name:string;status:string;isArchived:boolean}>(hasRole(user,'ADMIN','PURCHASER')?'/suppliers':null);
   const [selectedProducts,setSelectedProducts]=useState<string[]>([]),[batchMode,setBatchMode]=useState<'category'|'templates'|null>(null),[batchCategory,setBatchCategory]=useState<string>(),[batchTemplates,setBatchTemplates]=useState<string[]>([]),[batchSupplier,setBatchSupplier]=useState<string>(),[batchPrice,setBatchPrice]=useState(''),[batchError,setBatchError]=useState(''),[batchBusy,setBatchBusy]=useState(false),[batchPreview,setBatchPreview]=useState<{templateId:string;added:number;skipped:number}[]>();
+  const [associations,setAssociations]=useState<{productId:string;productName:string;templateId:string;templateName:string;suppliers:{id:string;name:string;primary:boolean}[]}[]>([]),[associationError,setAssociationError]=useState(''),[associationLoading,setAssociationLoading]=useState(false);
+  useEffect(()=>{const controller=new AbortController();setAssociations([]);setAssociationError('');if(batchMode!=='templates')return;setAssociationLoading(true);void(async()=>{try{const rows:typeof associations=[];for(let i=0;i<selectedProducts.length;i+=5){rows.push(...(await Promise.all(selectedProducts.slice(i,i+5).map(id=>request<typeof associations>(`/products/${id}/template-associations`,{signal:controller.signal})))).flat());if(controller.signal.aborted)return;}setAssociations(rows);}catch(e){if(!controller.signal.aborted)setAssociationError((e as Error).message);}finally{if(!controller.signal.aborted)setAssociationLoading(false);}})();return()=>controller.abort();},[batchMode,selectedProducts]);
   const batchLock=useRef(false);
   async function saveBatch(preview=false){
     if(batchLock.current)return;batchLock.current=true;setBatchBusy(true);setBatchError('');
@@ -211,6 +213,9 @@ const useNarrow = () => { const [narrow, setNarrow] = useState(() => typeof wind
       <p>已选择 {selectedProducts.length} 个商品；包含其他分页中已选商品。</p>
       {batchMode==='category'?<Select style={{width:'100%'}} value={batchCategory} onChange={setBatchCategory} options={categories.rows.map(row=>({value:row.id,label:row.name}))}/>:<>
       <p>已有模板商品保持不变，仅新增未关联商品。供应商与门店销售价由本次明确选择。</p>
+      {associationError&&<Alert type="error" title={associationError}/>}
+      <Table size="small" loading={associationLoading} pagination={{pageSize:5}} rowKey={row=>`${row.productId}:${row.templateId}`} dataSource={associations} locale={{emptyText:'所选商品尚未关联有效模板'}} columns={[{title:'商品',dataIndex:'productName'},{title:'已关联模板',dataIndex:'templateName'},{title:'模板供货商',render:(_,row)=>row.suppliers.map(link=>`${link.name}${link.primary?'（首选）':''}`).join('、')||'未配置'}]}/>
+
       <Select mode="multiple" placeholder="选择一个或多个模板" style={{width:'100%'}} value={batchTemplates} onChange={value=>{setBatchTemplates(value);setBatchPreview(undefined);}} options={templates.rows.filter(row=>!row.isArchived).map(row=>({value:row.id,label:row.name}))}/>
       <Select placeholder="选择供货商" style={{width:'100%',marginTop:12}} value={batchSupplier} onChange={value=>{setBatchSupplier(value);setBatchPreview(undefined);}} options={supplierOptions.rows.filter(row=>row.status==='ACTIVE'&&!row.isArchived).map(row=>({value:row.id,label:row.name}))}/>
       <InputNumber stringMode min="0" precision={2} placeholder="门店销售价" value={batchPrice} onChange={value=>{setBatchPrice(String(value??''));setBatchPreview(undefined);}}/>

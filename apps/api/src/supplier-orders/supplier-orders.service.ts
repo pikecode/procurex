@@ -218,7 +218,7 @@ export type ShipmentView = {
   receiptExceptionResolution?: string | null;
   receiptExceptionReplies?: Array<{ id: string; decision: string; note: string; createdAt: string; actorName: string; evidenceFiles: Array<{ id: string; filename: string; mimeType: string; sizeBytes: string }> }>;
   receiptHasException?: boolean;
-  receiptDifferences?: Array<{ productName: string; shippedQuantity: string; receivedQuantity: string; missingQuantity: string }>;
+  receiptDifferences?: Array<{ orderItemId?: string; productName: string; shippedQuantity: string; receivedQuantity: string; missingQuantity: string }>;
   receiptEvidenceFiles?: Array<{ id: string; filename: string; mimeType: string; sizeBytes: string }>;
   canRevise?: boolean;
   items: ShipmentItemView[];
@@ -360,7 +360,7 @@ export class SupplierOrdersService {
         const receiptDifferences = (currentReceipt?.items ?? []).flatMap(line => {
           const item = shipment.items.find(item => item.id === line.shipmentItemId);
           if (!item || (!line.hasException && !line.receivedQuantity.plus(line.normalLossQuantity ?? 0).lt(item.quantity))) return [];
-          return [{ productName: order.items.find(product => product.id === item.orderItemId)?.product.name ?? '商品', shippedQuantity: item.quantity.toString(), receivedQuantity: line.receivedQuantity.toString(), missingQuantity: item.quantity.minus(line.receivedQuantity).toString() }];
+          return [{ orderItemId:item.orderItemId, productName: order.items.find(product => product.id === item.orderItemId)?.product.name ?? '商品', shippedQuantity: item.quantity.toString(), receivedQuantity: line.receivedQuantity.toString(), missingQuantity: item.quantity.minus(line.receivedQuantity).toString() }];
         });
         const review = readDeliveryReview(order.deliveryReview);
         const canRevise = false;

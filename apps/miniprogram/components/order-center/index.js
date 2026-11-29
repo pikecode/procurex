@@ -146,6 +146,8 @@ Component({
       try {
         const order = await api.request(`/supplier-orders/${encodeURIComponent(id)}`);
         if (sequence !== this.detailSequence || actor !== (api.currentUser() || {}).id || !this.data.active) return;
+        const exceptionIds=new Set((order.shipments||[]).flatMap(batch=>(batch.receiptDifferences||[]).map(row=>row.orderItemId)).filter(Boolean));
+        order.items=[...order.items].sort((a,b)=>Number(exceptionIds.has(b.id))-Number(exceptionIds.has(a.id)));
         const pendingReceiptCount = order.pendingReceiptCount ?? order.shipments?.filter(batch => !batch.currentReceiptRevision).length;
         const ready = !['COMPLETED', 'CANCELED', 'REJECTED'].includes(order.status) && ['FINISHED', 'DECLINED'].includes(order.deliveryState) && order.shipments?.length > 0 && pendingReceiptCount === 0 && !order.openReceiptExceptionCount;
         const shortageAgreementRequired = order.shortageAgreementRequired ?? order.items.some(item => Number(item.quantity) > Number(item.receivedQuantity));
@@ -157,7 +159,7 @@ Component({
         const shipments = (order.shipments || []).map((shipment, index) => ({ ...shipment, batchNumber: index + 1, shippedText: view.dateText(shipment.shippedAt),
           receiptExceptionReplies: (shipment.receiptExceptionReplies || []).map(reply => ({ ...reply, createdText: view.dateText(reply.createdAt) })),
           receiptHasException: Boolean(shipment.receiptHasException || shipment.receiptExceptionStatus || shipment.receiptDifferences?.length),
-          receiptExceptionLabel: shipment.receiptExceptionDecision === 'REPLENISH' && shipment.canConfirmReceiptException === false ? '补发处理中' : ({ REGISTERED: '已登记 · 未提交', SUBMITTED: '待供应商处理', RESPONDED: '待门店确认', RESOLVED: '已解决' })[shipment.receiptExceptionStatus] || (shipment.receiptDifferences?.length ? '数量差异已登记' : '异常已登记') }));
+          receiptExceptionLabel: shipment.receiptExceptionDecision === 'REPLENISH' && shipment.canConfirmReceiptException === false ? '补发处理中' : ({ RETURNED:'已退回 · 请重新核对收货', REGISTERED: '已登记 · 未提交', SUBMITTED: '待供应商处理', RESPONDED: '待门店确认', RESOLVED: '已解决' })[shipment.receiptExceptionStatus] || (shipment.receiptDifferences?.length ? '数量差异已登记' : '异常已登记') }));
         const receiptExceptions = shipments.filter(shipment => shipment.receiptHasException);
         this.setData({ detailTab: receiptExceptions.some(item => item.receiptExceptionStatus !== 'RESOLVED') && order.status !== 'COMPLETED' ? 'exceptions' : pendingReceiptCount > 0 ? 'shipments' : 'products',
           selected: { ...orderView({ ...order, pendingReceiptCount }),

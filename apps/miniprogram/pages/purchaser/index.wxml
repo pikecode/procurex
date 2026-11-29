@@ -39,7 +39,7 @@
     </view>
     <view class="procurement-list">
       <view class="procurement-list-title">{{taskType === 'payments' ? '待采购付款订单' : taskType === 'requests' ? '待确认下货单' : taskType === 'rejections' ? '待改派订单' : '待审核运费'}}<text wx:if="{{taskType === 'requests'}}" class="returned-record-link" bindtap="showReturnedRequests">已退回门店 ›</text></view>
-      <block wx:if="{{taskType === 'payments'}}"><view class="procurement-task" wx:for="{{paymentTasks}}" wx:key="id" data-id="{{item.id}}" bindtap="openGeneratedOrder"><text>{{item.storeName}} · {{item.supplierOrderNo}}</text><text>采购付款 ›</text></view><view wx:if="{{!paymentTasks.length && !loading && !error}}">暂无待采购付款订单</view></block>
+      <block wx:if="{{taskType === 'payments'}}"><view class="procurement-task" wx:for="{{paymentTasks}}" wx:key="id" data-id="{{item.id}}" bindtap="openGeneratedOrder"><view><text>{{item.storeName}}</text><text class="muted">{{item.createdText}}</text></view><text>采购付款 ›</text></view><view wx:if="{{!paymentTasks.length && !loading && !error}}">暂无待采购付款订单</view></block>
       <block wx:if="{{taskType === 'requests'}}">
         <view class="procurement-task" wx:for="{{procurementTasks}}" wx:key="id" data-id="{{item.id}}" bindtap="openTaskRequest">
           <view class="procurement-task-top"><text class="procurement-store">{{item.storeName || '门店订货'}}</text><text class="procurement-amount">¥{{labels.money(item.salesGoodsAmount)}}</text></view>
@@ -74,7 +74,7 @@
   <view class="card" wx:if="{{activeView === 'freight' && !selectedFreight}}">
     <view class="section-head"><text class="card-title">运费记录</text><button class="ghost" bindtap="loadFreight">刷新</button></view>
     <view class="row freight-row pressable" wx:for="{{freightConfirmations}}" wx:key="id" data-id="{{item.id}}" bindtap="selectFreight">
-      <view class="row-title"><text>{{item.supplierOrderNo}}</text><text class="status {{item.usedAt ? 'tone-muted' : item.status === 'PENDING' ? 'tone-warn' : 'tone-brand'}}">{{item.usedAt ? '已使用' : labels.status(item.status)}}</text></view>
+      <view class="row-title"><document-no value="{{item.supplierOrderNo}}" /><text class="status {{item.usedAt ? 'tone-muted' : item.status === 'PENDING' ? 'tone-warn' : 'tone-brand'}}">{{item.usedAt ? '已使用' : labels.status(item.status)}}</text></view>
       <view class="detail-line">¥{{labels.money(item.amount)}}</view><view class="muted">{{item.supplierName}} · {{item.storeName}}</view><view class="muted">{{item.reason}}</view>
     </view>
     <view wx:if="{{!freightConfirmations.length}}" class="muted">暂无运费记录</view>
@@ -95,7 +95,7 @@
     <text class="card-title">拒单通知</text>
     <view class="list">
       <view wx:for="{{rejectionTodos}}" wx:key="id" class="row pressable" bindtap="selectRejection" data-request-id="{{item.purchaseRequestId}}" data-supplier-order-id="{{item.supplierOrderId}}">
-        <view class="row-title"><text>{{item.supplierOrderNo}}</text><text class="status tone-warn">待改派</text></view>
+        <view class="row-title"><document-no value="{{item.supplierOrderNo}}" /><text class="status tone-warn">待改派</text></view>
         <view class="muted">{{item.storeName}} · {{item.supplierName}}</view><view class="muted"><document-no value="{{item.requestNo}}" /> · {{item.reason || '未填写原因'}}</view>
       </view>
       <view wx:if="{{!rejectionTodos.length}}" class="row"><view class="muted">暂无供应商拒单待处理。</view></view>
@@ -112,7 +112,7 @@
     <view class="notice notice-error" wx:if="{{selectedRequest.returnedToStore}}">退回原因：{{selectedRequest.rejectedReason}}<text> · 等待门店修改后重新提交</text></view>
     <view class="withdraw-request" wx:if="{{selectedRequest.canWithdraw}}"><button class="secondary" bindtap="withdrawRequest" loading="{{withdrawingRequest}}" disabled="{{withdrawingRequest || confirming || pendingCommand}}">撤回采购确认</button></view>
     <view class="task-detail-metric"><text>{{selectedRequest.supplierOrders.length && selectedRequest.canGenerateRemaining ? '剩余待生成金额' : '订货金额'}}</text><text>¥{{labels.money(selectedRequest.supplierOrders.length && selectedRequest.canGenerateRemaining ? selectedRequest.pendingAmount : selectedRequest.salesGoodsAmount)}}</text></view>
-    <view class="task-detail-facts"><view><text>下货单号</text><document-no value="{{selectedRequest.requestNo}}" /></view><view><text>资金状态</text><text>{{labels.status(selectedRequest.paymentStatus)}}</text></view></view>
+    <view class="task-detail-facts"><view><text>下单时间</text><text>{{selectedRequest.createdText}}</text></view><view><text>下货单号</text><document-no value="{{selectedRequest.requestNo}}" /></view><view><text>资金状态</text><text>{{labels.status(selectedRequest.paymentStatus)}}</text></view></view>
     <view class="task-rejection-note" wx:if="{{activeView === 'rejections' && rejectedOrderId}}"><text>供应商拒单</text><text>{{rejectionContext.supplierName}}</text><text>{{rejectionContext.reason || '未填写拒单原因'}}</text></view>
     </block>
     <view id="supplier-order-summary" class="supplier-order-summary" wx:if="{{selectedRequest.supplierOrders.length}}">

@@ -176,6 +176,11 @@ export class CatalogService {
     });
   }
 
+  async productTemplateAssociations(productId:string){
+    const rows=await this.database.client.templateItem.findMany({where:{productId,template:{isArchived:false}},include:{product:{select:{name:true}},template:{select:{name:true}},suppliers:{orderBy:[{priority:'asc'},{supplierId:'asc'}],include:{supplier:{select:{name:true}}}}}});
+    return rows.map(row=>({productId,productName:row.product.name,templateId:row.templateId,templateName:row.template.name,isEnabled:row.isEnabled,suppliers:row.suppliers.map((link,index)=>({id:link.supplierId,name:link.supplier.name,primary:index===0}))}));
+  }
+
   async listProducts(): Promise<ProductView[]> {
     const products = await this.database.client.product.findMany({ where: { deletedAt: null }, include: { suppliers: { where: { supplyEnabled: true } }, imageFile: true, brandRecord: true, conversion: true }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }] });
     return this.withPurchasePrices(this.database.client, products.map(toProductView));

@@ -367,3 +367,8 @@ test('formal rejection entry remains read-only unless purchasing-manager permiss
   instance.data.canReallocate = true; instance.reallocate();
   assert.equal(instance.events[0].name, 'reallocate'); assert.equal(instance.events[0].value.supplierOrderId, 'order1');
 });
+
+
+test('receipt exception products sort ahead of normal products by order line id, not duplicate names',async()=>{
+ const detail={...row(1),items:[{id:'normal1',productName:'同名商品',quantity:'10',receivedQuantity:'10'},{id:'bad',productName:'同名商品',quantity:'10',receivedQuantity:'9'},{id:'normal2',quantity:'10',receivedQuantity:'10'}],shipments:[{id:'batch',receiptDifferences:[{orderItemId:'bad',productName:'同名商品'}]}]};const {instance}=center(async()=>detail);await instance.open(tap('order1'));assert.deepEqual(Array.from(instance.data.selected.items,item=>item.id),['bad','normal1','normal2']);
+});

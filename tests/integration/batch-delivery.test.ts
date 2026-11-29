@@ -513,3 +513,24 @@ test('normal receipts require a new ready proof, and no-evidence rejection leave
  await f.receive(batch);
  assert.equal(await f.db.receipt.count({where:{shipmentId:batch.id}}),1);
 }));
+
+
+test('supplier returns an unprocessed receipt exception and store corrects only exception rows',()=>fixture('COMPANY_TERM',async f=>{
+ const batch=await f.ship([0,1]);
+ const receipt=await f.receiving.createReceipt(batch.id,{expectedOrderVersion:(await f.current()).version,expectedReceiptRevision:0,normalLossOrder:true,note:'首项正常，次项少收',evidenceFileIds:[(await f.proof('RECEIPT')).id],items:batch.items.map((row,index)=>({shipmentItemId:row.id,receivedQuantity:index?'9':'10',hasException:index===1}))},undefined,f.actor.id);
+ const amount=(await f.current()).salesGoodsAmount.toString();
+ await f.act('respond-receipt-exception',{receiptId:receipt.id,decision:'RETURN',reason:'请门店重新清点'});
+ assert.equal((await f.current()).salesGoodsAmount.toString(),amount);
+ const returned=await f.receiving.get(batch.id);assert.equal(returned.receiptExceptionStatus,'RETURNED');assert.equal(returned.items[1]!.receiptLocked,false);assert.equal(returned.items[0]!.receiptLocked,true);
+ const corrected=await f.receiving.createReceipt(batch.id,{expectedOrderVersion:(await f.current()).version,expectedReceiptRevision:1,note:'重新清点无异常',evidenceFileIds:[(await f.proof('RECEIPT')).id],items:batch.items.map(row=>({shipmentItemId:row.id,receivedQuantity:'10'}))},undefined,f.actor.id);
+ assert.equal(corrected.revision,2);assert.equal(corrected.exceptionStatus,null);assert.equal(await f.db.receiptExceptionReply.count({where:{receiptId:receipt.id,decision:'RETURN'}}),1);
+ await f.act('confirm-receipt');assert.equal((await f.current()).status,'COMPLETED');
+}));
+
+
+test('full-quantity quality exception can be returned and reclassified as normal without quantity changes',()=>fixture('COMPANY_TERM',async f=>{
+ const batch=await f.ship([0,1]);const receipt=await f.receiving.createReceipt(batch.id,{expectedOrderVersion:(await f.current()).version,expectedReceiptRevision:0,hasException:true,note:'误报包装异常',evidenceFileIds:[(await f.proof('RECEIPT')).id],items:batch.items.map(row=>({shipmentItemId:row.id,receivedQuantity:'10'}))},undefined,f.actor.id);
+ await f.act('respond-receipt-exception',{receiptId:receipt.id,decision:'RETURN',reason:'双方核实包装正常，请重新确认'});assert.ok((await f.receiving.get(batch.id)).items.every(row=>!row.receiptLocked));
+ const corrected=await f.receiving.createReceipt(batch.id,{expectedOrderVersion:(await f.current()).version,expectedReceiptRevision:1,note:'核实无异常',evidenceFileIds:[(await f.proof('RECEIPT')).id],items:batch.items.map(row=>({shipmentItemId:row.id,receivedQuantity:'10'}))},undefined,f.actor.id);assert.equal(corrected.hasException,false);assert.equal(corrected.exceptionStatus,null);
+ await f.act('confirm-receipt');assert.equal((await f.current()).salesGoodsAmount.toString(),'200');
+}));

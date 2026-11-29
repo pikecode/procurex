@@ -1,1 +1,1 @@
-<text class="doc-no-plain" user-select="{{true}}">{{parts.full}}</text>
+<view class="doc-no-copy"><text class="doc-no-plain" user-select="{{true}}">{{parts.full}}</text><button class="doc-copy-button" catchtap="copy" aria-label="复制单号">复制</button></view>

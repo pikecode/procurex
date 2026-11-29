@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
-import { Alert, App, Button, Form, Grid, Input, InputNumber, Modal, Popconfirm, Select, Switch, Table, Tabs, Tag, Tooltip, Tree } from 'antd';
+import { Alert, App, Button, Cascader, Form, Grid, Input, InputNumber, Modal, Popconfirm, Select, Switch, Table, Tabs, Tag, Tooltip, Tree } from 'antd';
 import { EyeOff, Link2, PackageCheck, Pencil, Save, Trash2 } from 'lucide-react';
+import { composeAddress, splitAddress, regionOptions } from '../lib/regions';
 import { ListPage } from '../components/ListPage';
 import { modalWidth } from '../lib/theme';
 import { hasRole, request, type User } from '../lib/api';
@@ -35,13 +36,15 @@ export default function Suppliers({ user }: { user: User }) {
   const [form] = Form.useForm(); const { message, modal } = App.useApp();
   const settlementMode = Form.useWatch('defaultSettlementMode', form);
   const needsCycle = ['SUPPLIER_TERM', 'COMPANY_TERM'].includes(settlementMode);
-  const edit = (row: Supplier | null) => { form.resetFields(); form.setFieldsValue(row || { deliveryMode: 'SELF', defaultSettlementMode: 'COMPANY_TERM', defaultSettlementCycle: 'MONTHLY', status: 'ACTIVE', requiresFreight: false }); setEditing(row); setError(''); };
+  const edit = (row: Supplier | null) => { form.resetFields(); form.setFieldsValue(row || { deliveryMode: 'SELF', defaultSettlementMode: 'COMPANY_TERM', defaultSettlementCycle: 'MONTHLY', status: 'ACTIVE', requiresFreight: false }); const address=splitAddress(String(row?.address||''));form.setFieldsValue({region:address.region,addressDetail:address.detail});setEditing(row); setError(''); };
   const save = async () => {
     if (lock.current) return; const values = await form.validateFields().catch(() => null); if (!values) return;
     lock.current = true; setSaving(true); setError('');
     try {
       const body = Object.fromEntries(Object.entries(values).map(([key, value]) => [key, typeof value === 'string' ? value.trim() : value]));
       delete body.code;
+      body.address=values.region?.length || values.addressDetail?.trim()?composeAddress(values.region,values.addressDetail||'',Boolean(editing?.address&&!splitAddress(String(editing.address)).region)):null;
+      delete body.region;delete body.addressDetail;
       if (!needsCycle) delete body.defaultSettlementCycle;
       for (const key of ['contactName', 'contactPhone', 'deliveryContactName', 'deliveryContactPhone', 'address', 'bankName', 'bankAccountName', 'bankAccount', 'taxpayerId', 'invoiceTitle']) body[key] = body[key] || null;
       for (const key of ['supplierType', 'remark', 'settlementCycleDescription']) body[key] = body[key] || null;
@@ -162,8 +165,8 @@ export default function Suppliers({ user }: { user: User }) {
         <Form.Item name="defaultSettlementMode" label="结算方式" rules={[{ required: true }]}><Select options={settlement} /></Form.Item>
         {needsCycle && <Form.Item name="defaultSettlementCycle" label="结算周期" rules={[{ required: true }]}><Select options={cycle} /></Form.Item>}
         <Form.Item name="requiresFreight" label="是否需要运费" valuePropName="checked"><Switch checkedChildren="是" unCheckedChildren="否" /></Form.Item>
-        {fields.slice(3).map(([key, label, max]) => <Form.Item key={key} name={key} label={label} ><Input maxLength={max} /></Form.Item>)}
-        <Form.Item name="remark" label="备注"><Input.TextArea maxLength={500} rows={2} /></Form.Item>
+        {fields.slice(3).filter(([key])=>key!=='address').map(([key, label, max]) => <Form.Item key={key} name={key} label={label} ><Input maxLength={max} /></Form.Item>)}
+        <Form.Item name="region" label="省市区"><Cascader options={regionOptions} placeholder="请选择省 / 市 / 区" showSearch /></Form.Item><Form.Item name="addressDetail" label="详细地址"><Input maxLength={300}/></Form.Item><Form.Item name="remark" label="备注"><Input.TextArea maxLength={500} rows={2} /></Form.Item>
         <Form.Item name="supplierType" label="供应商类型"><Select allowClear options={supplierTypes} /></Form.Item>
         {editing && <Form.Item name="status" label="状态"><Select options={statusOptions} /></Form.Item>}
         <Form.Item name="settlementCycleDescription" label="结算说明"><Input.TextArea maxLength={500} rows={2} /></Form.Item>

@@ -1,6 +1,7 @@
 <view class="page login-page">
   <view class="hero"><text class="eyebrow">PROCUREX · 采购协同</text><text class="title">登录</text></view>
   <view class="login-form">
+  <view wx:if="{{accountHistory.length}}"><text>最近使用的账号</text><button wx:for="{{accountHistory}}" wx:key="*this" data-username="{{item}}" bindtap="chooseAccount" disabled="{{loading}}">{{item}}</button></view><button bindtap="retryRestore" disabled="{{loading}}">恢复已有登录</button>
   <view class="field"><text class="field-label">账号</text><input value="{{username}}" data-field="username" bindinput="onInput" placeholder="请输入业务账号" /></view>
   <view class="field"><text class="field-label">密码</text><input password value="{{password}}" data-field="password" bindinput="onInput" placeholder="请输入密码" bindconfirm="submit" /></view>
   <view class="button-row"><button class="primary" disabled="{{loading}}" loading="{{loading}}" bindtap="submit">{{loadingText || '登录'}}</button></view>

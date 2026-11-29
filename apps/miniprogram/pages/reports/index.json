@@ -1,5 +1,8 @@
 {
   "navigationBarTitleText": "经营报表",
   "enablePullDownRefresh": true,
-  "usingComponents": { "product-card": "../../components/product-card/index" }
+  "usingComponents": {
+    "product-card": "../../components/product-card/index",
+    "document-no": "../../components/document-no/index"
+  }
 }

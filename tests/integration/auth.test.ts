@@ -134,3 +134,13 @@ test('auth service logout revokes the current session', async () => {
     await prisma.$disconnect();
   }
 });
+
+test('mini-program session lasts 30 days while browser stays 12 hours, and logout revokes it',async()=>{
+ const prisma=createClient();const service=createService(prisma);const username=`it_auth_mini_${Date.now()}`;
+ try{const user=await prisma.user.create({data:{username,displayName:username,passwordHash:await hashPassword('correct-password')}});
+ const before=Date.now();const mini=await service.login({username,password:'correct-password',client:'MINIPROGRAM'});const web=await service.login({username,password:'correct-password',client:'web'});
+ assert.ok(mini.session.expiresAt.getTime()-before>=30*24*60*60*1000-1000);assert.ok(web.session.expiresAt.getTime()-before<13*60*60*1000);
+ assert.ok(await service.authenticate(mini.accessToken));await service.logout(mini.accessToken);assert.equal(await service.authenticate(mini.accessToken),null);assert.ok(await service.authenticate(web.accessToken));
+ await prisma.userSession.deleteMany({where:{userId:user.id}});
+ }finally{await prisma.userSession.deleteMany({where:{user:{username}}});await prisma.user.deleteMany({where:{username}});await prisma.$disconnect();}
+});

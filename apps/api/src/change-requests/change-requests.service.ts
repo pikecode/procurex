@@ -15,7 +15,7 @@ import { validateDecimalString, validateUuid, type ValidationIssue } from '../..
 type User = AuthenticatedSession['user'];
 type Kind = 'STORE_PROFILE' | 'SUPPLIER_PROFILE' | 'SUPPLY_PRICE';
 const storeFields = { contactName: 120, contactPhone: 32, address: 300, receiptAddress: 300, receiptContactName: 120, receiptContactPhone: 32 };
-const supplierFields = { contactName: 120, contactPhone: 32, address: 300, bankName: 200, bankAccountName: 200, bankAccount: 80, taxpayerId: 80, invoiceTitle: 200 };
+const supplierFields = { contactName: 120, contactPhone: 32, deliveryContactName: 120, deliveryContactPhone: 32, address: 300, bankName: 200, bankAccountName: 200, bankAccount: 80, taxpayerId: 80, invoiceTitle: 200 };
 export function reviewManager(user: User) { return user.roles.some(role => ['ADMIN', 'PURCHASER'].includes(role)) && (!user.scope || ['ADMIN', 'COMPANY'].includes(user.scope.type)); }
 export function validateProfileProposal(kind: Kind, body: Record<string, unknown>) {
   const fields = kind === 'STORE_PROFILE' ? storeFields : supplierFields;

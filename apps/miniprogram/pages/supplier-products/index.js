@@ -3,7 +3,7 @@ const api = require('../../utils/api');
 Page({
   data: {
     products: [], categories: [], childCategories: [], subcategories: [], visibleProducts: [], primaryCategoryId: '', categoryId: '', search: '',
-    selectedIds: [], selectedCount: 0, priceDrafts: {}, priceEditing: false, submittingPrice: false, supplierName: '', loading: false, saving: '', error: ''
+    selectedIds: [], selectedCount: 0, priceDrafts: {}, listingFilter: 'all', pricePreview: [], pricePreviewOpen: false, priceEditing: false, submittingPrice: false, supplierName: '', loading: false, saving: '', error: ''
   },
   onShow() { this.loadProducts(); },
   onHide() { this.sequence = (this.sequence || 0) + 1; },
@@ -25,9 +25,11 @@ Page({
     this.setData({ visibleProducts: this.data.products.filter(item => {
       const categoryMatch = (!this.data.primaryCategoryId || (item.categoryParentId || item.categoryId) === this.data.primaryCategoryId)
         && (!this.data.categoryId || item.categoryId === this.data.categoryId);
-      return categoryMatch && [item.name, item.sku, item.specification].some(value => String(value || '').toLowerCase().includes(search));
+      return categoryMatch && (this.data.listingFilter==='all'||(this.data.listingFilter==='listed'?(item.productActive&&item.supplyEnabled):(!item.productActive||!item.supplyEnabled))) && [item.name, item.sku, item.specification].some(value => String(value || '').toLowerCase().includes(search));
     }).map(item=>({...item,priceSelected:this.data.selectedIds.includes(item.id)})) });
   },
+  filterListing(event) {this.setData({listingFilter:event.currentTarget.dataset.filter});this.filterProducts();},
+  closePricePreview() {if(!this.data.submittingPrice)this.setData({pricePreviewOpen:false});},
   togglePriceSelection(event) {
     if (this.data.submittingPrice) return;
     const id=event.currentTarget.dataset.id;
@@ -40,7 +42,7 @@ Page({
     if (!/^\d*(?:\.\d{0,2})?$/.test(value)) return this.data.priceDrafts[event.currentTarget.dataset.id]||'';
     this.setData({[`priceDrafts.${event.currentTarget.dataset.id}`]:value}); return value;
   },
-  async submitPrices() {
+  async submitPrices(event) {
     if(this.data.submittingPrice)return;
     const user=api.currentUser(); if(!user?.scope?.supplierId)return;
     this.setData({submittingPrice:true,error:''});
@@ -51,8 +53,9 @@ Page({
         if(!/^\d+(?:\.\d{1,2})?$/.test(value||''))throw new Error('请为每个选中商品填写最多2位小数的供货价');
         return {productId,supplyPrice:value};
       });
+      if(event?.currentTarget?.dataset?.confirm!=='yes'){this.setData({pricePreview:items.map(item=>({...item,name:this.data.products.find(row=>row.id===item.productId)?.name||item.productId,oldPrice:this.data.products.find(row=>row.id===item.productId)?.supplyPrice||'未配置'})),pricePreviewOpen:true});return;}
       await api.request('/change-requests',{method:'POST',data:{kind:'SUPPLY_PRICE',targetId:user.scope.supplierId,changes:{items}}});
-      this.setData({selectedIds:[],selectedCount:0,priceDrafts:{},priceEditing:false});this.filterProducts();
+      this.setData({selectedIds:[],selectedCount:0,priceDrafts:{},priceEditing:false,pricePreviewOpen:false,pricePreview:[]});this.filterProducts();
       wx.showToast({title:'已提交采购审核',icon:'none'});
     }catch(error){this.setData({error:error.uncertain?'提交结果未确认，请到我的资料查看申请记录后再操作':error.message});}
     finally{this.setData({submittingPrice:false});}
@@ -127,6 +130,7 @@ Page({
     this.setData({ products: this.data.products.map(item => item.id === product.id ? { ...item, imageUrl, imageFailed } : item) });
     this.filterProducts();
   },
+  openProductDetail(event) {this.selectComponent(`#supplier-product-${event.currentTarget.dataset.id}`)?.openDetail();},
   retryProductImage(event) {
     const item = this.data.products.find(row => row.id === event.detail.productId);
     if (item) this.loadImage(item);

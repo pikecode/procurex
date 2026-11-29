@@ -33,6 +33,7 @@ export type AuthenticatedSession = {
 };
 
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
+const MINI_SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
 @Injectable()
 export class AuthService {
@@ -63,7 +64,7 @@ export class AuthService {
         userId: user.id,
         tokenHash: tokenHash(accessToken),
         client: input.client,
-        expiresAt: new Date(Date.now() + SESSION_TTL_MS),
+        expiresAt: new Date(Date.now() + (input.client === 'MINIPROGRAM' ? MINI_SESSION_TTL_MS : SESSION_TTL_MS)),
       },
       });
     });

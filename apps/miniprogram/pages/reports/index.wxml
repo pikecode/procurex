@@ -45,7 +45,7 @@
     <view class="order-summary" data-id="{{order.id}}" bindtap="toggleOrder">
       <view class="order-heading"><text>{{supplierRole ? order.storeName : order.supplierName}}</text><text class="status order-state {{labels.orderTone(order.status)}}">{{labels.status(order.status)}}</text></view>
       <text class="muted" wx:if="{{!supplierRole}}">{{order.storeName}}</text>
-      <text class="order-number">{{order.supplierOrderNo}}</text>
+      <document-no value="{{order.supplierOrderNo}}" />
       <text class="muted">{{order.settlementText}}</text>
       <supplier-price-notice visible="{{order.nonDefaultSupplier && !supplierRole}}" />
       <view class="order-foot"><text>{{order.items.length}} 种 · {{order.dateText}}</text><text class="order-amount">¥{{labels.money(order.totalAmount)}}</text></view>

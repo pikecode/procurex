@@ -465,6 +465,9 @@ Page({
   },
 
   onCatalogScroll(event) { this.data.catalogScrollTop = event.detail.scrollTop; },
+  openCatalogDetail(event) {const product=this.data.products.find(row=>row.id===event.currentTarget.dataset.id);if(product)this.setData({catalogDetailProduct:product});},
+  closeCatalogDetail() {this.setData({catalogDetailProduct:null});},
+  stopDetailTap() {},
   onSearch(event) { this.setData({ search: event.detail.value, primaryCategoryId: '', categoryId: '', catalogScrollTop: 0 }); this.refreshCatalogView(); },
   chooseCategory(event) { this.setData({ categoryId: event.currentTarget.dataset.id, search: '', catalogScrollTop: 0 }); this.refreshCatalogView(); },
   choosePrimaryCategory(event) { this.setData({ primaryCategoryId: event.currentTarget.dataset.id, categoryId: '', search: '', catalogScrollTop: 0 }); this.refreshCatalogView(); },
@@ -579,7 +582,7 @@ Page({
     try {
       const selectedShipment = await api.request(`/shipments/${this.data.shipmentId}`);
       if (this.data.shipmentId !== shipmentId) return;
-      this.setData({ activeView: 'receive', receiptNormalLoss: selectedShipment.receiptNormalLossOrder === true, selectedShipment: { ...selectedShipment, shippedDate: storeView.dateText(selectedShipment.shippedAt), canReceive: !selectedShipment.receiptExceptionStatus && selectedShipment.items.some(item => !item.receiptLocked) },
+      this.setData({ activeView: 'receive', receiptNormalLoss: selectedShipment.receiptNormalLossOrder === true, receiptException: selectedShipment.receiptHasException === true && !selectedShipment.receiptNormalLossOrder, selectedShipment: { ...selectedShipment, shippedDate: storeView.dateText(selectedShipment.shippedAt), canReceive: (!selectedShipment.receiptExceptionStatus || selectedShipment.receiptExceptionStatus === 'RETURNED') && selectedShipment.items.some(item => !item.receiptLocked) },
         receiptItems: selectedShipment.items.map(item => ({ ...item, receivedQuantity: item.currentReceivedQuantity == null ? item.shippedQuantity : item.currentReceivedQuantity })) });
       if (origin.kind === 'order') this.setData({ receiptOrigin: { ...origin, orderId: selectedShipment.supplierOrderId || origin.orderId } });
       this.refreshReceiptSummary();
@@ -679,12 +682,12 @@ Page({
       receiptDifferenceCount: receiptItems.filter(item => !item.receiptLocked && !item.quantityError && Number(item.missingQuantity) > 0).length,
       receiptQuantityInvalid: invalid,
       receiptHasDifference: receiptItems.some(item => !item.receiptLocked && Number(item.receivedQuantity) !== Number(item.shippedQuantity)),
-      receiptCanSubmit: !!shipment && !invalid && (!shipment.currentReceiptRevision || receiptItems.some(item => !item.receiptLocked && Number(item.receivedQuantity) !== Number(item.currentReceivedQuantity))) });
+      receiptCanSubmit: !!shipment && !invalid && (!shipment.currentReceiptRevision || shipment.receiptExceptionStatus === 'RETURNED' || receiptItems.some(item => !item.receiptLocked && Number(item.receivedQuantity) !== Number(item.currentReceivedQuantity))) });
   },
 
   fillReceipt() {
     if (this.data.receiving || this.data.pendingReceipt) return;
-    this.setData({ receiptNormalLoss: false, receiptException: false, receiptItems: this.data.receiptItems.map(item => item.receiptLocked ? item : { ...item, receivedQuantity: item.shippedQuantity }) });
+    this.setData({ receiptNormalLoss: false, receiptException: false, receiptItems: this.data.receiptItems.map(item => item.receiptLocked ? item : { ...item, receivedQuantity: item.shippedQuantity, hasException: false }) });
     this.refreshReceiptSummary();
   },
 
@@ -1072,7 +1075,7 @@ Page({
         receivedQuantity: mode === 'FULL' && !item.receiptLocked ? item.shippedQuantity : quantity.validate(item.receivedQuantity, { allowZero: true, max: item.shippedQuantity })
       }));
       if (!this.data.pendingReceipt && (mode === 'SHORT' || mode === 'LOSS') && !this.data.receiptNote.trim()) throw new Error(mode === 'LOSS' ? '请填写正常损耗说明' : '请填写异常收货备注');
-      if (!this.data.pendingReceipt && shipment.currentReceiptRevision > 0 && this.data.receiptItems.every(item => {
+      if (!this.data.pendingReceipt && shipment.currentReceiptRevision > 0 && shipment.receiptExceptionStatus !== 'RETURNED' && this.data.receiptItems.every(item => {
         const next = items.find(line => line.shipmentItemId === item.id);
         return item.currentReceivedQuantity != null && Number(next.receivedQuantity) === Number(item.currentReceivedQuantity);
       })) throw new Error('收货数量未变化，无需重复提交');

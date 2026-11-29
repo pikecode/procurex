@@ -336,7 +336,7 @@ Page({
     const actor=this.data.user.id;
     this.setData({paymentTasks:[]});
     try { const orders=await api.request('/supplier-orders'); if(this.data.user.id!==actor)return;
-      this.setData({paymentTasks:(Array.isArray(orders)?orders:[]).filter(order=>order.prepaymentStage==='PENDING_PURCHASE_PAYMENT')});
+      this.setData({paymentTasks:(Array.isArray(orders)?orders:[]).filter(order=>order.prepaymentStage==='PENDING_PURCHASE_PAYMENT').map(order=>({...order,createdText:view.dateText(order.createdAt)}))});
     }catch(error){if(this.data.user.id===actor)this.setData({paymentTasks:[],error:error.message});}
   },
   async loadRequests(toggleLoading = true) {
@@ -420,7 +420,7 @@ Page({
     const sequence = this.detailRequestSequence = (this.detailRequestSequence || 0) + 1;
     this.setData({ detailing: true, detailError: '', error: '', fundingView: null, fundingGroups: [] });
     try {
-      const selectedRequest = await api.request(`/purchase-requests/${id}`);
+      const selectedRequest = await api.request(`/purchase-requests/${id}`);selectedRequest.createdText=view.dateText(selectedRequest.submittedAt||selectedRequest.createdAt);
       selectedRequest.storeName = selectedRequest.storeName || (this.data.requests || []).find(row => row.id === id)?.storeName || '';
       selectedRequest.supplierOrders = await Promise.all((selectedRequest.supplierOrders || []).map(async order => {
         try {

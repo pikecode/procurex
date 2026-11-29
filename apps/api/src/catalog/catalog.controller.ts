@@ -166,6 +166,10 @@ export class CatalogController {
     return this.catalogService.listProducts();
   }
 
+  @Get('products/:id/template-associations')
+  @RequireRoles('ADMIN','PURCHASER')
+  productTemplateAssociations(@Param('id') id:string){throwIfInvalid(validateUuid('id',id));return this.catalogService.productTemplateAssociations(id);}
+
   @Post('products')
   @RequireRoles('ADMIN', 'PURCHASER')
   createProduct(@Body() body: CreateProductBody, @Req() request: AuthenticatedRequest): Promise<ProductView> {
