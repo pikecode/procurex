@@ -1,3 +1,4 @@
+import { OrderEvidence } from '../components/OrderEvidence';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, App, Button, Modal, Select, Table } from 'antd';
 import { modalWidth } from '../lib/theme';
@@ -51,7 +52,7 @@ export function SupplierAssignment({ purchase, command, onClose, onSaved }: { pu
   </div>}>
     {(error || command.error) && <Alert type="error" showIcon title={error || command.error} />}
     {command.pending && <Alert type="warning" showIcon title={`待确认提交：${command.pending.label}`} action={<Button loading={command.busy} onClick={async () => { if (await command.recover()) onSaved(); }}>恢复原提交</Button>} />}
-    <Select aria-label="目标供应商" placeholder="选择目标供应商" style={{ width: '100%', marginBottom: 12 }} showSearch optionFilterProp="label" loading={!catalog && !error} disabled={busy || command.blocked} value={supplierId}
+    <OrderEvidence groups={purchase.orderEvidence}/><Select aria-label="目标供应商" placeholder="选择目标供应商" style={{ width: '100%', marginBottom: 12 }} showSearch optionFilterProp="label" loading={!catalog && !error} disabled={busy || command.blocked} value={supplierId}
       options={suppliers.map(item => ({ value: item.supplierId, label: item.supplierName }))} onChange={value => { setSupplierId(value); setPreview(null); }} />
     <Table rowKey="id" size="small" dataSource={purchase.items} pagination={false} scroll={{ x: 600 }} rowSelection={{ selectedRowKeys: ids, onChange: keys => { setIds(keys as string[]); setPreview(null); }, getCheckboxProps: () => ({ disabled: busy || command.blocked }) }} columns={[
       { title: '商品', render: (_, item) => item.productName || catalog?.items.find(row => row.product.id === item.productId)?.product.name || item.productId },

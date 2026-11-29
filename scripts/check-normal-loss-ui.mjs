@@ -18,6 +18,10 @@ try {
  await page.route('**/api/v1/**', async route => {
   const req = route.request(), path = new URL(req.url()).pathname.replace('/api/v1', '');
   let data = [];
+  if(path==='/files/upload-sessions')return route.fulfill({json:{data:{id:'proof',uploadToken:'local-proof-token'}}});
+  if(path==='/files/proof/content')return route.fulfill({status:201,json:{data:{id:'proof'}}});
+  if(path==='/files/proof/complete')return route.fulfill({json:{data:{id:'proof',status:'READY'}}});
+  if(path==='/files/proof/download')return route.fulfill({contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a6i8AAAAASUVORK5CYII=','base64')});
   if (req.method() !== 'GET') { writes.push({ path, body: req.postDataJSON() }); return route.fulfill({ json: { data: { id: 'receipt', revision: 1 } } }); }
   if (path === '/me') data = { user, session: { expiresAt: '2099-01-01' } };
   else if (path === '/supplier-orders') data = [order];
@@ -33,10 +37,12 @@ try {
  await page.getByRole('button', { name: '登记收货', exact: true }).click();
  await page.getByRole('dialog', { name: '登记收货', exact: true }).waitFor();
  assert.equal(await page.getByLabel('收货数量fungus', { exact: true }).isVisible(), false);
- await page.getByRole('checkbox', { name: '正常损耗订单（按发货数量结算）' }).check();
+ await page.getByRole('checkbox', { name: '正常损耗订单（可另勾选个别商品真实异常）' }).check();
  await page.getByLabel('收货数量fungus', { exact: true }).fill('4');
  assert.equal(await page.getByLabel('收货数量rice', { exact: true }).inputValue(), '3');
  await page.getByLabel('损耗说明', { exact: true }).fill('运输水分损耗');
+ await page.locator('input[type=file]').setInputFiles({name:'receipt.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a6i8AAAAASUVORK5CYII=','base64')});
+ await page.getByRole('checkbox',{name:'此商品为真实异常，交供应商处理',exact:true}).nth(1).check();
  await page.getByRole('button', { name: '核对收货', exact: true }).click();
  await page.getByText('1 / 20.00%', { exact: true }).waitFor();
  console.log('Receipt review passed');
@@ -47,8 +53,9 @@ try {
  await page.setViewportSize({ width: 1440, height: 1000 });
  await page.getByRole('button', { name: '确认收货', exact: true }).click();
  await page.locator('.ant-popconfirm:visible').getByRole('button', { name: '确定', exact: true }).click();
- assert.equal(writes.length, 1); assert.equal(writes[0].body.normalLossOrder, true);
- assert.deepEqual(writes[0].body.items, [{ shipmentItemId: 'fungus', receivedQuantity: '4' }, { shipmentItemId: 'rice', receivedQuantity: '3' }]);
+ assert.equal(writes.length, 1); assert.equal(writes[0].body.normalLossOrder, true);assert.deepEqual(writes[0].body.evidenceFileIds,['proof']);
+ assert.equal(writes[0].body.items[1].hasException,true);assert.notEqual(writes[0].body.items[0].hasException,true);
+ assert.deepEqual(writes[0].body.items.map(({shipmentItemId,receivedQuantity})=>({shipmentItemId,receivedQuantity})), [{ shipmentItemId: 'fungus', receivedQuantity: '4' }, { shipmentItemId: 'rice', receivedQuantity: '3' }]);
  console.log('Receipt submission passed');
  await page.goto(base + '/reports');
  await page.getByRole('tab', { name: '正常损耗', exact: true }).click();
@@ -61,6 +68,6 @@ try {
  await page.screenshot({ path: output + '/report-mobile.png' });
  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
  assert.deepEqual(errors, []);
- await writeFile(output + '/result.json', JSON.stringify({ status: 'PASSED', mode: 'mocked API; real React browser interaction, no business writes', checks: ['normal default collapsed', 'one order switch opens all rows', 'unchanged rows retain shipped quantities', 'loss review 20%', 'submitted flag and quantities', 'report summary/detail', 'mobile no page overflow'], errors }, null, 2));
+ await writeFile(output + '/result.json', JSON.stringify({ status: 'PASSED', mode: 'mocked API; real React browser interaction, no business writes', checks: ['normal default collapsed', 'one order switch opens all rows', 'unchanged rows retain shipped quantities', 'loss review 20%', 'submitted flag and quantities', 'per-item full-quantity quality exception alongside normal loss', 'receipt image required and uploaded', 'report summary/detail', 'mobile no page overflow'], errors }, null, 2));
  console.log('Normal loss browser interaction passed. Evidence: ' + output);
 } finally { await browser.close(); }

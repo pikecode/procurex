@@ -1,3 +1,4 @@
+import {orderEvidence,orderEvidenceInclude,type OrderEvidence} from '../common/order-evidence.js';
 import { prepaymentRuleSnapshot } from '../supplier-prepayments/payment-policy.js';
 import { randomInt } from 'node:crypto';
 import { orderChargeTotals } from '../common/order-charge-totals.js';
@@ -40,6 +41,7 @@ export type PurchaseRequestView = PurchaseRequestPreview & {
 };
 
 export type PurchaseRequestSummaryView = {
+  orderEvidence?: OrderEvidence;
   returnedToStore?: boolean;
   rejectedReason?: string | null;
   storeName?: string;
@@ -190,7 +192,8 @@ export class PurchaseRequestsService {
       include: { store: true, items: { select: { productId: true, supplierId: true } }, supplierOrders: { where: { withdrawnAt: null }, select: { id: true, createdAt: true, status: true, supplierId: true, items: { select: { productId: true } } } } },
     });
 
-    return requests.map(request => { const destination = storeDestination(request.store); return { ...toPurchaseRequestSummaryView(request), ...requestProgress(request), storeName: request.store.name, receiptContactName: destination.contactName, receiptContactPhone: destination.contactPhone }; });
+    const evidenceRows=requests.length?await this.database.client.shipment.findMany({...orderEvidenceInclude,where:{supplierOrder:{requestId:{in:requests.map(request=>request.id)}}},include:{...orderEvidenceInclude.include,supplierOrder:{select:{requestId:true}}}}):[];
+    return requests.map(request => { const destination = storeDestination(request.store); return { ...toPurchaseRequestSummaryView(request), orderEvidence:orderEvidence(evidenceRows.filter(batch=>batch.supplierOrder.requestId===request.id)), ...requestProgress(request), storeName: request.store.name, receiptContactName: destination.contactName, receiptContactPhone: destination.contactPhone }; });
   }
 
   async get(id: string, scope?: BusinessScope, transaction?: Prisma.TransactionClient): Promise<PurchaseRequestDetailView> {
@@ -199,7 +202,7 @@ export class PurchaseRequestsService {
       include: {
         store: true,
         items: { orderBy: { createdAt: 'asc' }, include: { product: { select: { name: true, imageFile: { select: { id: true } } } }, supplier: { select: { name: true, deliveryContactPhone: true, contactName: true, contactPhone: true, address: true } } } },
-        supplierOrders: { orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], include: { fundingAllocations: { select: { netPaid: true } }, _count: { select: { paymentAllocations: true, settlementItemSnapshots: true } }, items: { select: { productId: true } }, supplier: { select: { name: true, deliveryContactPhone: true } }, shipments: { orderBy: { sequence: 'asc' }, include: { receipts: { where: { isCurrent: true }, select: { submittedAt: true, revision: true } } } } } },
+        supplierOrders: { orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], include: { fundingAllocations: { select: { netPaid: true } }, _count: { select: { paymentAllocations: true, settlementItemSnapshots: true } }, items: { select: { productId: true } }, supplier: { select: { name: true, deliveryContactPhone: true } }, shipments: { orderBy: { sequence: 'asc' }, include: { revisions:{orderBy:{revision:'desc'},take:1,include:{evidenceFiles:true}}, receipts: { where: { isCurrent: true }, include: {evidenceFiles:true,exceptionReplies:{include:{evidenceFiles:true,actor:{select:{displayName:true}}}}} } } } } },
       },
     });
     if (!request) {
@@ -209,18 +212,22 @@ export class PurchaseRequestsService {
       });
     }
 
+    const proofGroups=orderEvidence(await (transaction??(this.database.client as Prisma.TransactionClient)).shipment.findMany({...orderEvidenceInclude,where:{supplierOrder:{requestId:id,withdrawnAt:null}}}));
     const names = await readUnitDisplayNames(transaction ?? (this.database.client as Prisma.TransactionClient), request.items.map(item => item.unitSnapshot));
     const reservations = await (transaction ?? (this.database.client as Prisma.TransactionClient)).fundingAllocation.aggregate({
       where: { requestId: request.id, active: true, method: 'STORED_VALUE' }, _sum: { reservedAmount: true },
     });
     const current = { ...request, supplierOrders: request.supplierOrders.filter(order => !order.withdrawnAt) };
     const destination = storeDestination(request.store);
-    return { ...toPurchaseRequestDetailView(current), nonDefaultSupplier: current.supplierOrders.some(order => order.nonDefaultSupplier), storeName: request.store.name, receiptContactName: destination.contactName, receiptContactPhone: destination.contactPhone,
+    return { ...toPurchaseRequestDetailView(current), orderEvidence:proofGroups, nonDefaultSupplier: current.supplierOrders.some(order => order.nonDefaultSupplier), storeName: request.store.name, receiptContactName: destination.contactName, receiptContactPhone: destination.contactPhone,
       canWithdraw: request.status === 'CONFIRMED' && current.supplierOrders.length > 0 && current.supplierOrders.every(order => ['PUSHED', 'ACCEPTED', 'DRAFT'].includes(order.status) && !order.firstShippedAt && !order.shipments.length && !order._count.paymentAllocations && !order._count.settlementItemSnapshots && order.fundingAllocations.every(row => row.netPaid.isZero())),
       withdrawnOrders: request.supplierOrders.filter(order => order.withdrawnAt).map(order => ({ id: order.id, supplierOrderNo: order.supplierOrderNo, withdrawnAt: order.withdrawnAt!.toISOString(), reason: order.withdrawnReason })),
       storedReservedAmount: reservations._sum.reservedAmount?.toFixed(2) ?? '0.00', ...requestProgress(current), items: request.items.map(item => ({ ...toPurchaseRequestItemView(item), ...transactionUnitView(item.unitSnapshot, item.salesUnitPrice.toString(), item.supplyUnitPrice.toString(), names), productName: item.product.name, imageFile: item.product.imageFile, supplierName: item.supplier.name, deliveryContactPhone: item.supplier.deliveryContactPhone, supplierContactName: item.supplier.contactName, supplierContactPhone: item.supplier.contactPhone, supplierAddress: item.supplier.address })),
       supplierOrders: current.supplierOrders.map(order => ({ ...toSupplierOrderSummaryView(order), ...orderChargeTotals(order), supplierName: order.supplier.name, deliveryContactPhone: order.supplier.deliveryContactPhone, rejectionHandled: isHistoricalRejection(current, order),
         shipments: order.shipments.map(shipment => ({ id: shipment.id, shipmentNo: shipment.shipmentNo, kind: shipment.kind, shippedAt: shipment.shippedAt.toISOString(), trackingNo: shipment.trackingNo, carrierName: shipment.carrierName, deliveryModeSnapshot: shipment.deliveryModeSnapshot,
+          note:shipment.revisions[0]?.note??null,evidenceFiles:(shipment.revisions[0]?.evidenceFiles??[]).map(file=>({id:file.id,filename:file.filename,mimeType:file.mimeType,sizeBytes:file.sizeBytes.toString()})),
+          receiptNote:shipment.receipts[0]?.note??null,receiptEvidenceFiles:(shipment.receipts[0]?.evidenceFiles??[]).map(file=>({id:file.id,filename:file.filename,mimeType:file.mimeType,sizeBytes:file.sizeBytes.toString()})),
+          receiptExceptionReplies:(shipment.receipts[0]?.exceptionReplies??[]).map(reply=>({id:reply.id,note:reply.note,createdAt:reply.createdAt.toISOString(),actorName:reply.actor.displayName,evidenceFiles:reply.evidenceFiles.map(file=>({id:file.id,filename:file.filename,mimeType:file.mimeType,sizeBytes:file.sizeBytes.toString()}))})),
           receivedAt: shipment.receipts[0]?.submittedAt.toISOString() ?? null, receiptRevision: shipment.receipts[0]?.revision ?? 0 })) })) };
   }
 
@@ -855,6 +862,7 @@ export class PurchaseRequestsService {
               supplierOrderNo: makeSupplierOrderNo(),
               requestId: request.id,
               storeId: request.storeId,
+              destinationSnapshot: storeDestination(await tx.store.findUniqueOrThrow({where:{id:request.storeId}})),
               supplierId: priced.assignment.supplierId!,
               nonDefaultSupplier: await usesNonDefaultSupplier(tx, request.templateId, priced.assignment.supplierId!, [priced.item.productId]),
               prepaymentRuleSnapshot: prepaymentRuleSnapshot(reassignmentSuppliersById.get(priced.assignment.supplierId!)!.defaultSettlementMode, (await resolveSettlementTerms(tx, request.templateId, [priced.assignment.supplierId!], request.storeId)).get(priced.assignment.supplierId!)!.cycle, process.env.PURCHASE_PREPAYMENT_ENABLED === 'true'),
@@ -1168,6 +1176,7 @@ export class PurchaseRequestsService {
             supplierOrderNo: makeSupplierOrderNo(),
             requestId: request.id,
             storeId: request.storeId,
+            destinationSnapshot: storeDestination(await tx.store.findUniqueOrThrow({where:{id:request.storeId}})),
             supplierId,
             nonDefaultSupplier: await usesNonDefaultSupplier(tx, request.templateId, supplierId, items.map(item => item.productId)),
             settlementMode: snapshotItems.find(item => item.supplierId === supplierId)?.settlementModeSnapshot ?? terms.get(supplierId)!.mode,

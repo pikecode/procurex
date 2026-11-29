@@ -21,7 +21,7 @@ function createdTime(order) {
 }
 
 const orderTabs = [
-  { value: 'all', label: '全部' }, { value: 'pending', label: '待发货' },
+  { value: 'all', label: '全部' }, { value: 'PENDING_SUPPLIER_CONFIRMATION', label: '待确认订单' }, { value: 'PENDING_PURCHASE_PAYMENT', label: '待采购付款' }, { value: 'pending', label: '待发货' },
   { value: 'PARTIAL_SHIPPED', label: '发货中' }, { value: 'SHIPPED', label: '待收货' },
   { value: 'WAITING_STORE_CONFIRM', label: '待门店确认' },
   { value: 'DISPUTED', label: '异常处理' }, { value: 'REPLENISHING', label: '待补发' },
@@ -148,7 +148,7 @@ Page({
     if (this.data.user.id !== user.id) {
       this.statementRequestSequence = (this.statementRequestSequence || 0) + 1;
       this.setData({ statementPayments: [], statementPaymentError: '', statementPaymentsLoading: false, statementReturnId: '', selectedAdjustment: null, adjustmentId: '', adjustmentLoading: false });
-      this.setData({ visibleOrders: [], search: '', statusFilter: 'all', statusExpanded: false, statusScrollTarget: 'supplier-status-all', orderMode: 'detail', activeView: 'tasks', shippingTasks: [], differenceTasks: [] });
+      this.setData({ visibleOrders: [], search: '', statusFilter: 'all', statusExpanded: false, statusScrollTarget: 'supplier-status-all', orderMode: 'detail', activeView: 'tasks', shippingTasks: [], confirmationTasks: [], differenceTasks: [] });
       this.setData({ selectedStatement: null, statementId: '', statementLoading: false });
       this.setData({ statementKind: 'total', statementParentId: '', statementStores: [], statementStoresLoading: false,
         statementStoresError: '', expandedStatementOrderId: '', statementReturnKind: 'total', statementReturnParentId: '' });
@@ -454,7 +454,7 @@ Page({
         return Number(line.quantity) < Number(item.explanationBaseline ?? item.orderedQuantity);
       });
       if (needsEvidence) {
-        if (!this.data.revisionNote.trim()) throw new Error('请填写异常发货备注');
+        if (!this.data.revisionNote.trim()) throw new Error('请填写发货调整或缺货说明');
         if (!this.data.revisionEvidence.length) throw new Error('请上传发货差异凭证');
       }
       if (items.every(line => Number(line.quantity) === Number(this.data.revisionItems.find(item => item.id === line.shipmentItemId).quantity))) throw new Error('发货数量未变更');
@@ -602,7 +602,7 @@ Page({
     const finishingShort = action === 'finish-delivery' && needsReason;
     if (finishingShort) {
       this.setData({ finishNeedsMaterials: true, error: '' });
-      if (!this.data.revisionNote.trim()) { this.setData({ error: '请填写异常发货备注' }); return; }
+      if (!this.data.revisionNote.trim()) { this.setData({ error: '请填写发货调整或缺货说明' }); return; }
     }
     const prompt = await new Promise(resolve => wx.showModal({ title: action === 'finish-delivery' ? '结束本单发货' : action === 'REPLENISH' ? '确认安排补发' : '按实收结算',
       content: finishingShort ? this.data.revisionNote.trim() : needsReason ? '' : '确认后将通知门店。', editable: needsReason && !finishingShort,
@@ -850,12 +850,13 @@ Page({
       }) : [];
       const sortedRows = sortSupplierOrders(rows);
       this.setData({ orders: sortedRows, objectionTasks: sortedRows.filter(item => item.listState === 'DISPUTED'),
+        confirmationTasks: sortedRows.filter(item=>item.prepaymentStage==='PENDING_SUPPLIER_CONFIRMATION'),
         shippingTasks: sortedRows.filter(item => ['pending', 'PARTIAL_SHIPPED', 'REPLENISHING'].includes(item.listState)) });
       this.refreshList();
       return true;
     } catch (error) {
       if (this.data.user.id === actorId && this.orderRequestSequence === sequence) {
-        this.setData({ error: error.message, orders: [], visibleOrders: [], shippingTasks: [], objectionTasks: [], orderTotal: 0, moreOrders: false,
+        this.setData({ error: error.message, orders: [], visibleOrders: [], shippingTasks: [], confirmationTasks: [], objectionTasks: [], orderTotal: 0, moreOrders: false,
           orderTabs: orderTabs.map(tab => ({ ...tab, count: 0 })) });
         return false;
       }
@@ -980,8 +981,13 @@ Page({
       const items = delivery.shipmentPayload(this.data.shipmentItems);
       if (!items.length) throw new Error('至少填写一项发货数量');
       const shortShipment = delivery.needsExplanation(this.data.shipmentItems, this.data.completeDelivery);
-      if (shortShipment && !this.data.revisionNote.trim()) throw new Error('请填写异常发货备注');
-      const amount = String(this.data.freightRequestAmount || '').trim() || '0';
+      if (shortShipment && !this.data.revisionNote.trim()) throw new Error('请填写发货调整或缺货说明');
+      const reduced=this.data.shipmentItems.filter(item=>Number(item.remainingQuantity)>Number(item.selectedForShipment===false?0:item.shipQuantity||0));
+      if(reduced.length){
+        const result=await new Promise(resolve=>wx.showModal({title:this.data.completeDelivery?'确认少发并结束发货？':'确认分批发货？',content:reduced.map(item=>`${item.productName}：本次${item.selectedForShipment===false?0:item.shipQuantity||0}，待发${item.remainingQuantity}`).join('；')+(this.data.completeDelivery?'。剩余数量不再供货。':'。剩余数量保留待发。'),confirmText:'核对后确认',success:resolve,fail:()=>resolve({confirm:false})}));
+        if(!result.confirm)return;
+      }
+      const amount = order.requiresPrepayment ? order.firstShippedAt ? '0.00' : order.confirmedFreight || '0.00' : String(this.data.freightRequestAmount || '').trim() || '0';
       if (!/^\d{1,14}(\.\d{1,2})?$/.test(amount)) throw new Error('运费请输入非负金额，最多14位整数、两位小数');
       const freight = { amount: Number(amount).toFixed(2) };
       const preview = await api.request(`/supplier-orders/${this.data.supplierOrderId}/shipment-preview`, {
@@ -1004,7 +1010,7 @@ Page({
       });
       this.setData({ result: null, supplierOrderId: '', selectedOrder: null, orderMode: 'detail', shipmentItems: [],
         trackingNo: '', carrierId: '', carrierIndex: 0, revisionNote: '', revisionEvidence: [],
-        visibleOrders: [], shippingTasks: [], objectionTasks: [] });
+        visibleOrders: [], shippingTasks: [], confirmationTasks: [], objectionTasks: [] });
       const refreshed = await this.loadOrders();
       if (refreshed === false) this.setData({ error: `发货已成功，订单列表刷新失败，请刷新重试。${this.data.error || ''}` });
       if (wx.showToast) wx.showToast({ title: refreshed === false ? '已发货，列表待刷新' : '发货成功', icon: refreshed === false ? 'none' : 'success' });

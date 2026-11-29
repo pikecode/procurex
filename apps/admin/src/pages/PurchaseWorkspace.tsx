@@ -1,3 +1,4 @@
+import { OrderEvidence, OrderEvidenceSummary } from '../components/OrderEvidence';
 import { modalWidth } from '../lib/theme';
 import { money } from '../lib/money';
 import { useEffect, useRef, useState } from 'react';
@@ -124,7 +125,7 @@ export default function PurchaseWorkspace({ user }: { user: User }) {
     <ListPage title="下货单" rows={list.rows.map(row => ({ ...row, status: row.returnedToStore ? 'RETURNED' : row.status, name: row.requestNo, storeName: stores.rows.find(store => store.id === row.storeId)?.name || row.storeId }))}
       loading={list.loading} error={list.error || stores.error} reload={refresh} create={canWrite && !command.blocked ? () => open('create') : undefined}
       filters={[{ key: 'status', label: '申请状态', options: ['PENDING_PROCUREMENT', 'PENDING_FUNDS', 'PENDING_FINANCE', 'CONFIRMED', 'PARTIAL_PUSHED', 'COMPLETED', 'RETURNED', 'CANCELED'].map(value => ({ value, label: value === 'RETURNED' ? '已退回门店' : workflowName(value) })) }, { key: 'storeId', label: '门店', options: stores.rows.map(store => ({ value: store.id, label: store.name })) }]}
-      columns={[{ title: '申请编号', dataIndex: 'requestNo', width: 205 }, { title: '门店', dataIndex: 'storeName', width: 170 },
+      columns={[{ title: '备注与凭证', width:260, render:(_,row)=><OrderEvidenceSummary groups={row.orderEvidence}/> }, { title: '申请编号', dataIndex: 'requestNo', width: 205 }, { title: '门店', dataIndex: 'storeName', width: 170 },
         { title: '状态', dataIndex: 'status', width: 125, render: value => <Tag>{value === 'RETURNED' ? '已退回门店' : workflowName(value)}</Tag> }, { title: '储值/挂账入账', dataIndex: 'paymentStatus', width: 130, render: accountFundingName },
         { title: '销售金额', dataIndex: 'salesGoodsAmount', width: 110 }, { title: '资金缺口', dataIndex: 'shortfallAmount', width: 110 },
         { title: '提交时间', dataIndex: 'submittedAt', width: 165, render: workflowTime }, { title: '操作', align: 'right' as const, width: 88, fixed: 'right', render: (_, row) => <RowActions ariaLabel={row.requestNo} actions={[{ key: 'view', label: '查看', icon: <Eye size={15} />, onClick: () => setParams({ request: row.id }) }]} /> }]} />
@@ -157,7 +158,7 @@ export default function PurchaseWorkspace({ user }: { user: User }) {
           <Popconfirm title={funds?.canConfirm ? '确认生成剩余供应商订单？' : '先生成资金充足的供应商订单，其余保留待办？'} onConfirm={async () => { if (await command.submit({ path: `/purchase-requests/${detail.id}/confirm`, method: 'POST', label: '确认采购', body: { expectedVersion: funds?.version ?? detail.version } })) { refresh(); message.success('已生成本次可下单的供应商订单'); } }} disabled={command.blocked}><Button type="primary" icon={<Check size={16} />} disabled={command.blocked || (!funds?.canConfirm && !funds?.canGenerateSome)}>确认并生成订单</Button></Popconfirm>
           {editable && <Button danger icon={<X size={16} />} disabled={command.blocked} onClick={() => open('reject')}>退回门店</Button>}</div>
         </>}
-        {detail.returnedToStore && <Alert type="warning" showIcon title="已退回门店，等待修改后重新提交" description={detail.rejectedReason} />}
+        <OrderEvidence groups={detail.orderEvidence} shipments={detail.supplierOrders.flatMap(order=>order.shipments??[])}/>{detail.returnedToStore && <Alert type="warning" showIcon title="已退回门店，等待修改后重新提交" description={detail.rejectedReason} />}
         {canConfirm && detail.canWithdraw && <div className="actions workflow-actions"><Button icon={<Undo2 size={16} />} disabled={command.blocked} onClick={() => { setWithdrawReason(''); setWithdrawing(true); }}>撤回采购确认</Button></div>}
         {!!detail.withdrawnOrders?.length && <Alert type="info" title={`历史撤回订单：${detail.withdrawnOrders.map(row => row.supplierOrderNo).join('、')}`} />}
         <Table rowKey="id" size="small" columns={itemColumns} dataSource={detail.items} scroll={{ x: 850 }} pagination={{ defaultPageSize: 10, showSizeChanger: true }} />

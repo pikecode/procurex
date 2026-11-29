@@ -86,9 +86,9 @@ test('formal workspace master-data reads are authorized and concurrent edits/bin
     assert.equal((await call(`/suppliers/${supplier.id}`, 'GET', undefined, ownSupplier)).body.data.bankAccount, '001234');
     const ownCatalog = (await call(`/suppliers/${supplier.id}/catalog`, 'GET', undefined, ownSupplier)).body.data;
     assert.deepEqual(ownCatalog.items.map((item: any) => item.id), [product.id]);
-    assert.equal(Object.hasOwn(ownCatalog.items[0], 'supplyPrice'), false);
-    assert.equal(Object.hasOwn(ownCatalog.items[0], 'supplyPriceVersionId'), false);
-    assert.deepEqual(Object.keys(ownCatalog.items[0]).sort(), ['id', 'isActive', 'name', 'sku', 'specification', 'unitName']);
+    assert.equal(Object.hasOwn(ownCatalog.items[0], 'supplyPrice'), true);
+    assert.equal(Object.hasOwn(ownCatalog.items[0], 'supplyPriceVersionId'), true);
+    assert.deepEqual(Object.keys(ownCatalog.items[0]).sort(), ['id', 'isActive', 'name', 'sku', 'specification', 'supplyPrice', 'supplyPriceVersionId', 'unitName']);
     assert.equal((await call(`/suppliers/${oldSupplier.id}/managed-products`, 'GET', undefined, ownSupplier)).status, 403);
     const managed = (await call(`/suppliers/${supplier.id}/managed-products`, 'GET', undefined, ownSupplier)).body.data;
     assert.equal(managed.items.length, 1); assert.equal(managed.items[0].supplyEnabled, true);
@@ -190,8 +190,8 @@ test('formal workspace master-data reads are authorized and concurrent edits/bin
     const preservedScope = existingScope;
     const preservedPrice = await db.priceVersion.create({ data: { scopeId: preservedScope.id, salesPrice: '12', supplyPrice: '10', effectiveAt: new Date(), revision: 2, reason: 'Archive retention fixture' } });
     const pricedCatalog = (await call(`/suppliers/${supplier.id}/catalog`, 'GET', undefined, ownSupplier)).body.data;
-    assert.equal('supplyPrice' in pricedCatalog.items[0], false);
-    assert.equal('supplyPriceVersionId' in pricedCatalog.items[0], false);
+    assert.equal('supplyPrice' in pricedCatalog.items[0], true);
+    assert.equal('supplyPriceVersionId' in pricedCatalog.items[0], true);
     const procurementCatalog = (await call(`/suppliers/${supplier.id}/catalog`)).body.data;
     assert.equal(procurementCatalog.items[0].supplyPrice, '10');
     assert.equal(procurementCatalog.items[0].supplyPriceVersionId, preservedPrice.id);

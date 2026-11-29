@@ -1,3 +1,4 @@
+import {orderEvidence,orderEvidenceInclude,type OrderEvidence} from '../common/order-evidence.js';
 import { synchronizePrepaymentSettlement } from '../supplier-prepayments/prepayment-settlement.js';
 import { randomInt } from 'node:crypto';
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
@@ -31,6 +32,7 @@ export type CreateReceiptInput = {
 export type ReceiptItemInput = {
   shipmentItemId: string;
   receivedQuantity: string;
+  hasException?: boolean;
 };
 
 export type ReceiptView = {
@@ -58,6 +60,7 @@ export type ReceiptItemView = {
 };
 
 export type ShipmentDetailView = {
+  orderEvidence?:OrderEvidence;
   receiptNormalLossOrder: boolean;
   nonDefaultSupplier?: boolean;
   receiptExceptionStatus: string | null;
@@ -147,13 +150,12 @@ export class ShipmentsService {
     }
 
     const names = await readUnitDisplayNames(this.database.client as Prisma.TransactionClient, shipment.items.map(item => item.orderItem.unitSnapshot));
-    return toShipmentDetailView(shipment, names);
+    return {...toShipmentDetailView(shipment, names),orderEvidence:orderEvidence(await this.database.client.shipment.findMany({...orderEvidenceInclude,where:{id}}))};
   }
 
   async createReceipt(shipmentId: string, input: CreateReceiptInput, scope?: { type: string; storeId?: string }, actorUserId?: string, transaction?: Prisma.TransactionClient): Promise<ReceiptView> {
-    if (input.normalLossOrder && input.hasException) throw new ConflictException({ code: 'RECEIPT_MODE_CONFLICT', message: '正常损耗和真实异常请分别登记；存在质量等异常时请选择异常收货' });
+    if (input.normalLossOrder && input.hasException && !input.items.some(item=>item.hasException)) throw new ConflictException({code:'RECEIPT_ITEM_EXCEPTION_REQUIRED',message:'混合收货请明确选择真实异常商品'});
     if (input.hasException === true && !input.note?.trim()) throw new ConflictException({ code: 'RECEIPT_NOTE_REQUIRED', message: '请填写异常收货备注' });
-    if (input.hasException === true && !input.evidenceFileIds?.length) throw new ConflictException({ code: 'RECEIPT_EVIDENCE_INVALID', message: '异常收货请上传收货凭证' });
     if (input.note !== undefined && (typeof input.note !== 'string' || input.note.trim().length > 500)) throw new ConflictException({ code: 'INVALID_RECEIPT_NOTE', message: '收货备注最多500字' });
     const shipment = await this.database.client.shipment.findUnique({
       where: {
@@ -243,14 +245,14 @@ export class ShipmentsService {
       const receiptLocked = Boolean(currentReceipt) && isReceiptItemLocked(shipmentItem.receiptItems);
       const previous = currentReceipt?.items.find(item => item.shipmentItemId === shipmentItem.id);
       const normalLossQuantity = receiptLocked && previous ? new Decimal(previous.normalLossQuantity)
-        : input.normalLossOrder ? new Decimal(shipmentItem.quantity).minus(receivedQuantity) : new Decimal(0);
+        : input.normalLossOrder && !item.hasException ? new Decimal(shipmentItem.quantity).minus(receivedQuantity) : new Decimal(0);
       if (receiptLocked && (!previous || !receivedQuantity.eq(previous.receivedQuantity))) {
         throw new ConflictException({ code: 'RECEIPT_REVISION_NOT_REPLACEABLE', message: 'Resolved or replenishment receipt quantities cannot be changed', details: { shipmentItemId: shipmentItem.id } });
       }
-      return { shipmentItem, receivedQuantity, normalLossQuantity, receiptLocked };
+      return { shipmentItem, receivedQuantity, normalLossQuantity, receiptLocked, hasException: !receiptLocked && (item.hasException === true || (!input.normalLossOrder && receivedQuantity.lt(shipmentItem.quantity))) };
     });
 
-    const hasException = input.hasException === true || receiptItems.some(item => !item.receiptLocked && !input.normalLossOrder && item.receivedQuantity.lt(item.shipmentItem.quantity));
+    const hasException = input.hasException === true || receiptItems.some(item => item.hasException);
     if (receiptItems.some(item => !item.receiptLocked && item.normalLossQuantity.gt(0)) && !input.note?.trim()) {
       throw new ConflictException({ code: 'LOSS_REASON_REQUIRED', message: '请填写本次正常损耗说明，确认按发货数量结算' });
     }
@@ -258,6 +260,8 @@ export class ShipmentsService {
       throw new ConflictException({ code: 'RECEIPT_NOTE_REQUIRED', message: '请填写异常收货备注' });
     }
     if (hasException && !input.evidenceFileIds?.length) throw new ConflictException({ code: 'RECEIPT_EVIDENCE_INVALID', message: '异常收货请上传收货凭证' });
+
+    if (!input.evidenceFileIds?.length) throw new ConflictException({ code: 'RECEIPT_EVIDENCE_INVALID', message: '请上传收货凭证' });
 
     const execute = async (tx: Prisma.TransactionClient) => {
       await lockPricePublication(tx);
@@ -301,7 +305,7 @@ export class ShipmentsService {
       });
       if (input.evidenceFileIds?.length) {
         const attached = await tx.fileObject.updateMany({
-          where: { id: { in: input.evidenceFileIds }, ownerId: actorUserId, purpose: 'RECEIPT', status: 'READY', mimeType: { in: ['image/jpeg', 'image/png'] }, receiptId: null, paymentId: null },
+          where: { id: { in: input.evidenceFileIds }, ownerId: actorUserId, purpose: 'RECEIPT', status: 'READY', mimeType: { in: ['image/jpeg', 'image/png'] }, sizeBytes: { lte: BigInt(10 * 1024 * 1024) }, receiptId: null, paymentId: null, rechargeId: null, clearingId: null, product: { is: null } },
           data: { receiptId: created.id },
         });
         if (attached.count !== input.evidenceFileIds.length) throw new ConflictException({ code: 'RECEIPT_EVIDENCE_INVALID', message: 'Receipt images are unavailable, incomplete, already linked or owned by another user' });
@@ -313,12 +317,13 @@ export class ShipmentsService {
           data: {
             receiptId: created.id,
             shipmentItemId: item.shipmentItem.id,
+            hasException: item.receiptLocked ? oldReceiptItemsByShipmentItemId.get(item.shipmentItem.id)?.hasException ?? false : item.hasException,
             receivedQuantity: item.receivedQuantity.toDecimalPlaces(6).toString(),
             normalLossQuantity: item.normalLossQuantity.toDecimalPlaces(6).toString(),
           },
         });
         const missingQuantity = new Decimal(item.shipmentItem.quantity).minus(item.receivedQuantity);
-        if (missingQuantity.gt(0) && !item.receiptLocked && !input.normalLossOrder) {
+        if (missingQuantity.gt(0) && item.hasException) {
           const discrepancy = await tx.discrepancy.create({
             data: {
               receiptItemId: createdReceiptItem.id,

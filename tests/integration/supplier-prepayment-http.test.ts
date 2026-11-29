@@ -17,7 +17,7 @@ for (const scenario of ['full', 'loss', 'short']) test(`cash order journey (${sc
  app.setGlobalPrefix('api/v1'); app.useGlobalFilters(new ApiExceptionFilter()); app.useGlobalInterceptors(new ResponseEnvelopeInterceptor());
  const db=app.get(DatabaseService).client;const code=randomUUID();const previous=process.env.PURCHASE_PREPAYMENT_ENABLED;process.env.PURCHASE_PREPAYMENT_ENABLED='true';
  try {
-  const store=await db.store.create({data:{code,name:code}});
+  const store=await db.store.create({data:{code,name:code,address:'原收货地址'}});
   const supplier=await db.supplier.create({data:{code,name:code,deliveryMode:'SELF',defaultSettlementMode:'COMPANY_TERM',defaultSettlementCycle:'IMMEDIATE'}});
   const template=await db.orderTemplate.create({data:{code,name:code}});
   await db.storeAccount.create({data:{storeId:store.id}});
@@ -30,6 +30,8 @@ for (const scenario of ['full', 'loss', 'short']) test(`cash order journey (${sc
   const generated=await app.get(PurchaseRequestsService).confirm(request.id,request.version);
   const order=await db.supplierOrder.findUniqueOrThrow({where:{id:generated.supplierOrderIds[0]!},include:{items:true}});
   assert.equal(order.prepaymentRuleSnapshot,PURCHASE_PREPAYMENT_RULE);
+  assert.equal((order.destinationSnapshot as any).address,'原收货地址');
+  await db.store.update({where:{id:store.id},data:{address:'审核后新地址'}});
   process.env.PURCHASE_PREPAYMENT_ENABLED='false';
   await app.listen(0,'127.0.0.1');const base=`http://127.0.0.1:${(app.getHttpServer().address() as AddressInfo).port}/api/v1`;
   const passwordHash=await hashPassword('cash-http-test-password');
@@ -40,6 +42,8 @@ for (const scenario of ['full', 'loss', 'short']) test(`cash order journey (${sc
    const r=await fetch(base+'/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({username:user.username,password:'cash-http-test-password',client:'WEB'})});assert.equal(r.status,201);return (await r.json() as any).data.accessToken as string;
   };
   const admin=await login('ADMIN'),supplierToken=await login('SUPPLIER',{scopeType:'SUPPLIER',supplierId:supplier.id}),finance=await login('HQ_FINANCE');
+  const destinationResponse=await fetch(`${base}/supplier-orders/${order.id}`,{headers:{authorization:`Bearer ${supplierToken}`}});
+  assert.equal(destinationResponse.status,200);assert.equal(((await destinationResponse.json() as any).data.destination).address,'原收货地址');
   const call=(token:string,action:string,body:object)=>fetch(`${base}/supplier-order-prepayments/${order.id}/${action}`,{method:'POST',headers:{authorization:`Bearer ${token}`,'content-type':'application/json'},body:JSON.stringify(body)});
   assert.equal((await call(finance,'claim',{expectedVersion:1})).status,403);
   assert.equal((await call(supplierToken,'claim',{expectedVersion:1})).status,403);
@@ -72,7 +76,11 @@ for (const scenario of ['full', 'loss', 'short']) test(`cash order journey (${sc
    if(batch===1){const rejected=await fetch(`${base}/supplier-orders/${order.id}/shipment-preview`,{method:'POST',headers:{authorization:`Bearer ${supplierToken}`,'content-type':'application/json'},body:JSON.stringify({expectedVersion:currentOrder.version,freight:'5.00',items:[{orderItemId:order.items[0]!.id,shipQuantity:'5',permanentlyReduceQuantity:'0'}]})});assert.equal(rejected.status,409);}
    const shipment=await command(`/supplier-orders/${order.id}/shipments`,supplierToken,{expectedVersion:currentOrder.version,freight:batch===0?'5.00':'0.00',...(shortSupply ? {completeDelivery:batch===1} : {}),note:shortSupply?'库存不足，剩余不再发货':'分批发货验收',items:[{orderItemId:order.items[0]!.id,shipQuantity:shortSupply?'4':'5',permanentlyReduceQuantity:'0'}]});
    const shipped=await db.supplierOrder.findUniqueOrThrow({where:{id:order.id}});
-   await command(`/shipments/${shipment.id}/receipts`,storeToken,{expectedOrderVersion:shipped.version,expectedReceiptRevision:0,...(normalLoss && batch===0 ? {normalLossOrder:true,note:'运输水分损耗，按实发5结算'} : {}),items:shipment.items.map((item:any)=>({shipmentItemId:item.id,receivedQuantity:shortSupply || normalLoss && batch===0?'4':'5'}))});
+   const receiptUpload=await fetch(base+'/files/upload-sessions',{method:'POST',headers:{authorization:`Bearer ${storeToken}`,'content-type':'application/json'},body:JSON.stringify({purpose:'RECEIPT',filename:'receipt.png',mimeType:'image/png',sizeBytes:bytes.length})});
+   assert.equal(receiptUpload.status,201);const receiptFile=(await receiptUpload.json() as any).data;
+   assert.equal((await fetch(`${base}/files/${receiptFile.id}/content`,{method:'POST',headers:{authorization:`Bearer ${storeToken}`,'content-type':'application/octet-stream','x-upload-token':receiptFile.uploadToken},body:bytes})).status,201);
+   assert.equal((await fetch(`${base}/files/${receiptFile.id}/complete`,{method:'POST',headers:{authorization:`Bearer ${storeToken}`}})).status,201);
+   await command(`/shipments/${shipment.id}/receipts`,storeToken,{evidenceFileIds:[receiptFile.id],expectedOrderVersion:shipped.version,expectedReceiptRevision:0,...(normalLoss && batch===0 ? {normalLossOrder:true,note:'运输水分损耗，按实发5结算'} : {}),items:shipment.items.map((item:any)=>({shipmentItemId:item.id,receivedQuantity:shortSupply || normalLoss && batch===0?'4':'5'}))});
   }
   if(shortSupply) await command(`/supplier-orders/${order.id}/confirm-receipt`,storeToken,{expectedVersion:(await db.supplierOrder.findUniqueOrThrow({where:{id:order.id}})).version});
   const completed=await db.supplierOrder.findUniqueOrThrow({where:{id:order.id},include:{shipments:true}});

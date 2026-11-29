@@ -66,7 +66,7 @@ Component({
     hide() { this.sequence = (this.sequence || 0) + 1; this.detailSequence = (this.detailSequence || 0) + 1; }
   },
   methods: {
-    async prepaymentChanged() { const id=this.data.selectedId; if(id) await this.open({currentTarget:{dataset:{id}}}); },
+    async prepaymentChanged() { const id=this.data.selectedId; await this.load(); if(id) await this.open({currentTarget:{dataset:{id}}}); this.triggerEvent("paymentchanged"); },
     async load() {
       this.syncDeliveryCommand();
       const sequence = this.sequence = (this.sequence || 0) + 1;

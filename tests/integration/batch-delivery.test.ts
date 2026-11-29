@@ -85,7 +85,7 @@ async function setup(db: PrismaClient, code: string, mode: Mode) {
       items: indices.map(index => ({ orderItemId: order.items[index]!.id, shipQuantity: amount, permanentlyReduceQuantity: '0' })) }, undefined, undefined, actor.id);
   };
   const receive = async (batch: Awaited<ReturnType<typeof ship>>, amount = '10') => receiving.createReceipt(batch.id, {
-    note: '到货核对',
+    note: '到货核对', evidenceFileIds: [(await proof('RECEIPT')).id],
     ...(batch.items.some(item => Number(amount) < Number(item.quantity)) ? { hasException: true, evidenceFileIds: [(await proof('RECEIPT')).id] } : {}),
     expectedOrderVersion: (await current()).version, expectedReceiptRevision: 0,
     items: batch.items.map(item => ({ shipmentItemId: item.id, receivedQuantity: amount })),
@@ -94,7 +94,7 @@ async function setup(db: PrismaClient, code: string, mode: Mode) {
 }
 
 test('quality receipt stores an exception at full quantity and exposes its remark and evidence to supplier', () => fixture('COMPANY_TERM', async f => {
-  const role = await f.db.role.findUniqueOrThrow({ where: { code: 'SUPPLIER' } });
+  const role = await f.db.role.upsert({where:{code:'SUPPLIER'},update:{},create:{code:'SUPPLIER',name:'供应商'}});
   await f.db.userRole.create({ data: { userId: f.actor.id, roleId: role.id } });
   await f.db.userScope.create({ data: { userId: f.actor.id, scopeType: 'SUPPLIER', supplierId: f.supplier.id } });
   const batch = await f.ship([0, 1]);
@@ -128,10 +128,10 @@ test('quality receipt stores an exception at full quantity and exposes its remar
   await assert.rejects(f.act('respond-receipt-exception', { receiptId: receipt.id, decision: 'HANDLED', reason: '图片过多', evidenceFileIds: Array.from({ length: 7 }, () => randomUUID()) }), /最多上传6张/);
   await f.db.fileObject.update({ where: { id: replyProof.id }, data: { status: 'UPLOADING' } });
   await assert.rejects(f.act('respond-receipt-exception', { receiptId: receipt.id, decision: 'HANDLED', reason: '上传未完成', evidenceFileIds: [replyProof.id] }), /未上传完成/);
-  const otherOwner = await f.db.user.findFirstOrThrow({ where: { id: { not: f.actor.id } }, select: { id: true } });
+  const otherOwner = await f.db.user.create({data:{username:`${f.actor.username}-foreign`,displayName:'他人凭证测试'}});
   await f.db.fileObject.update({ where: { id: replyProof.id }, data: { status: 'READY', ownerId: otherOwner.id } });
   try { await assert.rejects(f.act('respond-receipt-exception', { receiptId: receipt.id, decision: 'HANDLED', reason: '他人图片', evidenceFileIds: [replyProof.id] }), /不属于当前账号/); }
-  finally { await f.db.fileObject.update({ where: { id: replyProof.id }, data: { ownerId: f.actor.id } }); }
+  finally { await f.db.fileObject.update({ where: { id: replyProof.id }, data: { ownerId: f.actor.id } }); await f.db.user.delete({where:{id:otherOwner.id}}); }
   await assert.rejects(f.act('respond-receipt-exception', { receiptId: receipt.id, decision: 'HANDLED', reason: '错误用途凭证', evidenceFileIds: [invalidProof.id] }), /处理凭证无效/);
   assert.equal(await f.db.receiptExceptionReply.count({ where: { receiptId: receipt.id } }), 0);
   await assert.rejects(f.act('respond-receipt-exception', { receiptId: receipt.id, decision: 'HANDLED', reason: '重复凭证', evidenceFileIds: [replyProof.id, replyProof.id] }), /不同的处理凭证/);
@@ -444,7 +444,7 @@ test('supplier cannot use permanent quantity reduction to bypass bilateral compl
 test('normal loss preserves real receipts, settles shipment quantity, ignores unchanged products and reports scoped loss', () => fixture('COMPANY_TERM', async f => {
   const { ReportsService } = await import('../../apps/api/src/reports/reports.service.js');
   const batch = await f.ship([0, 1]);
-  const body = { normalLossOrder: true, note: '菌子运输水分损耗，确认按发货量结算', expectedOrderVersion: (await f.current()).version, expectedReceiptRevision: 0,
+  const body = { evidenceFileIds: [(await f.proof('RECEIPT')).id], normalLossOrder: true, note: '菌子运输水分损耗，确认按发货量结算', expectedOrderVersion: (await f.current()).version, expectedReceiptRevision: 0,
     items: batch.items.map((item, i) => ({ shipmentItemId: item.id, receivedQuantity: i === 0 ? '8' : '10' })) };
   await assert.rejects(f.receiving.createReceipt(batch.id, { ...body, note: '' }, undefined, f.actor.id), /损耗说明/);
   await assert.rejects(f.receiving.createReceipt(batch.id, { ...body, hasException: true }, undefined, f.actor.id), /真实异常/);
@@ -476,4 +476,40 @@ test('supplier short supply with explicit finish settles only supplied quantity 
   assert.equal(await f.db.receipt.count({ where: { shipment: { supplierOrderId: order.id }, hasException: true } }), 0);
   const items = await f.db.orderItem.findMany({ where: { supplierOrderId: order.id } });
   assert.ok(items.every(item => item.normalLossQuantity.eq(0) && item.closedQuantity.eq(6)));
+}));
+
+test('mixed receipt excludes normal-loss product from supplier shortage and settles it at shipped quantity', () => fixture('COMPANY_TERM', async f => {
+ const batch=await f.ship([0,1]);
+ const receipt=await f.receiving.createReceipt(batch.id,{normalLossOrder:true,note:'首项正常损耗，次项少收请处理',evidenceFileIds:[(await f.proof('RECEIPT')).id],expectedOrderVersion:(await f.current()).version,expectedReceiptRevision:0,items:batch.items.map((row,index)=>({shipmentItemId:row.id,receivedQuantity:'8',hasException:index===1}))},undefined,f.actor.id);
+ assert.equal(receipt.hasException,true);
+ const detail=await f.shipping.get(f.order.id);
+ assert.ok(detail.orderEvidence?.some(group=>group.note==='首项正常损耗，次项少收请处理'));
+ assert.equal(detail.shipments[0]!.receiptDifferences!.length,1);
+ const loss=await f.db.receiptItem.findUniqueOrThrow({where:{receiptId_shipmentItemId:{receiptId:receipt.id,shipmentItemId:batch.items[0]!.id}}});
+ assert.equal(loss.normalLossQuantity.toString(),'2');assert.equal(loss.hasException,false);
+ const real=await f.db.receiptItem.findUniqueOrThrow({where:{receiptId_shipmentItemId:{receiptId:receipt.id,shipmentItemId:batch.items[1]!.id}}});
+ assert.equal(real.normalLossQuantity.toString(),'0');assert.equal(real.hasException,true);
+ await f.act('respond-receipt-exception',{receiptId:receipt.id,decision:'ACCEPT_SHORTAGE',reason:'仅次项按实收结算'});
+ if((await f.current()).status!=='COMPLETED')await f.act('confirm-receipt');
+ const order=await f.current();assert.equal(order.status,'COMPLETED');assert.equal(order.salesGoodsAmount.toString(),'180');assert.equal(order.supplyGoodsAmount.toString(),'144');
+ const items=await f.db.orderItem.findMany({where:{supplierOrderId:order.id}});
+ assert.equal(items.reduce((sum,row)=>sum+Number(row.normalLossQuantity),0),2);
+}));
+
+test('mixed receipt can flag a full-quantity quality issue while keeping a different normal loss', () => fixture('COMPANY_TERM', async f => {
+ const batch=await f.ship([0,1]);
+ const result=await f.receiving.createReceipt(batch.id,{normalLossOrder:true,note:'首项损耗，次项足量但质量异常',evidenceFileIds:[(await f.proof('RECEIPT')).id],expectedOrderVersion:(await f.current()).version,expectedReceiptRevision:0,items:batch.items.map((row,index)=>({shipmentItemId:row.id,receivedQuantity:index===0?'8':'10',hasException:index===1}))},undefined,f.actor.id);
+ const detail=await f.shipping.get(f.order.id);assert.equal(detail.shipments[0]!.receiptDifferences!.length,1);assert.equal(detail.shipments[0]!.receiptDifferences![0]!.missingQuantity,'0');
+ await f.act('respond-receipt-exception',{receiptId:result.id,decision:'HANDLED',reason:'质量问题已处理'});
+ await f.act('confirm-receipt-exception',{receiptId:result.id,reason:'门店确认质量问题解决'});
+ await f.act('confirm-receipt');
+ assert.equal((await f.current()).salesGoodsAmount.toString(),'200');
+}));
+
+test('normal receipts require a new ready proof, and no-evidence rejection leaves order and receipt unchanged', () => fixture('COMPANY_TERM', async f => {
+ const batch=await f.ship([0,1]);const before=await f.current();
+ await assert.rejects(f.receiving.createReceipt(batch.id,{expectedOrderVersion:before.version,expectedReceiptRevision:0,items:batch.items.map(row=>({shipmentItemId:row.id,receivedQuantity:'10'}))},undefined,f.actor.id),/收货凭证/);
+ assert.equal(await f.db.receipt.count({where:{shipmentId:batch.id}}),0);assert.equal((await f.current()).version,before.version);
+ await f.receive(batch);
+ assert.equal(await f.db.receipt.count({where:{shipmentId:batch.id}}),1);
 }));

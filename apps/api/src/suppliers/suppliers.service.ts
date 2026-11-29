@@ -43,6 +43,7 @@ export type SupplierManagedProductView = {
   name: string;
   sku: string | null;
   specification: string | null;
+  storageCondition: string | null;
   categoryId: string;
   categoryName: string;
   categoryParentId: string | null;
@@ -113,7 +114,7 @@ export class SuppliersService {
     });
     const prices = new Map((await this.productPrices(this.database.client, id)).map(item => [item.productId, item.supplyPrice]));
     return { supplierId: id, items: links.map(link => ({
-      id: link.productId, name: link.product.name, sku: link.product.sku, specification: link.product.specification,
+      id: link.productId, name: link.product.name, sku: link.product.sku, specification: link.product.specification, storageCondition: link.product.storageCondition,
       categoryId: link.product.categoryId, categoryName: link.product.category.name,
       categoryParentId: link.product.category.parentId, categoryParentName: link.product.category.parent?.name ?? null,
       unitName: link.product.baseUnit.name, productActive: link.product.isActive, supplyEnabled: link.supplyEnabled,
@@ -139,7 +140,7 @@ export class SuppliersService {
       });
       const price = await effectivePriceVersion(tx, productId, supplierId, new Date());
       return { supplierId, id: updated.productId, name: updated.product.name, sku: updated.product.sku,
-        specification: updated.product.specification, unitName: updated.product.baseUnit.name,
+        specification: updated.product.specification, storageCondition: updated.product.storageCondition, unitName: updated.product.baseUnit.name,
         categoryId: updated.product.categoryId, categoryName: updated.product.category.name,
         categoryParentId: updated.product.category.parentId, categoryParentName: updated.product.category.parent?.name ?? null,
         imageFile: updated.product.imageFile ? { id: updated.product.imageFile.id, filename: updated.product.imageFile.filename, mimeType: updated.product.imageFile.mimeType, sizeBytes: updated.product.imageFile.sizeBytes.toString() } : null,

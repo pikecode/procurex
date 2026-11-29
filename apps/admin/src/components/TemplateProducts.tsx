@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Alert, Button, Form, Input, InputNumber, Radio, Table, Tabs, Tooltip, Tree } from 'antd';
+import { useEffect, useState } from 'react';
+import { Alert, Button, Form, Input, InputNumber, Radio, Select, Switch, Table, Tabs, Tooltip, Tree } from 'antd';
 import { Settings2, Trash2 } from 'lucide-react';
 import { type CatalogProduct, type CatalogSupplier, type Named, type TemplateDetail, type TemplateItem } from '../lib/catalogTypes';
 import './TemplateProducts.css';
@@ -26,9 +26,13 @@ function MarginCell({ cost, sale }: { cost: string | null; sale: string | null }
   return <span className={margin < 0 ? 'template-margin-negative' : undefined}>{margin.toFixed(2)}%</span>;
 }
 
-export function TemplateProducts({ products, suppliers, categories, units, detail, disabled = false, dirty }: { products: CatalogProduct[]; suppliers: CatalogSupplier[]; categories: (Named & { parentId?: string | null })[]; units: Named[]; detail: TemplateDetail | null; disabled?: boolean; dirty: boolean }) {
+export function TemplateProducts({ products, suppliers, categories, units, detail, disabled = false, dirty, initialAbnormalOnly = false }: { products: CatalogProduct[]; suppliers: CatalogSupplier[]; categories: (Named & { parentId?: string | null })[]; units: Named[]; detail: TemplateDetail | null; disabled?: boolean; dirty: boolean; initialAbnormalOnly?:boolean }) {
   const form = Form.useFormInstance();
   const [view, setView] = useState('selected'); const [category, setCategory] = useState<string>(); const [search, setSearch] = useState('');
+  const [supplierFilter,setSupplierFilter]=useState<string>(),[abnormalOnly,setAbnormalOnly]=useState(initialAbnormalOnly);
+  useEffect(()=>setAbnormalOnly(initialAbnormalOnly),[detail?.id,initialAbnormalOnly]);
+  const primaryOf=(item:TemplateItem)=>[...item.suppliers].sort((a,b)=>a.priority-b.priority||a.supplierId.localeCompare(b.supplierId))[0]?.supplierId;
+  const abnormal=(item:TemplateItem)=>{const product=products.find(row=>row.id===item.productId),primary=primaryOf(item),supplier=suppliers.find(row=>row.id===primary);return !product?.isActive||!primary||!product.supplierIds?.includes(primary)||!supplier||supplier.status!=='ACTIVE'||supplier.isArchived;};
   const [expanded, setExpanded] = useState<React.Key[]>([]);
   const items: TemplateItem[] = Form.useWatch('items', { form, preserve: true }) || [];
   const selectedIds = new Set(items.map(item => item.productId));
@@ -63,7 +67,7 @@ export function TemplateProducts({ products, suppliers, categories, units, detai
   return <>
     <Tabs activeKey={view} onChange={value => { setView(value); setCategory(undefined); setSearch(''); }} items={[{ key: 'selected', label: `已选商品 (${items.length})` }, { key: 'available', label: '待添加商品' }]} />
     <div className="template-product-picker"><aside><Tree blockNode defaultExpandAll selectedKeys={[category || 'all']} onSelect={keys => setCategory(keys[0] && keys[0] !== 'all' ? String(keys[0]) : undefined)} treeData={tree} titleRender={node => <span title={String(node.title)}>{node.title}</span>} /></aside><div className="template-product-content">
-    <div className="filter-bar"><Input.Search aria-label="搜索模板商品" placeholder="商品名称 / 货号" value={search} onChange={event => setSearch(event.target.value)} /></div>
+    <div className="filter-bar"><Select allowClear placeholder="首选供应商" style={{width:180}} value={supplierFilter} onChange={setSupplierFilter} options={suppliers.map(row=>({value:row.id,label:row.name}))}/><span>仅配置异常 <Switch checked={abnormalOnly} onChange={setAbnormalOnly}/></span><Input.Search aria-label="搜索模板商品" placeholder="商品名称 / 货号" value={search} onChange={event => setSearch(event.target.value)} /></div>
     {view === 'selected' ? <>
     <Form.List name="items">{(fields, { remove }) => <>
       <Table className="template-products-table" size="small" rowKey={field => items[field.name]?.productId || field.key} expandable={{ showExpandColumn: false, expandedRowKeys: expanded, onExpandedRowsChange: keys => setExpanded([...keys]), expandedRowRender: field => {
@@ -78,12 +82,13 @@ export function TemplateProducts({ products, suppliers, categories, units, detai
           { title: '门店销售价', width: 170, render: (_, link, supplierIndex) => <Form.Item name={[field.name, 'suppliers', supplierIndex, 'salesPrice']} style={{ marginBottom: 0 }} rules={[{ required: true, message: '请填写门店销售价' }, { validator: async (_, value) => { if (!/^\d{1,14}(\.\d{1,2})?$/.test(String(value))) throw new Error('最多两位小数'); } }]}><InputNumber aria-label={`门店销售价${product?.name || ''}${suppliers.find(row => row.id === link.supplierId)?.name || ''}`} stringMode min="0" precision={2} prefix="¥" disabled={disabled} placeholder={money(salePriceOf(item, product, link))} /></Form.Item> },
           { title: '预估毛利', width: 110, align: 'right' as const, render: (_, link) => <MarginCell cost={supplyPriceOf(product, link)} sale={salePriceOf(item, product, link)} /> },
         ]} />;
-        return <div className="template-expanded">
+        return <div className="template-expanded"><Select mode="multiple" style={{width:'100%'}} disabled={disabled} placeholder="关联供应商（移除无效供应商或添加候选）" value={item.suppliers.map(link=>link.supplierId)} onChange={ids=>{const retained=item.suppliers.filter(link=>ids.includes(link.supplierId));const max=Math.max(-10,...item.suppliers.map(link=>link.priority));form.setFieldValue(['items',field.name,'suppliers'],[...retained,...ids.filter(id=>!retained.some(link=>link.supplierId===id)).map((supplierId,index)=>({supplierId,priority:max+(index+1)*10,salesPrice:product?.supplierPurchasePrices?.find(price=>price.supplierId===supplierId)?.supplyPrice??product?.defaultSalesPrice}))]);}} options={suppliers.filter(row=>item.suppliers.some(link=>link.supplierId===row.id)||(!row.isArchived&&row.status==='ACTIVE'&&product?.supplierIds?.includes(row.id))).map(row=>({value:row.id,label:row.name}))}/>
+
           <div className="template-section-title"><span className="template-section-product">{product?.name}</span><span>供应商价格配置 · {item?.suppliers.length || 0} 家</span></div>
           {!item?.suppliers.length && <Alert type="warning" title="该商品尚未关联有效供应商，请先到商品管理中维护" showIcon />}
           {priceTable}
         </div>;
-      }}} dataSource={fields.filter(field => { const product = products.find(row => row.id === items[field.name]?.productId); return product ? matches(product) : !category && !search; })} pagination={{ defaultPageSize: 10, showSizeChanger: true, pageSizeOptions: [10, 20, 50, 100] }} scroll={{ x: 980 }} tableLayout="fixed" columns={[
+      }}} dataSource={fields.filter(field => { const product = products.find(row => row.id === items[field.name]?.productId); const item=items[field.name];return (!supplierFilter||primaryOf(item)===supplierFilter)&&(!abnormalOnly||abnormal(item))&&(product ? matches(product) : !category && !search); })} pagination={{ defaultPageSize: 10, showSizeChanger: true, pageSizeOptions: [10, 20, 50, 100] }} scroll={{ x: 980 }} tableLayout="fixed" columns={[
         { title: '商品名称', width: 210, ellipsis: true, render: (_, field) => { const name = products.find(product => product.id === items[field.name]?.productId)?.name || '—'; return <span title={name}>{name}</span>; } },
         { title: '商品分类', width: 120, ellipsis: true, render: (_, field) => { const product = products.find(row => row.id === items[field.name]?.productId); const name = categories.find(row => row.id === product?.categoryId)?.name || '—'; return <span title={name}>{name}</span>; } },
         { title: '销售单位', width: 76, render: (_, field) => { const product = products.find(row => row.id === items[field.name]?.productId); return units.find(row => row.id === product?.baseUnitId)?.name || '—'; } },
@@ -93,7 +98,7 @@ export function TemplateProducts({ products, suppliers, categories, units, detai
           const item = items[field.name];
           const primary = [...(item?.suppliers || [])].sort((a, b) => a.priority - b.priority || a.supplierId.localeCompare(b.supplierId))[0]?.supplierId;
           const primaryName = suppliers.find(row => row.id === primary)?.name;
-          return item?.suppliers.length ? <span className="template-primary-supplier" title={primaryName}>{primaryName || '—'}</span> : <span className="template-matrix-na">未关联供应商</span>;
+          return item?.suppliers.length ? <span className="template-primary-supplier" title={primaryName}>{primaryName || '—'}{abnormal(item)&&<strong style={{color:'#c43b24'}}> · 待处理</strong>}</span> : <span className="template-matrix-na">未关联供应商</span>;
         } },
         { title: '供应商数', width: 82, align: 'center', render: (_, field) => `${items[field.name]?.suppliers.length || 0} 家` },
         { title: '操作', align: 'right' as const, width: 132, fixed: 'right', render: (_, field) => { const productId = items[field.name]?.productId; return <div className="template-product-actions"><Button disabled={disabled} type="link" icon={<Settings2 size={15} />} onClick={() => setExpanded(current => current.includes(productId) ? current.filter(key => key !== productId) : [...current, productId])}>{expanded.includes(productId) ? '收起' : '配置价格'}</Button><Tooltip title="移除商品"><Button disabled={disabled} type="text" danger aria-label="移除商品" icon={<Trash2 size={16} />} onClick={() => remove(field.name)} /></Tooltip></div>; } },

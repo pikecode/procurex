@@ -29,6 +29,25 @@ function ProductImage({ id }: { id: string | null }) {
 }
 export default function Products({ user }: { user: User }) {
   const data = useRows<Product>('/products'); const categories = useRows<Category>('/categories'); const units = useRows<Named>('/units'); const brands = useRows<Named>('/brands');
+  const templates=useRows<{id:string;name:string;version:number;isArchived:boolean}>(hasRole(user,'ADMIN','PURCHASER')?'/templates':null);
+  const supplierOptions=useRows<{id:string;name:string;status:string;isArchived:boolean}>(hasRole(user,'ADMIN','PURCHASER')?'/suppliers':null);
+  const [selectedProducts,setSelectedProducts]=useState<string[]>([]),[batchMode,setBatchMode]=useState<'category'|'templates'|null>(null),[batchCategory,setBatchCategory]=useState<string>(),[batchTemplates,setBatchTemplates]=useState<string[]>([]),[batchSupplier,setBatchSupplier]=useState<string>(),[batchPrice,setBatchPrice]=useState(''),[batchError,setBatchError]=useState(''),[batchBusy,setBatchBusy]=useState(false),[batchPreview,setBatchPreview]=useState<{templateId:string;added:number;skipped:number}[]>();
+  const batchLock=useRef(false);
+  async function saveBatch(preview=false){
+    if(batchLock.current)return;batchLock.current=true;setBatchBusy(true);setBatchError('');
+    try{
+      if(!selectedProducts.length||selectedProducts.length>100)throw new Error('请选择1至100个商品');
+      if(batchMode==='category'){
+        if(!batchCategory)throw new Error('请选择分类');
+        await request('/products/batch-category',{method:'POST',body:{categoryId:batchCategory,items:selectedProducts.map(id=>({id,expectedVersion:data.rows.find(row=>row.id===id)?.version}))}});
+      }else{
+        if(!batchTemplates.length||!batchSupplier||!/^\d{1,14}(?:\.\d{1,2})?$/.test(batchPrice))throw new Error('请选择模板、供应商并填写最多2位小数的门店销售价');
+        const result=await request<{results:{templateId:string;added:number;skipped:number}[]}>('/templates/batch-associate',{method:'POST',body:{templates:batchTemplates.map(id=>({id,expectedVersion:templates.rows.find(row=>row.id===id)?.version})),productIds:selectedProducts,supplierId:batchSupplier,salesPrice:batchPrice,preview}});
+        if(preview){setBatchPreview(result.results);return;}
+      }
+      setBatchMode(null);setSelectedProducts([]);setBatchPreview(undefined);data.reload();templates.reload();message.success('批量操作完成');
+    }catch(e){setBatchError((e as Error).message);setBatchPreview(undefined);}finally{batchLock.current=false;setBatchBusy(false);}
+  }
   const writable = hasRole(user, 'ADMIN', 'PURCHASER'); const [editing, setEditing] = useState<Product | null | undefined>();
   const [saving, setSaving] = useState(false); const [uploading, setUploading] = useState(false);
   const [error, setError] = useState(''); const lock = useRef(false); const [form] = Form.useForm();
@@ -151,6 +170,7 @@ const useNarrow = () => { const [narrow, setNarrow] = useState(() => typeof wind
           <div className="actions">
             <span className="product-scope">{activeCategoryName ? `分类：${activeCategoryName}` : `全部 ${data.rows.length} 个商品`}</span>
             <Tooltip title="刷新列表"><Button aria-label="刷新列表" icon={<RefreshCw size={16} />} onClick={() => { data.reload(); categories.reload(); }} loading={data.loading} /></Tooltip>
+            {writable && <><Button disabled={!selectedProducts.length||batchBusy} onClick={()=>{setBatchMode('category');setBatchError('');setBatchPreview(undefined);}}>批量改分类（{selectedProducts.length}）</Button><Button disabled={!selectedProducts.length||batchBusy} onClick={()=>{setBatchMode('templates');setBatchError('');setBatchPreview(undefined);}}>关联模板（{selectedProducts.length}）</Button></>}
             {writable && <Button type="primary" icon={<Plus size={16} />} onClick={() => edit(null)}>新增</Button>}
           </div>
         </div>
@@ -162,7 +182,7 @@ const useNarrow = () => { const [narrow, setNarrow] = useState(() => typeof wind
           <Tooltip title="重置筛选"><Button aria-label="重置筛选" icon={<RefreshCw size={16} />} onClick={resetFilters} /></Tooltip>
         </div>
         {data.error && <Alert type="error" showIcon title={data.error} action={<Button size="small" onClick={data.reload}>重试</Button>} />}
-        <Table<Product> rowKey="id" size="small" loading={data.loading} dataSource={filtered} scroll={narrow ? undefined : { x: 720 }}
+        <Table<Product> rowSelection={writable?{selectedRowKeys:selectedProducts,preserveSelectedRowKeys:true,onChange:keys=>setSelectedProducts(keys.map(String))}:undefined} rowKey="id" size="small" loading={data.loading} dataSource={filtered} scroll={narrow ? undefined : { x: 720 }}
           locale={{ emptyText: <Empty description={keyword || status !== 'all' ? '没有符合条件的商品' : '该分类下还没有商品'} /> }}
           pagination={{ current: Math.min(page, Math.max(1, Math.ceil(filtered.length / size))), pageSize: size, showSizeChanger: true,
             pageSizeOptions: [10, 20, 50, 100], showTotal: total => `共 ${total} 条`,
@@ -177,6 +197,7 @@ const useNarrow = () => { const [narrow, setNarrow] = useState(() => typeof wind
               { title: '状态', width: 72, render: (_: unknown, row: Product) => <Tag color={row.isActive ? 'green' : 'default'}>{row.isActive ? '启用' : '停用'}</Tag> },
             ]),
             { title: '操作', align: 'right' as const, width: 168, fixed: narrow ? undefined : 'right', render: (_, row) => <RowActions ariaLabel={row.name} actions={[
+              writable && { key: 'templates', label: '关联模板', onClick: () => {setSelectedProducts([row.id]);setBatchMode('templates');setBatchError('');setBatchPreview(undefined);} },
               { key: 'edit', label: writable ? '编辑' : '查看', icon: <Pencil size={15} />, onClick: () => edit(row) },
               writable && { key: 'delete', label: '删除', icon: <Trash2 size={15} />, danger: true,
                 confirm: { title: `删除“${row.name}”？`, description: '删除后自动移出订货模板并停止订购；历史订单和价格保留。有未完成业务时不能删除。' },
@@ -185,6 +206,18 @@ const useNarrow = () => { const [narrow, setNarrow] = useState(() => typeof wind
           ]} />
       </div>
     </section>
+    <Modal title={batchMode==='category'?'批量修改分类':'批量关联模板'} open={!!batchMode} onCancel={()=>{if(!batchBusy)setBatchMode(null);}} onOk={()=>void saveBatch(false)} okText="确认修改" confirmLoading={batchBusy} okButtonProps={{disabled:batchMode==='templates'&&!batchPreview}}>
+      {(batchError||templates.error||supplierOptions.error)&&<Alert type="error" title={batchError||templates.error||supplierOptions.error}/>}
+      <p>已选择 {selectedProducts.length} 个商品；包含其他分页中已选商品。</p>
+      {batchMode==='category'?<Select style={{width:'100%'}} value={batchCategory} onChange={setBatchCategory} options={categories.rows.map(row=>({value:row.id,label:row.name}))}/>:<>
+      <p>已有模板商品保持不变，仅新增未关联商品。供应商与门店销售价由本次明确选择。</p>
+      <Select mode="multiple" placeholder="选择一个或多个模板" style={{width:'100%'}} value={batchTemplates} onChange={value=>{setBatchTemplates(value);setBatchPreview(undefined);}} options={templates.rows.filter(row=>!row.isArchived).map(row=>({value:row.id,label:row.name}))}/>
+      <Select placeholder="选择供货商" style={{width:'100%',marginTop:12}} value={batchSupplier} onChange={value=>{setBatchSupplier(value);setBatchPreview(undefined);}} options={supplierOptions.rows.filter(row=>row.status==='ACTIVE'&&!row.isArchived).map(row=>({value:row.id,label:row.name}))}/>
+      <InputNumber stringMode min="0" precision={2} placeholder="门店销售价" value={batchPrice} onChange={value=>{setBatchPrice(String(value??''));setBatchPreview(undefined);}}/>
+      <Button disabled={batchBusy} onClick={()=>void saveBatch(true)}>预览影响范围</Button>
+      {batchPreview?.map(row=><p key={row.templateId}>{templates.rows.find(template=>template.id===row.templateId)?.name}：新增{row.added}项，已有跳过{row.skipped}项</p>)}
+      </>}
+    </Modal>
     <Modal className="product-editor" title={`${writable ? editing ? '编辑' : '新增' : '查看'}商品`} open={editing !== undefined} width={modalWidth.wide} style={{ top: 24 }} onOk={() => save()} okText="保存" cancelText="取消" footer={!writable ? null : undefined}
       confirmLoading={saving} okButtonProps={{ disabled: uploading || Boolean(referencesError) || categories.loading || units.loading || brands.loading }} closable={!saving && !uploading} maskClosable={!saving && !uploading} keyboard={!saving && !uploading} onCancel={() => { if (!saving && !uploading) setEditing(undefined); }}>
       {(error || referencesError) && <Alert type="error" title={error || referencesError} showIcon />}

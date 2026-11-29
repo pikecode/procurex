@@ -38,7 +38,7 @@ async function attachAccountEvidence(tx: Prisma.TransactionClient, input: { evid
   if (updated.count !== ids.length) throw new ConflictException({ code: 'ACCOUNT_EVIDENCE_INVALID', message: 'Account evidence must be owned, ready and unused' });
 }
 
-export type StoreView = Pick<Store, 'groupName' | 'storeType' | 'receiptAddress' | 'receiptContactName' | 'receiptContactPhone'> & {
+export type StoreView = { templateName?: string | null } & Pick<Store, 'groupName' | 'storeType' | 'receiptAddress' | 'receiptContactName' | 'receiptContactPhone'> & {
   id: string;
   code: string;
   name: string;
@@ -207,10 +207,11 @@ export class StoresService {
   async listStores(storeIds?: string[]): Promise<StoreView[]> {
     const stores = await this.database.client.store.findMany({
       ...(storeIds ? { where: { id: { in: storeIds } } } : {}),
+      include: {bindings:{where:{expiredAt:null},orderBy:{effectiveAt:'desc'},take:1,include:{template:{select:{name:true}}}}},
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     });
 
-    return stores.map(toStoreView);
+    return stores.map(store=>({...toStoreView(store),templateName:store.bindings[0]?.template.name??null}));
   }
 
   async getStore(id: string): Promise<StoreView> {

@@ -1,7 +1,7 @@
 <test-context wx:if="{{director}}" />
 <wxs src="../../utils/labels.wxs" module="labels" />
 <view class="report-page">
-  <block wx:if="{{detailOrder}}">
+  <block wx:if="{{detailOrder}}"><order-evidence groups="{{detailOrder.orderEvidence}}"/>
     <view class="report-detail-nav"><button class="text-button" bindtap="closeOrder">‹ 返回{{selectedStatement ? '结算单' : '报表'}}</button><text>订单详情</text></view>
     <view class="report-panel"><view class="order-heading"><text>{{detailOrder.storeName}}</text><text class="status order-state {{labels.orderTone(detailOrder.status)}}">{{labels.status(detailOrder.status)}}</text></view><text class="detail-line">{{detailOrder.supplierName}}</text><document-no value="{{detailOrder.supplierOrderNo}}" /><supplier-price-notice visible="{{detailOrder.nonDefaultSupplier && !supplierRole}}" /><text class="muted">{{detailOrder.settlementMode === 'SUPPLIER_TERM' ? '供应商账期' : detailOrder.settlementMode === 'COMPANY_TERM' ? '公司账期' : detailOrder.settlementMode === 'CREDIT' ? '挂账' : '储值'}}</text></view>
     <view class="report-panel"><view class="report-heading"><text>商品清单</text><text>{{detailOrder.items.length}} 种</text></view><view class="report-product" wx:for="{{detailOrder.items}}" wx:key="id"><product-card product="{{item}}" variant="compact"><text class="product-name">{{item.productName}}</text><view class="product-detail">订购 {{labels.quantity(item.quantity)}} · 已发 {{labels.quantity(item.shippedQuantity)}} · 实收 {{labels.quantity(item.receivedQuantity)}} {{item.unitName}}</view><text class="muted">{{supplierRole ? '供货单价' : '销售价格'}} ¥{{labels.money(supplierRole ? item.supplyUnitPrice : item.salesUnitPrice)}}</text></product-card></view></view>

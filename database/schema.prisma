@@ -819,6 +819,7 @@ model RequestItem {
 }
 
 model SupplierOrder {
+  destinationSnapshot Json?
   nonDefaultSupplier Boolean @default(false)
   withdrawnAt DateTime? @db.Timestamptz(6)
   withdrawnReason String? @db.VarChar(300)
@@ -1051,6 +1052,7 @@ model ReceiptExceptionReply {
 }
 
 model ReceiptItem {
+  hasException Boolean @default(false)
   id               String       @id @default(uuid()) @db.Uuid
   receiptId        String       @db.Uuid
   shipmentItemId   String       @db.Uuid
@@ -1537,4 +1539,34 @@ model PriceManagementBatch {
   publishedAt DateTime? @db.Timestamptz(6)
 
   @@index([actorUserId, createdAt])
+}
+
+// Review proposals remain separate from effective master data until an atomic approval.
+model MasterDataChangeRequest {
+  id String @id @default(uuid()) @db.Uuid
+  kind String @db.VarChar(32)
+  targetId String @db.Uuid
+  applicantId String @db.Uuid
+  applicantName String @db.VarChar(120)
+  targetName String @db.VarChar(200)
+  status String @default("PENDING") @db.VarChar(20)
+  before Json
+  proposed Json
+  reviewerId String? @db.Uuid
+  reviewerName String? @db.VarChar(120)
+  reason String? @db.VarChar(500)
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  reviewedAt DateTime? @db.Timestamptz(6)
+  @@index([status, createdAt])
+  @@index([applicantId, createdAt])
+}
+
+model TemplateConfigurationNotice {
+  id String @id @default(uuid()) @db.Uuid
+  templateId String @db.Uuid
+  productId String @db.Uuid
+  productName String @db.VarChar(200)
+  reason String @db.VarChar(200)
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  @@unique([templateId, productId])
 }

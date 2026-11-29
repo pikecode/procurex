@@ -56,3 +56,6 @@ skills-lock.json
 
 # Local mini-program upload receipts and logs
 /var/releases/
+
+# Local 1128 test logs, compiler output and comparison reports
+/var/1128-validation/

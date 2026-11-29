@@ -1,9 +1,11 @@
 <view class="product-card {{variant}}">
-  <view class="product-media" bindtap="previewImage">
+  <view class="product-media" bindtap="openDetail">
     <image wx:if="{{product.imageUrl}}" src="{{product.imageUrl}}" mode="aspectFit" />
     <view wx:else class="missing-image" data-id="{{product.id}}" bindtap="retryImage">
       <text>{{product.imageFailed ? '图片加载失败，点此重试' : product.imageLoading ? '图片加载中' : '暂无图片'}}</text>
     </view>
   </view>
-  <view class="product-content"><slot /></view>
+  <view class="product-content"><button wx:if="{{product.categoryId || product.categoryName}}" class="product-detail-link" bindtap="openDetail">查看商品详情 ›</button><slot /></view>
 </view>
+
+<view wx:if="{{detailOpen}}" class="product-detail-mask" catchtap="closeDetail"><view class="product-detail-sheet" catchtap="stopTap"><button bindtap="closeDetail">关闭详情</button><image wx:if="{{product.imageUrl}}" src="{{product.imageUrl}}" mode="aspectFit" bindtap="previewImage"/><view class="product-detail-name">{{product.name || product.productName}}</view><view>分类：{{product.categoryName || '未配置'}}</view><view>销售单位：{{product.unitName || product.salesUnitName || '未配置'}}</view><view>规格：{{product.specification || '未配置'}}</view><view>储存条件：{{product.storageCondition || '未配置'}}</view></view></view>

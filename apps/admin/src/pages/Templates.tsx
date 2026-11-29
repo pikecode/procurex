@@ -8,12 +8,13 @@ import { request } from '../lib/api';
 import { useRows } from '../lib/useRows';
 import { type CatalogProduct, type CatalogSupplier, type Named, type Template, type TemplateDetail, type TemplateItem } from '../lib/catalogTypes';
 import { type TemplateCycleOverride } from '../lib/templateCycleOverrides';
-import { selectTemplateSuppliers } from '../lib/templateSuppliers';
+
 
 type Mode = 'edit' | 'products' | 'settlement' | 'copy' | 'archive';
 const titles = { edit: '编辑模板', products: '配置商品', settlement: '结算配置', copy: '复制模板', archive: '归档模板' };
 export default function Templates() {
   const screens = Grid.useBreakpoint();
+  const issues=useRows<{templateId:string;productId:string;productName:string;reason:string}>('/templates/configuration-issues');
   const data = useRows<Template>('/templates'); const stores = useRows<Named>('/stores');
   const products = useRows<CatalogProduct>('/products'); const suppliers = useRows<CatalogSupplier>('/suppliers');
   const categories = useRows<Named>('/categories'); const units = useRows<Named>('/units');
@@ -32,16 +33,8 @@ export default function Templates() {
     const product = products.rows.find(row => row.id === item.productId);
     return link.salesPrice ?? product?.supplierPurchasePrices?.find(row => row.supplierId === link.supplierId)?.supplyPrice ?? item.salesPrice ?? item.initialSalesPrice ?? product?.defaultSalesPrice;
   };
-  const inheritProductSuppliers = (item: TemplateItem): TemplateItem => {
-    const product = products.rows.find(row => row.id === item.productId);
-    if (!product) return item;
-    const supplierIds = (product?.supplierIds || []).filter(id => {
-      const supplier = suppliers.rows.find(row => row.id === id);
-      return supplier && !supplier.isArchived && supplier.status === 'ACTIVE' && product.supplierPurchasePrices?.some(price => price.supplierId === id);
-    });
-    const links = selectTemplateSuppliers(item.suppliers || [], supplierIds).map(link => ({ ...link, salesPrice: supplierPrice(item, link) }));
-    return { ...item, salesPrice: links[0]?.salesPrice ?? item.salesPrice ?? item.initialSalesPrice ?? product.defaultSalesPrice, suppliers: links };
-  };
+  // Keep saved priorities, even when a supplier is invalid. Opening an editor must never promote a fallback.
+  const inheritProductSuppliers = (item: TemplateItem): TemplateItem => ({...item,suppliers:item.suppliers.map(link=>({...link,salesPrice:supplierPrice(item,link)}))});
   const edit = async (next: Mode, row?: Template) => {
     const sequence = ++generation.current; setSourceId(row?.id); setMode(next); setOpen(true); setError(''); setDetail(null); setLoading(!!row);
     form.resetFields(); form.setFieldsValue({ name: '', tag: '', remark: '', storeIds: [], items: [], rows: [] }); initial.current = JSON.stringify(form.getFieldsValue(true));
@@ -100,7 +93,7 @@ export default function Templates() {
         }
         await request(`/templates/${detail.id}/configuration`, { method: 'PUT', body: { ...metadata, expectedVersion: detail.version, storeIds: nextStores, rows, confirmStoreReassignment: false, confirmCycleOverrideRemoval: true, items: nextItems.map(item => ({ productId: item.productId, salesPrice: supplierPrice(item, [...item.suppliers].sort((a, b) => a.priority - b.priority || a.supplierId.localeCompare(b.supplierId))[0]!), sortOrder: item.sortOrder, isEnabled: item.isEnabled, minOrderQty: item.minOrderQty, orderMultiple: item.orderMultiple, suppliers: item.suppliers.map(link => ({ supplierId: link.supplierId, priority: link.priority, salesPrice: supplierPrice(item, link) })) })) } });
       }
-      setOpen(false); data.reload(); message.success(mode === 'products' ? '商品配置已保存' : mode === 'settlement' ? '结算配置已保存' : '模板已保存');
+      setOpen(false); data.reload(); issues.reload(); message.success(mode === 'products' ? '商品配置已保存' : mode === 'settlement' ? '结算配置已保存' : '模板已保存');
     } catch (failure) { setError((failure as Error).message); }
     finally { lock.current = false; setSaving(false); }
   };
@@ -166,13 +159,15 @@ export default function Templates() {
       </div>}
   </div>;
   return <>
+    {!!issues.rows.length&&<Alert type="warning" showIcon title={`有 ${issues.rows.length} 项模板配置待处理`} description="首选供应商失效不会自动切换。请进入对应模板配置商品，核对并保存。"/>}
     <ListPage title="订货模板" {...data} create={() => edit('edit')} columns={[
-      { title: '模板名称', dataIndex: 'name', width: 220, ellipsis: true },
+      { title: '模板名称', dataIndex: 'name', width: 220, ellipsis: true, render: (value,row)=><span>{value}{issues.rows.some(issue=>issue.templateId===row.id)&&<strong style={{color:'#c43b24'}}> · 待处理</strong>}</span> },
       { title: '标签', dataIndex: 'tag', width: 120, ellipsis: true },
       { title: '门店数', width: 78, align: 'center', render: (_, row) => row.storeIds.length },
       { title: '备注', dataIndex: 'remark', ellipsis: true },
       { title: '状态', width: 76, ellipsis: true, render: (_, row) => row.isArchived ? '已归档' : '有效' },
       { title: '操作', align: 'right' as const, width: 520, fixed: screens.lg ? 'right' : undefined, render: (_, row) => <RowActions expand ariaLabel={row.name} actions={[
+      { key: 'stores', label: '适用门店', onClick: () => edit('edit',row), disabled:row.isArchived },
       { key: 'edit', label: '编辑', icon: <Pencil size={15} />, disabled: row.isArchived, disabledReason: row.isArchived ? '已归档模板不可编辑' : undefined, onClick: () => edit('edit', row) },
       { key: 'products', label: titles.products, icon: <PackageOpen size={15} />, disabled: row.isArchived, disabledReason: row.isArchived ? '已归档模板不可配置' : undefined, onClick: () => edit('products', row) },
       { key: 'settlement', label: titles.settlement, icon: <CalendarClock size={15} />, disabled: row.isArchived, disabledReason: row.isArchived ? '已归档模板不可配置' : undefined, onClick: () => edit('settlement', row) },
@@ -181,10 +176,11 @@ export default function Templates() {
     ]} /> },
     ]} />
     <Modal className={mode === 'products' ? 'template-product-editor' : undefined} title={detail ? `${titles[mode]} · ${detail.name}` : '新增模板'} open={open} width={mode === 'products' ? 'min(1400px, 94vw)' : mode === 'settlement' ? 'min(1100px, 92vw)' : 640} onCancel={close} onOk={save} okText={mode === 'archive' ? '确认归档' : '保存'} confirmLoading={saving} okButtonProps={{ disabled: loading || refsLoading || !!refsError || !!(sourceId && !detail), danger: mode === 'archive' }} closable={!saving} maskClosable={false} keyboard={!saving}>
+      {mode==='products'&&issues.rows.some(issue=>issue.templateId===detail?.id)&&<Alert type="warning" title="配置待处理" description={<><ul>{issues.rows.filter(issue=>issue.templateId===detail?.id).map(issue=><li key={issue.productId}>{issue.productName}：{issue.reason}</li>)}</ul><Button onClick={async()=>{if(!detail)return;try{await request(`/templates/${detail.id}/acknowledge-configuration`,{method:'POST',body:{expectedVersion:detail.version}});issues.reload();data.reload(); issues.reload();await edit('products',detail);}catch(e){setError((e as Error).message);}}}>已核对商品移除提醒</Button></>}/>}
       {(error || refsError) && <Alert type="error" title={error || refsError} showIcon />}
       {loading ? <Spin /> : <Form form={form} layout="vertical" disabled={saving} className="compact-form">
         {mode === 'archive' ? <Alert type="warning" title="归档后取消门店、商品和账期关联，历史订单保留。" showIcon />
-          : mode === 'products' && detail ? <TemplateProducts products={products.rows} suppliers={suppliers.rows} categories={categories.rows} units={units.rows} detail={detail} disabled={saving} dirty={dirty()} />
+          : mode === 'products' && detail ? <TemplateProducts initialAbnormalOnly={issues.rows.some(issue=>issue.templateId===detail.id&&detail.items.some(item=>item.productId===issue.productId))} products={products.rows} suppliers={suppliers.rows} categories={categories.rows} units={units.rows} detail={detail} disabled={saving} dirty={dirty()} />
           : mode === 'settlement' && detail ? settlement
           : basic}
       </Form>}

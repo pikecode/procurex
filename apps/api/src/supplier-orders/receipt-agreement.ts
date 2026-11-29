@@ -4,7 +4,7 @@ import { effectiveOrderItemQuantity, type FulfillmentStatusItem } from './fulfil
 type AgreementReceipt = {
   exceptionStatus?: string | null;
   exceptionDecision?: string | null;
-  items: Array<{ shipmentItemId: string; receivedQuantity: Decimal.Value; discrepancy?: { status: string } | null }>;
+  items: Array<{ shipmentItemId: string; receivedQuantity: Decimal.Value; normalLossQuantity?: Decimal.Value; discrepancy?: { status: string } | null }>;
 };
 type AgreementShipment = {
   items: Array<{ id: string; orderItemId: string; quantity: Decimal.Value }>;
@@ -19,7 +19,7 @@ export function unagreedShortages(items: Array<FulfillmentStatusItem & { id: str
     for (const line of receipt.items) {
       const source = shipment.items.find(item => item.id === line.shipmentItemId);
       if (!source || line.discrepancy?.status === 'RESOLVED') continue;
-      const shortage = Decimal.max(0, new Decimal(source.quantity).minus(line.receivedQuantity));
+      const shortage = Decimal.max(0, new Decimal(source.quantity).minus(line.receivedQuantity).minus(line.normalLossQuantity ?? 0));
       approved.set(source.orderItemId, (approved.get(source.orderItemId) ?? new Decimal(0)).plus(shortage));
     }
   }

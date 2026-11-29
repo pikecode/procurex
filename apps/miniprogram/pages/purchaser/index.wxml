@@ -32,13 +32,14 @@
   <view wx:if="{{pendingCommand}}" class="command-recovery"><view><text class="row-title">{{pendingCommand.title}} · 结果待确认</text><text class="muted">{{pendingCommand.dateText}}</text></view><button class="secondary" bindtap="recoverCommand" disabled="{{recovering || confirming || reallocating || freightReviewing}}" loading="{{recovering}}">确认提交结果</button></view>
   <view class="business-nav"><view class="nav-item {{taskOrigin || activeView === 'tasks' || activeView === 'rejections' || activeView === 'freight' ? 'is-active' : ''}}" data-view="tasks" bindtap="changeView">待办</view><view class="nav-item {{activeView === 'orders' && !taskOrigin ? 'is-active' : ''}}" data-view="orders" bindtap="changeView">订单</view><view class="nav-item {{activeView === 'reports' ? 'is-active' : ''}}" data-view="reports" bindtap="changeView">采购统计</view><view class="nav-item {{activeView === 'mine' ? 'is-active' : ''}}" data-view="mine" bindtap="changeView">我的</view></view>
   <block wx:if="{{activeView === 'tasks'}}">
-    <view class="procurement-tabs sticky-bar">
+    <view class="procurement-tabs sticky-bar"><view class="procurement-tab {{taskType === 'payments' ? 'selected' : ''}}" data-type="payments" bindtap="changeTaskType"><text class="task-count">{{loading || error ? '—' : paymentTasks.length}}</text><text>采购付款</text></view>
       <view class="procurement-tab {{taskType === 'requests' ? 'selected' : ''}}" data-type="requests" bindtap="changeTaskType"><text class="task-count {{loading || error || !procurementTasks.length ? 'is-empty' : ''}}">{{loading || error ? '—' : procurementTasks.length}}</text><text>下货单确认</text></view>
       <view class="procurement-tab {{taskType === 'rejections' ? 'selected' : ''}}" data-type="rejections" bindtap="changeTaskType"><text class="task-count {{loading || error || !rejectionTodos.length ? 'is-empty' : ''}}">{{loading || error ? '—' : rejectionTodos.length}}</text><text>拒单改派</text></view>
       <view class="procurement-tab {{taskType === 'freight' ? 'selected' : ''}}" data-type="freight" bindtap="changeTaskType"><text class="task-count {{loading || error || !pendingFreight.length ? 'is-empty' : ''}}">{{loading || error ? '—' : pendingFreight.length}}</text><text>运费审核</text></view>
     </view>
     <view class="procurement-list">
-      <view class="procurement-list-title">{{taskType === 'requests' ? '待确认下货单' : taskType === 'rejections' ? '待改派订单' : '待审核运费'}}<text wx:if="{{taskType === 'requests'}}" class="returned-record-link" bindtap="showReturnedRequests">已退回门店 ›</text></view>
+      <view class="procurement-list-title">{{taskType === 'payments' ? '待采购付款订单' : taskType === 'requests' ? '待确认下货单' : taskType === 'rejections' ? '待改派订单' : '待审核运费'}}<text wx:if="{{taskType === 'requests'}}" class="returned-record-link" bindtap="showReturnedRequests">已退回门店 ›</text></view>
+      <block wx:if="{{taskType === 'payments'}}"><view class="procurement-task" wx:for="{{paymentTasks}}" wx:key="id" data-id="{{item.id}}" bindtap="openGeneratedOrder"><text>{{item.storeName}} · {{item.supplierOrderNo}}</text><text>采购付款 ›</text></view><view wx:if="{{!paymentTasks.length && !loading && !error}}">暂无待采购付款订单</view></block>
       <block wx:if="{{taskType === 'requests'}}">
         <view class="procurement-task" wx:for="{{procurementTasks}}" wx:key="id" data-id="{{item.id}}" bindtap="openTaskRequest">
           <view class="procurement-task-top"><text class="procurement-store">{{item.storeName || '门店订货'}}</text><text class="procurement-amount">¥{{labels.money(item.salesGoodsAmount)}}</text></view>
@@ -81,7 +82,7 @@
   <view class="card" wx:if="{{activeView === 'freight' && selectedFreight}}">
     <view class="task-detail-toolbar"><text class="back-link" data-view="tasks" bindtap="changeView">‹ 返回待办</text><text>运费审核</text></view>
     <view class="task-detail-identity"><text class="request-store">{{selectedFreight.storeName}}</text><text class="status {{selectedFreight.status === 'PENDING' ? 'tone-warn' : ''}}">{{labels.status(selectedFreight.status)}}</text></view>
-    <view class="task-detail-metric"><text>申请运费</text><text>¥{{labels.money(selectedFreight.amount)}}</text></view>
+    <order-evidence groups="{{selectedRequest.orderEvidence}}"/><view class="task-detail-metric"><text>申请运费</text><text>¥{{labels.money(selectedFreight.amount)}}</text></view>
     <view class="task-detail-facts"><view><text>供应商</text><text>{{selectedFreight.supplierName}}</text></view><view><text>订单号</text><document-no value="{{selectedFreight.supplierOrderNo}}" /></view><view wx:if="{{selectedFreight.reason}}"><text>申请说明</text><text>{{selectedFreight.reason}}</text></view></view>
     <view class="task-decision-section" wx:if="{{selectedFreight.status === 'PENDING'}}"><text class="card-title">审核处理</text><view class="field"><text class="field-label">处理说明</text><textarea value="{{freightReason}}" data-field="freightReason" maxlength="300" bindinput="onInput" placeholder="驳回时填写原因" auto-height /></view></view>
     <view class="button-row action-bar" wx:if="{{selectedFreight.status === 'PENDING'}}">
@@ -245,7 +246,7 @@
   </view>
 
   <view wx:if="{{activeView === 'orders' && !requestId}}" class="document-tabs"><text class="{{recordType === 'orders' ? 'is-active' : ''}}" data-type="orders" bindtap="changeRecordType">订单</text><text class="{{recordType === 'requests' ? 'is-active' : ''}}" data-type="requests" bindtap="changeRecordType">下货记录</text></view>
-  <order-center id="formal-orders" active="{{activeView === 'orders' && !requestId && recordType === 'orders'}}" revision="{{orderRevision}}" mode="purchaser" can-reallocate="{{canReallocate}}" bind:source="openOrderSource" bind:reallocate="openOrderReallocation" />
+  <order-center id="formal-orders" bind:paymentchanged="loadPaymentTasks" active="{{activeView === 'orders' && !requestId && recordType === 'orders'}}" revision="{{orderRevision}}" mode="purchaser" can-reallocate="{{canReallocate}}" bind:source="openOrderSource" bind:reallocate="openOrderReallocation" />
   <view class="card" wx:if="{{activeView === 'orders' && !requestId && recordType === 'requests'}}">
     <view id="order-list-controls" class="order-list-controls sticky-bar">
     <input class="business-search" value="{{search}}" bindinput="onSearch" confirm-type="search" placeholder="搜索门店或下货单号" />
@@ -256,7 +257,7 @@
     <view wx:if="{{statusExpanded}}" class="status-grid"><view wx:for="{{requestStatusTabs}}" wx:key="value" class="status-option {{statusFilter === item.value ? 'is-selected' : ''}}" data-filter="{{item.value}}" bindtap="filterStatus"><text>{{item.label}}</text></view></view>
     </view>
     <view class="list">
-      <view wx:for="{{visibleRequests}}" wx:key="id" class="row pressable" bindtap="selectRequest" data-id="{{item.id}}">
+      <view wx:for="{{visibleRequests}}" wx:key="id" class="row pressable" bindtap="selectRequest" data-id="{{item.id}}"><order-evidence groups="{{item.orderEvidence}}" compact="{{true}}"/>
         <view class="row-title"><text wx:if="{{item.storeName}}">{{item.storeName}}</text><document-no wx:else value="{{item.requestNo || item.id}}" /><text class="status order-state {{labels.orderTone(item.returnedToStore ? 'RETURNED' : item.status)}}">{{item.returnedToStore ? '已退回门店' : labels.status(item.status)}}</text></view>
         <view class="muted" wx:if="{{item.returnedToStore}}">退回原因：{{item.rejectedReason}}</view>
         <view class="muted" wx:if="{{item.storeName}}"><document-no value="{{item.requestNo}}" /></view>

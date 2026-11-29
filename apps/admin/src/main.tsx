@@ -17,6 +17,7 @@ import { avatarColor, identitySummary, initialOf } from './lib/identity';
 const PeriodicStatements = lazy(() => import('./pages/PeriodicStatements'));
 const Announcements = lazy(() => import('./pages/Announcements'));
 const Stores = lazy(() => import('./pages/Stores'));
+const ChangeRequests = lazy(() => import('./pages/ChangeRequests'));
 const Directories = lazy(() => import('./pages/Directories'));
 const CatalogRegistries = lazy(() => import('./pages/CatalogRegistries'));
 const Products = lazy(() => import('./pages/Products'));
@@ -91,6 +92,7 @@ function Shell({ user, signedOut }: { user: User; signedOut: () => void }) {
     if (item.children ? item.children.length === 0 : !canAccessPage(user, item.key)) items.splice(index, 1);
   }
   if (canAccessPage(user, '/periodic-statements')) { const item = { key: '/periodic-statements', label: '账期结算确认', icon: <Landmark size={16} /> }; const group = items.find(entry => entry.key === 'finance' && entry.children); if (group?.children) group.children.push(item); else items.push(item); }
+  if (canAccessPage(user, '/change-requests')) items.push({ key: '/change-requests', label: '资料与供货价审核', icon: <Folders size={16} /> });
   if (canAccessPage(user, '/announcements')) items.push({ key: '/announcements', label: '公告', icon: <Megaphone size={16} /> });
   const activeGroup = items.find(item => item.children?.some(child => child.key === location.pathname))?.key;
   const displayName = user.displayName || user.username || '管理员';
@@ -131,6 +133,7 @@ function Shell({ user, signedOut }: { user: User; signedOut: () => void }) {
         </Dropdown>
       </div>
     </header><main className="page-content">{authorized ? <Suspense fallback={<Spin />}><Routes>
+      <Route path="/change-requests" element={<ChangeRequests />} />
       <Route path="/commands" element={hasRole(user, 'ADMIN') ? <Commands user={user} /> : <Result status="403" title="无权访问此页面" />} />
       <Route path="/announcements" element={<Announcements key={user.id} user={user} />} />
       <Route path="/users" element={hasRole(user, 'ADMIN') ? <Users /> : <Result status="403" title="无权访问此页面" />} />

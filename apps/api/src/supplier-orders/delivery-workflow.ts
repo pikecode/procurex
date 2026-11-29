@@ -57,7 +57,7 @@ export async function transitionDelivery(tx: Prisma.TransactionClient, id: strin
       const shipment = order.shipments.find(batch => batch.receipts.some(row => row.id === receipt!.id))!;
       const shortages = receipt!.items.flatMap(line => {
         const source = shipment.items.find(item => item.id === line.shipmentItemId)!;
-        const quantity = source.quantity.minus(line.receivedQuantity);
+        const quantity = source.quantity.minus(line.receivedQuantity).minus(line.normalLossQuantity ?? 0);
         return quantity.gt(0) ? [{ line, source, quantity }] : [];
       });
       if (!(shortages.length ? ['REPLENISH', 'ACCEPT_SHORTAGE', 'DECLINED'] : ['HANDLED', 'DECLINED']).includes(input.decision ?? '')) fail('INVALID_EXCEPTION_DECISION', shortages.length ? '少收异常请选择安排补发或按实收结算' : '请选择已处理或无法处理');

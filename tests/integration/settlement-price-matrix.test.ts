@@ -1,3 +1,4 @@
+import {withReceiptEvidence} from '../helpers/receipt-evidence.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { PrismaPg } from '@prisma/adapter-pg';
@@ -19,7 +20,7 @@ for (const mode of ['STORED_VALUE', 'CREDIT', 'COMPANY_TERM', 'SUPPLIER_TERM'] a
       const db = new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
       const code = `SPM${mode[0]}${timing[0]}${scope[0]}${Date.now()}`;
       const database = { client: db } as never;
-      const pricing = new PricingService(database), shipping = new SupplierOrdersService(database), receiving = new ShipmentsService(database);
+      const pricing = new PricingService(database), shipping = new SupplierOrdersService(database), receiving = withReceiptEvidence(new ShipmentsService(database), db as never);
       try {
         const category = await db.category.create({ data: { code, name: code } });
         const unit = await db.unit.create({ data: { code, name: 'piece' } });

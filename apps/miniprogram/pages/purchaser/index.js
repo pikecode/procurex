@@ -30,6 +30,7 @@ Page({
     orderRevision: 0,
     taskType: 'requests',
     taskOrigin: false,
+    paymentTasks: [],
     procurementTasks: [],
     pendingFreight: [],
     pendingCommand: null,
@@ -124,7 +125,7 @@ Page({
         reportStoreOptions: [{ id: '', name: '全部门店' }], reportSupplierOptions: [{ id: '', name: '全部供应商' }] });
       this.setData({ visibleRequests: [], search: '', statusFilter: 'all', statusExpanded: false, statusScrollTarget: 'request-status-all', activeView: 'tasks', taskType: 'requests', taskOrigin: false });
       this.setData({ requests: [], rejectionTodos: [], selectedRequest: null, requestId: '', rejectedOrderId: '', targetSupplierId: '',
-        suppliers: [], supplierIndex: -1, assignmentItems: [], assignmentGroups: [], editCatalog: null, editingRequest: false, editItems: [], addableProducts: [], editReason: '', savingRequest: false, rejectReason: '', rejectingRequest: false, showPriceDetails: false, detailError: '', result: null, freightConfirmations: [], selectedFreight: null, procurementTasks: [], pendingFreight: [],
+        suppliers: [], supplierIndex: -1, assignmentItems: [], assignmentGroups: [], editCatalog: null, editingRequest: false, editItems: [], addableProducts: [], editReason: '', savingRequest: false, rejectReason: '', rejectingRequest: false, showPriceDetails: false, detailError: '', result: null, freightConfirmations: [], selectedFreight: null, paymentTasks: [], procurementTasks: [], pendingFreight: [],
         reports: { orderAmount: null, productQuantity: null } });
     }
     this.setData({ user, roleText: '采购', canReallocate: (user.roles || []).some(role => ['ADMIN', 'PURCHASER'].includes(role)) });
@@ -171,7 +172,7 @@ Page({
 
   changeTaskType(event) {
     const taskType = event.currentTarget.dataset.type;
-    if (['requests', 'rejections', 'freight'].includes(taskType)) this.setData({ taskType });
+    if (['requests', 'rejections', 'freight', 'payments'].includes(taskType)) this.setData({ taskType });
   },
   showReturnedRequests() {
     this.backToList();
@@ -325,12 +326,19 @@ Page({
   async loadWork() {
     this.setData({ loading: true, error: '' });
     try {
-      await Promise.all([this.loadRequests(false), this.loadRejections(false), this.loadReports(false), this.loadSuppliers(), this.loadFreight()]);
+      await Promise.all([this.loadRequests(false), this.loadRejections(false), this.loadReports(false), this.loadSuppliers(), this.loadFreight(), this.loadPaymentTasks()]);
     } finally {
       this.setData({ loading: false, orderRevision: this.data.orderRevision + 1 });
     }
   },
 
+  async loadPaymentTasks() {
+    const actor=this.data.user.id;
+    this.setData({paymentTasks:[]});
+    try { const orders=await api.request('/supplier-orders'); if(this.data.user.id!==actor)return;
+      this.setData({paymentTasks:(Array.isArray(orders)?orders:[]).filter(order=>order.prepaymentStage==='PENDING_PURCHASE_PAYMENT')});
+    }catch(error){if(this.data.user.id===actor)this.setData({paymentTasks:[],error:error.message});}
+  },
   async loadRequests(toggleLoading = true) {
     const actorId = this.data.user.id;
     if (toggleLoading) this.setData({ loading: true, error: '' });

@@ -26,7 +26,8 @@
     "test-context": "/components/test-context/index",
     "supplier-price-notice": "/components/supplier-price-notice/index",
     "announcement-inbox": "/components/announcement-inbox/index",
-    "statement-inbox": "/components/statement-inbox/index"
+    "statement-inbox": "/components/statement-inbox/index",
+    "order-evidence": "/components/order-evidence/index"
   },
   "tabBar": {
     "custom": true,

@@ -1,3 +1,4 @@
+import {withReceiptEvidence} from '../helpers/receipt-evidence.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { PrismaPg } from '@prisma/adapter-pg';
@@ -21,7 +22,7 @@ for (const [index, checkpoint] of (['PRICE_RUN', 'FINAL_RECEIPT', 'SHORTAGE', 'S
     const code = `CCF${index}${Date.now()}`;
     const database = { client: db } as never;
     const pricing = new PricingService(database), stores = new StoresService(database);
-    const shipping = new SupplierOrdersService(database), receiving = new ShipmentsService(database);
+    const shipping = new SupplierOrdersService(database), receiving = withReceiptEvidence(new ShipmentsService(database),db as never);
     try {
       const actor = await db.user.create({ data: { username: code, displayName: code } });
       let evidenceSequence = 0;

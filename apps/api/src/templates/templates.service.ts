@@ -70,6 +70,56 @@ export type CreateTemplateInput = {
 export class TemplatesService {
   constructor(private readonly database: DatabaseService, private readonly audit: AuditService = new AuditService(database), private readonly pricing: PricingService = new PricingService(database)) {}
 
+  async batchAssociate(input:{templates:Array<{id:string;expectedVersion:number}>;productIds:string[];supplierId:string;salesPrice:string;preview:boolean},context:MasterDataAuditContext) {
+    return this.database.client.$transaction(async tx=>{
+      await lockPricePublication(tx,true);await lockCatalog(tx);
+      const products=await tx.product.findMany({where:{id:{in:input.productIds},isActive:true,deletedAt:null,suppliers:{some:{supplierId:input.supplierId,supplyEnabled:true,supplier:{status:'ACTIVE',isArchived:false}}}}});
+      if(products.length!==input.productIds.length)throw new ConflictException('所选商品必须已关联该有效供应商，且未停用');
+      for(const product of products)if(!await effectivePriceVersion(tx,product.id,input.supplierId,new Date()))throw new ConflictException(`${product.name}尚未配置有效供货价`);
+      const results=[];
+      for(const target of [...input.templates].sort((a,b)=>a.id.localeCompare(b.id))){
+        await this.lockTemplate(tx,target.id,target.expectedVersion);
+        const existing=await tx.templateItem.findMany({where:{templateId:target.id},include:{suppliers:true}});
+        const add=products.filter(product=>!existing.some(row=>row.productId===product.id));
+        if(!input.preview&&add.length){
+          // Add only the explicitly chosen configuration; never replace existing template items or prices.
+          for(const [index,product] of add.entries()){
+            await tx.templateItem.create({data:{templateId:target.id,productId:product.id,initialSalesPrice:input.salesPrice,sortOrder:Math.max(0,...existing.map(row=>row.sortOrder))+index+1,suppliers:{create:{supplierId:input.supplierId,priority:0}}}});
+            const price=await effectivePriceVersion(tx,product.id,input.supplierId,new Date());
+            await this.pricing.publishPrice({productId:product.id,supplierId:input.supplierId,templateId:target.id,salesPrice:input.salesPrice,supplyPrice:price!.supplyPrice.toString(),effectiveAt:new Date(),reason:'商品批量关联模板'},tx);
+          }
+          await this.touchTemplate(tx,target.id,target.expectedVersion);
+        }
+        results.push({templateId:target.id,added:add.length,skipped:products.length-add.length});
+      }
+      if(!input.preview)await this.audit.record({...context,action:'template.products.batch-associate',entityType:'OrderTemplate',entityId:input.templates[0]!.id,after:{results,productIds:input.productIds,supplierId:input.supplierId}},tx);
+      return {preview:input.preview,results};
+    }, {timeout:30000});
+  }
+
+  async configurationIssues(templateId?: string) {
+    const templates=await this.database.client.orderTemplate.findMany({where:{isArchived:false,...(templateId?{id:templateId}:{})},include:{items:{include:{product:{include:{suppliers:true}},suppliers:{include:{supplier:true},orderBy:[{priority:'asc'},{supplierId:'asc'}]}}}}});
+    const notices=await this.database.client.templateConfigurationNotice.findMany({where:templateId?{templateId}:{}});
+    return templates.flatMap(template=>[
+      ...template.items.filter(item=>item.isEnabled).flatMap(item=>{
+        const first=item.suppliers[0];
+        const valid=first&&first.supplier.status==='ACTIVE'&&!first.supplier.isArchived&&item.product.isActive&&!item.product.deletedAt&&item.product.suppliers.some(link=>link.supplierId===first.supplierId&&link.supplyEnabled);
+        return valid?[]:[{templateId:template.id,templateName:template.name,productId:item.productId,productName:item.product.name,supplierId:first?.supplierId??null,supplierName:first?.supplier.name??null,reason:!first?'未配置首选供应商':'首选供应商或商品已停用、下架或解除关联'}];
+      }),
+      ...notices.filter(row=>row.templateId===template.id).map(row=>({templateId:template.id,templateName:template.name,productId:row.productId,productName:row.productName,supplierId:null,supplierName:null,reason:row.reason}))
+    ]);
+  }
+  async acknowledgeConfiguration(templateId:string,expectedVersion:number,context:MasterDataAuditContext) {
+    return this.database.client.$transaction(async tx=>{
+      await lockCatalog(tx);
+      await this.lockTemplate(tx,templateId,expectedVersion);
+      await tx.templateConfigurationNotice.deleteMany({where:{templateId}});
+      await this.touchTemplate(tx,templateId,expectedVersion);
+      await this.audit.record({...context,action:'template.configuration.acknowledge',entityType:'OrderTemplate',entityId:templateId,after:{acknowledged:true}},tx);
+      return {templateId};
+    });
+  }
+
   async listTemplates(): Promise<TemplateListView[]> {
     const templates = await this.database.client.orderTemplate.findMany({
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],

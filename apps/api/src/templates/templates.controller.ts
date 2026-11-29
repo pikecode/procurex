@@ -32,6 +32,29 @@ type PutTemplateSupplierSettingBody = { expectedVersion?: unknown; settlementMod
 export class TemplatesController {
   constructor(private readonly templatesService: TemplatesService) {}
 
+  @Post('batch-associate')
+  batchAssociate(@Body() body:Record<string,unknown>,@Req() request:AuthenticatedRequest){
+    const templates=Array.isArray(body.templates)?body.templates:[],productIds=Array.isArray(body.productIds)?body.productIds:[];
+    const issues=[...validateUuid('supplierId',body.supplierId),...validateDecimalString('salesPrice',body.salesPrice,2)];
+    if(!templates.length||templates.length>50||!productIds.length||productIds.length>100||templates.length*productIds.length>500)issues.push({field:'selection',code:'INVALID_SELECTION',message:'单次最多50个模板、100个商品，商品与模板组合不超过500项'});
+    if(new Set(productIds.map(String)).size!==productIds.length)issues.push({field:'productIds',code:'DUPLICATE_ITEM',message:'商品不可重复'});
+    const ids=new Set<string>();
+    templates.forEach((raw,index)=>{const row=raw&&typeof raw==='object'?raw as Record<string,unknown>:{};issues.push(...validateUuid(`templates.${index}.id`,row.id),...validateExpectedVersion(`templates.${index}.expectedVersion`,row.expectedVersion));const id=String(row.id).toLowerCase();if(ids.has(id))issues.push({field:'templates',code:'DUPLICATE_ITEM',message:'模板不可重复'});ids.add(id);});
+    productIds.forEach((id,index)=>issues.push(...validateUuid(`productIds.${index}`,id)));
+    if(typeof body.preview!=='boolean')issues.push({field:'preview',code:'INVALID_BOOLEAN',message:'请先预览再确认操作'});
+    throwIfInvalid(issues);
+    return this.templatesService.batchAssociate({templates:templates as Array<{id:string;expectedVersion:number}>,productIds:productIds as string[],supplierId:body.supplierId as string,salesPrice:body.salesPrice as string,preview:body.preview as boolean},masterDataAuditContext(request));
+  }
+
+  @Get('configuration-issues')
+  configurationIssues() { return this.templatesService.configurationIssues(); }
+
+  @Post(':id/acknowledge-configuration')
+  acknowledge(@Param('id') id:string,@Body() body:TemplateVersionBody,@Req() request:AuthenticatedRequest) {
+    const version=parseVersion(id,body);
+    return this.templatesService.acknowledgeConfiguration(id,version,masterDataAuditContext(request));
+  }
+
   @Get()
   listTemplates(): Promise<TemplateListView[]> {
     return this.templatesService.listTemplates();

@@ -596,6 +596,13 @@ Page({
     if (shipment) this.selectShipment({ currentTarget: { dataset: { id: shipment.id } } });
   },
 
+  toggleReceiptItemException(event) {
+    if (!this.data.canWrite || this.data.receiving || this.data.pendingReceipt || this.data.receiptUploading) return;
+    const id = event.currentTarget.dataset.id;
+    this.setData({ receiptItems: this.data.receiptItems.map(item => item.id === id && !item.receiptLocked ? { ...item, hasException: !item.hasException } : item) });
+    this.refreshReceiptSummary();
+  },
+
   async chooseReceiptEvidence() {
     if (!this.data.canWrite || this.data.receiving || this.data.pendingReceipt || this.data.receiptUploading || !this.data.selectedShipment?.canReceive || !this.data.receiptCanSubmit) return;
     const count = 6 - this.data.receiptEvidence.length;
@@ -667,6 +674,7 @@ Page({
     });
     const invalid = receiptItems.some(item => !item.receiptLocked && item.quantityError);
     this.setData({ receiptItems,
+      receiptTrueExceptionCount:receiptItems.filter(item=>item.hasException&&!item.receiptLocked).length,
       receiptException: this.data.receiptException || !this.data.receiptNormalLoss && receiptItems.some(item => !item.receiptLocked && Number(item.missingQuantity) > 0),
       receiptDifferenceCount: receiptItems.filter(item => !item.receiptLocked && !item.quantityError && Number(item.missingQuantity) > 0).length,
       receiptQuantityInvalid: invalid,
@@ -1060,6 +1068,7 @@ Page({
       const shipment = this.data.selectedShipment;
       const items = this.data.pendingReceipt ? null : this.data.receiptItems.map(item => ({
         shipmentItemId: item.id,
+        ...(mode === 'LOSS' ? { hasException: item.hasException === true } : {}),
         receivedQuantity: mode === 'FULL' && !item.receiptLocked ? item.shippedQuantity : quantity.validate(item.receivedQuantity, { allowZero: true, max: item.shippedQuantity })
       }));
       if (!this.data.pendingReceipt && (mode === 'SHORT' || mode === 'LOSS') && !this.data.receiptNote.trim()) throw new Error(mode === 'LOSS' ? '请填写正常损耗说明' : '请填写异常收货备注');
@@ -1068,7 +1077,7 @@ Page({
         return item.currentReceivedQuantity != null && Number(next.receivedQuantity) === Number(item.currentReceivedQuantity);
       })) throw new Error('收货数量未变化，无需重复提交');
       if (!this.data.pendingReceipt) {
-        if (mode === 'SHORT' && !this.data.receiptEvidence.length) throw new Error('异常收货请上传收货凭证');
+        if (!this.data.receiptEvidence.length) throw new Error('请上传收货凭证');
         if (this.data.receiptEvidence.some(file => file.status !== 'READY' || !file.id)) throw new Error('请先完成收货凭证上传');
         const pendingReceipt = { key: `mini-store-receipt-${mode}-${Date.now()}`, mode, shipmentId: this.data.shipmentId, shipmentNo: shipment.shipmentNo,
           supplierOrderId: shipment.supplierOrderId, deliveryState: shipment.deliveryState, origin: this.data.receiptOrigin,

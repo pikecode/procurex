@@ -122,7 +122,7 @@ export class SuppliersController {
 }
 
 function supplierProductProjection<T>(result: T, auth: AuthenticatedSession): T {
-  if (auth.user.roles.some(role => ['ADMIN', 'PURCHASER', 'HQ_FINANCE'].includes(role))) return result;
+  if (auth.user.roles.some(role => ['ADMIN', 'PURCHASER', 'HQ_FINANCE', 'SUPPLIER'].includes(role))) return result;
   return JSON.parse(JSON.stringify(result, (key, value) => ['supplyPrice', 'supplyPriceVersionId'].includes(key) ? undefined : value)) as T;
 }
 

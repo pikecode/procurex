@@ -1,3 +1,4 @@
+import { ChangeRequestsModule } from './change-requests/change-requests.module.js';
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { AnnouncementsModule } from './announcements/announcements.module.js';
 import { AdjustmentsModule } from './adjustments/adjustments.module.js';
@@ -35,6 +36,7 @@ import { UsersModule } from './users/users.module.js';
 @Module({
   imports: [
     DatabaseModule,
+    ChangeRequestsModule,
     AnnouncementsModule,
     AuditModule,
     DirectStatementsModule,

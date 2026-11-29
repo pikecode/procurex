@@ -108,6 +108,7 @@ export default function Stores({ user }: { user: User }) {
       filters={[{ key: 'storeType', label: '门店类型', options: types }, { key: 'status', label: '门店状态', options: statusOptions }]}
       columns={[
         { title: '门店名称', dataIndex: 'name', width: 260, sorter: (a, b) => a.name.localeCompare(b.name, 'zh-CN'), render: value => <strong>{value}</strong> },
+        { title: '订货模板', dataIndex: 'templateName', width: 180, render:value=>value||'未配置' },
         { title: '门店联系人', dataIndex: 'contactName', width: 140, render: value => value || '-' },
         { title: '门店联系号码', dataIndex: 'contactPhone', width: 180, render: value => value || '-' },
         { title: '门店类型', dataIndex: 'storeType', width: 120, render: value => types.find(type => type.value === value)?.label || '-' },

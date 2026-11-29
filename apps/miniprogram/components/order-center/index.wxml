@@ -25,7 +25,7 @@
       <text class="order-exception-marker" wx:if="{{item.stage === 'receiving' && item.exceptionLabel}}">{{item.exceptionLabel}}</text>
       <text class="meta" wx:if="{{mode === 'purchaser'}}">{{item.supplierName}}</text>
       <view class="number">订单号 <document-no value="{{item.supplierOrderNo}}" /></view>
-      <text class="summary">{{item.productSummary || '查看商品清单'}}</text>
+      <order-evidence groups="{{item.orderEvidence}}" compact="{{true}}"/><text class="summary">{{item.productSummary || '查看商品清单'}}</text>
       <text class="meta" wx:if="{{item.status === 'REJECTED' && item.rejectedReason}}">拒单原因：{{item.rejectedReason}}</text>
       <supplier-price-notice visible="{{item.nonDefaultSupplier}}" />
       <view class="row"><text class="meta">{{item.createdText}}</text><text class="money">¥{{labels.money(item.salesTotalAmount != null ? item.salesTotalAmount : item.salesGoodsAmount)}} ›</text></view>
@@ -35,7 +35,7 @@
     <button class="more" wx:if="{{more && !loading && !error}}" bindtap="more">加载更多订单</button>
   </block>
   <block wx:else>
-    <view class="toolbar"><text bindtap="close">{{returnLabel || '‹ 返回订单列表'}}</text><text>订单详情</text></view>
+    <order-evidence groups="{{selected.orderEvidence}}"/><view class="toolbar"><text bindtap="close">{{returnLabel || '‹ 返回订单列表'}}</text><text>订单详情</text></view>
     <view class="empty" wx:if="{{detailing}}">正在读取订单</view>
     <view class="error" wx:if="{{detailError}}">{{detailError}}<button bindtap="open">重试</button></view>
     <block wx:if="{{selected}}">
@@ -71,7 +71,7 @@
           <text class="meta">本批运费 ¥{{labels.money(item.freight || '0.00')}}</text>
           <view class="record-number"><text>发货单</text><document-no value="{{item.shipmentNo}}" /></view>
           <text class="meta" wx:if="{{item.trackingNo}}">{{item.carrierName || '物流'}} · {{item.trackingNo}}</text>
-          <view class="record-actions"><button class="text-action" wx:if="{{item.receiptHasException}}" data-id="{{item.id}}" bindtap="showReceiptExceptions">查看异常 ›</button><button class="{{item.currentReceiptRevision ? 'text-action' : 'small-primary'}}" wx:if="{{canReceive}}" data-id="{{item.id}}" bindtap="receipt">{{item.currentReceiptRevision ? '查看收货记录 ›' : '确认本批收货'}}</button></view>
+          <view wx:if="{{item.receiptNote}}" class="exception-note">收货备注：{{item.receiptNote}}</view><evidence-files files="{{item.receiptEvidenceFiles}}" compact="{{true}}" /><view class="record-actions"><button class="text-action" wx:if="{{item.receiptHasException}}" data-id="{{item.id}}" bindtap="showReceiptExceptions">查看异常 ›</button><button class="{{item.currentReceiptRevision ? 'text-action' : 'small-primary'}}" wx:if="{{canReceive}}" data-id="{{item.id}}" bindtap="receipt">{{item.currentReceiptRevision ? '查看收货记录 ›' : '确认本批收货'}}</button></view>
         </view>
         <view class="panel-empty" wx:if="{{!selected.shipments.length}}">{{selected.status === 'REJECTED' ? '供应商拒单，等待采购处理' : selected.status === 'CANCELED' ? '订单已取消' : '尚未发货'}}</view>
         <button wx:if="{{mode === 'purchaser' && canReallocate && selected.status === 'REJECTED'}}" bindtap="reallocate">查看拒单及改派处理</button>

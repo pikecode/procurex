@@ -1,3 +1,4 @@
+import { OrderEvidence } from '../components/OrderEvidence';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, App, Button, Descriptions, Form, Input, InputNumber, Modal, Popconfirm, Select, Spin, Table } from 'antd';
 import { Check, Eye, RotateCcw } from 'lucide-react';
@@ -61,7 +62,7 @@ export function ShipmentEditor({ orderId, supplierId, onRecover, command, onClos
     {command.pending && supplierId && onRecover && <Alert type="warning" showIcon title={`待确认提交：${command.pending.label}`} action={<Button loading={command.busy} onClick={onRecover}>恢复原提交</Button>} />}
     {command.pending && !supplierId && <Alert type="warning" showIcon title={`待确认提交：${command.pending.label}`} action={<Button loading={command.busy} onClick={async () => { if (await command.recover()) { message.success('原提交已确认'); onSaved(); } }}>恢复原提交</Button>} />}
     {loading ? <Spin /> : order && <Form form={form} layout="vertical" className="compact-form" disabled={busy || command.blocked} onValuesChange={invalidate}>
-      <Descriptions size="small" column={{ xs: 1, sm: 2 }} items={[{ key: 'no', label: '供应商订单', children: order.supplierOrderNo }, { key: 'dest', label: '收货地址', children: order.destination?.address || '-' }]} />
+      <OrderEvidence groups={order.orderEvidence}/><Descriptions size="small" column={{ xs: 1, sm: 2 }} items={[{ key: 'no', label: '供应商订单', children: order.supplierOrderNo }, { key: 'dest', label: '收货地址', children: order.destination?.address || '-' }]} />
       <div className="form-grid"><Form.Item label="配送方式" name="deliveryMode" rules={[{ required: true, message: '请选择配送方式' }]}><Select aria-label="配送方式" options={[{ value: 'SELF', label: '自配送' }, { value: 'LOGISTICS', label: '物流' }].sort((a, b) => Number(b.value === order.defaultDeliveryMode) - Number(a.value === order.defaultDeliveryMode))} /></Form.Item>
         {deliveryMode === 'LOGISTICS' && <Form.Item label="物流公司" name="carrierId" rules={[{ required: true, message: '请选择物流公司' }]} validateStatus={carriers.error ? 'error' : undefined} help={carriers.error || undefined}><Select aria-label="物流公司" loading={carriers.loading} options={carriers.rows.filter(row => row.isActive).map(row => ({ value: row.id, label: row.name }))} /></Form.Item>}
         {deliveryMode === 'LOGISTICS' && <Form.Item label="物流单号" name="trackingNo" rules={[{ max: 100, message: '最多100字' }]}><Input maxLength={100} /></Form.Item>}

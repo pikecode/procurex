@@ -1,3 +1,4 @@
+import {withReceiptEvidence} from '../helpers/receipt-evidence.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { randomUUID } from 'node:crypto';
@@ -33,7 +34,7 @@ for (const mode of ['STORED_VALUE', 'CREDIT', 'COMPANY_TERM', 'SUPPLIER_TERM'] a
         const request = await tx.purchaseRequest.create({ data: { requestNo: code, storeId: store.id, templateId: template.id, status: 'CONFIRMED', storedValueOnReceipt: true, salesGoodsAmount: '20', supplyGoodsAmount: '16', items: { create: { productId: product.id, supplierId: supplier.id, quantity: '2', salesUnitPrice: '10', supplyUnitPrice: '8', salesLineAmount: '20', supplyLineAmount: '16' } } } });
         const order = await tx.supplierOrder.create({ data: { supplierOrderNo: code, requestId: request.id, storeId: store.id, supplierId: supplier.id, requiresFreightSnapshot: false, status: 'PUSHED', settlementMode: mode, settlementCycleSnapshot: 'MONTHLY', salesGoodsAmount: '20', supplyGoodsAmount: '16', items: { create: { productId: product.id, quantity: '2', salesUnitPrice: '10', supplyUnitPrice: '8', salesLineAmount: '20', supplyLineAmount: '16' } } }, include: { items: true } });
         const database = { client: tx } as never;
-        const shipping = new SupplierOrdersService(database), receiving = new ShipmentsService(database);
+        const shipping = new SupplierOrdersService(database), receiving = withReceiptEvidence(new ShipmentsService(database), db as never);
         await lockFundingRequest(tx, store.id, request.id);
         await synchronizeRequestFunding(tx, request.id, { initial: true });
         for (const [index, freight] of ['3.25', '4.75'].entries()) {

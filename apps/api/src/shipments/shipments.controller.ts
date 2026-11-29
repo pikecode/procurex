@@ -163,7 +163,8 @@ function parseCreateReceiptBody(id: string, body: CreateReceiptBody): { id: stri
         seen.add(item.shipmentItemId);
       }
       if (typeof item.shipmentItemId === 'string' && typeof item.receivedQuantity === 'string') {
-        items.push({ shipmentItemId: item.shipmentItemId, receivedQuantity: item.receivedQuantity });
+        if (item.hasException !== undefined && typeof item.hasException !== 'boolean') issues.push({ field: `items.${index}.hasException`, code: 'INVALID_BOOLEAN', message: '商品异常标记必须为布尔值' });
+        items.push({ shipmentItemId: item.shipmentItemId, receivedQuantity: item.receivedQuantity, ...(typeof item.hasException === 'boolean' ? { hasException: item.hasException } : {}) });
       }
     }
   }

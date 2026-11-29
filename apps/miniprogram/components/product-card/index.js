@@ -3,7 +3,11 @@ Component({
     product: { type: Object, value: {} },
     variant: { type: String, value: '' }
   },
+  data: { detailOpen: false },
   methods: {
+    openDetail() { if(!this.data.product.categoryId&&!this.data.product.categoryName){this.previewImage();return;} this.setData({detailOpen:true}); },
+    closeDetail() { this.setData({detailOpen:false}); },
+    stopTap() {},
     previewImage() {
       const url = this.data.product.imageUrl;
       if (url) wx.previewImage({ current: url, urls: [url] });

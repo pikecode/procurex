@@ -38,7 +38,7 @@ test('supplier can list and unlist only its own associated products', async () =
     assert.equal(managed.id, product.id); assert.equal(managed.supplyEnabled, true); assert.equal(managed.version, link.updatedAt.getTime());
     assert.equal(managed.categoryId, category.id); assert.equal(managed.categoryName, category.name);
     assert.equal(managed.categoryParentId, null); assert.equal(managed.categoryParentName, null);
-    assert.equal('supplyPrice' in managed, false);
+    assert.equal('supplyPrice' in managed, true); // Own supplier cost is now visible for price-change applications.
 
     const unlistedResponse = await call(`/suppliers/${suppliers[0]!.id}/managed-products/${product.id}`, 'PATCH', { supplyEnabled: false, expectedVersion: managed.version });
     assert.equal(unlistedResponse.status, 200, await unlistedResponse.clone().text());

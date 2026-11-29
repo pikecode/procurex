@@ -1,3 +1,4 @@
+import { OrderEvidence } from '../components/OrderEvidence';
 import { useEffect, useState } from 'react';
 import { Alert, App, Button, Descriptions, Form, Grid, Input, Modal, Popconfirm, Segmented, Select, Spin, Table, Tooltip } from 'antd';
 import { Check, RotateCcw } from 'lucide-react';
@@ -80,7 +81,7 @@ export function RejectionEditor({ requestId, orderId, command, canRecover, onClo
   </div>}>
     {(error || command.error) && <Alert type="error" showIcon title={error || command.error} />}
     {command.pending && <Alert type="warning" showIcon title={`待确认提交：${command.pending.label}`} action={<Button disabled={!canRecover} loading={command.busy} onClick={async () => { if (canRecover && await command.recover()) { message.success('原提交已确认'); onSaved(); } }}>恢复原提交</Button>} />}
-    {loading ? <Spin /> : context && <>
+    {loading ? <Spin /> : context && <><OrderEvidence groups={context.order.orderEvidence}/>
       <Descriptions size="small" column={{ xs: 1, sm: 2 }} items={[{ key: 'request', label: '采购申请', children: context.purchase.requestNo }, { key: 'order', label: '拒单编号', children: context.order.supplierOrderNo }, { key: 'template', label: '原订货模板', children: context.template.name }, { key: 'supplier', label: '原供应商', children: context.suppliers.find(row => row.id === context.order.supplierId)?.name || '-' }]} />
       {mobile ? <Form layout="vertical" className="compact-form">{context.items.map(item => <div className="rejection-item" data-item-id={item.id} key={item.id}>
         <strong>{productName(item)}</strong><div className="template-price">{item.quantity} {item.unitName || item.unitSnapshot?.salesUnitName || ''}</div>

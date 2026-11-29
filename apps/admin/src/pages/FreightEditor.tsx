@@ -1,3 +1,4 @@
+import { OrderEvidence } from '../components/OrderEvidence';
 import { useEffect, useState } from 'react';
 import { Alert, App, Button, Form, Input, InputNumber, Modal, Popconfirm, Spin } from 'antd';
 import { Check } from 'lucide-react';
@@ -39,7 +40,7 @@ export function FreightEditor({ orderId, supplierId, onRecover, review, command,
     {(error || command.error) && <Alert type="error" showIcon title={error || command.error} />}
     {command.pending && supplierId && onRecover && <Alert type="warning" showIcon title={`待确认提交：${command.pending.label}`} action={<Button loading={command.busy} onClick={onRecover}>恢复原提交</Button>} />}
     {command.pending && !supplierId && <Alert type="warning" showIcon title={`待确认提交：${command.pending.label}`} action={<Button loading={command.busy} onClick={async () => { if (await command.recover()) onSaved(); }}>恢复原提交</Button>} />}
-    {loading ? <Spin /> : order && <Form form={form} layout="vertical" className="compact-form" disabled={command.blocked}>
+    {loading ? <Spin /> : order && <Form form={form} layout="vertical" className="compact-form" disabled={command.blocked}><OrderEvidence groups={order.orderEvidence}/>
       <Form.Item label="运费金额" name="amount" rules={[{ validator: async (_, value) => { if (typeof value !== 'string' || !/^\d{1,14}(\.\d{1,2})?$/.test(value) || (!review && !/[1-9]/.test(value))) throw new Error('运费须为正数，最多2位小数'); } }]}><InputNumber stringMode controls={false} disabled={Boolean(review) || order.requiresFreightSnapshot === false || command.blocked} style={{ width: '100%' }} /></Form.Item>
       {review && <p>申请原因：{confirmation?.reason}</p>}
       <Form.Item label={review ? '审核备注' : '申请原因'} name="reason" rules={[{ required: !review, whitespace: true, max: 300, message: '原因最多300字，申请运费时必填' }]}><Input.TextArea rows={2} maxLength={300} /></Form.Item>

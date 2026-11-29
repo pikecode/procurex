@@ -14,7 +14,7 @@ function page(role, request = async () => ({}), apiOverrides = {}, wxOverrides =
   vm.runInNewContext(readFileSync(`apps/miniprogram/pages/${role}/index.js`, 'utf8'), {
     Page: value => { definition = value; },
     require: path => path.includes('delivery') ? deliveryModule.exports : path.includes('quantity') ? quantityModule.exports : path.includes('store-view') ? viewModule.exports : { request, roleCommand: (_role, path, options) => request(path, options), ...apiOverrides },
-    wx: wxOverrides,
+    wx: { showModal: options=>options.success({confirm:true}), ...wxOverrides },
   });
   definition.setData = function (value) { Object.assign(this.data, value); };
   definition.originalLoadWork = definition.loadWork;
@@ -246,7 +246,7 @@ test('supplier ending short delivery requires a remark and allows no image evide
   supplier.data.shipmentItems = [{ remainingQuantity: '2' }];
   supplier.data.revisionEvidence = [{ id: 'proof' }];
   await supplier.deliveryAction(tap('', { action: 'finish-delivery' }));
-  assert.match(supplier.data.error, /异常发货备注/);
+  assert.match(supplier.data.error, /发货调整或缺货说明/);
   assert.equal(supplier.data.finishNeedsMaterials, true);
   supplier.data.revisionNote = '库存不足'; supplier.data.revisionEvidence = [];
   await supplier.deliveryAction(tap('', { action: 'finish-delivery' }));
@@ -262,7 +262,7 @@ test('supplier reducing a batch requires remark and evidence in the explicit wor
   supplier.data.revisionItems = [{ id: 'item', quantity: '10', orderedQuantity: '10', explanationBaseline: '10', revisedQuantity: '8' }];
   supplier.data.revisionEvidence = [{ id: 'proof' }];
   await supplier.reviseShipment();
-  assert.match(supplier.data.error, /异常发货备注/);
+  assert.match(supplier.data.error, /发货调整或缺货说明/);
   supplier.data.revisionNote = '库存不足'; supplier.data.revisionEvidence = [];
   await supplier.reviseShipment();
   assert.match(supplier.data.error, /上传发货差异凭证/);
@@ -342,7 +342,7 @@ test('supplier ending a reduced shipment requires explanation, but normal partia
   const supplier = page('supplier', async () => ({ id: 'o', version: 1, status: 'PUSHED', items: [{ id: 'a', quantity: '10', shippedQuantity: '0' }], shipments: [] }));
   await supplier.loadOrder('o'); supplier.onShipQuantity({ currentTarget: { dataset: { id: 'a' } }, detail: { value: '8' } });
   assert.equal(supplier.data.shipmentNeedsExplanation, true);
-  await supplier.shipOrder(); assert.match(supplier.data.error, /异常发货备注/);
+  await supplier.shipOrder(); assert.match(supplier.data.error, /发货调整或缺货说明/);
   supplier.chooseShipmentMode(tap('', { mode: 'batch' }));
   assert.equal(supplier.data.shipmentNeedsExplanation, false);
 });
@@ -1629,7 +1629,7 @@ test('supplier separates batch receipt from final confirmation and closed orders
   await workspace.loadOrders();
   const states = Object.fromEntries(workspace.data.orders.map(item => [item.id, item.listState]));
   assert.deepEqual(plain(states), { exception: 'DISPUTED', 'in-transit': 'SHIPPED', 'declined-transit': 'SHIPPED', received: 'WAITING_STORE_CONFIRM', replied: 'WAITING_STORE_CONFIRM', completed: 'COMPLETED', canceled: 'CANCELED', rejected: 'REJECTED' });
-  assert.equal(workspace.data.orderTabs.length, 9);
+  assert.equal(workspace.data.orderTabs.length, 11);
   assert.equal(workspace.data.orderTabs.slice(1).reduce((sum, tab) => sum + tab.count, 0), 8);
   assert.equal(workspace.data.shippingTasks.length, 0);
   assert.deepEqual(plain(workspace.data.objectionTasks.map(item => item.id)), ['exception']);
@@ -1786,10 +1786,10 @@ test('native own profiles require a binding and never enumerate foreign entities
   };
   const profile = page('profile', request, { currentUser: () => user });
   profile.onLoad({ kind: 'supplier' }); await profile.loadProfile();
-  assert.deepEqual(calls, ['/suppliers/own']);
+  assert.deepEqual(calls, ['/suppliers/own', '/change-requests']);
   const catalog = page('supplier-products', request, { currentUser: () => user });
   await catalog.loadProducts();
-  assert.deepEqual(calls, ['/suppliers/own', '/suppliers/own/managed-products']);
+  assert.deepEqual(calls, ['/suppliers/own', '/change-requests', '/suppliers/own/managed-products']);
   assert.equal(profile.data.profile.id, 'own');
   assert.equal(profile.data.fields.find(item => item.label === '银行账号').value, 'own-bank');
   assert.deepEqual(plain(catalog.data.categories.map(item => [item.name, item.level, item.count])), [
@@ -1805,7 +1805,7 @@ test('native own profiles require a binding and never enumerate foreign entities
   catalog.onSearch({ detail: { value: 'Rice' } }); assert.equal(catalog.data.categoryId, ''); assert.deepEqual(catalog.data.visibleProducts.map(item => item.id), ['p3']);
   catalog.onSearch({ detail: { value: 'NO-MATCH' } }); assert.equal(catalog.data.visibleProducts.length, 0);
   user.scope = {}; await catalog.loadProducts();
-  assert.equal(calls.length, 2); assert.equal(catalog.data.products.length, 0); assert.match(catalog.data.error, /尚未配置/);
+  assert.equal(calls.length, 3); assert.equal(catalog.data.products.length, 0); assert.match(catalog.data.error, /尚未配置/);
 });
 
 test('supplier listing prevents duplicate confirmation and sends versioned status only', async () => {
@@ -3501,7 +3501,7 @@ test('optional normal receipt evidence must finish uploading and failures remain
   await store.receiveShipment(tap('', { mode: 'FULL' })); assert.equal(writes, 1); assert.equal(store.data.receiptEvidence.length, 0);
 });
 
-test('normal receipts allow no evidence while exception receipts still require note and evidence', async () => {
+test('all new receipts require evidence and exception receipts also require a note', async () => {
   let payload;
   const store = page('store', async (path, options) => {
     if (options) { payload = options.data; return { id: 'r', revision: 1 }; }
@@ -3514,7 +3514,10 @@ test('normal receipts allow no evidence while exception receipts still require n
   await store.receiveShipment(tap('', { mode: 'SHORT' }));
   assert.match(store.data.error, /凭证/); assert.equal(payload, undefined);
   await store.receiveShipment(tap('', { mode: 'FULL' }));
-  assert.equal(payload.evidenceFileIds, undefined);
+  assert.equal(payload,undefined); assert.match(store.data.error,/凭证/);
+  store.data.receiptEvidence=[{id:'proof',status:'READY'}];
+  await store.receiveShipment(tap('', { mode: 'FULL' }));
+  assert.deepEqual(plain(payload.evidenceFileIds),['proof']);
   assert.deepEqual(plain(payload.items), [{ shipmentItemId: 'i', receivedQuantity: '1' }]);
 });
 
@@ -3587,7 +3590,7 @@ test('supplier partial shipment uses remaining quantities and omits zero rows', 
   });
   await supplier.loadOrder('o1'); assert.equal(supplier.data.shipmentItems[0].shipQuantity, '0.1');
   supplier.onShipQuantity(input('i2', '0')); await supplier.shipOrder();
-  assert.equal(payload, undefined); assert.match(supplier.data.error, /异常发货备注/);
+  assert.equal(payload, undefined); assert.match(supplier.data.error, /发货调整或缺货说明/);
   supplier.data.revisionNote = '库存不足，分批发货'; await supplier.shipOrder();
   assert.ok(payload);
   assert.equal(payload.expectedVersion, 9);
@@ -4004,9 +4007,10 @@ test('order-level normal loss expands all products and submits actual receipts w
   assert.equal(store.data.receiptNormalLoss, true); assert.equal(store.data.receiptException, false);
   assert.equal(store.data.receiptItems[0].lossRate, '20.00');
   store.data.receiptNote = '运输水分损耗，按实发结算';
+  store.data.receiptEvidence=[{id:'proof',status:'READY'}];
   await store.receiveShipment(tap('', { mode: 'LOSS' }));
   assert.equal(sent.normalLossOrder, true); assert.equal(sent.hasException, undefined);
-  assert.deepEqual(JSON.parse(JSON.stringify(sent.items)), [{ shipmentItemId: 'fungus', receivedQuantity: '4' }, { shipmentItemId: 'other', receivedQuantity: '3' }]);
+  assert.deepEqual(JSON.parse(JSON.stringify(sent.items)), [{ shipmentItemId: 'fungus', receivedQuantity: '4',hasException:false }, { shipmentItemId: 'other', receivedQuantity: '3',hasException:false }]);
 });
 
 test('switching normal loss back to normal receipt resets only editable current-batch quantities', async () => {
@@ -4079,4 +4083,42 @@ test('payment evidence returning after order navigation cannot attach to the new
   component.properties.orderId = 'different-order'; component.data.files = [];
   finish({ id: 'old-order-proof' }); await pending;
   assert.equal(component.data.files.length, 0); assert.equal(component.data.busy, false);
+});
+
+test('mixed normal-loss receipt sends only individually flagged true exceptions and keeps one batch editor',async()=>{
+ let body;
+ const store=page('store',async(path,options)=>options?(body=options.data,{id:'receipt',revision:1}):({id:'batch',supplierOrderId:'order',supplierOrderVersion:3,currentReceiptRevision:0,items:[{id:'loss',shippedQuantity:'5'},{id:'short',shippedQuantity:'5'},{id:'normal',shippedQuantity:'3'}]}));
+ await store.selectShipment(tap('batch'));store.markReceiptNormalLoss();
+ store.onReceiptQuantity({currentTarget:{dataset:{id:'loss'}},detail:{value:'4'}});
+ store.onReceiptQuantity({currentTarget:{dataset:{id:'short'}},detail:{value:'4'}});
+ store.toggleReceiptItemException(tap('short'));store.data.receiptNote='菌子损耗，另一个商品真实少收';store.data.receiptEvidence=[{id:'proof',status:'READY'}];
+ await store.receiveShipment(tap('',{mode:'LOSS'}));
+ assert.equal(body.normalLossOrder,true);assert.deepEqual(plain(body.items.map(row=>[row.shipmentItemId,row.receivedQuantity,row.hasException])),[['loss','4',false],['short','4',true],['normal','3',false]]);
+});
+
+test('supplier can submit selected products with distinct prices for approval without changing listing status',async()=>{
+ const writes=[];const user={id:'supplier',roles:['SUPPLIER'],scope:{supplierId:'own'}};
+ const pageInstance=page('supplier-products',async(path,options)=>{writes.push({path,...options});return{id:'proposal'};},{currentUser:()=>user},{showToast(){}});
+ pageInstance.data.products=[{id:'a',name:'菌子',supplyEnabled:true},{id:'b',name:'大米',supplyEnabled:false},{id:'c',name:'未选择'}];
+ pageInstance.togglePriceSelection(tap('a'));pageInstance.togglePriceSelection(tap('b'));
+ pageInstance.data.priceDrafts={a:'9.25',b:'12.00'};await pageInstance.submitPrices();
+ assert.equal(writes.length,1);assert.equal(writes[0].path,'/change-requests');assert.deepEqual(plain(writes[0].data.changes.items),[{productId:'a',supplyPrice:'9.25'},{productId:'b',supplyPrice:'12.00'}]);
+ assert.equal(pageInstance.data.products[1].supplyEnabled,false);
+ pageInstance.data.selectedIds=['a'];pageInstance.data.priceDrafts={a:'x1'};await pageInstance.submitPrices();assert.equal(writes.length,1);assert.match(pageInstance.data.error,/2位小数/);
+});
+
+test('profile proposal includes changed editable fields only and waits for procurement review',async()=>{
+ const writes=[];const user={id:'supplier',roles:['SUPPLIER'],scope:{supplierId:'own'}};
+ const profile=page('profile',async(path,options)=>{if(options){writes.push({path,...options});return{id:'proposal'};}return path==='/change-requests'?[]:{id:'own',name:'供应商',contactName:'张三',bankAccount:'1234',status:'ACTIVE'};},{currentUser:()=>user},{showToast(){}});
+ profile.onLoad({kind:'supplier'});await profile.loadProfile();profile.editField({currentTarget:{dataset:{key:'bankAccount'}},detail:{value:'5678'}});
+ await profile.submitChanges();assert.equal(writes.length,1);assert.deepEqual(plain(writes[0].data),{kind:'SUPPLIER_PROFILE',targetId:'own',changes:{bankAccount:'5678'}});
+ assert.equal(profile.data.profile.bankAccount,'1234');
+});
+
+test('supplier short-shipment confirmation cancellation preserves draft and sends no shipment writes',async()=>{
+ let writes=0,confirmation;
+ const supplier=page('supplier',async()=>{writes++;return{};},{},{showModal:options=>{confirmation=options;options.success({confirm:false});}});
+ supplier.data.selectedOrder={id:'o',version:1};supplier.data.supplierOrderId='o';supplier.data.deliveryChoices=[{value:'SELF'}];supplier.data.deliveryIndex=0;supplier.data.completeDelivery=false;
+ supplier.data.shipmentItems=[{id:'a',productName:'菌子',remainingQuantity:'5',shipQuantity:'4',selectedForShipment:true}];
+ await supplier.shipOrder();assert.equal(writes,0);assert.match(confirmation.content,/剩余数量保留待发/);assert.equal(supplier.data.shipmentItems[0].shipQuantity,'4');assert.equal(supplier.data.shipping,false);
 });

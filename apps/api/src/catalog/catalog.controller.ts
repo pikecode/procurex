@@ -46,6 +46,18 @@ type PatchProductBody = Partial<CreateProductBody> & { expectedVersion?: unknown
 export class CatalogController {
   constructor(private readonly catalogService: CatalogService, private readonly registries: CatalogRegistriesService) {}
 
+  @Post('products/batch-category')
+  @RequireRoles('ADMIN', 'PURCHASER')
+  batchCategory(@Body() body: Record<string,unknown>, @Req() request: AuthenticatedRequest) {
+    const rows=Array.isArray(body.items)?body.items:[];
+    const issues=[...validateUuid('categoryId',body.categoryId)];
+    if(!rows.length||rows.length>100)issues.push({field:'items',code:'INVALID_ITEMS',message:'请选择1至100个商品'});
+    const seen=new Set<string>();
+    rows.forEach((raw,index)=>{const item=raw&&typeof raw==='object'?raw as Record<string,unknown>:{};issues.push(...validateUuid(`items.${index}.id`,item.id),...validateExpectedVersion(`items.${index}.expectedVersion`,item.expectedVersion));const id=String(item.id).toLowerCase();if(seen.has(id))issues.push({field:'items',code:'DUPLICATE_ITEM',message:'商品不可重复'});seen.add(id);});
+    throwIfInvalid(issues);
+    return this.catalogService.batchCategory(rows as Array<{id:string;expectedVersion:number}>,body.categoryId as string,masterDataAuditContext(request));
+  }
+
   @Get('brands')
   @RequireRoles('ADMIN', 'PURCHASER', 'HQ_FINANCE')
   listBrands() { return this.registries.listBrands(); }

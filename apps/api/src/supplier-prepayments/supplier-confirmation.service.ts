@@ -57,6 +57,7 @@ export class SupplierConfirmationService {
   }
 
   async register(id: string, expectedVersion: number, evidenceFileIds: string[], businessDate: string, remark: string, storeIds: string[] | undefined, context: MasterDataAuditContext) {
+    if (!remark?.trim() || remark.trim().length > 500) throw new ConflictException({ code: 'PAYMENT_REMARK_REQUIRED', message: '请填写500字以内的付款说明' });
     if (!Array.isArray(evidenceFileIds) || evidenceFileIds.length < 1 || evidenceFileIds.length > 9 || new Set(evidenceFileIds).size !== evidenceFileIds.length) throw new ConflictException('请上传1至9张独立付款凭证');
     if (!/^\d{4}-\d{2}-\d{2}$/.test(businessDate) || !Number.isFinite(Date.parse(businessDate)) || new Date(businessDate).toISOString().slice(0,10) !== businessDate) throw new ConflictException('付款日期无效');
     if (remark.length > 300) throw new ConflictException('备注最多300字');

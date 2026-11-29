@@ -19,8 +19,7 @@ const catalogTemplateInclude = {
     orderBy: [{ sortOrder: 'asc' }, { productId: 'asc' }],
     include: {
       product: { include: { category: { include: { parent: true } }, baseUnit: true, imageFile: true, conversion: true } },
-      suppliers: { where: { supplier: { status: 'ACTIVE', isArchived: false } },
-        orderBy: [{ priority: 'asc' }, { supplierId: 'asc' }], include: { supplier: true } },
+      suppliers: { orderBy: [{ priority: 'asc' }, { supplierId: 'asc' }], include: { supplier: true } },
     },
   },
 } satisfies Prisma.OrderTemplateInclude;
@@ -182,6 +181,19 @@ export class CatalogService {
     return this.withPurchasePrices(this.database.client, products.map(toProductView));
   }
 
+  async batchCategory(items: Array<{id:string;expectedVersion:number}>, categoryId: string, context: MasterDataAuditContext) {
+    return this.database.client.$transaction(async tx => {
+      await lockCatalog(tx);
+      await this.requireProductReferences(tx, categoryId, undefined);
+      for (const item of [...items].sort((a,b)=>a.id.localeCompare(b.id))) {
+        const changed=await tx.product.updateMany({where:{id:item.id,deletedAt:null,updatedAt:{gte:new Date(item.expectedVersion),lt:new Date(item.expectedVersion+1)}},data:{categoryId,updatedAt:new Date(Math.max(Date.now(),item.expectedVersion+1))}});
+        if(changed.count!==1)throw new ConflictException({code:'VERSION_CONFLICT',message:'商品已变化，请刷新后重新选择'});
+      }
+      await this.audit.record({...context,action:'product.batch-category',entityType:'Category',entityId:categoryId,after:{productIds:items.map(item=>item.id)}},tx);
+      return {count:items.length};
+    });
+  }
+
   async createProduct(input: CreateProductInput, actorUserId?: string, context?: MasterDataAuditContext): Promise<ProductView> {
     await Promise.all([this.requireCategory(input.categoryId), this.requireUnit(input.baseUnitId)]);
 
@@ -273,6 +285,7 @@ export class CatalogService {
       const orders = await tx.orderItem.findMany({ where: { productId: id, supplierOrder: { status: { notIn: ['COMPLETED', 'CANCELED', 'REJECTED'] } } }, select: { supplierOrderId: true }, take: 10 });
       if (requests.length || orders.length) throw new ConflictException({ code: 'PRODUCT_ACTIVE_ORDERS', message: '商品有未完成下货单或订单，暂不能删除', details: { requestIds: requests.map(r => r.requestId), supplierOrderIds: orders.map(o => o.supplierOrderId) } });
       const templates = await tx.templateItem.findMany({ where: { productId: id }, select: { templateId: true } });
+      for(const row of templates) await tx.templateConfigurationNotice.upsert({where:{templateId_productId:{templateId:row.templateId,productId:id}},create:{templateId:row.templateId,productId:id,productName:product.name,reason:'商品已归档，请核对模板配置'},update:{reason:'商品已归档，请核对模板配置'}});
       await tx.templateItem.deleteMany({ where: { productId: id } });
       await tx.supplierProduct.updateMany({ where: { productId: id }, data: { supplyEnabled: false } });
       for (const item of templates) await tx.orderTemplate.update({ where: { id: item.templateId }, data: { updatedAt: new Date() } });
@@ -397,7 +410,7 @@ export class CatalogService {
             purchaseUnitName: item.product.conversion ? (await client.unit.findUnique({ where: { id: item.product.conversion.fromUnitId } }))?.name ?? null : null },
           sortOrder: item.sortOrder,
           suppliers: await Promise.all(
-            item.suppliers.filter(supplier => enabled.has(`${item.productId}:${supplier.supplierId}`)).map(async (supplier) => {
+            item.suppliers.filter(supplier => { const first=item.suppliers[0]; return first && first.supplier.status === 'ACTIVE' && !first.supplier.isArchived && enabled.has(`${item.productId}:${first.supplierId}`) && supplier.supplier.status === 'ACTIVE' && !supplier.supplier.isArchived && enabled.has(`${item.productId}:${supplier.supplierId}`); }).map(async (supplier) => {
               const price = await this.tryGetEffectivePrice(item.productId, supplier.supplierId, at, template.id, transaction);
               const conversion = item.product.conversion && item.product.conversion.toUnitId === item.product.baseUnitId ? {
                 salesUnitId: item.product.baseUnitId, purchaseUnitId: item.product.conversion.fromUnitId, salesUnitsPerPurchaseUnit: item.product.conversion.ratio.toString(),

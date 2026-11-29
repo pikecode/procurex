@@ -1,3 +1,4 @@
+import {orderEvidence,orderEvidenceInclude,type OrderEvidence} from '../common/order-evidence.js';
 import { assertPrepaymentShipmentReleased, prepaymentShipmentFreight } from '../supplier-prepayments/payment-policy.js';
 import { randomInt } from 'node:crypto';
 import { orderChargeTotals } from '../common/order-charge-totals.js';
@@ -48,6 +49,7 @@ export type ListSupplierOrdersInput = {
 };
 
 export type SupplierOrderSummaryView = {
+  orderEvidence?: OrderEvidence;
   prepaymentStage?: string | null;
   requiresPrepayment?: boolean;
   confirmedFreight?: string | null;
@@ -288,7 +290,8 @@ export class SupplierOrdersService {
       } },
     });
 
-    return orders.map(order => ({ ...toSupplierOrderSummaryView(order), ...orderChargeTotals(order), shipmentCount: order.shipments.length,
+    const evidenceRows=orders.length?await this.database.client.shipment.findMany({...orderEvidenceInclude,where:{supplierOrderId:{in:orders.map(order=>order.id)}}}):[];
+    return orders.map(order => ({ ...toSupplierOrderSummaryView(order), orderEvidence:orderEvidence(evidenceRows.filter(batch=>batch.supplierOrderId===order.id)), ...orderChargeTotals(order), shipmentCount: order.shipments.length,
       pendingReplenishmentCount: order.items.reduce((sum, item) => sum + item.replenishmentGaps.length, 0),
       pendingReceiptCount: order.shipments.filter(shipment => pendingReceiptKind(order, shipment)).length,
       openReceiptExceptionCount: order.shipments.flatMap(shipment => shipment.receipts).filter(receipt => receipt.exceptionStatus && receipt.exceptionStatus !== 'RESOLVED').length,
@@ -323,10 +326,12 @@ export class SupplierOrdersService {
       });
     }
 
+    const proofGroups=orderEvidence(await this.database.client.shipment.findMany({...orderEvidenceInclude,where:{supplierOrderId:id}}));
     const names = await readUnitDisplayNames(this.database.client as Prisma.TransactionClient, order.items.map(item => item.unitSnapshot));
     const unagreed = unagreedShortages(order.items, order.shipments, order.deliveryState, readDeliveryReview(order.deliveryReview));
     return {
       ...toSupplierOrderDetailView(order),
+      orderEvidence:proofGroups,
       ...orderChargeTotals(order),
       shortageAgreementRequired: unagreed.length > 0,
       unagreedShortageItems: unagreed,
@@ -343,7 +348,7 @@ export class SupplierOrdersService {
       supplierName: order.supplier.name,
       supplierContact: { contactName: order.supplier.contactName, contactPhone: order.supplier.contactPhone, deliveryContactPhone: order.supplier.deliveryContactPhone, address: order.supplier.address },
       storeName: order.store.name,
-      destination: storeDestination(order.store),
+      destination: (order.destinationSnapshot as ReturnType<typeof storeDestination> | null) ?? storeDestination(order.store),
       requiresFreightSnapshot: order.requiresFreightSnapshot,
       items: order.items.map(item => ({ ...toSupplierOrderItemView(item), ...transactionUnitView(item.unitSnapshot, item.salesUnitPrice.toString(), item.supplyUnitPrice.toString(), names), productName: item.product.name, imageFile: item.product.imageFile,
         effectiveQuantity: effectiveOrderItemQuantity(item).toString(),
@@ -354,7 +359,7 @@ export class SupplierOrdersService {
         const currentReceipt = shipment.receipts[0];
         const receiptDifferences = (currentReceipt?.items ?? []).flatMap(line => {
           const item = shipment.items.find(item => item.id === line.shipmentItemId);
-          if (!item || !line.receivedQuantity.plus(line.normalLossQuantity ?? 0).lt(item.quantity)) return [];
+          if (!item || (!line.hasException && !line.receivedQuantity.plus(line.normalLossQuantity ?? 0).lt(item.quantity))) return [];
           return [{ productName: order.items.find(product => product.id === item.orderItemId)?.product.name ?? '商品', shippedQuantity: item.quantity.toString(), receivedQuantity: line.receivedQuantity.toString(), missingQuantity: item.quantity.minus(line.receivedQuantity).toString() }];
         });
         const review = readDeliveryReview(order.deliveryReview);

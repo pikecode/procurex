@@ -1,3 +1,4 @@
+import { OrderEvidence } from '../components/OrderEvidence';
 import { useEffect, useState } from 'react';
 import { Alert, App, Button, Descriptions, Input, Modal, Popconfirm, Spin, Table, Tag } from 'antd';
 import { Check, Eye, Undo2 } from 'lucide-react';
@@ -10,7 +11,7 @@ import { workflowTime } from '../lib/workflowTypes';
 import { money } from '../lib/money';
 
 type Funds = { required: string; available: string; shortfall: string };
-type Review = { id: string; requestNo: string; storeId: string; status: string; version: number; salesGoodsAmount: string;
+type Review = { orderEvidence?:import("../components/OrderEvidence").ProofGroup[]; id: string; requestNo: string; storeId: string; status: string; version: number; salesGoodsAmount: string;
   procurementConfirmedAt: string; financeReturnedReason?: string; funding: { canConfirm: boolean; stored: Funds; credit: Funds };
   items: { id: string; productName: string; quantity: string; salesUnitPrice: string; salesLineAmount: string }[];
   settlementGroups: { supplierId: string; supplierName: string; mode: string; cycle: string; amount: string }[] };
@@ -52,7 +53,7 @@ export default function FinanceReview({ user }: { user: User }) {
         { title: '销售金额', dataIndex: 'salesGoodsAmount', width: 130, render: money }, { title: '采购确认时间', dataIndex: 'procurementConfirmedAt', width: 180, render: workflowTime },
         { title: '操作', width: 110, fixed: 'right', render: (_, row) => <Button icon={<Eye size={15} />} onClick={() => setSelected(row.id)}>审核</Button> }]} />
     <Modal title="下货单财务审核" open={Boolean(selected)} onCancel={() => { if (!command.busy) setSelected(undefined); }} width={1000} footer={null} destroyOnHidden>
-      {notices}{error && <Alert type="error" title={error} action={<Button onClick={reload}>重试</Button>} />}{loading ? <Spin /> : detail && <>
+      {notices}{error && <Alert type="error" title={error} action={<Button onClick={reload}>重试</Button>} />}{loading ? <Spin /> : detail && <><OrderEvidence groups={detail.orderEvidence}/>
         <Descriptions size="small" items={[{ key: 'store', label: '门店', children: storeName(detail.storeId) }, { key: 'no', label: '下货单号', children: detail.requestNo },
           { key: 'amount', label: '销售金额', children: money(detail.salesGoodsAmount) }]} />
         <Table size="small" rowKey="name" pagination={false} dataSource={[{ name: '储值', ...detail.funding.stored }, { name: '挂账', ...detail.funding.credit }]}

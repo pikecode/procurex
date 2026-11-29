@@ -29,7 +29,7 @@ test('deleted units fall back to original names and legacy unknown units stay un
 
 test('receipt details use the original unit identity instead of the current product unit', async () => {
   const service = new ShipmentsService({ client: {
-    shipment: { findUnique: async () => ({ id: 'shipment', shipmentNo: 'S1', supplierOrderId: 'order', kind: 'NORMAL', shippedAt: new Date(), trackingNo: null,
+    shipment: { findMany:async()=>[], findUnique: async () => ({ id: 'shipment', shipmentNo: 'S1', supplierOrderId: 'order', kind: 'NORMAL', shippedAt: new Date(), trackingNo: null,
       supplierOrder: { supplierOrderNo: 'O1', version: 1 }, receipts: [],
       items: [{ id: 'item', orderItemId: 'line', gapAllocations: [{ quantity: '4' }], quantity: { toString: () => '24' }, salesPriceSnapshot: { toString: () => '2' }, supplyPriceSnapshot: { toString: () => '1' }, receiptItems: [],
         orderItem: { productId: 'product', unitSnapshot: snapshot, product: { name: 'Water', baseUnitId: 'new-sales-unit' } } }] }) },

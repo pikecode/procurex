@@ -14,10 +14,14 @@ Component({
     this.setData({view,error:'',date:this.data.date||localDate,payer:roles.some(r=>['ADMIN','PURCHASER','PURCHASE_FOLLOWER'].includes(r)),manager:roles.some(r=>['ADMIN','PURCHASER'].includes(r)),supplier:roles.some(r=>['ADMIN','SUPPLIER'].includes(r)),mine:view.claimedBy===user.id});
    }catch(e){this.setData({error:e.message});}
   },
+  async beginPayment() {
+   if (this.data.busy || !this.data.view || this.data.view.claimedBy) return;
+   await this.action({ currentTarget: { dataset: { action: 'claim' } } });
+  },
   input(e){const key=e.currentTarget.dataset.field;if(['freight','reason','date'].includes(key))this.setData({[key]:e.detail.value});},
   async action(e){if(this.data.busy||!this.data.view)return;const action=e.currentTarget.dataset.action;if(!['confirm','claim','release','takeover','register'].includes(action))return;
    if(['release','takeover','register'].includes(action)){const confirmed=await new Promise(resolve=>wx.showModal({title:action==='register'?'确认已线下付款？':'请核实转账情况',content:action==='register'?`登记金额 ¥${this.data.view.amount}，登记后允许供应商发货。`:'接管或释放前必须确认实际转账情况，避免重复付款。',success:r=>resolve(r.confirm),fail:()=>resolve(false)}));if(!confirmed)return;}
-   this.setData({busy:true,error:''});try{await api.request(`/supplier-order-prepayments/${this.properties.orderId}/${action}`,{method:'POST',data:{expectedVersion:this.data.view.version,freight:this.data.freight,reason:this.data.reason,businessDate:this.data.date,evidenceFileIds:this.data.files.map(f=>f.id)}});await this.load();this.triggerEvent('changed');}catch(e){await this.load();this.setData({error:e.message});}finally{this.setData({busy:false});}
+   this.setData({busy:true,error:''});try{await api.request(`/supplier-order-prepayments/${this.properties.orderId}/${action}`,{method:'POST',data:{expectedVersion:this.data.view.version,freight:this.data.freight,reason:this.data.reason,remark:this.data.reason,businessDate:this.data.date,evidenceFileIds:this.data.files.map(f=>f.id)}});await this.load();this.triggerEvent('changed');}catch(e){await this.load();this.setData({error:e.message});}finally{this.setData({busy:false});}
   },
   async upload() {
    if (this.data.busy || this.data.files.length >= 9) return;

@@ -42,3 +42,10 @@ test('normal loss authorizes only its actual missing quantity and finished short
   assert.deepEqual(unagreedShortages([short], [], 'IN_PROGRESS'), [{ orderItemId: 'item', quantity: '6' }]);
   assert.deepEqual(unagreedShortages([{ ...short, receivedQuantity: new Decimal(3) }], [], 'FINISHED'), [{ orderItemId: 'item', quantity: '1' }]);
 });
+
+test('supplier acceptance of a mixed receipt must not authorize a normal-loss quantity twice',()=>{
+ const line={...item(),receivedQuantity:new Decimal(8),normalLossQuantity:'1'};
+ const shipment=[{items:[{id:'line',orderItemId:'item',quantity:'10'}],receipts:[{exceptionStatus:'RESOLVED',exceptionDecision:'ACCEPT_SHORTAGE',items:[{shipmentItemId:'line',receivedQuantity:'8',normalLossQuantity:'1'}]}]}];
+ assert.deepEqual(unagreedShortages([line],shipment,'FINISHED'),[]);
+ assert.deepEqual(unagreedShortages([{...line,receivedQuantity:new Decimal(7)}],shipment,'FINISHED'),[{orderItemId:'item',quantity:'1'}]);
+});

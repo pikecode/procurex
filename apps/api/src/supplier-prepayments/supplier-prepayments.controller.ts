@@ -33,6 +33,7 @@ export class SupplierPrepaymentsController {
     const finalPayable = final ? order.supplyGoodsAmount.plus(order.shipments.reduce((sum, shipment) => sum.plus(shipment.freight), new Decimal(0))).toFixed(2) : null;
     const others = payment ? await this.database.client.paymentAllocation.aggregate({ where: { supplierOrderId: id, paymentId: { not: payment.id }, settlementItemId: Buffer.from(JSON.stringify({ kind: 'SUPPLIER_PAYABLE', supplierOrderId: id })).toString('base64url'), state: { in: ['RESERVED', 'CONFIRMED'] } }, _sum: { amount: true } }) : null;
     return { applicable: true, id, version: order.version, confirmedAt: order.supplierConfirmedAt, goodsAmount: order.supplyGoodsAmount.toFixed(2), freight: order.confirmedFreight?.toFixed(2), amount: order.confirmedPaymentAmount?.toFixed(2), claimedBy: order.paymentClaimedBy, claimantName: claimant?.displayName, registeredAt: order.prepaymentRegisteredAt, receiptConfirmed: payment?.status === 'CONFIRMED', finalPayable, balance: finalPayable && payment ? prepaymentBalance(finalPayable, payment.amount.toString(), others?._sum.amount?.toString() ?? '0') : null,
+      remark: payment?.remark ?? null, businessDate: payment?.businessDate.toISOString() ?? null,
       evidenceFiles: payment?.evidenceFiles.map(f => ({ ...f, sizeBytes: f.sizeBytes.toString() })) ?? [] };
   }
   private validate(id: string, body: Record<string, unknown>) {

@@ -1,3 +1,4 @@
+import { OrderEvidence, OrderEvidenceSummary } from '../components/OrderEvidence';
 import { modalWidth } from '../lib/theme';
 import { SupplierPriceNotice } from '../components/SupplierPriceNotice';
 import { money } from '../lib/money';
@@ -64,7 +65,7 @@ export default function StoreOrders({ user }: { user: User }) {
     <ListPage title="门店订单" rows={rows.map(row => ({ ...row, name: row.requestNo }))} loading={loading} error={error} reload={() => setRevision(value => value + 1)}
       tools={writable && <Button type="primary" icon={<Plus size={16} />} disabled={command.blocked || ordering || Boolean(orderId)} onClick={() => { command.clearError(); setOrdering(true); }}>门店订货</Button>}
       filters={[{ key: 'status', label: '订单状态', options: [...new Set(rows.map(row => row.status))].map(value => ({ value, label: workflowName(value) })) }]}
-      columns={[{ title: '订单编号', dataIndex: 'requestNo', render: (value, row) => <Button type="link" onClick={() => { setShipmentId(null); setParams({ order: row.id }); }}>{value}</Button> },
+      columns={[{ title: '备注与凭证', width:260, render:(_,row)=><OrderEvidenceSummary groups={row.orderEvidence}/> }, { title: '订单编号', dataIndex: 'requestNo', render: (value, row) => <Button type="link" onClick={() => { setShipmentId(null); setParams({ order: row.id }); }}>{value}</Button> },
         { title: '订单状态', dataIndex: 'status', render: value => <Tag>{workflowName(value)}</Tag> }, { title: '储值/挂账入账', dataIndex: 'paymentStatus', render: accountFundingName },
         { title: '货款', dataIndex: 'salesGoodsAmount' }, { title: '账户入账金额', dataIndex: 'paidAmount' }, { title: '资金缺口', dataIndex: 'shortfallAmount' }, { title: '下单时间', dataIndex: 'submittedAt', render: workflowTime }]} />
     <Drawer open={Boolean(orderId)} placement="right" width={modalWidth.wide} className="order-drawer"
@@ -75,12 +76,12 @@ export default function StoreOrders({ user }: { user: User }) {
         ? <Button type="primary" disabled={command.blocked} onClick={() => setReceiving(true)}>{shipment.currentReceiptRevision ? '修订收货' : '登记收货'}</Button> : null}>
       {shipmentId ? <>
         {shipmentError && <Alert type="error" title={shipmentError} />}
-        {shipmentLoading ? <Spin /> : shipment && <><Descriptions size="small" items={[{ key: 'no', label: '发货单', children: shipment.shipmentNo }]} /><Table rowKey="id" size="small" pagination={false} scroll={{ x: 450 }} dataSource={shipment.items} columns={[{ title: '商品', dataIndex: 'productName' }, { title: '单位', dataIndex: 'unitName' }, { title: '发货', dataIndex: 'shippedQuantity' }, { title: '已登记收货', dataIndex: 'currentReceivedQuantity', render: value => value ?? '-' }, { title: '收货状态', render: (_, row) => row.receiptLocked ? '已锁定' : '可登记' }]} /><PrivateEvidence files={shipment.evidenceFiles || []} /></>}
+        {shipmentLoading ? <Spin /> : shipment && <><OrderEvidence groups={shipment.orderEvidence}/><Descriptions size="small" items={[{ key: 'no', label: '发货单', children: shipment.shipmentNo }]} /><Table rowKey="id" size="small" pagination={false} scroll={{ x: 450 }} dataSource={shipment.items} columns={[{ title: '商品', dataIndex: 'productName' }, { title: '单位', dataIndex: 'unitName' }, { title: '发货', dataIndex: 'shippedQuantity' }, { title: '已登记收货', dataIndex: 'currentReceivedQuantity', render: value => value ?? '-' }, { title: '收货状态', render: (_, row) => row.receiptLocked ? '已锁定' : '可登记' }]} /><PrivateEvidence files={shipment.evidenceFiles || []} /></>}
       </> : <>
         {!receiving && recovery}
         {detailError && <Alert type="error" title={detailError} action={<Button onClick={() => setRevision(value => value + 1)}>重试</Button>} />}
         {detailLoading ? <Spin /> : detail && <>
-          <SupplierPriceNotice record={detail} />
+          <OrderEvidence groups={detail.orderEvidence} shipments={detail.supplierOrders.flatMap(order=>order.shipments??[])}/><SupplierPriceNotice record={detail} />
           <Descriptions size="small" column={{ xs: 1, sm: 2 }} items={[{ key: 'no', label: '订单编号', children: detail.requestNo }, { key: 'status', label: '状态', children: workflowName(detail.status) }, { key: 'amount', label: '货款', children: detail.salesGoodsAmount }, { key: 'reserved', label: '储值预占', children: detail.storedReservedAmount || '0' }, { key: 'payment', label: '储值/挂账入账', children: accountFundingName(detail.paymentStatus) }]} />
           {detail.rejectedReason && <Alert type="warning" title={`拒单原因：${detail.rejectedReason}`} />}
           <Descriptions size="small" column={1} items={detail.supplierOrders.filter(order => order.deliveryContactPhone).map(order => ({ key: order.id, label: `${order.supplierName || '供应商'}配送联系`, children: <a href={`tel:${order.deliveryContactPhone}`}>{order.deliveryContactPhone}</a> }))} />
