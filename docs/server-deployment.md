@@ -4,7 +4,14 @@
 
 需求、优化、修复及迭代总览见 [修改记录](CHANGELOG.md)。本文保留部署、核验与回滚细节。
 
-### 最新发布：20261129-collaboration（2026-11-29）
+### 最新修复：20261129-assets-retained（2026-11-29）
+
+- 用户反馈`/templates`白屏。新会话可正常加载模板列表；定位到发布替换静态目录后，上一版按需加载的`/assets/Templates-Cu7rdcWf.js`返回404，旧页面仍引用它时无法加载路由。前次只验证新构建入口和审核页，未覆盖旧会话跨发布导航。
+- 将上一版`20261128-admin-login`的完整哈希静态资源合并到新后台构建，仅补充不存在的文件，不覆盖本次资源；新镜像`procurex-admin:20261129-assets-retained`已部署，current指向同名release。API仅追加同名镜像标签，实际API容器ID/启动时间未变，无数据库迁移或业务写入。
+- 旧模板资源由404恢复200；新入口页面及上一版HTML加载的浏览器模板页面分别回归验证。后续部署必须在构建镜像前将上一在线release的`apps/admin/dist/assets/`累积资源合并至新dist（禁止覆盖新构建同名文件），旧哈希资源暂不清理，以支持发布前已打开的标签页。仅设置index的no-cache不足以让已运行页面更新。
+- 回退目录`20261129-collaboration`与`shared/compose.env.before-20261129-assets-retained`保留；回退会再次缺少旧资源，应优先保留本次静态资源修复。凭据不在日志或本文记录。
+
+### 配套功能发布：20261129-collaboration（2026-11-29）
 
 - 网页后台与API已部署至旧服务器，来源提交`efde48b`（业务实现`c14d3ba`）。当前目录`/opt/procurex/releases/20261129-collaboration`，两个镜像均为该标签；API于北京时间18:50启动，18:54完成公网浏览器核验。网站 https://pr.moshuo.fun 。
 - 发布包SHA256：`09da86976fced11bf70c1f69ef87b471a732f7e2d7d4502d627e006c8704c2f2`，传输前后相同。沿用上一Linux镜像依赖，项目依赖锁文件未变化；重新生成Prisma Client、编译API、执行312项单元测试全部通过，并重新构建后台。
