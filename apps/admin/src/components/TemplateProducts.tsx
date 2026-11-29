@@ -34,7 +34,9 @@ export function TemplateProducts({ products, suppliers, categories, units, detai
   const primaryOf=(item:TemplateItem)=>[...item.suppliers].sort((a,b)=>a.priority-b.priority||a.supplierId.localeCompare(b.supplierId))[0]?.supplierId;
   const abnormal=(item:TemplateItem)=>{const product=products.find(row=>row.id===item.productId),primary=primaryOf(item),supplier=suppliers.find(row=>row.id===primary);return !product?.isActive||!primary||!product.supplierIds?.includes(primary)||!supplier||supplier.status!=='ACTIVE'||supplier.isArchived;};
   const [expanded, setExpanded] = useState<React.Key[]>([]);
-  const items: TemplateItem[] = Form.useWatch('items', { form, preserve: true }) || [];
+  // Form.List can expose its rows before useWatch delivers the initial store value.
+  const watchedItems: TemplateItem[] | undefined = Form.useWatch('items', { form, preserve: true });
+  const items: TemplateItem[] = watchedItems ?? form.getFieldValue('items') ?? [];
   const selectedIds = new Set(items.map(item => item.productId));
   const categoryIds = new Set(category ? [category, ...categories.filter(row => row.parentId === category).map(row => row.id)] : []);
   const originalIds = new Set(detail?.items.map(item => item.productId) || []);
@@ -88,7 +90,7 @@ export function TemplateProducts({ products, suppliers, categories, units, detai
           {!item?.suppliers.length && <Alert type="warning" title="该商品尚未关联有效供应商，请先到商品管理中维护" showIcon />}
           {priceTable}
         </div>;
-      }}} dataSource={fields.filter(field => { const product = products.find(row => row.id === items[field.name]?.productId); const item=items[field.name];return (!supplierFilter||primaryOf(item)===supplierFilter)&&(!abnormalOnly||abnormal(item))&&(product ? matches(product) : !category && !search); })} pagination={{ defaultPageSize: 10, showSizeChanger: true, pageSizeOptions: [10, 20, 50, 100] }} scroll={{ x: 980 }} tableLayout="fixed" columns={[
+      }}} dataSource={fields.filter(field => { const product = products.find(row => row.id === items[field.name]?.productId); const item=items[field.name];return !!item&&(!supplierFilter||primaryOf(item)===supplierFilter)&&(!abnormalOnly||abnormal(item))&&(product ? matches(product) : !category && !search); })} pagination={{ defaultPageSize: 10, showSizeChanger: true, pageSizeOptions: [10, 20, 50, 100] }} scroll={{ x: 980 }} tableLayout="fixed" columns={[
         { title: '商品名称', width: 210, ellipsis: true, render: (_, field) => { const name = products.find(product => product.id === items[field.name]?.productId)?.name || '—'; return <span title={name}>{name}</span>; } },
         { title: '商品分类', width: 120, ellipsis: true, render: (_, field) => { const product = products.find(row => row.id === items[field.name]?.productId); const name = categories.find(row => row.id === product?.categoryId)?.name || '—'; return <span title={name}>{name}</span>; } },
         { title: '销售单位', width: 76, render: (_, field) => { const product = products.find(row => row.id === items[field.name]?.productId); return units.find(row => row.id === product?.baseUnitId)?.name || '—'; } },
