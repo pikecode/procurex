@@ -29,7 +29,7 @@ function shipmentLines(order) {
     const maxShipQuantity = gaps.length || order.deliveryState === 'REPLENISHING' || item.regularShipmentCapacity == null ? remaining : Math.max(0, Number(item.regularShipmentCapacity) + 0.999999).toFixed(6);
     const replacement = quantity.remaining(remaining, normal);
     const group = Number(replacement) > 0 ? (Number(normal) > 0 ? 'mixed' : 'replacement') : 'normal';
-    return { ...item, shipmentGroup: group, replenishmentRemaining: replacement, normalRemaining: normal, remainingQuantity: remaining, maxShipQuantity, shipQuantity: remaining,
+    return { ...item, shipmentGroup: group, replenishmentRemaining: replacement, normalRemaining: normal, remainingQuantity: remaining, maxShipQuantity, shipmentLimitExclusive:String(Number(item.quantity)+1), shipQuantity: remaining,
       selectedForShipment: Number(remaining) > 0, shipQuantityError: '', gaps,
       imageUrl: '', imageFailed: false, imageLoading: Boolean(item.imageFile?.id || item.imageFileId) };
   });
