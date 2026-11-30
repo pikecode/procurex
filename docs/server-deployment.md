@@ -4,7 +4,17 @@
 
 需求、优化、修复及迭代总览见 [修改记录](CHANGELOG.md)。本文保留部署、核验与回滚细节。
 
-### 最新发布：20261130-overdelivery（2026-11-30）
+### 最新发布：20261130-nosupply（2026-11-30）
+
+- 整单未发货缺货结束供货和退款待办：API实现31fa668，后台显示关闭原因补充39807b1；API/后台镜像均为`20261130-nosupply`，current指向同名release。API以已验证旧镜像为依赖基础重新生成Prisma/编译并通过314项单测；后台最终构建包含关闭原因提示和上一版累积静态资源，避免旧标签页懒加载404。
+- 新增迁移`20261130100000_no_supply_refunds`和`20261130101000_no_supply_delivery_state`，已完成迁移共97条。停API后备份数据库/私有凭证，pg_restore目录及tar目录可读；77张既有业务表行数和所有既有字段内容哈希前后一致（新增Overpayment.sourceSupplierOrderId列不参与前后比较），未清理或改写原业务数据。Postgres及其他项目6个容器ID和启动时间一致，现结付款开关保持true。
+- 备份`/opt/procurex/backups/20261130-nosupply/`，本机副本`/private/tmp/procurex-release-20261130-nosupply/backup/`，异机SHA256一致。数据库`f2825578e7e58fd7e385126d5de018e362e8d2700713ff8fb8ff21add5bbeaf6`；凭证`6c86b3b764563e97aadd592a582778394dace3ddd3890a73ceb14af6ef29b103`。最终源码+后台归档SHA256`de5507f4cd5cc9c0de48c0130d0f02a306114208edca0be91aa3d4a9efc081c0`。
+- 本地：314后端单测、335小程序逻辑、55数据库针对性测试、后台类型/构建、原生编译30 WXML/WXS及34 WXSS通过；浏览器模拟接口验证供应商关闭提交及退款实际收款方按钮/确认后退出待办。补充财务回归56项中24通过、32历史失败，修改前基线同32项失败，无新增失败，不声明全量集成全绿。
+- 生产：readiness、HTTPS SPA与入口资源哈希、未登录401、管理员登录/退出、新退款待办读取、原有业务只读接口、30天小程序会话、真实浏览器审核页/刷新/390px页面通过；逐个打开7个模板配置商品，切换筛选和价格展开，无渲染异常。证据`/private/tmp/procurex-release-20261130-nosupply/public-result.json`及`template-editor-verify.log`。未对生产订单、付款或退款执行业务操作，验证凭据已删除。
+- 小程序1.4.0于08:11北京时间上传开发版成功，790678字节，来源`31fa6683650044a5fc5d9c9a84853ef617aa813d`，回执`var/releases/miniprogram/1.4.0/uploaded.json`。尚未设体验版、提审、正式发布或完成手机验收。
+- 保留旧release20261130-overdelivery、镜像和`shared/compose.env.rollback-20261130-nosupply`。产生NO_SUPPLY关闭及SUPPLIER_TO_STORE退款后应向前修复，旧API无法完整理解新增方向，禁止盲目回退或恢复旧全库覆盖新业务；新迁移不做破坏性回退。
+
+### 历史发布：20261130-overdelivery（2026-11-30）
 
 - 免费小幅超发与结算封顶已部署后台/API，来源`776a8dda83083aa361d4dcfcda43521a5fda2663`；current与两个镜像为`20261130-overdelivery`，北京时间06:04完成公网核验。规则：原订5可发5.5且按5收费，普通累计发货严格小于6；原单价不重算，实际收货与损耗保留。
 - 包SHA256 `14bcb0f0ba28347dfa8f7c741988e5fa6074a4f21de03e773f372b8b6f412905`，传输一致；复用已验证Linux依赖后重新生成Prisma/编译，314项镜像单测通过。后台重新构建并累积保留前版静态资源。
