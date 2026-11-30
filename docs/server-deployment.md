@@ -4,7 +4,17 @@
 
 需求、优化、修复及迭代总览见 [修改记录](CHANGELOG.md)。本文保留部署、核验与回滚细节。
 
-### 最新发布：20261130-nosupply（2026-11-30）
+### 最新发布：20261130-followup（2026-11-30 13:23）
+
+- 1130反馈修复与未签收批次撤回已部署。API/后台镜像均为`20261130-followup`，current指向同名release；源码`df6c84dee43499865a8ff07163e39e3236896e60`。源码/后台归档SHA256 `5e0bf4ffdcd8c5acec05590831d3f40682caab2b0efda43cd899890bae7aa00a`。保留上一release累积哈希静态资源，避免旧会话切换页面白屏。
+- 以已验证nosupply镜像依赖为基础重新生成Prisma、编译，并在服务器镜像构建中通过318项单测；新增迁移20261130110000_shipment_withdrawal已完成，总计98条。未重新初始化、导入或重算历史数据。
+- 停API最终备份数据库/私有凭证，pg_restore目录和tar目录可读，复制到本机并完成SHA256校验；预复制凭证与最终归档校验不同，已重新复制最终归档并验证。77张既有业务表全部既有字段行数及内容哈希一致，仅排除Shipment新增withdrawnAt、withdrawalNote、withdrawalSnapshot三个NULL字段。Postgres和其他项目共6个容器ID、启动时间一致，现结付款开关true保留。
+- 服务器备份`/opt/procurex/backups/20261130-followup/`；本机`/private/tmp/procurex-release-20261130-followup/backup/`。数据库SHA256 `7a17b529b2ea1cd443d563c2751cdc10587892fc576a6b7790dd5391d03c0b1a`，凭证SHA256 `93ade8c468c937fca98bfa065c1efc467ae1b184eb2e1f59e72955d8bf11d269`，本机校验一致。
+- 公网验证通过：HTTPS SPA、入口JS/CSS哈希、readiness、未登录401、管理员登录/退出、30天小程序会话、订单新金额/退回计数/撤回历史字段、待收货查询、退款待办及原只读业务接口；浏览器审核页/刷新/390px检查，以及7个模板商品配置逐个打开、筛选、价格展开，无渲染异常。证据`/private/tmp/procurex-release-20261130-followup/public-result.json`、`template-editor-verify.log`及`deploy.log`。仅登录/退出及业务只读检查，无真实发货、收货、撤回、付款、退款、改价或模板保存；临时凭据已清理。
+- 小程序1.5.0于13:18北京时间上传开发版成功，793929字节，来源同上df6c84d；回执`var/releases/miniprogram/1.5.0/uploaded.json`。尚未设体验版、提审或正式发布，手机验收仍待完成。
+- 保留20261130-nosupply目录/镜像及`shared/compose.env.rollback-20261130-followup`。新迁移为新增可空字段，不做破坏性回退。发生撤回业务后，旧版本不会过滤撤回批次，必须优先向前修复，不能盲目切回旧API或恢复旧全库覆盖新业务。
+
+### 历史发布：20261130-nosupply（2026-11-30）
 
 - 整单未发货缺货结束供货和退款待办：API实现31fa668，后台显示关闭原因补充39807b1；API/后台镜像均为`20261130-nosupply`，current指向同名release。API以已验证旧镜像为依赖基础重新生成Prisma/编译并通过314项单测；后台最终构建包含关闭原因提示和上一版累积静态资源，避免旧标签页懒加载404。
 - 新增迁移`20261130100000_no_supply_refunds`和`20261130101000_no_supply_delivery_state`，已完成迁移共97条。停API后备份数据库/私有凭证，pg_restore目录及tar目录可读；77张既有业务表行数和所有既有字段内容哈希前后一致（新增Overpayment.sourceSupplierOrderId列不参与前后比较），未清理或改写原业务数据。Postgres及其他项目6个容器ID和启动时间一致，现结付款开关保持true。
