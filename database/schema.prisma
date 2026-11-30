@@ -918,6 +918,9 @@ model OrderItem {
 }
 
 model Shipment {
+  withdrawnAt DateTime? @db.Timestamptz(6)
+  withdrawalNote String? @db.VarChar(500)
+  withdrawalSnapshot Json?
   id                    String               @id @default(uuid()) @db.Uuid
   shipmentNo            String               @unique @db.VarChar(80)
   supplierOrderId       String               @db.Uuid

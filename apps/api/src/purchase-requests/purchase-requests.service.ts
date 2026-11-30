@@ -192,7 +192,7 @@ export class PurchaseRequestsService {
       include: { store: true, items: { select: { productId: true, supplierId: true } }, supplierOrders: { where: { withdrawnAt: null }, select: { id: true, createdAt: true, status: true, supplierId: true, items: { select: { productId: true } } } } },
     });
 
-    const evidenceRows=requests.length?await this.database.client.shipment.findMany({...orderEvidenceInclude,where:{supplierOrder:{requestId:{in:requests.map(request=>request.id)}}},include:{...orderEvidenceInclude.include,supplierOrder:{select:{requestId:true}}}}):[];
+    const evidenceRows=requests.length?await this.database.client.shipment.findMany({...orderEvidenceInclude,where:{withdrawnAt:null,supplierOrder:{requestId:{in:requests.map(request=>request.id)}}},include:{...orderEvidenceInclude.include,supplierOrder:{select:{requestId:true}}}}):[];
     return requests.map(request => { const destination = storeDestination(request.store); return { ...toPurchaseRequestSummaryView(request), orderEvidence:orderEvidence(evidenceRows.filter(batch=>batch.supplierOrder.requestId===request.id)), ...requestProgress(request), storeName: request.store.name, receiptContactName: destination.contactName, receiptContactPhone: destination.contactPhone }; });
   }
 
@@ -202,7 +202,7 @@ export class PurchaseRequestsService {
       include: {
         store: true,
         items: { orderBy: { createdAt: 'asc' }, include: { product: { select: { name: true, imageFile: { select: { id: true } } } }, supplier: { select: { name: true, deliveryContactPhone: true, contactName: true, contactPhone: true, address: true } } } },
-        supplierOrders: { orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], include: { fundingAllocations: { select: { netPaid: true } }, _count: { select: { paymentAllocations: true, settlementItemSnapshots: true } }, items: { select: { productId: true } }, supplier: { select: { name: true, deliveryContactPhone: true } }, shipments: { orderBy: { sequence: 'asc' }, include: { revisions:{orderBy:{revision:'desc'},take:1,include:{evidenceFiles:true}}, receipts: { where: { isCurrent: true }, include: {evidenceFiles:true,exceptionReplies:{include:{evidenceFiles:true,actor:{select:{displayName:true}}}}} } } } } },
+        supplierOrders: { orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], include: { fundingAllocations: { select: { netPaid: true } }, _count: { select: { paymentAllocations: true, settlementItemSnapshots: true } }, items: { select: { productId: true } }, supplier: { select: { name: true, deliveryContactPhone: true } }, shipments: { where: { withdrawnAt: null }, orderBy: { sequence: 'asc' }, include: { revisions:{orderBy:{revision:'desc'},take:1,include:{evidenceFiles:true}}, receipts: { where: { isCurrent: true }, include: {evidenceFiles:true,exceptionReplies:{include:{evidenceFiles:true,actor:{select:{displayName:true}}}}} } } } } },
       },
     });
     if (!request) {
@@ -212,7 +212,7 @@ export class PurchaseRequestsService {
       });
     }
 
-    const proofGroups=orderEvidence(await (transaction??(this.database.client as Prisma.TransactionClient)).shipment.findMany({...orderEvidenceInclude,where:{supplierOrder:{requestId:id,withdrawnAt:null}}}));
+    const proofGroups=orderEvidence(await (transaction??(this.database.client as Prisma.TransactionClient)).shipment.findMany({...orderEvidenceInclude,where:{withdrawnAt:null,supplierOrder:{requestId:id,withdrawnAt:null}}}));
     const names = await readUnitDisplayNames(transaction ?? (this.database.client as Prisma.TransactionClient), request.items.map(item => item.unitSnapshot));
     const reservations = await (transaction ?? (this.database.client as Prisma.TransactionClient)).fundingAllocation.aggregate({
       where: { requestId: request.id, active: true, method: 'STORED_VALUE' }, _sum: { reservedAmount: true },
@@ -1243,7 +1243,7 @@ export class PurchaseRequestsService {
       await lockFundingRequest(tx, initial.storeId, id);
       await requireRequestVersion(tx, id, expectedVersion);
       const request = await tx.purchaseRequest.findUniqueOrThrow({ where: { id }, include: {
-        supplierOrders: { where: { withdrawnAt: null }, include: { _count: { select: { shipments: true, paymentAllocations: true, settlementItemSnapshots: true } } } },
+        supplierOrders: { where: { withdrawnAt: null }, include: { _count: { select: { shipments: { where: { withdrawnAt: null } }, paymentAllocations: true, settlementItemSnapshots: true } } } },
       } });
       if (request.status !== 'CONFIRMED' || !request.supplierOrders.length) throw new ConflictException({ code: 'PURCHASE_REQUEST_NOT_WITHDRAWABLE', message: '仅已确认且尚未履约的下货单可以撤回' });
       if (request.supplierOrders.some(order => !!(order.prepaymentRuleSnapshot && order.supplierConfirmedAt) || !['DRAFT', 'PUSHED', 'ACCEPTED'].includes(order.status) || order.firstShippedAt || order._count.shipments || order._count.paymentAllocations || order._count.settlementItemSnapshots)

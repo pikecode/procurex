@@ -48,7 +48,7 @@ export class PeriodicStatementsService implements OnModuleInit, OnModuleDestroy 
         const decodeOrderId = (id: string): string => (JSON.parse(Buffer.from(id, 'base64url').toString()) as { supplierOrderId: string }).supplierOrderId;
         const orderIds = [...new Set([...selectedLines.map(line => line.supplierOrderId), ...selectedAdjustments.map(item => decodeOrderId(item.settlementItemId))])].sort();
         for (const id of orderIds) await tx.$queryRaw`SELECT id FROM "SupplierOrder" WHERE id = ${id}::uuid FOR UPDATE`;
-        const orders = await tx.supplierOrder.findMany({ where: { id: { in: orderIds } }, include: { store: { select: { name: true } }, supplier: { select: { name: true } }, shipments: { include: { receipts: { where: { isCurrent: true, hasException: true }, select: { note: true, exceptionStatus: true, exceptionResponse: true, exceptionResolution: true } } } }, items: { include: { product: { select: { name: true } } } } } });
+        const orders = await tx.supplierOrder.findMany({ where: { id: { in: orderIds } }, include: { store: { select: { name: true } }, supplier: { select: { name: true } }, shipments: { where: { withdrawnAt: null }, include: { receipts: { where: { isCurrent: true, hasException: true }, select: { note: true, exceptionStatus: true, exceptionResponse: true, exceptionResolution: true } } } }, items: { include: { product: { select: { name: true } } } } } });
         const names = await readUnitDisplayNames(tx, orders.flatMap(order => order.items.map(item => item.unitSnapshot)));
         const lines: ContentLine[] = [];
         for (const line of selectedLines) {

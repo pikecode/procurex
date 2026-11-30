@@ -1,3 +1,4 @@
+import { withdrawShipment } from './withdraw-shipment.js';
 import { closeNoSupply } from './no-supply.js';
 import { synchronizePrepaymentSettlement } from '../supplier-prepayments/prepayment-settlement.js';
 import { ConflictException, NotFoundException } from '@nestjs/common';
@@ -16,8 +17,8 @@ export type DeliveryReview = {
   acceptedItems?: Array<{ orderItemId: string; quantity: string }>;
   items: Array<{ orderItemId: string; quantity: string; shippedBefore: string }>;
 };
-export type DeliveryAction = 'close-no-supply' | 'finish-delivery' | 'confirm-receipt' | 'raise-objection' | 'respond-objection' | 'submit-receipt-exception' | 'respond-receipt-exception' | 'confirm-receipt-exception';
-export type DeliveryInput = { expectedVersion: number; reason?: string; receiptId?: string; decision?: 'HANDLED' | 'DECLINED' | 'REPLENISH' | 'ACCEPT_SHORTAGE' | 'RETURN'; evidenceFileIds?: string[]; response?: 'REPLENISH' | 'DECLINE'; items?: Array<{ orderItemId: string; quantity: string }> };
+export type DeliveryAction = 'withdraw-shipment' | 'close-no-supply' | 'finish-delivery' | 'confirm-receipt' | 'raise-objection' | 'respond-objection' | 'submit-receipt-exception' | 'respond-receipt-exception' | 'confirm-receipt-exception';
+export type DeliveryInput = { shipmentId?: string; expectedVersion: number; reason?: string; receiptId?: string; decision?: 'HANDLED' | 'DECLINED' | 'REPLENISH' | 'ACCEPT_SHORTAGE' | 'RETURN'; evidenceFileIds?: string[]; response?: 'REPLENISH' | 'DECLINE'; items?: Array<{ orderItemId: string; quantity: string }> };
 
 export function readDeliveryReview(value: unknown): DeliveryReview | null {
   if (!value || typeof value !== 'object' || !Array.isArray((value as DeliveryReview).items)) return null;
@@ -34,6 +35,7 @@ export async function transitionDelivery(tx: Prisma.TransactionClient, id: strin
   for (const key of ['DIRECT', 'STORE_RECEIVABLE', 'SUPPLIER_PAYABLE'].map(kind => Buffer.from(JSON.stringify({ kind, supplierOrderId: id })).toString('base64url')).sort()) {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${key}::text, 0))`;
   }
+  if(action==='withdraw-shipment')return withdrawShipment(tx,id,input.shipmentId,input.expectedVersion,input.reason,actorUserId);
   if(action==='close-no-supply')return closeNoSupply(tx,id,input.expectedVersion,input.reason);
   const order = await readDeliveryOrder(tx, id);
   const fail = (code: string, message: string): never => { throw new ConflictException({ code, message }); };
@@ -192,7 +194,7 @@ export async function transitionDelivery(tx: Prisma.TransactionClient, id: strin
   const supplierRecipient = action === 'raise-objection' || action === 'submit-receipt-exception' || action === 'confirm-receipt-exception';
   const recipients = await tx.user.findMany({ where: { status: 'ACTIVE', scopes: { some: supplierRecipient ? { scopeType: 'SUPPLIER', supplierId: order.supplierId } : { scopeType: 'STORE', storeId: order.storeId } } }, select: { id: true } });
   if (recipients.length) await tx.notification.createMany({ data: recipients.map(user => ({ recipientId: user.id, eventKey: `DELIVERY:${id}:${result.version}`, channel: 'IN_APP',
-    title: result.status === 'COMPLETED' ? '订单已完成' : acceptedShortage ? '收货异议已接受' : action === 'raise-objection' || action === 'submit-receipt-exception' ? '门店订单异常待处理' : '订单履约进度更新',
+    title: input.decision === 'RETURN' ? '收货异议已退回，请门店重新核对' : result.status === 'COMPLETED' ? '订单已完成' : acceptedShortage ? '收货异议已接受' : action === 'raise-objection' || action === 'submit-receipt-exception' ? '门店订单异常待处理' : '订单履约进度更新',
     body: automaticallyCompleted ? `订单 ${order.supplierOrderNo} 的收货异议已被供应商接受，已按实收结算并完成订单。` : acceptedShortage ? `订单 ${order.supplierOrderNo} 的当前收货异议已解决，其余未完成事项请继续跟进，无需重复确认本项异议。` : `订单 ${order.supplierOrderNo} 履约状态已更新，请查看订单详情。`, payload: { type: 'ORDER_DELIVERY', supplierOrderId: id } })), skipDuplicates: true });
   return { id, version: result.version, status: result.status, deliveryState: result.deliveryState };
 }
@@ -200,7 +202,7 @@ export async function transitionDelivery(tx: Prisma.TransactionClient, id: strin
 function readDeliveryOrder(tx: Prisma.TransactionClient, id: string) {
   return tx.supplierOrder.findUniqueOrThrow({ where: { id }, include: {
     items: { include: { shipmentItems: { include: { gapAllocations: true } }, discrepancies: { include: { returnRecord: true } }, replenishmentGaps: true } },
-    shipments: { orderBy: { sequence: 'asc' }, include: { items: true, receipts: { where: { isCurrent: true }, include: { items: { include: { discrepancy: true } } } } } },
+    shipments: { where: { withdrawnAt: null }, orderBy: { sequence: 'asc' }, include: { items: true, receipts: { where: { isCurrent: true }, include: { items: { include: { discrepancy: true } } } } } },
   } });
 }
 

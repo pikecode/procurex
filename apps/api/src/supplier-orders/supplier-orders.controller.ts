@@ -140,6 +140,12 @@ export class SupplierOrdersController {
     return this.supplierOrdersService.shipmentPreview(input.id, input.expectedVersion, input.preview, supplierScope(request));
   }
 
+  @Post(':id/withdraw-shipment')
+  @RequireRoles('ADMIN', 'SUPPLIER')
+  withdrawShipment(@Req() request: AuthenticatedRequest, @Param('id') id: string, @Body() body: DeliveryInput) {
+    return this.runDeliveryAction(request, id, 'withdraw-shipment', body);
+  }
+
   @Post(':id/close-no-supply')
   @RequireRoles('ADMIN','SUPPLIER')
   closeNoSupply(@Req() request:AuthenticatedRequest,@Param('id') id:string,@Body() body:DeliveryInput){return this.runDeliveryAction(request,id,'close-no-supply',body);}
@@ -188,6 +194,7 @@ export class SupplierOrdersController {
 
   private async runDeliveryAction(request: AuthenticatedRequest, id: string, action: DeliveryAction, body: DeliveryInput) {
     const issues = [...validateUuid('id', id), ...validateExpectedVersion('expectedVersion', body.expectedVersion)];
+    if (action === 'withdraw-shipment') issues.push(...validateUuid('shipmentId', body.shipmentId));
     if (action.endsWith('receipt-exception')) issues.push(...validateUuid('receiptId', body.receiptId));
     if (body.reason !== undefined && (typeof body.reason !== 'string' || body.reason.length > 500)) issues.push({ field: 'reason', code: 'INVALID_REASON', message: '说明最多500字' });
     if (body.evidenceFileIds !== undefined) {

@@ -180,7 +180,7 @@ export class AdjustmentsService {
         orderItem: {
           include: {
             product: true,
-            supplierOrder: { include: { supplier: true, shipments: true } },
+            supplierOrder: { include: { supplier: true, shipments: { where: { withdrawnAt: null } } } },
           },
         },
       },
@@ -275,7 +275,7 @@ export class AdjustmentsService {
   private async loadPriceRows(input: ListAdjustmentsInput, aggregate = true): Promise<PriceWithRelations[]> {
     const rows = await this.database.client.priceChangeAdjustment.findMany({
       where: { orderItem: { supplierOrder: { storeId: input.storeId, supplierId: input.supplierId } } },
-      include: { orderItem: { include: { product: true, supplierOrder: { include: { supplier: true, shipments: true, request: { select: { submittedAt: true } } } } } } },
+      include: { orderItem: { include: { product: true, supplierOrder: { include: { supplier: true, shipments: { where: { withdrawnAt: null } }, request: { select: { submittedAt: true } } } } } } },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     });
     const documents = await this.database.client.adjustmentDocument?.findMany({

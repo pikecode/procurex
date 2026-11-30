@@ -10,3 +10,13 @@ export function orderChargeTotals(order: { salesGoodsAmount?: Amount; supplyGood
     supplyTotalAmount: new Decimal((order.supplyGoodsAmount ?? 0).toString()).plus(freight).toFixed(2),
   };
 }
+
+/** Confirmed prepayment freight is payable before the first active shipment; it is not shipped freight yet. */
+export function procurementChargeTotals(order: {status?:string;deliveryState?:string|null;prepaymentRuleSnapshot?:unknown;confirmedFreight?:Amount|null;supplyGoodsAmount?:Amount;shipments?:Array<{freight?:Amount}>}) {
+  if(order.status==='CANCELED'&&order.deliveryState==='NO_SUPPLY')return {procurementFreightAmount:'0.00',procurementPayableAmount:'0.00'};
+  if(order.prepaymentRuleSnapshot&&order.status!=='COMPLETED'&&!order.shipments?.length){
+    if(order.confirmedFreight==null)return {procurementFreightAmount:null,procurementPayableAmount:null};
+    const freight=new Decimal(order.confirmedFreight.toString());return {procurementFreightAmount:freight.toFixed(2),procurementPayableAmount:new Decimal((order.supplyGoodsAmount??0).toString()).plus(freight).toFixed(2)};
+  }
+  const totals=orderChargeTotals(order);return {procurementFreightAmount:totals.freightAmount,procurementPayableAmount:totals.supplyTotalAmount};
+}

@@ -36,6 +36,7 @@ export default function Templates() {
   // Keep saved priorities, even when a supplier is invalid. Opening an editor must never promote a fallback.
   const inheritProductSuppliers = (item: TemplateItem): TemplateItem => ({...item,suppliers:item.suppliers.map(link=>({...link,salesPrice:supplierPrice(item,link)}))});
   const edit = async (next: Mode, row?: Template) => {
+    products.reload(); suppliers.reload();
     const sequence = ++generation.current; setSourceId(row?.id); setMode(next); setOpen(true); setError(''); setDetail(null); setLoading(!!row);
     form.resetFields(); form.setFieldsValue({ name: '', tag: '', remark: '', storeIds: [], items: [], rows: [] }); initial.current = JSON.stringify(form.getFieldsValue(true));
     if (!row) return;

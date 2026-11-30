@@ -13,3 +13,10 @@ test('template multi-selection retains supplier prices and promotes one default'
   assert.equal(selectTemplateSuppliers(promoted, ['a', 'c'])[0]?.supplierId, 'a');
   assert.deepEqual(original.map(row => row.priority), [0, 10]);
 });
+
+test('template supplier choices distinguish association from missing quote and retain zero quotes',async()=>{
+ const {templateSupplierChoices}=await import('../../apps/admin/src/lib/templateSuppliers.js');
+ const product={id:'p',name:'p',sku:null,categoryId:'c',isActive:true,defaultSalesPrice:'9',minOrderQty:'1',orderMultiple:'1',supplierIds:['a','b','c'],supplierPurchasePrices:[{supplierId:'a',supplyPrice:'0'},{supplierId:'c',supplyPrice:'4'}]};
+ const suppliers=['a','b','c','d'].map(id=>({id,name:id,status:id==='c'?'DISABLED':'ACTIVE',isArchived:false,defaultSettlementMode:'COMPANY_TERM',defaultSettlementCycle:'MONTHLY'}));
+ const rows=templateSupplierChoices(product,suppliers);assert.equal(rows.length,3);assert.equal(rows[0]!.issue,'');assert.match(rows[1]!.issue,/供货价/);assert.match(rows[2]!.issue,/停用/);
+});

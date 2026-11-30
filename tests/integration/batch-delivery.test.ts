@@ -564,3 +564,40 @@ for(const mode of ['COMPANY_TERM','SUPPLIER_TERM','STORED_VALUE','CREDIT'] as co
 test('whole-order no supply rejects missing reason, stale version, payment-in-progress and any prior shipment',()=>fixture('COMPANY_TERM',async f=>{
  await assert.rejects(f.act('close-no-supply'),/缺货原因/);await f.db.supplierOrder.update({where:{id:f.order.id},data:{paymentClaimedBy:f.actor.id,paymentClaimedAt:new Date()}});await assert.rejects(f.act('close-no-supply',{reason:'缺货'}),/采购正在处理付款/);await f.db.supplierOrder.update({where:{id:f.order.id},data:{paymentClaimedBy:null,paymentClaimedAt:null}});await f.ship([0],'1',false);await assert.rejects(f.act('close-no-supply',{reason:'缺货'}),/从未发货/);assert.notEqual((await f.current()).status,'CANCELED');
 }));
+
+for (const mode of ['COMPANY_TERM','SUPPLIER_TERM','STORED_VALUE','CREDIT'] as Mode[]) test(`withdraw unreceived batch ${mode}: restores capacity, keeps audit and reprices nothing`,()=>fixture(mode,async f=>{
+ const batch=await f.ship([0,1]);const before=await f.current();
+ await f.act('withdraw-shipment',{shipmentId:batch.id,reason:'数量录入有误，重新发货'});
+ const row=await f.current();assert.equal(row.status,'ACCEPTED');assert.equal(row.fulfillmentStatus,'PENDING');assert.equal(row.firstShippedAt?.getTime(),before.firstShippedAt?.getTime());assert.equal(row.salesGoodsAmount.toString(),before.salesGoodsAmount.toString());
+ const original=await f.db.shipment.findUniqueOrThrow({where:{id:batch.id},include:{revisions:{include:{items:true}}}});assert.ok(original.withdrawnAt);assert.ok(original.withdrawalSnapshot);assert.ok(original.revisions[0]!.items.every(item=>item.quantity.toString()==='10'));
+ const detail=await f.shipping.get(f.order.id);assert.equal(detail.shipments.length,0);assert.equal(detail.withdrawnShipments?.length,1);assert.ok(detail.items.every(item=>item.shippedQuantity==='0'));
+ assert.equal((await f.receiving.pendingReceipts({type:'STORE',storeId:f.store.id})).length,0);
+ await assert.rejects(f.receive(batch),/Shipment was not found/);
+ const duplicate=await f.act('withdraw-shipment',{shipmentId:batch.id,reason:'重复提交'});assert.equal(duplicate.version,row.version);
+ const replacement=await f.ship([0,1]);assert.equal((await f.db.shipment.findUniqueOrThrow({where:{id:replacement.id}})).sequence,2);await f.receive(replacement);await f.act('confirm-receipt');assert.equal((await f.current()).status,'COMPLETED');
+}));
+
+test('withdrawal respects receipt and newer-batch locks and restores free overdelivery capacity',()=>fixture('COMPANY_TERM',async f=>{
+ const first=await f.ship([0],'5',false);const last=await f.ship([0],'5.5',false);
+ await assert.rejects(f.act('withdraw-shipment',{shipmentId:first.id,reason:'撤回'}),/较新/);
+ await f.act('withdraw-shipment',{shipmentId:last.id,reason:'重新核对数量'});
+ const item=await f.db.orderItem.findUniqueOrThrow({where:{id:f.order.items[0]!.id}});assert.equal(item.shippedQuantity.toString(),'5');assert.equal(item.freeOverdeliveryQuantity.toString(),'0');
+ const batch=await f.ship([0],'5.5',false);await f.receive(batch,'5.5');
+ await assert.rejects(f.act('withdraw-shipment',{shipmentId:batch.id,reason:'撤回'}),/已收货/);
+}));
+
+test('returned receipt appears in store pending list, count, and can be corrected',()=>fixture('COMPANY_TERM',async f=>{
+ const batch=await f.ship([0,1]);await f.receive(batch,'9');const receipt=await f.db.receipt.findFirstOrThrow({where:{shipmentId:batch.id,isCurrent:true}});
+ await f.act('respond-receipt-exception',{receiptId:receipt.id,decision:'RETURN',reason:'请重新称重核对'});
+ const rows=await f.receiving.pendingReceipts({type:'STORE',storeId:f.store.id});assert.equal(rows.length,1);assert.equal(rows[0]!.returned,true);
+ const detail=await f.shipping.get(f.order.id);assert.equal(detail.returnedReceiptCount,1);assert.equal(detail.pendingReceiptCount,1);
+ const list=await f.shipping.list({storeId:f.store.id});assert.equal(list[0]!.returnedReceiptCount,1);
+}));
+
+test('concurrent receipt and withdrawal cannot both take effect',()=>fixture('COMPANY_TERM',async f=>{
+ const batch=await f.ship([0,1]);
+ const results=await Promise.allSettled([f.act('withdraw-shipment',{shipmentId:batch.id,reason:'撤回待复核'}),f.receive(batch)]);
+ assert.equal(results.filter(row=>row.status==='fulfilled').length,1);
+ const persisted=await f.db.shipment.findUniqueOrThrow({where:{id:batch.id},include:{receipts:true}});
+ assert.ok(persisted.withdrawnAt ? persisted.receipts.length===0 : persisted.receipts.length===1);
+}));

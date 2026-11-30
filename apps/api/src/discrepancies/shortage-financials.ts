@@ -27,7 +27,7 @@ export async function adjustAcceptedShortage(tx: Prisma.TransactionClient, discr
   } });
   const request = await tx.purchaseRequest.update({ where: { id: order.requestId }, data: {
     salesGoodsAmount: { increment: salesDelta }, supplyGoodsAmount: { increment: supplyDelta }, version: { increment: 1 },
-  }, include: { supplierOrders: { include: { shipments: true } } } });
+  }, include: { supplierOrders: { include: { shipments: { where: { withdrawnAt: null } } } } } });
   const cycle = order.settlementCycleSnapshot as 'WEEKLY' | 'HALF_MONTHLY' | 'MONTHLY' | 'IMMEDIATE';
   const periodKey = (date: Date) => {
     const period = settlementPeriod(cycle, date);

@@ -20,3 +20,11 @@ test('store privacy applies to pure store roles without restricting central mixe
     assert.deepEqual(value, roles.length === 1 ? { salesUnitPrice: '12' } : { supplyUnitPrice: '9', salesUnitPrice: '12' });
   }
 });
+
+test('regional and follower roles cannot see supplier costs or the new procurement payable fields',async()=>{
+ const interceptor=new StorePricePrivacyInterceptor();
+ for(const roles of [['REGION_CHEF'],['REGION_FINANCE'],['PURCHASE_FOLLOWER']]){
+  const context={switchToHttp:()=>({getRequest:()=>({auth:{user:{roles}}})})} as ExecutionContext;
+  const result=await firstValueFrom(interceptor.intercept(context,{handle:()=>of({salesGoodsAmount:'318',supplyGoodsAmount:'261',procurementPayableAmount:'281',procurementFreightAmount:'20'})}));assert.deepEqual(result,{salesGoodsAmount:'318'});
+ }
+});

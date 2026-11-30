@@ -184,7 +184,7 @@ export class PaymentRecordsService {
     const supplierOrderIds = decoded.map((item) => item.decoded.supplierOrderId);
     const orders = await client.supplierOrder.findMany({
       where: { id: { in: supplierOrderIds } },
-      include: { shipments: true, request: { select: { shortfallAmount: true } } },
+      include: { shipments: { where: { withdrawnAt: null } }, request: { select: { shortfallAmount: true } } },
     });
     const snapshots = await client.settlementItemSnapshot.findMany({
       where: { settlementItemId: { in: uniqueIds } },
@@ -492,7 +492,7 @@ export class PaymentRecordsService {
       await tx.paymentAllocation.updateMany({ where: { paymentId: id, state: PaymentAllocationState.RESERVED }, data: { state: PaymentAllocationState.CONFIRMED } });
       const result = await tx.paymentRecord.findUniqueOrThrow({ where: { id }, include: { allocations: { orderBy: { createdAt: 'asc' } }, evidenceFiles: { select: { id: true } } } });
       const orderIds = [...new Set(result.allocations.map((allocation) => allocation.supplierOrderId))];
-      const orders = await tx.supplierOrder.findMany({ where: { id: { in: orderIds } }, include: { shipments: true } });
+      const orders = await tx.supplierOrder.findMany({ where: { id: { in: orderIds } }, include: { shipments: { where: { withdrawnAt: null } } } });
       const ordersById = new Map(orders.map((order) => [order.id, order]));
       const overpayments = new Map<string, { paymentId: string; storeId: string; supplierId: string; amount: Decimal; sourceRevision: number }>();
       for (const allocation of result.allocations) {

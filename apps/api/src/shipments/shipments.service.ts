@@ -110,7 +110,7 @@ export class ShipmentsService {
       status: { notIn: ['COMPLETED', 'REJECTED', 'CANCELED'] },
     };
     const batches = await this.database.client.shipment.findMany({
-      where: { supplierOrder, OR: [{ receipts: { none: { isCurrent: true } } },
+      where: { withdrawnAt: null, supplierOrder, OR: [{ receipts: { none: { isCurrent: true } } }, { receipts: { some: { isCurrent: true, exceptionStatus: 'RETURNED' } } },
         { receipts: { some: { isCurrent: true, items: { some: { discrepancy: { is: { status: 'RESOLVED', returnRecord: { isNot: null } } } } } } } }] },
       orderBy: [{ shippedAt: 'desc' }, { id: 'desc' }],
       include: { supplierOrder: { include: { supplier: { select: { name: true } }, store: { select: { name: true } } } },
@@ -129,7 +129,7 @@ export class ShipmentsService {
     const storeIds = assignedStoreIds(scope);
     const shipment = await this.database.client.shipment.findUnique({
       where: {
-        id,
+        id, withdrawnAt: null,
         supplierOrder: storeIds ? { storeId: { in: storeIds } } : scope?.type === 'STORE' || scope?.type === 'STORE_FINANCE' ? { storeId: scope?.storeId } : scope?.type === 'SUPPLIER' ? { supplierId: scope.supplierId } : undefined,
       },
       include: {
@@ -160,7 +160,7 @@ export class ShipmentsService {
     if (input.note !== undefined && (typeof input.note !== 'string' || input.note.trim().length > 500)) throw new ConflictException({ code: 'INVALID_RECEIPT_NOTE', message: '收货备注最多500字' });
     const shipment = await this.database.client.shipment.findUnique({
       where: {
-        id: shipmentId,
+        id: shipmentId, withdrawnAt: null,
         supplierOrder: scope?.type === 'STORE' || scope?.type === 'STORE_FINANCE' ? { storeId: scope?.storeId } : undefined,
       },
       include: {

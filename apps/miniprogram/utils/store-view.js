@@ -181,6 +181,7 @@ function storeOrderStage(order) {
   if (order.status === 'REJECTED') return 'rejected';
   if (order.status === 'CANCELED') return 'closed';
   if (order.deliveryState === 'COMPLETED' || order.status === 'COMPLETED' || (!order.deliveryState && order.fulfillmentStatus === 'COMPLETED')) return 'completed';
+  if (order.returnedReceiptCount > 0) return 'recheck';
   if (order.pendingReceiptCount > 0) return 'receiving';
   if (order.openReceiptExceptionCount > 0) return 'exception';
   if (!order.deliveryState && order.receiptExceptionCount > 0) return 'exception';

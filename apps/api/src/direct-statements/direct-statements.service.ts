@@ -85,7 +85,7 @@ export class DirectStatementsService {
         firstShippedAt: { not: null },
         settlementMode: SettlementMode.SUPPLIER_TERM,
       },
-      include: { store: { select: { name: true } }, supplier: true, shipments: true, priceChangeRuns: { include: { adjustment: true }, where: { status: 'SUCCEEDED' } } },
+      include: { store: { select: { name: true } }, supplier: true, shipments: { where: { withdrawnAt: null } }, priceChangeRuns: { include: { adjustment: true }, where: { status: 'SUCCEEDED' } } },
       orderBy: [{ firstShippedAt: 'desc' }, { id: 'desc' }],
     });
     const snapshots = await this.database.client.settlementItemSnapshot?.findMany({

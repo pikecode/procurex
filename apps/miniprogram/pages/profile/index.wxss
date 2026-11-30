@@ -58,3 +58,8 @@
 
 .loading-state { padding: 56rpx var(--space-content-x); color: var(--ink-3); font-size: 25rpx; text-align: center; }
 .profile-page .error-banner { margin: var(--space-section-y) var(--space-page-x) 0; }
+
+.profile-address-field { grid-template-columns: minmax(0, 1fr); gap: 16rpx; }
+.profile-address-field picker, .profile-address-field input { width: 100%; min-width: 0; box-sizing: border-box; }
+.profile-address-field .region-picker { padding: 18rpx; background: var(--surface-soft, #f3f5f4); border-radius: 8rpx; }
+.profile-address-field input { height: 76rpx; padding: 0 18rpx; background: var(--surface-soft, #f3f5f4); border-radius: 8rpx; }

@@ -536,7 +536,7 @@ Page({
         canFinish: selectedOrder.shipments?.length > 0 && ['IN_PROGRESS', 'REPLENISHING'].includes(selectedOrder.deliveryState),
         canShip: !selectedOrder.prepaymentStage && (!selectedOrder.deliveryState || ['IN_PROGRESS', 'REPLENISHING'].includes(selectedOrder.deliveryState)) && !['COMPLETED', 'REJECTED', 'CANCELED'].includes(selectedOrder.status) && shipmentItems.some(item => Number(item.remainingQuantity) > 0),
         canReject: selectedOrder.prepaymentStage !== 'PENDING_PURCHASE_PAYMENT' && ['PUSHED', 'ACCEPTED'].includes(selectedOrder.status) && !selectedOrder.firstShippedAt && selectedOrder.fulfillmentStatus === 'PENDING'
-      }, freightChoices: selectedOrder.requiresPrepayment ? [{ id: '', amount: selectedOrder.firstShippedAt ? '0.00' : selectedOrder.confirmedFreight || '0.00', label: selectedOrder.firstShippedAt ? '后续批次运费为0' : `已确认运费 ¥${selectedOrder.confirmedFreight || '0.00'}` }] : [{ id: '', amount: '0.00', label: '无运费' }].concat((selectedOrder.freightConfirmations || [])
+      }, freightChoices: selectedOrder.requiresPrepayment ? [{ id: '', amount: selectedOrder.shipments.length ? '0.00' : selectedOrder.confirmedFreight || '0.00', label: selectedOrder.shipments.length ? '后续批次运费为0' : `已确认运费 ¥${selectedOrder.confirmedFreight || '0.00'}` }] : [{ id: '', amount: '0.00', label: '无运费' }].concat((selectedOrder.freightConfirmations || [])
         .filter(item => selectedOrder.requiresFreightSnapshot !== false && item.status === 'CONFIRMED' && !item.usedAt).map(item => ({ ...item, label: `¥${view.moneyText(item.amount)} · ${item.reason}` }))),
       shipmentItems });
       this.loadOrderImages(id);
@@ -976,6 +976,16 @@ Page({
     }
   },
 
+  async withdrawShipment(event) {
+    if(this.data.deliveryBusy || this.data.shipping)return;
+    const order=this.data.selectedOrder,batch=order?.shipments?.find(row=>row.id===event.currentTarget.dataset.id);
+    if(!batch?.canWithdraw)return;
+    const answer=await new Promise(resolve=>wx.showModal({title:'撤回本批未签收发货',content:'',editable:true,placeholderText:'撤回原因（必填）',confirmText:'确认撤回',success:resolve,fail:()=>resolve({confirm:false})}));
+    if(!answer.confirm)return;const reason=String(answer.content||'').trim();if(!reason){this.setData({error:'请填写撤回原因'});return;}
+    this.setData({deliveryBusy:true,error:''});
+    try{await this.submitCommand(`/supplier-orders/${order.id}/withdraw-shipment`,{method:'POST',data:{expectedVersion:order.version,shipmentId:batch.id,reason},header:{'idempotency-key':`mini-withdraw-${Date.now()}`}});await this.selectOrder({currentTarget:{dataset:{id:order.id}}});await this.loadWork();}catch(e){this.setData({error:e.message});}finally{this.setData({deliveryBusy:false});}
+  },
+
   async closeNoSupply() {
     if(this.data.shipping||this.data.deliveryBusy||this.data.revisionUploading||!this.data.selectedOrder?.canCloseNoSupply)return;
     const order=this.data.selectedOrder;
@@ -1009,7 +1019,7 @@ Page({
         if(result.promptFailed)throw new Error('无法打开少发确认弹窗，请重试');
         if(!result.confirm)return;
       }
-      const amount = order.requiresPrepayment ? order.firstShippedAt ? '0.00' : order.confirmedFreight || '0.00' : String(this.data.freightRequestAmount || '').trim() || '0';
+      const amount = order.requiresPrepayment ? order.shipments.length ? '0.00' : order.confirmedFreight || '0.00' : String(this.data.freightRequestAmount || '').trim() || '0';
       if (!/^\d{1,14}(\.\d{1,2})?$/.test(amount)) throw new Error('运费请输入非负金额，最多14位整数、两位小数');
       const freight = { amount: Number(amount).toFixed(2) };
       const preview = await api.request(`/supplier-orders/${this.data.supplierOrderId}/shipment-preview`, {

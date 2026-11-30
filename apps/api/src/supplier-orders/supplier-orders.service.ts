@@ -1,7 +1,7 @@
 import {orderEvidence,orderEvidenceInclude,type OrderEvidence} from '../common/order-evidence.js';
 import { assertPrepaymentShipmentReleased, prepaymentShipmentFreight } from '../supplier-prepayments/payment-policy.js';
 import { randomInt } from 'node:crypto';
-import { orderChargeTotals } from '../common/order-charge-totals.js';
+import { orderChargeTotals, procurementChargeTotals } from '../common/order-charge-totals.js';
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
 import { readUnitDisplayNames, transactionUnitView } from '../catalog/transaction-units.js';
@@ -62,6 +62,9 @@ export type SupplierOrderSummaryView = {
   pendingSupplierReceiptExceptionCount?: number;
   pendingReplenishmentCount?: number;
   pendingReceiptCount?: number;
+  returnedReceiptCount?: number;
+  procurementFreightAmount?: string|null;
+  procurementPayableAmount?: string|null;
   shipmentCount?: number;
   receiptExceptionCount?: number;
   deliveryState?: string | null;
@@ -102,6 +105,7 @@ export type SupplierOrderDetailView = SupplierOrderSummaryView & {
   destination?: { name: string; address: string | null; contactName: string | null; contactPhone: string | null };
   items: SupplierOrderItemView[];
   freightConfirmations?: FreightConfirmationView[];
+  withdrawnShipments?: Array<{id:string;shipmentNo:string;withdrawnAt:string;withdrawalNote:string|null}>;
   shipments: Array<ShipmentView & { revision: number; currentReceiptRevision: number }>;
 };
 
@@ -197,7 +201,7 @@ export type ShipmentPreviewView = {
   freightConfirmationId: string | null;
 };
 
-export type ShipmentView = {
+export type ShipmentView = { canWithdraw?: boolean;
   deliveryModeSnapshot: DeliveryMode | null;
   id: string;
   shipmentNo: string;
@@ -289,15 +293,16 @@ export class SupplierOrdersService {
       },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       include: { request: { select: { requestNo: true } }, supplier: { select: { name: true } }, store: { select: { name: true } },
-        shipments: { select: { freight: true, shippedAt: true, receipts: { where: { isCurrent: true }, select: { exceptionStatus: true, items: { select: { discrepancy: { select: { status: true, returnRecord: { select: { id: true } } } } } } } } } }, items: {
+        shipments: { where: { withdrawnAt: null }, select: { freight: true, shippedAt: true, receipts: { where: { isCurrent: true }, select: { exceptionStatus: true, items: { select: { discrepancy: { select: { status: true, returnRecord: { select: { id: true } } } } } } } } } }, items: {
         orderBy: { createdAt: 'asc' }, select: { product: { select: { name: true } }, replenishmentGaps: { where: { status: { in: ['PENDING', 'PARTIAL_FILLED'] }, remainingQuantity: { gt: 0 } }, select: { id: true } } },
       } },
     });
 
-    const evidenceRows=orders.length?await this.database.client.shipment.findMany({...orderEvidenceInclude,where:{supplierOrderId:{in:orders.map(order=>order.id)}}}):[];
-    return orders.map(order => ({ ...toSupplierOrderSummaryView(order), orderEvidence:orderEvidence(evidenceRows.filter(batch=>batch.supplierOrderId===order.id)), ...orderChargeTotals(order), shipmentCount: order.shipments.length,
+    const evidenceRows=orders.length?await this.database.client.shipment.findMany({...orderEvidenceInclude,where:{withdrawnAt:null,supplierOrderId:{in:orders.map(order=>order.id)}}}):[];
+    return orders.map(order => ({ ...toSupplierOrderSummaryView(order), orderEvidence:orderEvidence(evidenceRows.filter(batch=>batch.supplierOrderId===order.id)), ...orderChargeTotals(order), ...procurementChargeTotals(order), shipmentCount: order.shipments.length,
       pendingReplenishmentCount: order.items.reduce((sum, item) => sum + item.replenishmentGaps.length, 0),
       pendingReceiptCount: order.shipments.filter(shipment => pendingReceiptKind(order, shipment)).length,
+      returnedReceiptCount: order.shipments.filter(shipment => pendingReceiptKind(order, shipment) === 'RETURNED').length,
       openReceiptExceptionCount: order.shipments.flatMap(shipment => shipment.receipts).filter(receipt => receipt.exceptionStatus && receipt.exceptionStatus !== 'RESOLVED').length,
       pendingSupplierReceiptExceptionCount: order.shipments.flatMap(shipment => shipment.receipts).filter(receipt => receipt.exceptionStatus === 'SUBMITTED').length,
       receiptExceptionCount: order.shipments.reduce((total, shipment) => total + shipment.receipts.reduce((count, receipt) => count + receipt.items.filter(item => item.discrepancy && ['OPEN', 'REPLENISH_PENDING'].includes(item.discrepancy.status)).length, 0), 0),
@@ -316,7 +321,7 @@ export class SupplierOrdersService {
         store: { select: { name: true, address: true, contactName: true, contactPhone: true, receiptAddress: true, receiptContactName: true, receiptContactPhone: true } },
         items: { orderBy: { createdAt: 'asc' }, include: { product: { select: { name: true, imageFile: { select: { id: true } } } }, shipmentItems: { select: { permanentlyReduced: true, gapAllocations: { select: { quantity: true } } } }, discrepancies: { include: { returnRecord: true } }, replenishmentGaps: { orderBy: { createdAt: 'asc' }, include: { discrepancy: { include: { receiptItem: { include: { receipt: true, shipmentItem: { include: { shipment: true } } } } } } } } } },
         freightConfirmations: { orderBy: { createdAt: 'desc' } },
-        shipments: { orderBy: { sequence: 'asc' }, include: {
+        shipments: { where: { withdrawnAt: null }, orderBy: { sequence: 'asc' }, include: {
           items: { include: { orderItem: true, gapAllocations: true } },
           receipts: { where: { isCurrent: true }, include: { exceptionReplies: { orderBy: [{ createdAt: 'asc' }, { id: 'asc' }], include: { actor: { select: { displayName: true } }, evidenceFiles: true } }, evidenceFiles: true, items: { include: { discrepancy: { include: { returnRecord: { select: { id: true } } } } } } } },
           revisions: { orderBy: { revision: 'desc' }, take: 1, include: { evidenceFiles: { select: { id: true, filename: true, mimeType: true, sizeBytes: true } } } },
@@ -330,18 +335,21 @@ export class SupplierOrdersService {
       });
     }
 
-    const proofGroups=orderEvidence(await this.database.client.shipment.findMany({...orderEvidenceInclude,where:{supplierOrderId:id}}));
+    const proofGroups=orderEvidence(await this.database.client.shipment.findMany({...orderEvidenceInclude,where:{withdrawnAt:null,supplierOrderId:id}}));
     const names = await readUnitDisplayNames(this.database.client as Prisma.TransactionClient, order.items.map(item => item.unitSnapshot));
+    const withdrawalFinancialLock = await this.database.client.adjustmentDocument.count({where:{supplierOrderId:id}});
     const unagreed = unagreedShortages(order.items, order.shipments, order.deliveryState, readDeliveryReview(order.deliveryReview));
     return {
       ...toSupplierOrderDetailView(order),
+      withdrawnShipments: await this.database.client.shipment.findMany({where:{supplierOrderId:id,withdrawnAt:{not:null}},orderBy:{sequence:'asc'},select:{id:true,shipmentNo:true,withdrawnAt:true,withdrawalNote:true}}).then(rows=>rows.map(row=>({...row,withdrawnAt:row.withdrawnAt!.toISOString()}))),
       orderEvidence:proofGroups,
-      ...orderChargeTotals(order),
+      ...orderChargeTotals(order), ...procurementChargeTotals(order),
       shortageAgreementRequired: unagreed.length > 0,
       unagreedShortageItems: unagreed,
       pendingReplenishmentCount: order.items.reduce((sum, item) => sum + item.replenishmentGaps.filter(gap => ['PENDING', 'PARTIAL_FILLED'].includes(gap.status) && gap.remainingQuantity.gt(0)).length, 0),
       shipmentCount: order.shipments.length,
       pendingReceiptCount: order.shipments.filter(shipment => pendingReceiptKind(order, shipment)).length,
+      returnedReceiptCount: order.shipments.filter(shipment => pendingReceiptKind(order, shipment) === 'RETURNED').length,
       openReceiptExceptionCount: order.shipments.flatMap(shipment => shipment.receipts).filter(receipt => receipt.exceptionStatus && receipt.exceptionStatus !== 'RESOLVED').length,
       pendingSupplierReceiptExceptionCount: order.shipments.flatMap(shipment => shipment.receipts).filter(receipt => receipt.exceptionStatus === 'SUBMITTED').length,
       receiptExceptionCount: order.shipments.reduce((total, shipment) => total + shipment.receipts.reduce((count, receipt) => count + receipt.items.filter(item => item.discrepancy && ['OPEN', 'REPLENISH_PENDING'].includes(item.discrepancy.status)).length, 0), 0),
@@ -369,7 +377,7 @@ export class SupplierOrdersService {
         });
         const review = readDeliveryReview(order.deliveryReview);
         const canRevise = false;
-        return { ...toShipmentView(shipment), revision: shipment.revisions[0]?.revision ?? 0,
+        return { ...toShipmentView(shipment), canWithdraw: !currentReceipt && !order.deliveryReview && !withdrawalFinancialLock && !['COMPLETED','CANCELED','REJECTED'].includes(order.status) && shipment.id === order.shipments[order.shipments.length-1]?.id && !shipment.items.some(item=>item.gapAllocations.length), revision: shipment.revisions[0]?.revision ?? 0,
           note: shipment.revisions[0]?.note ?? null,
           receiptNote: currentReceipt?.note ?? null,
           receiptId: currentReceipt?.id,
@@ -394,6 +402,7 @@ export class SupplierOrdersService {
       where: { id, supplierId: scope?.type === 'SUPPLIER' ? scope?.supplierId : undefined },
       include: {
         supplier: { select: { deliveryMode: true } },
+        shipments: { where: { withdrawnAt: null }, select: { id: true } },
         items: {
           orderBy: { createdAt: 'asc' },
           include: { shipmentItems: { include: { gapAllocations: { select: { quantity: true } } } } },
@@ -432,7 +441,7 @@ export class SupplierOrdersService {
     }
 
     assertPrepaymentShipmentReleased(order.prepaymentRuleSnapshot, order.prepaymentRegisteredAt);
-    if (order.prepaymentRuleSnapshot && !new Decimal(input.freight).eq(prepaymentShipmentFreight(order.confirmedFreight!.toString(), !!order.firstShippedAt))) throw new ConflictException({ code: 'CONFIRMED_FREIGHT_IMMUTABLE', message: '首次发货须使用已确认运费，后续发货运费为零' });
+    if (order.prepaymentRuleSnapshot && !new Decimal(input.freight).eq(prepaymentShipmentFreight(order.confirmedFreight!.toString(), order.shipments.length > 0))) throw new ConflictException({ code: 'CONFIRMED_FREIGHT_IMMUTABLE', message: '首次发货须使用已确认运费，后续发货运费为零' });
     // New shipments declare freight directly; explicit legacy approvals remain validated.
     const freightConfirmationId = input.freightConfirmationId
       ? await this.validateFreightConfirmation(order.id, input.freight, input.freightConfirmationId)
@@ -589,10 +598,9 @@ export class SupplierOrdersService {
     const preview = await this.shipmentPreview(id, expectedVersion, input, scope);
     const order = await this.database.client.supplierOrder.findUniqueOrThrow({
       where: { id, supplierId: scope?.type === 'SUPPLIER' ? scope?.supplierId : undefined },
-      include: { items: { include: { shipmentItems: { include: { gapAllocations: true } }, replenishmentGaps: true } }, shipments: true },
+      include: { items: { include: { shipmentItems: { include: { gapAllocations: true } }, replenishmentGaps: true } }, shipments: { where: { withdrawnAt: null } } },
     });
     const orderItemsById = new Map<string, OrderItem>(order.items.map((item) => [item.id, item]));
-    const sequence = order.shipments.length + 1;
     const kind = order.deliveryState === 'REPLENISHING' || input.items.some(item => item.gapAllocations?.length) ? ShipmentKind.REPLENISHMENT : ShipmentKind.INITIAL;
     const refreshedRemaining = new Map(preview.items.map(item => [item.orderItemId, item.remainingQuantityAfter]));
     const allocated = new Map(preview.items.flatMap(item => item.gapAllocations.map(gap => [gap.gapId, new Decimal(gap.quantity)] as const)));
@@ -630,6 +638,7 @@ export class SupplierOrdersService {
         const pricedItems = await tx.orderItem.findMany({ where: { supplierOrderId: order.id } });
         for (const item of pricedItems) orderItemsById.set(item.id, item);
       }
+      const sequence = ((await tx.shipment.aggregate({where:{supplierOrderId:id},_max:{sequence:true}}))._max.sequence ?? 0) + 1;
       const created = await tx.shipment.create({
         data: {
           shipmentNo: makeShipmentNo(),

@@ -2,7 +2,7 @@ import { Injectable, type CallHandler, type ExecutionContext, type NestIntercept
 import { map } from 'rxjs';
 import type { AuthenticatedRequest } from '../auth/auth.guard.js';
 
-const costFields = new Set(['supplyTotalAmount', 'supplyGoodsAmount', 'supplyUnitPrice', 'supplyLineAmount', 'supplyPrice', 'supplyPriceSnapshot',
+const costFields = new Set(['procurementFreightAmount','procurementPayableAmount','supplyTotalAmount', 'supplyGoodsAmount', 'supplyUnitPrice', 'supplyLineAmount', 'supplyPrice', 'supplyPriceSnapshot',
   'purchaseSupplyPrice', 'purchaseSupplyUnitPrice', 'previousSupplyPrice', 'newSupplyPrice', 'profit']);
 
 export function storePriceView(value: unknown): unknown {
@@ -17,8 +17,7 @@ export function storePriceView(value: unknown): unknown {
 export class StorePricePrivacyInterceptor implements NestInterceptor {
   intercept(context: ExecutionContext, next: CallHandler) {
     const roles = context.switchToHttp().getRequest<AuthenticatedRequest>().auth!.user.roles;
-    const store = roles.some(role => ['STORE', 'STORE_FINANCE'].includes(role))
-      && !roles.some(role => ['ADMIN', 'PURCHASER', 'HQ_FINANCE'].includes(role));
+    const store = !roles.some(role => ['ADMIN', 'GENERAL_MANAGER', 'PURCHASER', 'HQ_FINANCE', 'SUPPLIER'].includes(role));
     return next.handle().pipe(map(value => store ? storePriceView(value) : value));
   }
 }

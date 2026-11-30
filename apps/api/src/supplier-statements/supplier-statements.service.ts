@@ -120,7 +120,7 @@ export class SupplierStatementsService {
       },
       include: {
         supplier: true,
-        shipments: true,
+        shipments: { where: { withdrawnAt: null } },
         priceChangeRuns: { include: { adjustment: true }, where: { status: 'SUCCEEDED' } },
       },
       orderBy: [{ firstShippedAt: 'desc' }, { id: 'desc' }],

@@ -11,7 +11,7 @@ import { ResponseEnvelopeInterceptor } from '../../apps/api/src/common/response-
 import { hashPassword } from '../../packages/domain/src/password.js';
 import { PURCHASE_PREPAYMENT_RULE } from '../../apps/api/src/supplier-prepayments/payment-policy.js';
 
-for (const scenario of ['full', 'loss', 'short', 'over', 'over-loss', 'no-supply-before-confirm', 'no-supply-unpaid', 'no-supply-paid']) test(`cash order journey (${scenario}): payment gate, proof, scope, split shipments and final balance`, async () => {
+for (const scenario of ['full', 'loss', 'short', 'over', 'over-loss', 'no-supply-before-confirm', 'no-supply-unpaid', 'no-supply-paid','withdraw-paid']) test(`cash order journey (${scenario}): payment gate, proof, scope, split shipments and final balance`, async () => {
  const normalLoss = scenario === 'loss'||scenario === 'over-loss', shortSupply = scenario === 'short', overSupply=scenario.startsWith('over');
  const app = await NestFactory.create(AppModule, { logger: false });
  app.setGlobalPrefix('api/v1'); app.useGlobalFilters(new ApiExceptionFilter()); app.useGlobalInterceptors(new ResponseEnvelopeInterceptor());
@@ -85,6 +85,17 @@ for (const scenario of ['full', 'loss', 'short', 'over', 'over-loss', 'no-supply
    const original=await db.paymentRecord.findUniqueOrThrow({where:{id:before.prepaymentPaymentId!}});assert.equal(original.amount.toFixed(2),'105.00');
    await command(`/payment-records/${original.id}/confirm`,supplierToken,{expectedVersion:original.version});assert.equal(await db.overpayment.count({where:{sourceSupplierOrderId:order.id}}),1);assert.equal(await db.settlementItemSnapshot.count({where:{supplierOrderId:order.id}}),0);
    await command(`/difference-disposals/${refund.id}/confirm`,finance,{expectedVersion:refund.version});const closed=(await(await fetch(`${base}/supplier-order-prepayments/${order.id}`,{headers})).json() as any).data;assert.equal(closed.closed,true);assert.equal(closed.finalPayable,'0.00');assert.equal(closed.refundPendingAmount,'0.00');assert.equal(closed.refundedAmount,'105.00');assert.equal(closed.balance.overpaid,'0.00');assert.equal((await db.paymentRecord.findUniqueOrThrow({where:{id:original.id}})).amount.toFixed(2),'105.00');return;
+  }
+  if(scenario==='withdraw-paid'){
+   const before=await db.supplierOrder.findUniqueOrThrow({where:{id:order.id}});
+   const batch=await command(`/supplier-orders/${order.id}/shipments`,supplierToken,{expectedVersion:before.version,completeDelivery:true,freight:'5.00',items:[{orderItemId:order.items[0]!.id,shipQuantity:'10',permanentlyReduceQuantity:'0'}]});
+   const shipped=await db.supplierOrder.findUniqueOrThrow({where:{id:order.id}});
+   const forbidden=await fetch(`${base}/supplier-orders/${order.id}/withdraw-shipment`,{method:'POST',headers:{authorization:`Bearer ${storeToken}`,'content-type':'application/json','idempotency-key':randomUUID()},body:JSON.stringify({expectedVersion:shipped.version,shipmentId:batch.id,reason:'撤回'})});assert.equal(forbidden.status,403);
+   const withdrawal=await command(`/supplier-orders/${order.id}/withdraw-shipment`,supplierToken,{expectedVersion:shipped.version,shipmentId:batch.id,reason:'重新发货'});
+   const preview=await command(`/supplier-orders/${order.id}/shipment-preview`,supplierToken,{expectedVersion:withdrawal.version,freight:'5.00',completeDelivery:true,items:[{orderItemId:order.items[0]!.id,shipQuantity:'10',permanentlyReduceQuantity:'0'}]});assert.equal(preview.totals.freight,'5.00');
+   const pending=(await(await fetch(`${base}/shipments/pending-receipts`,{headers:{authorization:`Bearer ${storeToken}`}})).json() as any).data;assert.ok(pending.every((row:any)=>row.id!==batch.id));
+   assert.equal((await db.paymentRecord.findUniqueOrThrow({where:{id:before.prepaymentPaymentId!}})).amount.toFixed(2),'105.00');assert.equal(await db.overpayment.count({where:{paymentId:before.prepaymentPaymentId!}}),0);
+   const replacement=await command(`/supplier-orders/${order.id}/shipments`,supplierToken,{expectedVersion:withdrawal.version,completeDelivery:true,freight:'5.00',items:[{orderItemId:order.items[0]!.id,shipQuantity:'10',permanentlyReduceQuantity:'0'}]});assert.notEqual(replacement.id,batch.id);assert.equal((await db.shipment.findUniqueOrThrow({where:{id:replacement.id}})).freight.toFixed(2),'5.00');return;
   }
   for(let batch=0;batch<2;batch++){
    const currentOrder=await db.supplierOrder.findUniqueOrThrow({where:{id:order.id}});

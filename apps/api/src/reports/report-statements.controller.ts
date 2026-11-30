@@ -73,7 +73,7 @@ export class ReportStatementsController {
       storeId: storeFilter(filters.storeId, filters.storeIds), supplierId: filters.supplierId },
       include: { store: { select: { name: true } }, supplier: { select: { name: true } },
         items: { include: { product: { select: { name: true } } } },
-        shipments: { select: { shipmentNo: true, receipts: { where: { isCurrent: true, hasException: true }, select: { note: true, exceptionStatus: true, exceptionResponse: true, exceptionResolution: true, exceptionReplies: { select: { id: true, note: true, decision: true, createdAt: true }, orderBy: { createdAt: 'asc' } } } } } } } });
+        shipments: { where: { withdrawnAt: null }, select: { shipmentNo: true, receipts: { where: { isCurrent: true, hasException: true }, select: { note: true, exceptionStatus: true, exceptionResponse: true, exceptionResolution: true, exceptionReplies: { select: { id: true, note: true, decision: true, createdAt: true }, orderBy: { createdAt: 'asc' } } } } } } } });
     const names = await readUnitDisplayNames(this.db.client as Prisma.TransactionClient, orders.flatMap(order => order.items.map(item => item.unitSnapshot)));
     const products = new Map<string, { key: string; productName: string; unitName: string; quantity: Decimal }>();
     const lines = detail.lines.map(line => {

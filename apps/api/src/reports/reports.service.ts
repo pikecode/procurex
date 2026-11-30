@@ -216,7 +216,7 @@ export class ReportsService implements OnModuleInit, OnModuleDestroy {
         ...(cursor ? { AND: [{ OR: [{ [dateField]: { lt: new Date(cursor.date) } }, { [dateField]: new Date(cursor.date), id: { lt: cursor.id } }] }] } : {}),
       },
       orderBy: [{ [dateField]: 'desc' }, { id: 'desc' }], take: 11,
-      include: { store: { select: { name: true } }, supplier: { select: { name: true } }, shipments: { select: { freight: true } },
+      include: { store: { select: { name: true } }, supplier: { select: { name: true } }, shipments: { where: { withdrawnAt: null }, select: { freight: true } },
         items: { orderBy: { id: 'asc' }, include: { product: { select: { name: true, imageFile: { select: { id: true } } } } } } },
     });
     const page = orders.slice(0, 10);
@@ -252,7 +252,7 @@ export class ReportsService implements OnModuleInit, OnModuleDestroy {
         ...(filters.productId ? { items: { some: { productId: filters.productId } } } : {}),
       },
       select: { supplierId: true, supplier: { select: { name: true } }, status: true, settlementMode: true,
-        createdAt: true, completedAt: true, shipments: { select: { freight: true } },
+        createdAt: true, completedAt: true, shipments: { where: { withdrawnAt: null }, select: { freight: true } },
         items: { select: { quantity: true, receivedQuantity: true, normalLossQuantity: true, salesUnitPrice: true, supplyUnitPrice: true } } },
     });
     const empty = () => ({ generatedAmount: new Decimal(0), generatedCount: 0, completedAmount: new Decimal(0), completedCount: 0,
@@ -297,7 +297,7 @@ export class ReportsService implements OnModuleInit, OnModuleDestroy {
   }
 
   async orderAmounts(filters: ReportFilters) {
-    const orders = await this.database.client.supplierOrder.findMany({ where: where(filters, 'completedAt'), include: { request: { select: { requestNo: true } }, store: { select: { name: true } }, supplier: { select: { name: true } }, shipments: true, items: { include: { product: { select: { name: true, imageFile: { select: { id: true } }, baseUnit: { select: { name: true } } } } } } }, orderBy: [{ completedAt: 'desc' }, { id: 'desc' }] });
+    const orders = await this.database.client.supplierOrder.findMany({ where: where(filters, 'completedAt'), include: { request: { select: { requestNo: true } }, store: { select: { name: true } }, supplier: { select: { name: true } }, shipments: { where: { withdrawnAt: null } }, items: { include: { product: { select: { name: true, imageFile: { select: { id: true } }, baseUnit: { select: { name: true } } } } } } }, orderBy: [{ completedAt: 'desc' }, { id: 'desc' }] });
     const unitNames = filters.includeItems ? await readUnitDisplayNames(this.database.client as Prisma.TransactionClient, orders.flatMap(order => order.items.map(item => item.unitSnapshot))) : new Map<string, string>();
     const months = new Map<string, { orderCount: number; goodsAmount: Decimal; freightAmount: Decimal }>();
     const rows = orders.map((order) => {
@@ -371,7 +371,7 @@ export class ReportsService implements OnModuleInit, OnModuleDestroy {
     const orderWhere = where(filters, dateBasis);
     const orders = await this.database.client.supplierOrder.findMany({
       where: { ...orderWhere, settlementMode: { not: SettlementMode.SUPPLIER_TERM } },
-      include: { request: { select: { requestNo: true } }, store: { select: { name: true } }, supplier: { select: { name: true } }, shipments: true, items: { where: filters.productId ? { productId: filters.productId } : undefined, include: { product: { include: { baseUnit: true } } } } },
+      include: { request: { select: { requestNo: true } }, store: { select: { name: true } }, supplier: { select: { name: true } }, shipments: { where: { withdrawnAt: null } }, items: { where: filters.productId ? { productId: filters.productId } : undefined, include: { product: { include: { baseUnit: true } } } } },
       orderBy: [{ [dateBasis]: 'desc' }, { id: 'desc' }],
     });
     const rows = orders.flatMap((order) => order.items.map((item) => {

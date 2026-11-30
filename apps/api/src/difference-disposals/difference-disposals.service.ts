@@ -280,7 +280,7 @@ export class DifferenceDisposalsService {
 
     const orders = await client.supplierOrder.findMany({
       where: { id: { in: decoded.map((item) => item.decoded.supplierOrderId) } },
-      include: { shipments: true },
+      include: { shipments: { where: { withdrawnAt: null } } },
     });
     const ordersById = new Map(orders.map((order) => [order.id, order]));
     const adjustmentDocuments = await client.adjustmentDocument.findMany({

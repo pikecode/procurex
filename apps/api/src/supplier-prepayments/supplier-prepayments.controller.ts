@@ -24,7 +24,7 @@ export class SupplierPrepaymentsController {
     const stores = user.scope?.type === 'MULTI_STORE' && user.roles.some(r => ['PURCHASE_FOLLOWER', 'REGION_FINANCE'].includes(r)) ? assignedStoreIds(user.scope) : undefined;
     const supplierId = user.scope?.type === 'SUPPLIER' && user.roles.includes('SUPPLIER') ? user.scope.supplierId : undefined;
     if (!company && !stores && !supplierId) throw new ForbiddenException('当前身份不能查看内部付款信息');
-    const order = await this.database.client.supplierOrder.findFirst({ where: { id, ...(!company ? supplierId ? { supplierId } : { storeId: { in: stores! } } : {}) }, include: { shipments: { select: { freight: true } } } });
+    const order = await this.database.client.supplierOrder.findFirst({ where: { id, ...(!company ? supplierId ? { supplierId } : { storeId: { in: stores! } } : {}) }, include: { shipments: { where: { withdrawnAt: null }, select: { freight: true } } } });
     if (!order) throw new NotFoundException();
     if (!order.prepaymentRuleSnapshot) return { applicable: false };
     const payment = order.prepaymentPaymentId ? await this.database.client.paymentRecord.findUnique({ where: { id: order.prepaymentPaymentId }, include: { evidenceFiles: { select: { id: true, filename: true, mimeType: true, sizeBytes: true } } } }) : null;

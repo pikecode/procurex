@@ -8,7 +8,7 @@ export const NO_SUPPLY = 'NO_SUPPLY';
 // Caller holds the funding/settlement locks. Order/payment rows serialize offline-payment registration and acknowledgement.
 export async function closeNoSupply(tx:Prisma.TransactionClient,id:string,expectedVersion:number,reason:string|undefined){
  await tx.$queryRaw`SELECT id FROM "SupplierOrder" WHERE id=${id}::uuid FOR UPDATE`;
- const order=await tx.supplierOrder.findUniqueOrThrow({where:{id},include:{items:true,shipments:true}});
+ const order=await tx.supplierOrder.findUniqueOrThrow({where:{id},include:{items:true,shipments: { where: { withdrawnAt: null } }}});
  if(order.status==='CANCELED'&&order.deliveryState===NO_SUPPLY)return {id,version:order.version,status:order.status,deliveryState:order.deliveryState};
  if(order.version!==expectedVersion)throw new ConflictException({code:'VERSION_CONFLICT',message:'订单已变化，请刷新后核对'});
  if(!reason?.trim()||reason.trim().length>500)throw new ConflictException({code:'NO_SUPPLY_REASON_REQUIRED',message:'请填写500字以内的整单缺货原因'});

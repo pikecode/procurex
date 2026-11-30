@@ -52,3 +52,8 @@ test('receipt revisions unlock returned/open items but keep accepted and repleni
 test('billing quantity is capped while exact shipment capacity retains negative overdelivery',()=>{assert.equal(settledReceiptQuantity({quantity:'5',receivedQuantity:'5.5'}).toString(),'5');assert.equal(settledReceiptQuantity({quantity:'5',receivedQuantity:'4',normalLossQuantity:'1.5'}).toString(),'5');assert.equal(settledReceiptQuantity({quantity:'5',receivedQuantity:'4'}).toString(),'4');assert.equal(regularShipmentCapacity({quantity:'5',shippedQuantity:'5.5',shipmentItems:[]}).toString(),'-0.5');});
 
 test('accepted shortages consume free overdelivery before reducing the bill',()=>{const base={quantity:new Decimal(5),freeOverdeliveryQuantity:'0.5',shipmentItems:[],discrepancies:[{missingQuantity:new Decimal('0.5'),status:'RESOLVED' as const}]};assert.equal(effectiveOrderItemQuantity(base).toString(),'5');base.discrepancies[0]!.missingQuantity=new Decimal('1');assert.equal(effectiveOrderItemQuantity(base).toString(),'4.5');});
+
+test('explicit supplier RETURN unlocks the pending queue even without a legacy return record',()=>{
+ const order={status:'SHIPPED',fulfillmentStatus:'SHIPPED',deliveryState:'FINISHED',deliveryReview:null};
+ assert.equal(pendingReceiptKind(order,{shippedAt:new Date(),receipts:[{exceptionStatus:'RETURNED',items:[{discrepancy:{status:'OPEN'}}]}]}),'RETURNED');
+});

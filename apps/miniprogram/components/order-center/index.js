@@ -5,7 +5,7 @@ function stage(order) {
   return order.prepaymentStage === 'PENDING_PURCHASE_PAYMENT' ? 'payment' : order.prepaymentStage === 'PENDING_SUPPLIER_CONFIRMATION' ? 'supplierConfirm' : view.storeOrderStage(order);
 }
 
-const tabs = [{ value: 'all', label: '全部' }, { value: 'payment', label: '待采购付款' }, { value: 'supplierConfirm', label: '待供应商确认' }, { value: 'receiving', label: '待收货' }, { value: 'confirm', label: '待整单确认' },
+const tabs = [{ value: 'all', label: '全部' }, { value: 'recheck', label: '待门店核对' }, { value: 'payment', label: '待采购付款' }, { value: 'supplierConfirm', label: '待供应商确认' }, { value: 'receiving', label: '待收货' }, { value: 'confirm', label: '待整单确认' },
   { value: 'exception', label: '异常处理' }, { value: 'pending', label: '待发货' }, { value: 'shipping', label: '发货中' },
   { value: 'completed', label: '已完成' }, { value: 'rejected', label: '供应商拒单' }, { value: 'closed', label: '已关闭' }];
 function orderView(order) {
@@ -15,7 +15,7 @@ function orderView(order) {
       : order.deliveryState === 'DECLINED' ? '按实收处理 · 跟进剩余事项'
         : order.openReceiptExceptionCount > 0 && order.pendingSupplierReceiptExceptionCount === 0 ? '待门店确认异常'
           : order.openReceiptExceptionCount > 0 || order.receiptExceptionCount > 0 ? '收货差异待处理' : '';
-  const displayStatus = { payment: '待采购付款', supplierConfirm: '待供应商确认', pending: '待发货', receiving: '待核对收货', confirm: '待整单确认', shipping: '发货中', completed: '已完成',
+  const displayStatus = { recheck: '待门店核对', payment: '待采购付款', supplierConfirm: '待供应商确认', pending: '待发货', receiving: '待核对收货', confirm: '待整单确认', shipping: '发货中', completed: '已完成',
     exception: exceptionLabel || '收货差异待处理',
     rejected: '供应商拒单', closed: '已关闭' }[current];
   return { ...order, stage: current, displayStatus, exceptionLabel: ['rejected', 'closed', 'completed'].includes(current) ? '' : exceptionLabel, createdText: view.dateText(order.createdAt) };

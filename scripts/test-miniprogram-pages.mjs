@@ -4187,3 +4187,16 @@ test('no-supply refund component offers confirmation only to the actual recipien
     await component.load();assert.equal(component.data.rows[0].canConfirm,expected);await component.confirm(tap('refund'));assert.equal(posts,expected?1:0);
   }
 });
+
+test('supplier withdraws only an eligible batch with reason, version and idempotency',async()=>{
+ const calls=[];const supplier=page('supplier',async(path,options)=>{calls.push({path,options});return {};},{},{showModal:options=>options.success({confirm:true,content:'重新核对发货'})});
+ supplier.data.selectedOrder={id:'order',version:7,shipments:[{id:'batch',canWithdraw:true},{id:'locked',canWithdraw:false}]};supplier.selectOrder=async()=>{};
+ await supplier.withdrawShipment(tap('locked'));assert.equal(calls.length,0);
+ await supplier.withdrawShipment(tap('batch'));assert.equal(calls.length,1);assert.equal(calls[0].path,'/supplier-orders/order/withdraw-shipment');assert.equal(calls[0].options.data.shipmentId,'batch');assert.equal(calls[0].options.data.expectedVersion,7);assert.equal(calls[0].options.data.reason,'重新核对发货');assert.ok(calls[0].options.header['idempotency-key']);
+});
+
+test('returned receipt gets a separate actionable store filter while closed orders remain closed',()=>{
+ const module={exports:{}};vm.runInNewContext(readFileSync('apps/miniprogram/utils/store-view.js','utf8'),{module});
+ assert.equal(module.exports.storeOrderStage({status:'SHIPPED',deliveryState:'FINISHED',pendingReceiptCount:1,returnedReceiptCount:1}),'recheck');
+ assert.equal(module.exports.storeOrderStage({status:'CANCELED',returnedReceiptCount:1}),'closed');
+});

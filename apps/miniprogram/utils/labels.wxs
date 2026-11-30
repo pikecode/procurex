@@ -51,7 +51,7 @@ function money(value) {
 function orderTone(value) {
   var tones = {
     COMPLETED: 'success', CONFIRMED: 'success', completed: 'success', SETTLED: 'success',
-    REJECTED: 'danger', DISPUTED: 'danger', exception: 'danger', rejected: 'danger', RETURNED: 'danger',
+    REJECTED: 'danger', DISPUTED: 'danger', exception: 'danger', recheck: 'danger', rejected: 'danger', RETURNED: 'danger',
     CANCELED: 'muted', CANCELLED: 'muted', closed: 'muted',
     PUSHED: 'pending', ACCEPTED: 'pending', DRAFT: 'pending', pending: 'pending',
     PENDING_PROCUREMENT: 'pending', PENDING_FUNDS: 'pending', PENDING_FINANCE: 'pending', PARTIAL_PUSHED: 'progress',

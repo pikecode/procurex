@@ -4,7 +4,7 @@ import { Settings2, Trash2 } from 'lucide-react';
 import { type CatalogProduct, type CatalogSupplier, type Named, type TemplateDetail, type TemplateItem } from '../lib/catalogTypes';
 import './TemplateProducts.css';
 import { money } from '../lib/money';
-import { defaultTemplateSupplier } from '../lib/templateSuppliers';
+import { defaultTemplateSupplier, templateSupplierChoices } from '../lib/templateSuppliers';
 
 // Only supplier/company term suppliers carry a settlement cycle; the others always settle immediately.
 export const termModes = new Set(['SUPPLIER_TERM', 'COMPANY_TERM']);
@@ -53,7 +53,7 @@ export function TemplateProducts({ products, suppliers, categories, units, detai
     const addedIds = new Set(keys);
     const retained = items.filter(item => originalIds.has(item.productId) || addedIds.has(item.productId));
     const additions = products.filter(product => addedIds.has(product.id) && !selectedIds.has(product.id) && product.isActive).map((product, index) => detail?.items.find(item => item.productId === product.id) || (() => {
-      const links = suppliers.filter(supplier => !supplier.isArchived && supplier.status === 'ACTIVE' && product.supplierPurchasePrices?.some(row => row.supplierId === supplier.id)).map((supplier, priority) => {
+      const links = templateSupplierChoices(product, suppliers).filter(supplier => !supplier.issue).map((supplier, priority) => {
         const supplyPrice = product.supplierPurchasePrices!.find(row => row.supplierId === supplier.id)!.supplyPrice;
         return { supplierId: supplier.id, priority: priority * 10, salesPrice: supplyPrice, supplyPrice };
       });
@@ -84,10 +84,10 @@ export function TemplateProducts({ products, suppliers, categories, units, detai
           { title: '门店销售价', width: 170, render: (_, link, supplierIndex) => <Form.Item name={[field.name, 'suppliers', supplierIndex, 'salesPrice']} style={{ marginBottom: 0 }} rules={[{ required: true, message: '请填写门店销售价' }, { validator: async (_, value) => { if (!/^\d{1,14}(\.\d{1,2})?$/.test(String(value))) throw new Error('最多两位小数'); } }]}><InputNumber aria-label={`门店销售价${product?.name || ''}${suppliers.find(row => row.id === link.supplierId)?.name || ''}`} stringMode min="0" precision={2} prefix="¥" disabled={disabled} placeholder={money(salePriceOf(item, product, link))} /></Form.Item> },
           { title: '预估毛利', width: 110, align: 'right' as const, render: (_, link) => <MarginCell cost={supplyPriceOf(product, link)} sale={salePriceOf(item, product, link)} /> },
         ]} />;
-        return <div className="template-expanded"><Select mode="multiple" style={{width:'100%'}} disabled={disabled} placeholder="关联供应商（移除无效供应商或添加候选）" value={item.suppliers.map(link=>link.supplierId)} onChange={ids=>{const retained=item.suppliers.filter(link=>ids.includes(link.supplierId));const max=Math.max(-10,...item.suppliers.map(link=>link.priority));form.setFieldValue(['items',field.name,'suppliers'],[...retained,...ids.filter(id=>!retained.some(link=>link.supplierId===id)).map((supplierId,index)=>({supplierId,priority:max+(index+1)*10,salesPrice:product?.supplierPurchasePrices?.find(price=>price.supplierId===supplierId)?.supplyPrice??product?.defaultSalesPrice}))]);}} options={suppliers.filter(row=>item.suppliers.some(link=>link.supplierId===row.id)||(!row.isArchived&&row.status==='ACTIVE'&&product?.supplierIds?.includes(row.id))).map(row=>({value:row.id,label:row.name}))}/>
+        return <div className="template-expanded"><Select mode="multiple" style={{width:'100%'}} disabled={disabled} placeholder="关联供应商（移除无效供应商或添加候选）" value={item.suppliers.map(link=>link.supplierId)} onChange={ids=>{const retained=item.suppliers.filter(link=>ids.includes(link.supplierId));const max=Math.max(-10,...item.suppliers.map(link=>link.priority));form.setFieldValue(['items',field.name,'suppliers'],[...retained,...ids.filter(id=>!retained.some(link=>link.supplierId===id)).map((supplierId,index)=>({supplierId,priority:max+(index+1)*10,salesPrice:product?.supplierPurchasePrices?.find(price=>price.supplierId===supplierId)?.supplyPrice??product?.defaultSalesPrice}))]);}} options={suppliers.filter(row=>item.suppliers.some(link=>link.supplierId===row.id)||product?.supplierIds?.includes(row.id)).map(row=>{const issue=templateSupplierChoices(product,suppliers).find(choice=>choice.id===row.id)?.issue;return {value:row.id,label:row.name+(issue?`（${issue}）`:''),disabled:!!issue&&!item.suppliers.some(link=>link.supplierId===row.id)};})}/>
 
           <div className="template-section-title"><span className="template-section-product">{product?.name}</span><span>供应商价格配置 · {item?.suppliers.length || 0} 家</span></div>
-          {!item?.suppliers.length && <Alert type="warning" title="该商品尚未关联有效供应商，请先到商品管理中维护" showIcon />}
+          {!item?.suppliers.length && <Alert type="warning" title="本模板尚未选择供应商。请从上方选择；不可选项会注明停用或缺少供货价的原因，需先到商品管理维护" showIcon />}
           {priceTable}
         </div>;
       }}} dataSource={fields.filter(field => { const product = products.find(row => row.id === items[field.name]?.productId); const item=items[field.name];return !!item&&(!supplierFilter||primaryOf(item)===supplierFilter)&&(!abnormalOnly||abnormal(item))&&(product ? matches(product) : !category && !search); })} pagination={{ defaultPageSize: 10, showSizeChanger: true, pageSizeOptions: [10, 20, 50, 100] }} scroll={{ x: 980 }} tableLayout="fixed" columns={[
@@ -100,7 +100,8 @@ export function TemplateProducts({ products, suppliers, categories, units, detai
           const item = items[field.name];
           const primary = [...(item?.suppliers || [])].sort((a, b) => a.priority - b.priority || a.supplierId.localeCompare(b.supplierId))[0]?.supplierId;
           const primaryName = suppliers.find(row => row.id === primary)?.name;
-          return item?.suppliers.length ? <span className="template-primary-supplier" title={primaryName}>{primaryName || '—'}{abnormal(item)&&<strong style={{color:'#c43b24'}}> · 待处理</strong>}</span> : <span className="template-matrix-na">未关联供应商</span>;
+          const product=products.find(row=>row.id===item?.productId);
+          return item?.suppliers.length ? <span className="template-primary-supplier" title={primaryName}>{primaryName || '—'}{abnormal(item)&&<strong style={{color:'#c43b24'}}> · 待处理</strong>}</span> : <Select aria-label={`选择首选供应商${product?.name || ''}`} placeholder="选择首选供应商" style={{width:'100%'}} disabled={disabled} options={templateSupplierChoices(product,suppliers).map(row=>({value:row.id,label:row.name+(row.issue?`（${row.issue}）`:''),disabled:!!row.issue}))} notFoundContent="商品未关联供应商，请先维护商品关联" onChange={supplierId=>{const price=product?.supplierPurchasePrices?.find(row=>row.supplierId===supplierId)?.supplyPrice;form.setFieldValue(['items',field.name,'suppliers'],[{supplierId,priority:0,salesPrice:item.salesPrice??price??product?.defaultSalesPrice}]);}}/>;
         } },
         { title: '供应商数', width: 82, align: 'center', render: (_, field) => `${items[field.name]?.suppliers.length || 0} 家` },
         { title: '操作', align: 'right' as const, width: 132, fixed: 'right', render: (_, field) => { const productId = items[field.name]?.productId; return <div className="template-product-actions"><Button disabled={disabled} type="link" icon={<Settings2 size={15} />} onClick={() => setExpanded(current => current.includes(productId) ? current.filter(key => key !== productId) : [...current, productId])}>{expanded.includes(productId) ? '收起' : '配置价格'}</Button><Tooltip title="移除商品"><Button disabled={disabled} type="text" danger aria-label="移除商品" icon={<Trash2 size={16} />} onClick={() => remove(field.name)} /></Tooltip></div>; } },
