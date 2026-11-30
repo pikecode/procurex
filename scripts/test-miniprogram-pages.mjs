@@ -4200,3 +4200,11 @@ test('returned receipt gets a separate actionable store filter while closed orde
  assert.equal(module.exports.storeOrderStage({status:'SHIPPED',deliveryState:'FINISHED',pendingReceiptCount:1,returnedReceiptCount:1}),'recheck');
  assert.equal(module.exports.storeOrderStage({status:'CANCELED',returnedReceiptCount:1}),'closed');
 });
+
+test('store canonicalizes typed and restored cart quantities before preview and submission',()=>{
+ const store=page('store');store.refreshCatalogView=()=>{};store.data.storeId='store';store.data.cart=[];
+ store.updateCart({id:'p',name:'商品',canOrder:true,minOrderQty:'1',orderMultiple:'1'},'05');assert.equal(store.data.cart[0].quantity,'5');assert.equal(store.orderInput().items[0].quantity,'5');
+ store.data.cart=[{productId:'p',quantity:'0002.500000'}];assert.equal(store.orderInput().items[0].quantity,'2.5');
+ store.data.cart=[{productId:'p',quantity:'0000.000001'}];assert.equal(store.orderInput().items[0].quantity,'0.000001');
+ store.data.cart=[{productId:'p',quantity:'1e3'}];assert.throws(()=>store.orderInput(),/数量/);
+});

@@ -25,6 +25,11 @@ export class ApiExceptionFilter implements ExceptionFilter {
     const statusCode = exception instanceof HttpException ? exception.getStatus() : HttpStatus.INTERNAL_SERVER_ERROR;
     const body = this.toErrorBody(exception, statusCode, traceId);
 
+    const details=body.details as {issues?:Array<{field?:unknown;code?:unknown}>}|undefined;
+    if(statusCode===400 && Array.isArray(details?.issues)){
+      const route=request as TraceableRequest & {method?:string;route?:{path?:string}};
+      console.warn(JSON.stringify({event:'request_validation_failed',traceId,method:route.method,route:route.route?.path,code:body.code,issueCount:details.issues.length,issues:details.issues.slice(0,10).map(issue=>({field:issue.field,code:issue.code}))}));
+    }
     response.status(statusCode).json(body);
   }
 

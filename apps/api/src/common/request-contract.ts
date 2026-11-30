@@ -16,14 +16,14 @@ export function requireIdempotencyKey(headers: HeaderMap): string {
   return idempotencyKey.trim();
 }
 
-export function throwIfInvalid(issues: ValidationIssue[]): void {
+export function throwIfInvalid(issues: ValidationIssue[], message = 'Request validation failed'): void {
   if (issues.length === 0) {
     return;
   }
 
   throw new BadRequestException({
     code: issues[0]?.code ?? 'BAD_REQUEST',
-    message: 'Request validation failed',
+    message,
     details: { issues },
   });
 }

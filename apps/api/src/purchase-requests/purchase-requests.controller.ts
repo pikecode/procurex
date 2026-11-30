@@ -1,3 +1,4 @@
+import { normalizeOrderQuantity, orderInputMessage } from './order-input.js';
 import { StorePricePrivacyInterceptor } from '../common/store-price-privacy.interceptor.js';
 import { UseInterceptors } from '@nestjs/common';
 import { BadRequestException, Body, ConflictException, Controller, ForbiddenException, Get, Param, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
@@ -518,17 +519,18 @@ function parsePreviewBody(body: PreviewBody): { storeId: string; expectedTemplat
         issues.push({ field: `items.${index}`, code: 'INVALID_ITEM', message: 'item must be an object' });
         continue;
       }
+      const quantity = normalizeOrderQuantity(item.quantity);
       issues.push(...validateUuid(`items.${index}.productId`, item.productId));
-      issues.push(...validateDecimalString(`items.${index}.quantity`, item.quantity, 6));
+      issues.push(...validateDecimalString(`items.${index}.quantity`, quantity, 6));
       if (item.unitId !== undefined) issues.push(...validateUuid(`items.${index}.unitId`, item.unitId));
       if (item.expectedProductVersion !== undefined) issues.push(...validateExpectedVersion(`items.${index}.expectedProductVersion`, item.expectedProductVersion));
-      if (typeof item.productId === 'string' && typeof item.quantity === 'string') {
-        items.push({ productId: item.productId, quantity: item.quantity, unitId: item.unitId as string | undefined, expectedProductVersion: item.expectedProductVersion as number | undefined, ...parseApprovedPrices(item, index, issues) });
+      if (typeof item.productId === 'string' && typeof quantity === 'string') {
+        items.push({ productId: item.productId, quantity, unitId: item.unitId as string | undefined, expectedProductVersion: item.expectedProductVersion as number | undefined, ...parseApprovedPrices(item, index, issues) });
       }
     }
   }
 
-  throwIfInvalid(issues);
+  throwIfInvalid(issues, orderInputMessage(issues[0]));
   return { storeId: body.storeId as string, items, expectedTemplateId: body.expectedTemplateId as string | undefined };
 }
 

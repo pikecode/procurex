@@ -24,6 +24,12 @@ function validate(value, options = {}) {
   return String(value).trim();
 }
 
+function canonical(value, options = {}) {
+  const [whole, fraction = ''] = validate(value, options).split('.');
+  const decimals = fraction.replace(/0+$/, '');
+  return whole.replace(/^0+(?=\d)/, '') + (decimals ? '.' + decimals : '');
+}
+
 function sum(values) {
   const result = values.reduce((total, value) => total + units(value), 0);
   if (!Number.isSafeInteger(result)) throw new Error('数量超出允许范围');
@@ -40,4 +46,4 @@ function step(value, multiple = '1', min = '1', direction = 1) {
   return (result / 1000000).toFixed(6).replace(/\.?0+$/, '');
 }
 
-module.exports = { remaining, validate, sum, step };
+module.exports = { remaining, validate, canonical, sum, step };

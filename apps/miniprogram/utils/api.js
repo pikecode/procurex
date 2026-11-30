@@ -45,6 +45,8 @@ function request(path, options = {}) {
           CLEARED_CREDIT_REINCREASE_RECONCILIATION_REQUIRED: '该挂账仍有未确认的退回或抵扣差额，完成差额处置确认后才能涨价；有效已付金额以确认结果为准。'
         };
         const error = new Error(messages[code] || body.message || (body.error && body.error.message) || `请求失败(${response.statusCode})`);
+        error.details = body.details;
+        error.traceId = body.traceId;
         error.status = response.statusCode;
         error.code = code;
         error.uncertain = response.statusCode >= 500 || [408, 429].includes(response.statusCode) || error.code === 'COMMAND_PROCESSING';

@@ -516,7 +516,7 @@ Page({
       if (product.canOrder === false) throw new Error('该商品暂不可订货');
       const normalized = String(value).trim();
       const purchase = product.unitIndex === 1 && product.purchaseUnitConversion;
-      const amount = quantity.validate(normalized, { allowZero: true, min: purchase || Number(normalized) === 0 ? undefined : product.minOrderQty, multiple: purchase ? undefined : product.orderMultiple });
+      const amount = quantity.canonical(normalized, { allowZero: true, min: purchase || Number(normalized) === 0 ? undefined : product.minOrderQty, multiple: purchase ? undefined : product.orderMultiple });
       const cart = this.data.cart.filter(line => line.productId !== product.id);
       if (Number(amount) > 0) cart.push({ productId: product.id, name: product.name, unitName: purchase ? product.purchaseUnitName : product.unitName || '', quantity: amount,
         ...(product.purchaseUnitConversion ? { unitId: purchase ? product.purchaseUnitConversion.purchaseUnitId : product.baseUnitId, expectedProductVersion: product.version } : {}) });
@@ -989,7 +989,7 @@ Page({
     if (!this.data.cart.length) throw new Error('请先添加订货商品');
     return {
       storeId: this.data.storeId,
-      items: this.data.cart.map(item => ({ productId: item.productId, quantity: item.quantity, ...(item.unitId ? { unitId: item.unitId, expectedProductVersion: item.expectedProductVersion } : {}) }))
+      items: this.data.cart.map(item => ({ productId: item.productId, quantity: quantity.canonical(item.quantity), ...(item.unitId ? { unitId: item.unitId, expectedProductVersion: item.expectedProductVersion } : {}) }))
     };
   },
 
