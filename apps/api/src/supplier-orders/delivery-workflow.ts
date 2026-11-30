@@ -1,3 +1,4 @@
+import { closeNoSupply } from './no-supply.js';
 import { synchronizePrepaymentSettlement } from '../supplier-prepayments/prepayment-settlement.js';
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
@@ -15,7 +16,7 @@ export type DeliveryReview = {
   acceptedItems?: Array<{ orderItemId: string; quantity: string }>;
   items: Array<{ orderItemId: string; quantity: string; shippedBefore: string }>;
 };
-export type DeliveryAction = 'finish-delivery' | 'confirm-receipt' | 'raise-objection' | 'respond-objection' | 'submit-receipt-exception' | 'respond-receipt-exception' | 'confirm-receipt-exception';
+export type DeliveryAction = 'close-no-supply' | 'finish-delivery' | 'confirm-receipt' | 'raise-objection' | 'respond-objection' | 'submit-receipt-exception' | 'respond-receipt-exception' | 'confirm-receipt-exception';
 export type DeliveryInput = { expectedVersion: number; reason?: string; receiptId?: string; decision?: 'HANDLED' | 'DECLINED' | 'REPLENISH' | 'ACCEPT_SHORTAGE' | 'RETURN'; evidenceFileIds?: string[]; response?: 'REPLENISH' | 'DECLINE'; items?: Array<{ orderItemId: string; quantity: string }> };
 
 export function readDeliveryReview(value: unknown): DeliveryReview | null {
@@ -33,6 +34,7 @@ export async function transitionDelivery(tx: Prisma.TransactionClient, id: strin
   for (const key of ['DIRECT', 'STORE_RECEIVABLE', 'SUPPLIER_PAYABLE'].map(kind => Buffer.from(JSON.stringify({ kind, supplierOrderId: id })).toString('base64url')).sort()) {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${key}::text, 0))`;
   }
+  if(action==='close-no-supply')return closeNoSupply(tx,id,input.expectedVersion,input.reason);
   const order = await readDeliveryOrder(tx, id);
   const fail = (code: string, message: string): never => { throw new ConflictException({ code, message }); };
   if (order.version !== input.expectedVersion) fail('VERSION_CONFLICT', '订单已变化，请刷新后重新操作');

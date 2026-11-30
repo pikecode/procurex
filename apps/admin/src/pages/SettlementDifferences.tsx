@@ -1,3 +1,4 @@
+import { NoSupplyRefunds } from '../components/NoSupplyRefunds';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Button, Descriptions, Form, Input, Modal, Result, Select, Table, Tooltip } from 'antd';
 import { Check, Eye, Plus } from 'lucide-react';
@@ -59,6 +60,7 @@ function Workspace({ user, scoped, supplier }: { user: User; scoped: boolean; su
   }
   const recoverable = !supplier && (command.pending?.path === '/difference-disposals' && !scoped || /^\/difference-disposals\/[0-9a-f-]{36}\/confirm$/.test(command.pending?.path || ''));
   return <>
+    <NoSupplyRefunds user={user}/>
     {(error || command.error) && <Alert type="error" showIcon title={error || command.error} />}
     {command.pending && <Alert type="warning" showIcon title={`存在待确认提交：${command.pending.label}`} action={<Button disabled={!recoverable || checking} loading={command.busy} onClick={async () => { if (!recoverable || !command.pending || lock.current) return; lock.current = true; setChecking(true); try { if (command.pending.path !== '/difference-disposals') { const id = command.pending.path.split('/')[2]; const original = await readDisposal(id); if (scoped && original.direction !== 'COMPANY_TO_STORE' || !scoped && original.direction !== 'SUPPLIER_TO_COMPANY') throw new Error('原处置单不属于当前收款方'); } if (await command.recover()) list.reload(); } catch (failure) { setError((failure as Error).message); } finally { lock.current = false; setChecking(false); } }}>恢复原提交</Button>} />}
     <ListPage title="结算差异" rows={list.rows.filter(inScope).map(row => ({ ...row, name: row.supplierOrderNo }))} loading={list.loading || checking} error={list.error} reload={list.reload} filters={[{ key: 'processingStatus', label: '处置状态', options: ['PENDING_DISPOSAL', 'DISPOSED'].map(value => ({ value, label: names[value] })) }, { key: 'type', label: '差异类型', options: ['RETURN_SHORTAGE', 'PRICE_CHANGE', 'ACCEPTED_SHORTAGE', 'PERMANENT_REDUCTION', 'FREIGHT_CHANGE', 'ORDER_REJECTION'].map(value => ({ value, label: names[value] })) }]} columns={[

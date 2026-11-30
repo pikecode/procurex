@@ -1067,7 +1067,7 @@ function toSupplierOrderSummaryView(order: SupplierOrder): SupplierOrderSummaryV
   return {
     requiresPrepayment: !!order.prepaymentRuleSnapshot,
     confirmedFreight: order.confirmedFreight?.toFixed(2) ?? null,
-    prepaymentStage: order.prepaymentRuleSnapshot && !order.prepaymentRegisteredAt ? order.supplierConfirmedAt ? 'PENDING_PURCHASE_PAYMENT' : 'PENDING_SUPPLIER_CONFIRMATION' : null,
+    prepaymentStage: !['CANCELED','REJECTED','COMPLETED'].includes(order.status) && order.prepaymentRuleSnapshot && !order.prepaymentRegisteredAt ? order.supplierConfirmedAt ? 'PENDING_PURCHASE_PAYMENT' : 'PENDING_SUPPLIER_CONFIRMATION' : null,
     settlementMode: order.settlementMode,
     settlementCycleSnapshot: order.settlementCycleSnapshot,
     nonDefaultSupplier: order.nonDefaultSupplier,

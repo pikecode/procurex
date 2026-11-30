@@ -140,6 +140,10 @@ export class SupplierOrdersController {
     return this.supplierOrdersService.shipmentPreview(input.id, input.expectedVersion, input.preview, supplierScope(request));
   }
 
+  @Post(':id/close-no-supply')
+  @RequireRoles('ADMIN','SUPPLIER')
+  closeNoSupply(@Req() request:AuthenticatedRequest,@Param('id') id:string,@Body() body:DeliveryInput){return this.runDeliveryAction(request,id,'close-no-supply',body);}
+
   @Post(':id/finish-delivery')
   @RequireRoles('ADMIN', 'SUPPLIER')
   finishDelivery(@Req() request: AuthenticatedRequest, @Param('id') id: string, @Body() body: DeliveryInput) {

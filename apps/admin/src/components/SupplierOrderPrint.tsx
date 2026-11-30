@@ -9,7 +9,7 @@ import './PurchasePrint.css';
 import './SupplierOrderPrint.css';
 
 type Line = { id: string; name: string; unit: string; quantity: string; unitPrice: string; amount: string };
-type Sheet = { id: string; no: string; supplierName: string; storeName: string; deliveryPhone: string; completed: boolean; splitDelivery: boolean; nonDefaultSupplier: boolean;
+type Sheet = {noSupplyClosed?:boolean; id: string; no: string; supplierName: string; storeName: string; deliveryPhone: string; completed: boolean; splitDelivery: boolean; nonDefaultSupplier: boolean;
   destination?: { address: string | null; contactName: string | null; contactPhone: string | null }; items: Line[]; freight: string; total: string;
   batches: { id: string; no: string; sequence: number; date: string; freight: string; items: Line[] }[] };
 
@@ -64,7 +64,7 @@ export function SupplierOrderPrint({ id, user, onClose }: { id: string; user: Us
     {error && <Alert type="error" showIcon title={error} />}{!sheet && !error && <Spin />}
     {sheet && <div className="supplier-print-preview"><article className={`purchase-print-sheet supplier-print-sheet ${paper}`}>
       <style>{`@media print { @page { size: ${paper === 'a4' ? 'A4 portrait' : '241mm 140mm'}; margin: 8mm; } }`}</style>
-      <h1>{sheet.supplierName} 销售单</h1>
+      <h1>{sheet.supplierName} 销售单</h1>{sheet.noSupplyClosed&&<p>整单缺货，供货已结束；无发货/收货，应付0，已付款另行退款。</p>}
       <dl><div><dt>订单号</dt><dd>{sheet.no}</dd></div><div><dt>收货门店</dt><dd>{sheet.storeName}</dd></div>
         <div><dt>出货日期</dt><dd>{shippingDate}</dd></div>
         <div><dt>联系人</dt><dd>{sheet.destination?.contactName || '-'}　{sheet.destination?.contactPhone || ''}</dd></div>

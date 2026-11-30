@@ -2,6 +2,7 @@
   "navigationBarTitleText": "公司财务",
   "usingComponents": {
     "evidence-files": "../../components/evidence/index",
-    "document-no": "../../components/document-no/index"
+    "document-no": "../../components/document-no/index",
+    "no-supply-refunds": "../../components/no-supply-refunds/index"
   }
 }

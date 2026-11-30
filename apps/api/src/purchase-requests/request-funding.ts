@@ -123,14 +123,14 @@ export async function synchronizeRequestFunding(tx: Prisma.TransactionClient, re
   const paymentStates = await loadFundingPaymentStates(tx, allocations);
   const existing = new Map<string, typeof allocations[number]>();
   for (const allocation of allocations) {
-    if (allocation.method === 'CREDIT' && allocation.supplierOrder?.status === 'REJECTED') {
+    if (allocation.method === 'CREDIT' && (allocation.supplierOrder?.status === 'REJECTED' || allocation.supplierOrder?.status === 'CANCELED' && allocation.supplierOrder.deliveryState === 'NO_SUPPLY')) {
       const state = paymentStates.get(allocation.id)!;
       const credit = Decimal.max(0, state.effectivePaid.minus(state.pendingCredit));
       if (credit.gt(0)) {
         const order = allocation.supplierOrder;
         const clearings = await tx.clearingItem.findMany({ where: { fundingAllocationId: allocation.id } });
         const actuallyCleared = clearings.reduce((sum, row) => sum.plus(row.amount), new Decimal(0));
-        if (!order.rejectedAt || actuallyCleared.lt(allocation.netPaid) || state.documents.some(document => document.sourceRejectedOrderId === order.id)) {
+        if (!(order.rejectedAt || order.deliveryState === 'NO_SUPPLY' && order.deliveryCompletedAt) || actuallyCleared.lt(allocation.netPaid) || state.documents.some(document => document.sourceRejectedOrderId === order.id)) {
           throw new ConflictException({ code: 'FUNDING_ALLOCATION_RECONCILIATION_REQUIRED', message: 'Rejected paid credit lacks reconciled clearing evidence' });
         }
         const items = await tx.orderItem.findMany({ where: { supplierOrderId: order.id }, orderBy: { id: 'asc' } });

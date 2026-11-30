@@ -80,7 +80,7 @@ export class DifferenceDisposalsService {
         message: 'Difference disposal was not found',
       });
     }
-    if ((isStoreScope(scope?.type) && disposal.direction !== DifferenceDisposalDirection.COMPANY_TO_STORE) || (scope?.type === 'SUPPLIER' && disposal.direction !== DifferenceDisposalDirection.SUPPLIER_TO_COMPANY)) {
+    if ((isStoreScope(scope?.type) && ![DifferenceDisposalDirection.COMPANY_TO_STORE,DifferenceDisposalDirection.SUPPLIER_TO_STORE].some(value=>value===disposal.direction)) || (scope?.type === 'SUPPLIER' && disposal.direction === DifferenceDisposalDirection.COMPANY_TO_STORE)) {
       throw new NotFoundException({
         code: 'DIFFERENCE_DISPOSAL_NOT_FOUND',
         message: 'Difference disposal was not found',
@@ -354,8 +354,12 @@ export class DifferenceDisposalsService {
         message: 'Difference disposal was not found',
       });
     }
-    if ((isStoreScope(scope?.type) && disposal.direction !== DifferenceDisposalDirection.COMPANY_TO_STORE) || (scope?.type === 'SUPPLIER' && disposal.direction !== DifferenceDisposalDirection.SUPPLIER_TO_COMPANY)) {
+    if ((isStoreScope(scope?.type) && ![DifferenceDisposalDirection.COMPANY_TO_STORE,DifferenceDisposalDirection.SUPPLIER_TO_STORE].some(value=>value===disposal.direction)) || (scope?.type === 'SUPPLIER' && disposal.direction !== DifferenceDisposalDirection.SUPPLIER_TO_COMPANY)) {
       throw new NotFoundException({ code: 'DIFFERENCE_DISPOSAL_NOT_FOUND', message: 'Difference disposal was not found' });
+    }
+    if(disposal.items.some(item=>item.overpaymentId)){
+      const source=await (transaction??(this.database.client as Prisma.TransactionClient)).overpayment.findFirst({where:{id:{in:disposal.items.flatMap(item=>item.overpaymentId?[item.overpaymentId]:[])},sourceSupplierOrderId:{not:null}}});
+      if(source){const recipient=disposal.direction==='SUPPLIER_TO_COMPANY'?(!scope||['ADMIN','COMPANY'].includes(scope.type||'')):isStoreScope(scope?.type)&&scope?.storeId===disposal.storeId;if(!recipient)throw new ConflictException({code:'REFUND_RECIPIENT_REQUIRED',message:'退款须由实际收款方确认，付款方不能代替确认到账'});}
     }
     if (disposal.version !== input.expectedVersion) {
       throw new ConflictException({
@@ -442,6 +446,7 @@ function toDifferenceDisposalItemView(item: DifferenceDisposalItem): DifferenceD
 }
 
 function overpaymentDirection(overpayment: Overpayment & { payment: { direction: string } }): DifferenceDisposalDirection {
+  if(overpayment.sourceSupplierOrderId && overpayment.payment.direction==='STORE_TO_SUPPLIER')return DifferenceDisposalDirection.SUPPLIER_TO_STORE;
   return overpayment.payment.direction === 'STORE_TO_COMPANY'
     ? DifferenceDisposalDirection.COMPANY_TO_STORE
     : DifferenceDisposalDirection.SUPPLIER_TO_COMPANY;

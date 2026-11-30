@@ -23,7 +23,7 @@ function Workspace({ user, supplierId }: { user: User; supplierId: string }) {
   const list = useRows<ShippingOrder>(`/supplier-orders?supplierId=${encodeURIComponent(supplierId)}`);
   const command = useWorkflowCommand(user.id); const { message } = App.useApp();
   const [order, setOrder] = useState<ShippingOrder>(); const [error, setError] = useState(''); const [reading, setReading] = useState(false);
-  const [editor, setEditor] = useState<'ship' | 'reject'>(); const [reason, setReason] = useState('');
+  const [editor, setEditor] = useState<'ship' | 'reject' | 'close'>(); const [reason, setReason] = useState('');
   const [printId, setPrintId] = useState('');
   const [params] = useSearchParams(); const linkedOrder = params.get('order');
   useEffect(() => {
@@ -47,7 +47,7 @@ function Workspace({ user, supplierId }: { user: User; supplierId: string }) {
   function saved() { setEditor(undefined); setOrder(undefined); list.reload(); }
   async function recover() {
     const pending = command.pending;
-    if (!pending || !/^\/supplier-orders\/[0-9a-f-]{36}\/(reject|shipments|freight-confirmations)$/.test(pending.path)) { setError('此提交不能在供应商工作台恢复，请核查原操作。'); return; }
+    if (!pending || !/^\/supplier-orders\/[0-9a-f-]{36}\/(reject|close-no-supply|shipments|freight-confirmations)$/.test(pending.path)) { setError('此提交不能在供应商工作台恢复，请核查原操作。'); return; }
     try { await read(pending.path.split('/')[2]); if (await command.recover()) { message.success('原提交已确认'); saved(); } } catch (failure) { setError((failure as Error).message); }
   }
   const [view, setView] = useState('orders');
@@ -67,6 +67,7 @@ function Workspace({ user, supplierId }: { user: User; supplierId: string }) {
         <div className="actions workflow-actions">
           <Button icon={<Printer size={16} />} disabled={Boolean(editor) || command.busy} onClick={() => setPrintId(order.id)}>打印销售单</Button>
           {['PUSHED', 'ACCEPTED', 'PARTIAL_SHIPPED', 'SHIPPED'].includes(order.status) && <Button icon={<Truck size={16} />} disabled={command.blocked} onClick={() => setEditor('ship')}>发货与补发</Button>}
+          {rejectable(order) && <Button disabled={command.blocked} onClick={()=>{setReason('');setEditor('close');}}>整单缺货，结束供货</Button>}
           {rejectable(order) && <Button danger icon={<X size={16} />} disabled={command.blocked} onClick={() => { setReason(''); setEditor('reject'); }}>拒单</Button>}
         </div>
         <Table rowKey="id" size="small" pagination={false} scroll={{ x: 650 }} dataSource={order.items} columns={[{ title: '商品', dataIndex: 'productName' }, { title: '订货数量', dataIndex: 'quantity' }, { title: '单位', render: (_, row) => row.unitName || row.unitSnapshot?.salesUnitName || '-' }, { title: '已发货', dataIndex: 'shippedQuantity' }, { title: '已收货', dataIndex: 'receivedQuantity' }, { title: '待发货', dataIndex: 'remainingToShipQuantity' }, { title: '供货金额', dataIndex: 'supplyLineAmount' }]} />
@@ -75,13 +76,13 @@ function Workspace({ user, supplierId }: { user: User; supplierId: string }) {
     </Modal>
     {printId && <SupplierOrderPrint key={`${user.id}:${printId}`} id={printId} user={user} onClose={() => setPrintId('')} />}
     {order && editor === 'ship' && <ShipmentEditor orderId={order.id} supplierId={supplierId} onRecover={recover} command={command} onClose={() => setEditor(undefined)} onSaved={saved} />}
-    <Modal open={editor === 'reject'} zIndex={1200} title="确认拒单" maskClosable={false} closable={!command.busy} onCancel={() => setEditor(undefined)} footer={<Button danger type="primary" loading={command.busy} disabled={command.blocked || !reason.trim()} onClick={async () => {
+    <Modal open={editor === 'reject'||editor === 'close'} zIndex={1200} title={editor==='close'?'整单缺货，结束供货':'确认拒单'} maskClosable={false} closable={!command.busy} onCancel={() => setEditor(undefined)} footer={<Button danger type="primary" loading={command.busy} disabled={command.blocked || !reason.trim()} onClick={async () => {
       if (!order || command.blocked) return;
       try { const current = await read(order.id); if (!rejectable(current) || current.version !== order.version) { setOrder(current); setEditor(undefined); throw new Error('订单已变化，请重新核对后操作。'); }
-        if (await command.submit({ path: `/supplier-orders/${order.id}/reject`, method: 'POST', body: { expectedVersion: current.version, reason: reason.trim() }, label: '供应商拒单' })) { message.success('拒单已确认'); saved(); }
+        if (await command.submit({ path: `/supplier-orders/${order.id}/${editor==='close'?'close-no-supply':'reject'}`, method: 'POST', body: { expectedVersion: current.version, reason: reason.trim() }, label: editor==='close'?'整单缺货结束供货':'供应商拒单' })) { message.success(editor==='close'?'供货已结束，已付款请跟进退款':'拒单已确认'); saved(); }
       } catch (failure) { setError((failure as Error).message); }
-    }}>确认拒单</Button>}>
-      <Input.TextArea aria-label="拒单原因" rows={3} maxLength={300} value={reason} disabled={command.blocked} onChange={event => setReason(event.target.value)} placeholder="拒单原因" />
+    }}>{editor==='close'?'确认结束供货':'确认拒单'}</Button>}>
+      {editor==='close'&&<Alert type="warning" title="整单全部不供货，不生成发货或收货记录；已付款货款及运费全额进入退款待办，需收款方核实到账。"/>}<Input.TextArea aria-label={editor==='close'?'整单缺货原因':'拒单原因'} rows={3} maxLength={300} value={reason} disabled={command.blocked} onChange={event => setReason(event.target.value)} placeholder={editor==='close'?'整单缺货原因（必填）':'拒单原因'} />
       {command.error && <Alert type="error" showIcon title={command.error} />}
       {command.pending && <Button loading={command.busy} onClick={recover}>恢复原提交</Button>}
     </Modal>

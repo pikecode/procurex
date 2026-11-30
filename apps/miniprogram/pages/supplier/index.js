@@ -532,6 +532,7 @@ Page({
             receiptExceptionReplies: (shipment.receiptExceptionReplies || []).map(reply => ({ ...reply, createdText: view.dateText(reply.createdAt) })),
             productPreview: items.length ? `${items[0].productName}${items.length > 1 ? ` 等 ${items.length} 种` : ''}` : '暂无商品' };
         }),
+        canCloseNoSupply: ['PUSHED','ACCEPTED'].includes(selectedOrder.status)&&!selectedOrder.firstShippedAt&&!(selectedOrder.shipments||[]).length,
         canFinish: selectedOrder.shipments?.length > 0 && ['IN_PROGRESS', 'REPLENISHING'].includes(selectedOrder.deliveryState),
         canShip: !selectedOrder.prepaymentStage && (!selectedOrder.deliveryState || ['IN_PROGRESS', 'REPLENISHING'].includes(selectedOrder.deliveryState)) && !['COMPLETED', 'REJECTED', 'CANCELED'].includes(selectedOrder.status) && shipmentItems.some(item => Number(item.remainingQuantity) > 0),
         canReject: selectedOrder.prepaymentStage !== 'PENDING_PURCHASE_PAYMENT' && ['PUSHED', 'ACCEPTED'].includes(selectedOrder.status) && !selectedOrder.firstShippedAt && selectedOrder.fulfillmentStatus === 'PENDING'
@@ -975,8 +976,21 @@ Page({
     }
   },
 
+  async closeNoSupply() {
+    if(this.data.shipping||this.data.deliveryBusy||this.data.revisionUploading||!this.data.selectedOrder?.canCloseNoSupply)return;
+    const order=this.data.selectedOrder;
+    const note=(this.data.revisionNote||'').trim();
+    const choice=await new Promise(resolve=>wx.showModal({title:'整单缺货，结束供货',content:note?`原因：${note}。本单全部不供货，不生成发货/收货记录；已付款货款与运费全额进入退款待办。`:'',editable:!note,placeholderText:'整单缺货原因（必填）',confirmText:'结束供货',success:resolve,fail:()=>resolve({confirm:false,promptFailed:true})}));
+    if(choice.promptFailed){this.setData({error:'无法打开确认弹窗，请重试'});return;}if(!choice.confirm)return;
+    const reason=note||String(choice.content||'').trim();if(!reason){this.setData({error:'请填写整单缺货原因'});return;}
+    this.setData({deliveryBusy:true,error:''});
+    try{await this.submitCommand(`/supplier-orders/${order.id}/close-no-supply`,{method:'POST',data:{expectedVersion:order.version,reason},header:{'idempotency-key':`mini-no-supply-${Date.now()}`}});this.setData({selectedOrder:null,supplierOrderId:'',shipmentItems:[],revisionNote:'',revisionEvidence:[],orderMode:'detail'});await this.loadWork();if(wx.showToast)wx.showToast({title:'供货已结束',icon:'none'});}catch(error){this.setData({error:error.message});}finally{this.setData({deliveryBusy:false});}
+  },
+
   async shipOrder() {
     if (this.data.shipping || this.data.rejecting || this.data.freightRequesting || this.data.revisionUploading || !this.data.selectedOrder) return;
+    const allZero=this.data.shipmentItems.length>0&&this.data.shipmentItems.every(item=>item.selectedForShipment===false||/^0+(?:\.0{1,6})?$/.test(String(item.shipQuantity)));
+    if(allZero&&this.data.completeDelivery&&this.data.selectedOrder.canCloseNoSupply)return this.closeNoSupply();
     const logistics = this.data.deliveryChoices[this.data.deliveryIndex].value === 'LOGISTICS';
     if (logistics && !this.data.carrierId) {
       this.setData({ error: this.data.logisticsCompanies.length ? '请选择物流公司' : '暂无启用的物流公司，请联系管理员配置' });

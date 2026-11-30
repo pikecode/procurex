@@ -9,7 +9,7 @@ var names = {
   STORE: '门店', STORE_FINANCE: '门店财务', SUPPLIER: '供应商', PURCHASER: '采购', ADMIN: '管理员', GENERAL_MANAGER: '总经理', HQ_FINANCE: '公司财务',
   SETTLED: '已结清', UNSETTLED: '待结清', PENDING_SETTLEMENT_CONFIRMATION: '待供应商确认收款', SHORTFALL: '待补足资金', PARTIAL_PAID: '部分付款',
   PENDING_FINANCE: '待采购处理', PENDING_FUNDS: '待补足资金', PENDING_PROCUREMENT: '待采购确认', CONFIRMED: '已确认',
-  PARTIAL_PUSHED: '部分已生成订单', COMPLETED: '已完成', CANCELED: '已取消', CANCELLED: '已取消',
+  PARTIAL_PUSHED: '部分已生成订单', COMPLETED: '已完成', NO_SUPPLY:'整单缺货，已结束供货', CANCELED: '已取消', CANCELLED: '已取消',
   DRAFT: '草稿', PUSHED: '待发货', ACCEPTED: '已接单', REJECTED: '已驳回',
   PARTIAL_SHIPPED: '部分发货', SHIPPED: '已发货', RECEIVED: '已收货', SHORT_RECEIVED: '存在收货差异',
   PENDING: '待处理', OPEN: '待处理', UNPAID: '未付款', PAID: '已付款', UNKNOWN: '待确认',

@@ -497,6 +497,7 @@ export class PaymentRecordsService {
       const overpayments = new Map<string, { paymentId: string; storeId: string; supplierId: string; amount: Decimal; sourceRevision: number }>();
       for (const allocation of result.allocations) {
         const order = ordersById.get(allocation.supplierOrderId)!;
+        if(order.status==='CANCELED'&&order.deliveryState==='NO_SUPPLY')continue;
         if (order.prepaymentPaymentId === result.id) { await synchronizePrepaymentSettlement(tx, order.id); continue; }
         const decoded = decodeSettlementItemId(allocation.settlementItemId);
         if ((decoded.kind === 'STORE_RECEIVABLE' || (decoded.kind === 'ADJUSTMENT' && decoded.adjustmentSide === 'STORE'))
@@ -524,7 +525,7 @@ export class PaymentRecordsService {
         await tx.overpayment.createMany({ data: [...overpayments.values()].map((item) => ({ ...item, amount: item.amount.toFixed(2) })) });
       }
       await tx.settlementItemSnapshot.createMany({
-        data: result.allocations.filter((allocation) => decodeSettlementItemId(allocation.settlementItemId).kind !== 'ADJUSTMENT').map((allocation) => {
+        data: result.allocations.filter((allocation) => ordersById.get(allocation.supplierOrderId)?.deliveryState !== 'NO_SUPPLY' && decodeSettlementItemId(allocation.settlementItemId).kind !== 'ADJUSTMENT').map((allocation) => {
           const order = ordersById.get(allocation.supplierOrderId)!;
           const kind = decodeSettlementItemId(allocation.settlementItemId).kind;
           const goodsAmount = kind !== 'SUPPLIER_PAYABLE' ? new Decimal(order.salesGoodsAmount) : new Decimal(order.supplyGoodsAmount);
@@ -560,6 +561,7 @@ export class PaymentRecordsService {
         message: 'Payment record was not found',
       });
     }
+    if(payment.overpayments?.some(row=>row.sourceSupplierOrderId))throw new ConflictException({code:'PAYMENT_REFUND_IN_PROGRESS',message:'整单缺货付款已进入退款处理，不能撤销原付款事实'});
     if (await (transaction ?? (this.database.client as Prisma.TransactionClient)).supplierOrder.count({ where: { prepaymentPaymentId: id } })) throw new ConflictException({ code: 'PREPAYMENT_FACT_IMMUTABLE', message: '现结预付款已登记并放行订单，不能直接拒绝或撤销，请通过差额处理保留付款事实' });
     if (payment.version !== expectedVersion) {
       throw new ConflictException({

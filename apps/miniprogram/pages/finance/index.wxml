@@ -2,6 +2,7 @@
 <wxs src="../../utils/labels.wxs" module="labels" />
 <view class="page {{workspaceTabbarVisible ? 'has-workspace-tabbar' : ''}}{{user.testWorkbenchEnabled && !user.testIdentity ? 'has-test-workbench-root' : ''}} {{selected.canReview && !pendingCommand ? 'has-action-bar' : ''}}">
   <view class="business-heading"><view><text class="business-title">公司财务</text><text class="muted">{{user.displayName}}</text></view><button class="ghost" bindtap="loadWork" disabled="{{loading || reviewing}}" loading="{{loading}}">刷新</button></view>
+<no-supply-refunds wx:if="{{activeView === 'tasks'}}" workspace="finance"/>
   <announcement-inbox wx:if="{{(activeView === 'tasks' && !requestId && !selected) || activeView === 'mine'}}" context="{{user.id + ':' + (storeId || '')}}" />
   <statement-inbox wx:if="{{(activeView === 'tasks' && !requestId && !selected) || activeView === 'mine'}}" context="{{user.id + ':' + (storeId || '')}}" />
 <view class="error-banner" wx:if="{{error}}"><text>{{error}}</text><button class="ghost" bindtap="loadWork" disabled="{{loading || reviewing}}">刷新数据</button></view>

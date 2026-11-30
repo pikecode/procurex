@@ -29,10 +29,14 @@ export class SupplierPrepaymentsController {
     if (!order.prepaymentRuleSnapshot) return { applicable: false };
     const payment = order.prepaymentPaymentId ? await this.database.client.paymentRecord.findUnique({ where: { id: order.prepaymentPaymentId }, include: { evidenceFiles: { select: { id: true, filename: true, mimeType: true, sizeBytes: true } } } }) : null;
     const claimant = order.paymentClaimedBy ? await this.database.client.user.findUnique({ where: { id: order.paymentClaimedBy }, select: { displayName: true } }) : null;
-    const final = order.status === 'COMPLETED';
-    const finalPayable = final ? order.supplyGoodsAmount.plus(order.shipments.reduce((sum, shipment) => sum.plus(shipment.freight), new Decimal(0))).toFixed(2) : null;
+    const closed=order.status==='CANCELED'&&order.deliveryState==='NO_SUPPLY';
+    const refunds=closed&&payment?await this.database.client.overpayment.findMany({where:{sourceSupplierOrderId:id,paymentId:payment.id},include:{disposalItems:{include:{disposal:true}}}}):[];
+    const refunded=refunds.reduce((sum,row)=>sum.plus(row.disposalItems.filter(item=>item.disposal.status==='CONFIRMED').reduce((n,item)=>n.plus(item.amount),new Decimal(0))),new Decimal(0));
+    const pendingRefund=refunds.reduce((sum,row)=>sum.plus(row.amount),new Decimal(0)).minus(refunded);
+    const final = closed||order.status === 'COMPLETED';
+    const finalPayable = closed?'0.00':final ? order.supplyGoodsAmount.plus(order.shipments.reduce((sum, shipment) => sum.plus(shipment.freight), new Decimal(0))).toFixed(2) : null;
     const others = payment ? await this.database.client.paymentAllocation.aggregate({ where: { supplierOrderId: id, paymentId: { not: payment.id }, settlementItemId: Buffer.from(JSON.stringify({ kind: 'SUPPLIER_PAYABLE', supplierOrderId: id })).toString('base64url'), state: { in: ['RESERVED', 'CONFIRMED'] } }, _sum: { amount: true } }) : null;
-    return { applicable: true, id, version: order.version, confirmedAt: order.supplierConfirmedAt, goodsAmount: order.supplyGoodsAmount.toFixed(2), freight: order.confirmedFreight?.toFixed(2), amount: order.confirmedPaymentAmount?.toFixed(2), claimedBy: order.paymentClaimedBy, claimantName: claimant?.displayName, registeredAt: order.prepaymentRegisteredAt, receiptConfirmed: payment?.status === 'CONFIRMED', finalPayable, balance: finalPayable && payment ? prepaymentBalance(finalPayable, payment.amount.toString(), others?._sum.amount?.toString() ?? '0') : null,
+    return { applicable: true, closed, refundPendingAmount:closed?pendingRefund.toFixed(2):null,refundedAmount:closed?refunded.toFixed(2):null,id, version: order.version, confirmedAt: order.supplierConfirmedAt, goodsAmount: order.supplyGoodsAmount.toFixed(2), freight: order.confirmedFreight?.toFixed(2), amount: order.confirmedPaymentAmount?.toFixed(2), claimedBy: order.paymentClaimedBy, claimantName: claimant?.displayName, registeredAt: order.prepaymentRegisteredAt, receiptConfirmed: payment?.status === 'CONFIRMED', finalPayable, balance:closed&&payment?{remainingPayable:'0.00',overpaid:pendingRefund.toFixed(2)}:finalPayable && payment ? prepaymentBalance(finalPayable, payment.amount.toString(), others?._sum.amount?.toString() ?? '0') : null,
       remark: payment?.remark ?? null, businessDate: payment?.businessDate.toISOString() ?? null,
       evidenceFiles: payment?.evidenceFiles.map(f => ({ ...f, sizeBytes: f.sizeBytes.toString() })) ?? [] };
   }

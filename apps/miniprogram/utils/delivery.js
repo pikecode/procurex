@@ -45,6 +45,7 @@ function shipmentLines(order) {
 }
 
 function supplierOrderLabel(order) {
+  if(order.deliveryState==='NO_SUPPLY')return '已关闭 · 整单缺货';
   if (order.withdrawnAt) return '已关闭 · 采购撤回';
   const state = supplierOrderState(order);
   return ({ PENDING_PURCHASE_PAYMENT: '待采购付款', PENDING_SUPPLIER_CONFIRMATION: '待供应商确认', pending: '待发货', PARTIAL_SHIPPED: '发货中', SHIPPED: '待收货', WAITING_STORE_CONFIRM: '待门店确认',

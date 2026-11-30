@@ -95,6 +95,7 @@ enum DifferenceDisposalStatus {
 }
 
 enum DifferenceDisposalDirection {
+  SUPPLIER_TO_STORE
   SUPPLIER_TO_COMPANY
   COMPANY_TO_STORE
 }
@@ -838,6 +839,7 @@ model SupplierOrder {
   paymentClaimedBy String? @db.Uuid
   paymentClaimedAt DateTime? @db.Timestamptz(6)
   prepaymentRegisteredAt DateTime? @db.Timestamptz(6)
+  noSupplyRefunds Overpayment[] @relation("NoSupplyRefund")
   prepaymentPaymentId String? @unique @db.Uuid
   requiresFreightSnapshot Boolean?
   status                  SupplierOrderStatus      @default(DRAFT)
@@ -1334,6 +1336,9 @@ model FileObject {
 }
 
 model Overpayment {
+  sourceSupplierOrderId String? @db.Uuid
+  sourceSupplierOrder SupplierOrder? @relation("NoSupplyRefund",fields:[sourceSupplierOrderId],references:[id],onDelete:Restrict)
+  @@unique([paymentId,sourceSupplierOrderId])
   id             String                   @id @default(uuid()) @db.Uuid
   paymentId      String                   @db.Uuid
   storeId        String                   @db.Uuid

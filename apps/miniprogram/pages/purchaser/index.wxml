@@ -25,6 +25,7 @@
 <wxs src="../../utils/labels.wxs" module="labels" />
 <view class="page {{workspaceTabbarVisible ? 'has-workspace-tabbar' : ''}}{{user.testWorkbenchEnabled && !user.testIdentity ? 'has-test-workbench-root' : ''}} {{requestId && selectedRequest && (activeView === 'rejections' || selectedRequest.status === 'PENDING_PROCUREMENT' || selectedRequest.status === 'PENDING_FUNDS' || selectedRequest.status === 'PENDING_FINANCE' || selectedRequest.canGenerateRemaining) || activeView === 'freight' && selectedFreight.status === 'PENDING' ? 'has-action-bar' : ''}}">
   <view class="business-heading" wx:if="{{!requestId && !selectedFreight}}"><view><text class="business-title">采购管理</text><text class="muted">{{user.displayName}}</text></view><view class="heading-actions" wx:if="{{!requestId && activeView !== 'reports' && (activeView !== 'orders' || recordType === 'requests')}}"><button class="ghost" bindtap="loadWork" loading="{{loading}}" disabled="{{loading}}">刷新</button></view></view>
+<no-supply-refunds wx:if="{{activeView === 'tasks'}}" workspace="purchaser"/>
   <announcement-inbox wx:if="{{(activeView === 'tasks' && !requestId && !selected) || activeView === 'mine'}}" context="{{user.id + ':' + (storeId || '')}}" />
   <statement-inbox wx:if="{{(activeView === 'tasks' && !requestId && !selected) || activeView === 'mine'}}" context="{{user.id + ':' + (storeId || '')}}" />
   <view class="workspace-loading" wx:if="{{loading}}">正在更新采购信息</view>

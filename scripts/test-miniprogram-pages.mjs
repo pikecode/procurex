@@ -4150,3 +4150,40 @@ test('returned quality receipt permits normal resubmission with unchanged quanti
 
 
 test('supplier accepts a small free overdelivery but rejects the exclusive cumulative bound and keeps authorized replacements strict',()=>{const m={exports:{}};const q={exports:{}};vm.runInNewContext(readFileSync('apps/miniprogram/utils/quantity.js','utf8'),{module:q});vm.runInNewContext(readFileSync('apps/miniprogram/utils/delivery.js','utf8'),{module:m,require:()=>q.exports});const d=m.exports;const lines=d.shipmentLines({items:[{id:'p',quantity:'5',shippedQuantity:'0',regularShipmentCapacity:'5'}]});assert.equal(lines[0].shipmentLimitExclusive,'6');lines[0].shipQuantity='5.5';assert.equal(d.shipmentPayload(lines)[0].shipQuantity,'5.5');lines[0].shipQuantity='6';assert.throws(()=>d.shipmentPayload(lines),/超过/);const next=d.shipmentLines({items:[{id:'p',quantity:'5',shippedQuantity:'4',regularShipmentCapacity:'1'}]});next[0].shipQuantity='1.999999';assert.equal(d.shipmentPayload(next)[0].shipQuantity,'1.999999');next[0].shipQuantity='2';assert.throws(()=>d.shipmentPayload(next),/超过/);});
+
+test('supplier all-zero final shipment closes supply without logistics or fake shipment', async () => {
+  const requests=[];
+  const supplier=page('supplier',async(path,options)=>{requests.push({path,options});return {};});
+  supplier.data.selectedOrder={id:'zero-order',version:3,canCloseNoSupply:true};
+  supplier.data.supplierOrderId='zero-order';supplier.data.shipmentItems=[{shipQuantity:'0'},{shipQuantity:'0.00'}];supplier.data.completeDelivery=true;supplier.data.revisionNote='全部缺货';
+  await supplier.shipOrder();
+  assert.equal(requests.length,1);assert.equal(requests[0].path,'/supplier-orders/zero-order/close-no-supply');assert.equal(requests[0].options.data.reason,'全部缺货');assert.equal(requests[0].options.data.expectedVersion,3);
+});
+
+test('supplier no-supply requires a deliberate reason and cancels without sending',async()=>{
+  let calls=0;
+  const supplier=page('supplier',async()=>{calls++;return {};},{},{showModal:o=>o.success({confirm:true,content:' '})});
+  supplier.data.selectedOrder={id:'o',version:1,canCloseNoSupply:true};supplier.data.revisionNote='';
+  await supplier.closeNoSupply();assert.equal(calls,0);assert.match(supplier.data.error,/原因/);
+});
+
+test('supplier already-shipped orders cannot use no-supply closure',async()=>{
+  let calls=0;const supplier=page('supplier',async()=>{calls++;return {};});supplier.data.selectedOrder={id:'o',canCloseNoSupply:false};
+  await supplier.closeNoSupply();assert.equal(calls,0);
+});
+
+test('no-supply refund component offers confirmation only to the actual recipient',async()=>{
+  for(const [actor,direction,expected] of [
+    [{id:'s',roles:['SUPPLIER'],scope:{type:'SUPPLIER',supplierId:'vendor'}},'SUPPLIER_TO_COMPANY',false],
+    [{id:'h',roles:['HQ_FINANCE']},'SUPPLIER_TO_COMPANY',true],
+    [{id:'h',roles:['HQ_FINANCE']},'SUPPLIER_TO_STORE',false],
+    [{id:'st',roles:['STORE'],scope:{type:'STORE',storeId:'store'}},'SUPPLIER_TO_STORE',true],
+    [{id:'other',roles:['STORE'],scope:{type:'STORE',storeId:'other'}},'SUPPLIER_TO_STORE',false]
+  ]){
+    let definition,posts=0;
+    const api={currentUser:()=>actor,request:async()=>[{id:'refund',storeId:'store',direction,amount:'50.00',version:1}],roleCommandState:()=>({}),roleCommand:async()=>{posts++;}};
+    vm.runInNewContext(readFileSync('apps/miniprogram/components/no-supply-refunds/index.js','utf8'),{Component:v=>definition=v,require:()=>api,wx:{showModal:o=>o.success({confirm:true})}});
+    const component={data:{rows:[],workspace:'finance'},...definition.methods,setData(value){Object.assign(this.data,value);},triggerEvent(){}};
+    await component.load();assert.equal(component.data.rows[0].canConfirm,expected);await component.confirm(tap('refund'));assert.equal(posts,expected?1:0);
+  }
+});

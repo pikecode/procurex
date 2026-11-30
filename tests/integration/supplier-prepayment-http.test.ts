@@ -11,7 +11,7 @@ import { ResponseEnvelopeInterceptor } from '../../apps/api/src/common/response-
 import { hashPassword } from '../../packages/domain/src/password.js';
 import { PURCHASE_PREPAYMENT_RULE } from '../../apps/api/src/supplier-prepayments/payment-policy.js';
 
-for (const scenario of ['full', 'loss', 'short', 'over', 'over-loss']) test(`cash order journey (${scenario}): payment gate, proof, scope, split shipments and final balance`, async () => {
+for (const scenario of ['full', 'loss', 'short', 'over', 'over-loss', 'no-supply-before-confirm', 'no-supply-unpaid', 'no-supply-paid']) test(`cash order journey (${scenario}): payment gate, proof, scope, split shipments and final balance`, async () => {
  const normalLoss = scenario === 'loss'||scenario === 'over-loss', shortSupply = scenario === 'short', overSupply=scenario.startsWith('over');
  const app = await NestFactory.create(AppModule, { logger: false });
  app.setGlobalPrefix('api/v1'); app.useGlobalFilters(new ApiExceptionFilter()); app.useGlobalInterceptors(new ResponseEnvelopeInterceptor());
@@ -46,11 +46,15 @@ for (const scenario of ['full', 'loss', 'short', 'over', 'over-loss']) test(`cas
   assert.equal(destinationResponse.status,200);assert.equal(((await destinationResponse.json() as any).data.destination).address,'原收货地址');
   const call=(token:string,action:string,body:object)=>fetch(`${base}/supplier-order-prepayments/${order.id}/${action}`,{method:'POST',headers:{authorization:`Bearer ${token}`,'content-type':'application/json'},body:JSON.stringify(body)});
   assert.equal((await call(finance,'claim',{expectedVersion:1})).status,403);
+  const closeNoSupply=async(version:number)=>{const r=await fetch(`${base}/supplier-orders/${order.id}/close-no-supply`,{method:'POST',headers:{authorization:`Bearer ${supplierToken}`,'content-type':'application/json','idempotency-key':randomUUID()},body:JSON.stringify({expectedVersion:version,reason:'整单全部缺货'})});assert.equal(r.status,201,JSON.stringify(await r.clone().json()));return(await r.json() as any).data;};
+  if(scenario==='no-supply-before-confirm'){await closeNoSupply(1);assert.equal(await db.shipment.count({where:{supplierOrderId:order.id}}),0);assert.equal((await db.supplierOrder.findUniqueOrThrow({where:{id:order.id}})).status,'CANCELED');assert.equal((await call(supplierToken,'confirm',{expectedVersion:2,freight:'5'})).status,409);return;}
+
   assert.equal((await call(supplierToken,'claim',{expectedVersion:1})).status,403);
   const blocked=await fetch(`${base}/supplier-orders/${order.id}/shipment-preview`,{method:'POST',headers:{authorization:`Bearer ${supplierToken}`,'content-type':'application/json'},body:JSON.stringify({expectedVersion:order.version,freight:'0',items:[{orderItemId:order.items[0]!.id,shipQuantity:'10',permanentlyReduceQuantity:'0'}]})});assert.equal(blocked.status,409);
 
   assert.equal((await call(supplierToken,'confirm',{expectedVersion:1,freight:'1.111'})).status,409);
   const confirmed=await call(supplierToken,'confirm',{expectedVersion:1,freight:'5.00'});assert.equal(confirmed.status,201);const confirmation=(await confirmed.json() as any).data;assert.equal(confirmation.confirmedPaymentAmount,'105.00');
+  if(scenario==='no-supply-unpaid'){await closeNoSupply(confirmation.version);assert.equal((await call(admin,'claim',{expectedVersion:confirmation.version+1})).status,409);const detail=(await(await fetch(`${base}/supplier-orders/${order.id}`,{headers:{authorization:`Bearer ${supplierToken}`}})).json() as any).data;assert.equal(detail.prepaymentStage,null);assert.equal(await db.overpayment.count({where:{sourceSupplierOrderId:order.id}}),0);return;}
   const claimed=await call(admin,'claim',{expectedVersion:confirmation.version});assert.equal(claimed.status,201);const claim=(await claimed.json() as any).data;
   assert.equal((await call(admin,'register',{expectedVersion:claim.version,evidenceFileIds:['bad'],businessDate:'2026-11-11'})).status,400);
   assert.equal((await call(admin,'release',{expectedVersion:claim.version,reason:'确认尚未转账'})).status,201);
@@ -71,6 +75,17 @@ for (const scenario of ['full', 'loss', 'short', 'over', 'over-loss']) test(`cas
   const command=async(path:string,token:string,body:object)=>{
    const r=await fetch(base+path,{method:'POST',headers:{authorization:`Bearer ${token}`,'content-type':'application/json','idempotency-key':randomUUID()},body:JSON.stringify(body)});const json=await r.json() as any;assert.equal(r.status,201,JSON.stringify(json));return json.data;
   };
+  if(scenario==='no-supply-paid'){
+   const before=await db.supplierOrder.findUniqueOrThrow({where:{id:order.id}});await closeNoSupply(before.version);
+   assert.equal(await db.shipment.count({where:{supplierOrderId:order.id}}),0);assert.equal(await db.receipt.count({where:{shipment:{supplierOrderId:order.id}}}),0);
+   const refunds=(await(await fetch(base+'/no-supply-refunds',{headers:{authorization:`Bearer ${finance}`}})).json() as any).data;const refund=refunds.find((r:any)=>r.supplierOrderId===order.id);assert.ok(refund);assert.equal(refund.amount,'105.00');assert.equal(refund.direction,'SUPPLIER_TO_COMPANY');
+   const hidden=(await(await fetch(base+'/no-supply-refunds',{headers:{authorization:`Bearer ${storeToken}`}})).json() as any).data;assert.ok(hidden.every((r:any)=>r.supplierOrderId!==order.id));
+   const self=await fetch(`${base}/difference-disposals/${refund.id}/confirm`,{method:'POST',headers:{authorization:`Bearer ${supplierToken}`,'content-type':'application/json','idempotency-key':randomUUID()},body:JSON.stringify({expectedVersion:refund.version})});assert.equal(self.status,409);
+   await closeNoSupply(before.version);assert.equal(await db.overpayment.count({where:{sourceSupplierOrderId:order.id}}),1);
+   const original=await db.paymentRecord.findUniqueOrThrow({where:{id:before.prepaymentPaymentId!}});assert.equal(original.amount.toFixed(2),'105.00');
+   await command(`/payment-records/${original.id}/confirm`,supplierToken,{expectedVersion:original.version});assert.equal(await db.overpayment.count({where:{sourceSupplierOrderId:order.id}}),1);assert.equal(await db.settlementItemSnapshot.count({where:{supplierOrderId:order.id}}),0);
+   await command(`/difference-disposals/${refund.id}/confirm`,finance,{expectedVersion:refund.version});const closed=(await(await fetch(`${base}/supplier-order-prepayments/${order.id}`,{headers})).json() as any).data;assert.equal(closed.closed,true);assert.equal(closed.finalPayable,'0.00');assert.equal(closed.refundPendingAmount,'0.00');assert.equal(closed.refundedAmount,'105.00');assert.equal(closed.balance.overpaid,'0.00');assert.equal((await db.paymentRecord.findUniqueOrThrow({where:{id:original.id}})).amount.toFixed(2),'105.00');return;
+  }
   for(let batch=0;batch<2;batch++){
    const currentOrder=await db.supplierOrder.findUniqueOrThrow({where:{id:order.id}});
    if(batch===1){const rejected=await fetch(`${base}/supplier-orders/${order.id}/shipment-preview`,{method:'POST',headers:{authorization:`Bearer ${supplierToken}`,'content-type':'application/json'},body:JSON.stringify({expectedVersion:currentOrder.version,freight:'5.00',items:[{orderItemId:order.items[0]!.id,shipQuantity:'5',permanentlyReduceQuantity:'0'}]})});assert.equal(rejected.status,409);}
