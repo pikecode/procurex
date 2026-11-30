@@ -62,7 +62,7 @@ function Workspace({ user, supplierId }: { user: User; supplierId: string }) {
     {view === 'products' && <ManagedProducts supplierId={supplierId} />}
     <Modal open={Boolean(order)} title={order?.supplierOrderNo} width={modalWidth.wide} footer={null} maskClosable={false} closable={!command.busy && !editor} onCancel={() => setOrder(undefined)}>
       {order && <>
-        <OrderEvidence groups={order.orderEvidence} shipments={order.shipments}/><OrderPrepayment orderId={order.id} user={user} onChange={() => { list.reload(); void read(order.id).then(setOrder).catch(e => setError(e.message)); }} />
+        {order.deliveryState === 'NO_SUPPLY' && <Alert type="warning" title="已关闭 · 整单缺货" description={`缺货原因：${order.deliveryNote || '-'}。本单无发货/收货，当前应付0，已付款请跟进退款待办。`}/>}<OrderEvidence groups={order.orderEvidence} shipments={order.shipments}/><OrderPrepayment orderId={order.id} user={user} onChange={() => { list.reload(); void read(order.id).then(setOrder).catch(e => setError(e.message)); }} />
         <Descriptions size="small" column={{ xs: 1, sm: 2 }} items={[{ key: 'status', label: '订单状态', children: workflowName(order.status) }, { key: 'amount', label: '供货金额', children: order.supplyGoodsAmount }, { key: 'address', label: '收货地址', children: order.destination?.address || '-' }, { key: 'contact', label: '收货联系人', children: `${order.destination?.contactName || '-'} ${order.destination?.contactPhone || ''}` }]} />
         <div className="actions workflow-actions">
           <Button icon={<Printer size={16} />} disabled={Boolean(editor) || command.busy} onClick={() => setPrintId(order.id)}>打印销售单</Button>
