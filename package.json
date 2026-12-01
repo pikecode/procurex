@@ -123,7 +123,8 @@
     "main-flow:check-demo": "node --env-file-if-exists=.env scripts/check-main-flow-demo.mjs",
     "main-flow:capture-demo-evidence": "node scripts/capture-main-flow-demo-evidence.mjs",
     "main-flow:capture-interactive-demo": "node scripts/capture-main-flow-interactive-demo.mjs",
-    "mini:compile": "node scripts/check-miniprogram-native-compile.mjs"
+    "mini:compile": "node scripts/check-miniprogram-native-compile.mjs",
+    "docs:check": "node scripts/check-docs.mjs"
   },
   "dependencies": {
     "@nestjs/common": "12.1.0",

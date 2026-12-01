@@ -64,7 +64,7 @@ const migrationEntries = (await readdir('database/migrations', { withFileTypes: 
   .map((entry) => entry.name)
   .sort();
 const latestMigration = migrationEntries.at(-1) ?? null;
-const readinessDoc = await readFile('docs/m6-production-readiness.md', 'utf8');
+const readinessDoc = await readFile('docs/testing/milestone-6/m6-production-readiness.md', 'utf8');
 const readiness = await readJson('apps/web/m6-readiness.json');
 const restoreDrill = await readJson('var/ops-restore-evidence/manifest.json');
 const restoredMigrationCount = Array.isArray(restoreDrill?.checks) ? restoreDrill.checks.find(item => Array.isArray(item?.migrations))?.migrations?.[0]?.count : undefined;
@@ -87,7 +87,7 @@ const artifacts = [
   { path: 'database/schema.prisma', status: await fileExists('database/schema.prisma') ? 'PASS' : 'FAIL' },
   { path: 'database/migrations/migration_lock.toml', status: await fileExists('database/migrations/migration_lock.toml') ? 'PASS' : 'FAIL' },
   { path: 'infra/compose/compose.yaml', status: await fileExists('infra/compose/compose.yaml') ? 'PASS' : 'FAIL' },
-  { path: 'docs/m6-production-readiness.md', status: await fileExists('docs/m6-production-readiness.md') ? 'PASS' : 'FAIL' },
+  { path: 'docs/testing/milestone-6/m6-production-readiness.md', status: await fileExists('docs/testing/milestone-6/m6-production-readiness.md') ? 'PASS' : 'FAIL' },
   { path: 'apps/web/m6-readiness.json', status: readiness?.status ? 'PASS' : 'FAIL' },
 ];
 const policy = [

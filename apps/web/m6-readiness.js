@@ -77,7 +77,7 @@ async function loadExternalEvidence() {
     if (!response.ok) throw new Error('missing external evidence output');
     renderExternal(await response.json());
   } catch {
-    $('external-checks').innerHTML = '<article><strong>尚未生成外部证据清单</strong><small>运行 npm run m6:external-evidence 后刷新页面；模板在 docs/m6-evidence-templates/。</small></article>';
+    $('external-checks').innerHTML = '<article><strong>尚未生成外部证据清单</strong><small>运行 npm run m6:external-evidence 后刷新页面；模板在 docs/testing/milestone-6/evidence-templates/。</small></article>';
   }
 }
 

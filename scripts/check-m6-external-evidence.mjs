@@ -115,32 +115,32 @@ const result = {
   expectedArtifacts: {
     wechatManifest: {
       path: 'var/m6-wechat-device-evidence/manifest.json',
-      template: 'docs/m6-evidence-templates/wechat-device-manifest.json',
+      template: 'docs/testing/milestone-6/evidence-templates/wechat-device-manifest.json',
       fields: ['appId', 'testAccounts', 'bindingOperationMode', 'deviceModels', 'checkedFlows', 'screenshotsOrRecording', 'subscriptionMessageResult=PASS', 'signedBy', 'signedAt'],
     },
     productionRuntime: {
       path: 'var/m6-production-runtime.json',
-      template: 'docs/m6-evidence-templates/production-runtime.json',
+      template: 'docs/testing/milestone-6/evidence-templates/production-runtime.json',
       fields: ['status=READY', 'DATABASE_URL', 'PRIVATE_FILE_DIR', 'PUBLIC_API_BASE_URL', 'NODE_ENV=production', 'HOST', 'PORT'],
     },
     storagePolicy: {
       path: 'var/m6-production-storage-policy.json',
-      template: 'docs/m6-evidence-templates/production-storage-policy.json',
+      template: 'docs/testing/milestone-6/evidence-templates/production-storage-policy.json',
       fields: ['status=READY', 'signed=true', 'owner', 'storageProvider', 'privateFileRoot', 'retentionDays>=365', 'accessReview', 'backupSchedule', 'restoreTestReference', 'downloadAuditPolicy'],
     },
     recoveryDrill: {
       path: 'var/m6-production-recovery-drill.json',
-      template: 'docs/m6-evidence-templates/production-recovery-drill.json',
+      template: 'docs/testing/milestone-6/evidence-templates/production-recovery-drill.json',
       fields: ['signed', 'owner', 'rpoMinutes', 'rtoMinutes', 'databaseBackupReference', 'privateFileBackupReference'],
     },
     initializationSignoff: {
       path: 'var/m6-initialization-signoff.json',
-      template: 'docs/m6-evidence-templates/production-initialization-signoff.json',
+      template: 'docs/testing/milestone-6/evidence-templates/production-initialization-signoff.json',
       fields: ['status=READY', 'productionFinalSignoff.signed=true', 'financeApprover', 'customerSourceFiles'],
     },
     pilotRun: {
       path: 'var/m6-pilot-run.json',
-      template: 'docs/m6-evidence-templates/customer-pilot-run.json',
+      template: 'docs/testing/milestone-6/evidence-templates/customer-pilot-run.json',
       fields: ['status=READY', 'customerPilot.signed=true', 'participantStores', 'participantSuppliers', 'pilotWindow', 'handoverOwner'],
     },
   },

@@ -55,4 +55,4 @@ for (const gate of gates) {
   }
 }
 console.log('');
-console.log('Record screenshots/recordings in docs/m4-manual-acceptance.md and m4-acceptance.html checklist.');
+console.log('Record screenshots/recordings in docs/testing/milestone-4/m4-manual-acceptance.md and m4-acceptance.html checklist.');

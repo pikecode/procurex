@@ -20,18 +20,18 @@ const owners = {
 
 const requestDetails = {
   WECHAT_DEVICE: [
-    '按 docs/m6-wechat-device-evidence-guide.md 运行真机证据流程',
+    '按 docs/testing/milestone-6/m6-wechat-device-evidence-guide.md 运行真机证据流程',
     'Store/Supplier/Purchaser 三类角色真机截图或录屏分别放到 var/m6-wechat-device-evidence/store-flow.png、supplier-flow.png、purchaser-flow.png',
     'manifest 填写真实设备型号、账号绑定模式、subscriptionMessageResult=PASS 和微信验收负责人签字',
   ],
   PRODUCTION_RUNTIME: [
-    '按 docs/m6-production-runtime-guide.md 准备生产运行时',
+    '按 docs/testing/milestone-6/m6-production-runtime-guide.md 准备生产运行时',
     '生产 DATABASE_URL，不允许指向 localhost 或本地 demo 数据库',
     '生产 PRIVATE_FILE_DIR 或对象存储挂载/服务路径',
     'HTTPS PUBLIC_API_BASE_URL、域名、TLS 路由、NODE_ENV=production、HOST/PORT，并运行 npm run m6:check-production-runtime',
   ],
   STORAGE_POLICY: [
-    '按 docs/m6-storage-policy-guide.md 准备生产私有凭证存储策略',
+    '按 docs/testing/milestone-6/m6-storage-policy-guide.md 准备生产私有凭证存储策略',
     '私有付款凭证保存周期、访问角色、下载审计策略',
     '备份频率、保留周期、恢复测试引用',
     '运行 npm run m6:check-storage-policy，并由负责人签字',
@@ -93,7 +93,7 @@ This request lists the external materials still needed before M6 can be reviewed
 | Local package status | ${pkg.status} |
 | Packaged commit | ${pkg.git.commit} |
 | Readiness counts | READY ${pkg.readiness.counts.ready}, LOCAL_READY ${pkg.readiness.counts.localReady}, BLOCKED ${pkg.readiness.counts.blocked}, PLANNED ${pkg.readiness.counts.planned} |
-| Evidence handoff | \`docs/m6-local-evidence-handoff.md\` |
+| Evidence handoff | \`docs/testing/milestone-6/m6-local-evidence-handoff.md\` |
 | Visible readiness page | \`apps/web/m6-readiness.html\` |
 
 ## Evidence Request Table
@@ -133,7 +133,7 @@ npm run m6:readiness:strict
 The current packaged remote is \`${pkg.git.remote}\`. A proposed remote change must be verified with \`git ls-remote --heads <repo>\` before switching \`origin\`.
 `;
 
-const path = 'docs/m6-customer-evidence-request.md';
+const path = 'docs/testing/milestone-6/m6-customer-evidence-request.md';
 const previous = await readFile(path, 'utf8').catch(() => null);
 if (previous !== content) {
   if (checkOnly) {

@@ -30,8 +30,8 @@ const [
   readJson('var/m6-initialization-signoff.json'),
   readJson('var/m6-performance-report.json'),
   readJson('var/m6-rollback-drill.json'),
-  readFile('docs/progress.md', 'utf8').catch(() => ''),
-  readFile('docs/continuation.md', 'utf8').catch(() => ''),
+  readFile('docs/archive/development/progress.md', 'utf8').catch(() => ''),
+  readFile('docs/archive/development/continuation.md', 'utf8').catch(() => ''),
 ]);
 
 const m5Ready = (m5Gate?.gates || []).length > 0 && (m5Gate.gates || []).every((gate) => gate.status === 'READY');
@@ -79,7 +79,7 @@ const checks = [
   check('Initialization prerequisite exists', initializationReady, `status=${initialization?.status ?? 'MISSING'}`),
   check('Performance prerequisite exists', performanceReady, `status=${performance?.status ?? 'MISSING'}`),
   check('Rollback prerequisite exists', rollbackReady, `status=${rollback?.status ?? 'MISSING'}`),
-  check('Continuation handoff ledger exists', hasHandoffLedger, 'docs/progress.md and docs/continuation.md contain current-state handoff notes'),
+  check('Continuation handoff ledger exists', hasHandoffLedger, 'docs/archive/development/progress.md and docs/archive/development/continuation.md contain current-state handoff notes'),
   check('Customer pilot participants confirmed', false, 'selected real stores/suppliers and pilot dates must be confirmed outside local evidence', 'customer-evidence'),
   check('Customer handover signoff confirmed', false, 'operations owner and customer owner must sign the pilot close notes before production READY', 'customer-evidence'),
   check('Customer cross-period pilot window confirmed', false, 'a real cross-period replenishment/statement window requires calendar time or customer-provided evidence', 'customer-evidence'),

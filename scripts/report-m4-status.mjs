@@ -92,8 +92,8 @@ if (!billing || !gates) {
   }
 }
 
-const checklist = await readFile('docs/m4-manual-acceptance.md', 'utf8').catch(() => null);
-printLine('Manual checklist doc', checklist ? 'READY' : 'MISSING', checklist ? 'docs/m4-manual-acceptance.md' : 'run npm run m4:write-manual-checklist');
+const checklist = await readFile('docs/testing/milestone-4/m4-manual-acceptance.md', 'utf8').catch(() => null);
+printLine('Manual checklist doc', checklist ? 'READY' : 'MISSING', checklist ? 'docs/testing/milestone-4/m4-manual-acceptance.md' : 'run npm run m4:write-manual-checklist');
 
 const manifest = await readJson('var/m4-browser-evidence/manifest.json');
 if (!manifest) {

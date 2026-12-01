@@ -2,7 +2,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 
 const gates = JSON.parse(await readFile('apps/web/m4-gates.json', 'utf8'));
 const generatedAt = new Date().toISOString().slice(0, 10);
-const outputPath = 'docs/m4-manual-acceptance.md';
+const outputPath = 'docs/testing/milestone-4/m4-manual-acceptance.md';
 const checkOnly = process.argv.includes('--check');
 
 const lines = [

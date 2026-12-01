@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
 const checkOnly = process.argv.includes('--check');
-const baseDir = 'docs/m6-evidence-templates';
+const baseDir = 'docs/testing/milestone-6/evidence-templates';
 
 const templates = {
   'wechat-device-manifest.json': {
@@ -181,7 +181,7 @@ let changed = false;
 for (const [name, value] of Object.entries(templates)) {
   changed = await writeIfChanged(`${baseDir}/${name}`, `${JSON.stringify(value, null, 2)}\n`) || changed;
 }
-changed = await writeIfChanged('docs/m6-external-evidence-templates.md', markdown) || changed;
+changed = await writeIfChanged('docs/testing/milestone-6/m6-external-evidence-templates.md', markdown) || changed;
 
 console.log(checkOnly ? 'M6 external evidence templates are synchronized.' : 'M6 external evidence templates written.');
 if (!checkOnly) {

@@ -132,7 +132,7 @@ const productionEnvReady =
   notLocalFileDir(envValue('PRIVATE_FILE_DIR')) &&
   productionHttpsUrl(envValue('PUBLIC_API_BASE_URL'));
 const productionRuntime = await readJson('var/m6-production-runtime.json');
-const readinessRunbookExists = await fileExists('docs/m6-production-readiness.md');
+const readinessRunbookExists = await fileExists('docs/testing/milestone-6/m6-production-readiness.md');
 const storagePolicy = await readJson('var/m6-production-storage-policy.json');
 const storagePolicyReady = storagePolicy?.status === 'READY' && storagePolicy?.signed === true;
 add(
@@ -142,7 +142,7 @@ add(
   productionRuntime?.status === 'READY' && productionEnvReady
     ? 'Production runtime preflight and current env vars are ready for launch review.'
     : 'Run npm run m6:check-production-runtime with production DATABASE_URL, PRIVATE_FILE_DIR, PUBLIC_API_BASE_URL, NODE_ENV, HOST, and PORT; localhost, local private-file paths, and example domains do not count.',
-  ['docs/m6-production-runtime-guide.md', 'var/m6-production-runtime.json', '.env.example', 'infra/compose/compose.yaml'],
+  ['docs/testing/milestone-6/m6-production-runtime-guide.md', 'var/m6-production-runtime.json', '.env.example', 'infra/compose/compose.yaml'],
 );
 add(
   'DEV-603-STORAGE',
@@ -151,12 +151,12 @@ add(
   storagePolicyReady
     ? 'Signed production object storage/private evidence policy passed the storage-policy preflight.'
     : 'Run npm run m6:check-storage-policy with signed retention, access-control, backup, restore, and evidence-download policy; a local PRIVATE_FILE_DIR is not enough.',
-  ['docs/m6-storage-policy-guide.md', 'var/m6-production-storage-policy.json'],
+  ['docs/testing/milestone-6/m6-storage-policy-guide.md', 'var/m6-production-storage-policy.json'],
 );
 
 const localRestoreEvidence =
-  (await readFile('docs/progress.md', 'utf8')).includes('independent PostgreSQL backup/restore drill completed') &&
-  (await readFile('docs/progress.md', 'utf8')).includes('private evidence file matched its source SHA-256');
+  (await readFile('docs/archive/development/progress.md', 'utf8')).includes('independent PostgreSQL backup/restore drill completed') &&
+  (await readFile('docs/archive/development/progress.md', 'utf8')).includes('private evidence file matched its source SHA-256');
 const rollbackDrill = await readJson('var/m6-rollback-drill.json');
 const rollbackReady = rollbackDrill?.status === 'LOCAL_READY';
 add(
@@ -166,7 +166,7 @@ add(
   localRestoreEvidence
     ? 'Local database/private-file restore evidence exists; production drill must still prove RPO<=15 minutes and RTO<=4 hours.'
     : 'Local restore evidence is missing.',
-  ['docs/progress.md', 'docs/m6-production-readiness.md'],
+  ['docs/archive/development/progress.md', 'docs/testing/milestone-6/m6-production-readiness.md'],
 );
 add(
   'DEV-603-ROLLBACK',
@@ -177,7 +177,7 @@ add(
     : readinessRunbookExists
       ? 'Production readiness document exists; run npm run m6:rollback-check to create local rollback evidence.'
       : 'Create a production readiness runbook before release review.',
-  ['docs/m6-production-readiness.md', 'scripts/check-m6-rollback.mjs', 'var/m6-rollback-drill.json'],
+  ['docs/testing/milestone-6/m6-production-readiness.md', 'scripts/check-m6-rollback.mjs', 'var/m6-rollback-drill.json'],
 );
 
 const initializationSignoff = await readJson('var/m6-initialization-signoff.json');

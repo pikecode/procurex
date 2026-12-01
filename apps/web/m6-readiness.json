@@ -67,7 +67,7 @@
       "status": "BLOCKED",
       "detail": "Run npm run m6:check-production-runtime with production DATABASE_URL, PRIVATE_FILE_DIR, PUBLIC_API_BASE_URL, NODE_ENV, HOST, and PORT; localhost, local private-file paths, and example domains do not count.",
       "evidence": [
-        "docs/m6-production-runtime-guide.md",
+        "docs/testing/milestone-6/m6-production-runtime-guide.md",
         "var/m6-production-runtime.json",
         ".env.example",
         "infra/compose/compose.yaml"
@@ -79,7 +79,7 @@
       "status": "BLOCKED",
       "detail": "Run npm run m6:check-storage-policy with signed retention, access-control, backup, restore, and evidence-download policy; a local PRIVATE_FILE_DIR is not enough.",
       "evidence": [
-        "docs/m6-storage-policy-guide.md",
+        "docs/testing/milestone-6/m6-storage-policy-guide.md",
         "var/m6-production-storage-policy.json"
       ]
     },
@@ -89,8 +89,8 @@
       "status": "LOCAL_READY",
       "detail": "Local database/private-file restore evidence exists; production drill must still prove RPO<=15 minutes and RTO<=4 hours.",
       "evidence": [
-        "docs/progress.md",
-        "docs/m6-production-readiness.md"
+        "docs/archive/development/progress.md",
+        "docs/testing/milestone-6/m6-production-readiness.md"
       ]
     },
     {
@@ -99,7 +99,7 @@
       "status": "LOCAL_READY",
       "detail": "Local migration status, required release scripts, rollback runbook text, and rollback checklist evidence exist; production rehearsal is still required.",
       "evidence": [
-        "docs/m6-production-readiness.md",
+        "docs/testing/milestone-6/m6-production-readiness.md",
         "scripts/check-m6-rollback.mjs",
         "var/m6-rollback-drill.json"
       ]

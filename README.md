@@ -29,7 +29,7 @@ npm run start:worker
 - API 使用3114，后台以同源 `/api` 代理访问，无需在浏览器URL传入API地址。API端口改变时通过 `ADMIN_API_TARGET` 配置后台代理目标。
 - 小程序在微信开发者工具打开 `apps/miniprogram`；真机登录、合法域名与正式发布另行验收。
 - 小程序接口地址在 `apps/miniprogram/app.js` 统一配置。本地数据使用 `http://127.0.0.1:3114/api/v1`，服务器数据使用 `https://pr.moshuo.fun/api/v1`；本地上传测试可使用 `FILE_STORAGE=local PORT=3114 npm run start:api`。开发者工具本地测试需关闭合法域名校验；本机 `project.private.config.json` 的 `setting.urlCheck` 会覆盖项目公共配置，修改后重开项目。
-- 当前本地编号数据的账号、价格、模板/门店/供应商对应关系和测试步骤见[本地编号测试数据](docs/numbered-local-test-data.md)。
+- 当前本地编号数据的账号、价格、模板/门店/供应商对应关系和测试步骤见[本地编号测试数据](docs/testing/acceptance/numbered-local-test-data.md)。
 - 旧后台只用于回退和历史验收：`npm run start:web:legacy`，地址 http://127.0.0.1:4173/app.html 。两套后台共用业务数据，切换入口不会回退数据库或撤销业务操作。
 - API默认端口为3100，因此本地启动务必显式设置 `PORT=3114`，不要仅运行 `start:api` 后期待3114可用。
 
@@ -46,7 +46,7 @@ npm run test:admin:recovery
 
 ## 部署与回退
 
-服务器隔离部署与实际验收记录见 [服务器部署](docs/server-deployment.md)。当前服务器后台通过 SSH 隧道访问，尚未完成域名/HTTPS 正式公网发布。
+服务器隔离部署与实际验收记录见 [服务器部署](docs/operations/server-deployment.md)。后台公网入口为 https://pr.moshuo.fun；具体版本、验证边界及小程序发布状态以部署记录为准。
 
 React生产产物在 `apps/admin/dist`，不要在生产运行Vite开发服务器。静态Nginx镜像和API代理配置见 `infra/admin`：
 
@@ -56,17 +56,18 @@ docker build -f infra/admin/Dockerfile -t procurex-admin .
 docker run --rm -p 127.0.0.1:4175:80 -e ADMIN_API_UPSTREAM=http://host.docker.internal:3114 procurex-admin
 ```
 
-该容器仅包含前端，不包含API、数据库或worker。Linux部署需将代理目标改为实际API服务地址。生产服务器、域名/HTTPS、微信合法域名、OSS保留/备份策略尚未签收。
+该容器仅包含前端，不包含API、数据库或worker。Linux部署需将代理目标改为实际API服务地址。生产运行、恢复、微信和存储策略的验收状态分别查看部署记录，不将本地构建视为生产验收。
 
 入口回退：启动 `start:web:legacy` 并切回4173；生产应恢复上一个静态镜像和入口代理配置。入口回退不是数据库迁移回滚。React中的旧后台链接可在构建前通过 `VITE_LEGACY_URL` 指向已部署的旧后台；默认 `/legacy/` 需要独立配置，当前React镜像不内置旧后台。
 
-## 接续资料
+## 项目文档
 
-- [需求文档](docs/requirements.md)、[当前模板规则](docs/template-current-spec.md)：现行业务规则。
-- [设计文档入口](docs/design-review-index.md)、[本地业务验收](docs/local-business-acceptance.md)：交互设计及测试依据。
+统一入口见 [文档总索引](docs/README.md)。
 
-- `docs/continuation.md`：最新接续与下一步。
-- `docs/progress.md`：进度总账。
-- `docs/react-admin-migration.md`：React迁移状态、验证边界和部署说明。
-- `docs/completion-standard.md`、`docs/delivery-closure.md`：整体完成标准与外部依赖。
-- `docs/development-log.md`：实施历史，不把历史“下一批”当当前待办。
+- [业务需求](docs/product/README.md)：需求基线、模板规则与确认变更。
+- [设计方案](docs/design/README.md)、[计划评估](docs/planning/README.md)：技术、交互及实施依据。
+- [测试验收](docs/testing/README.md)：专项用例与阶段证据。
+- [部署运维](docs/operations/README.md)、[修改记录](docs/CHANGELOG.md)：发布、版本、备份与最近变更。
+- [历史归档](docs/archive/README.md)：旧接续、进度、总结及副本，不作为当前待办入口。
+
+移动或新增文档后运行 `npm run docs:check`，保持相对链接与脚本引用有效。
