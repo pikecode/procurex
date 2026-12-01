@@ -4,11 +4,12 @@ import {execFileSync} from 'node:child_process';
 import path from 'node:path';
 
 const root=process.cwd();
-const metadata=JSON.parse(await readFile('docs/metadata/path-map.json','utf8'));
+const metadata=JSON.parse(await readFile('docs/metadata/2026-12-01-path-map.json','utf8'));
 const errors=[];let links=0,documents=0;
 const exists=async file=>{try{await access(file);return true;}catch{return false;}};
 async function files(dir){const rows=[];for(const entry of await readdir(dir,{withFileTypes:true})){if(entry.name.startsWith('.'))continue;const file=path.join(dir,entry.name);if(entry.isDirectory())rows.push(...await files(file));else rows.push(file);}return rows;}
 const docs=await files('docs');
+for(const file of docs){const prefix=/^(\d{4}-\d{2}-\d{2})-/.exec(path.basename(file));if(!prefix||Number.isNaN(Date.parse(prefix[1]))||new Date(prefix[1]).toISOString().slice(0,10)!==prefix[1])errors.push(`Missing or invalid date prefix: ${file}`);}
 for(const [oldName,newName] of Object.entries(metadata.paths)){
  if(await exists(oldName))errors.push(`Old document path still exists: ${oldName}`);
  if(!await exists(newName))errors.push(`Moved document missing: ${newName}`);
@@ -28,7 +29,7 @@ for(const file of docs.filter(file=>file.endsWith('.md'))){
  }
 }
 // Historical package manifests retain original source paths and hashes; all live references must migrate.
-const snapshots=new Set([...metadata.historicalSnapshots,'docs/metadata/path-map.json']);
+const snapshots=new Set([...metadata.historicalSnapshots,'docs/metadata/2026-12-01-path-map.json']);
 const tracked=execFileSync('git',['ls-files','-z'],{encoding:'utf8'}).split('\0').filter(Boolean);
 const sources=new Set([...tracked,...docs,'scripts/check-docs.mjs']);
 for(const file of sources){
@@ -37,4 +38,4 @@ for(const file of sources){
  const text=await readFile(file,'utf8');for(const oldName of Object.keys(metadata.paths))if(text.includes(oldName))errors.push(`${file}: stale document reference ${oldName}`);
 }
 assert.deepEqual(errors,[],`Documentation checks failed:\n${errors.join('\n')}`);
-console.log(`PASS: ${documents} Markdown files, ${links} local links, ${Object.keys(metadata.paths).length} moved paths and live repository references checked.`);
+console.log(`PASS: ${documents} Markdown files, ${links} local links, ${Object.keys(metadata.paths).length} path aliases and live repository references checked.`);

@@ -155,7 +155,7 @@
 | 小程序原生开发者工具/真机 | 尚未验证；逻辑测试与浏览器窄屏不能代替微信原生验收 |
 | 线上发布 | 未执行，本轮未修改线上数据库，代码未提交 |
 
-证据：`var/normal-loss-ui-evidence/result.json` 与同目录截图；可复测脚本 `scripts/check-normal-loss-ui.mjs`（默认本地Vite4176，API全部拦截）。详细验收和发布顺序见 `docs/testing/acceptance/normal-loss-acceptance.md`。
+证据：`var/normal-loss-ui-evidence/result.json` 与同目录截图；可复测脚本 `scripts/check-normal-loss-ui.mjs`（默认本地Vite4176，API全部拦截）。详细验收和发布顺序见 `docs/testing/acceptance/2026-11-27-normal-loss-acceptance.md`。
 
 # 历史：原始完整评估（2026-11-26）
 
@@ -439,4 +439,4 @@
 
 ## 12. 当前交付及下一步
 
-本次交付仅为影响/范围/工期/测试评估文档，未变更业务代码、数据库或线上配置。下一步先确认必须决策，再完成详细字段/状态/API设计、用例拆分及阶段排期，开发过程中在 [修改记录](../../CHANGELOG.md) 持续记录提交、验证和发布事实。
+本次交付仅为影响/范围/工期/测试评估文档，未变更业务代码、数据库或线上配置。下一步先确认必须决策，再完成详细字段/状态/API设计、用例拆分及阶段排期，开发过程中在 [修改记录](../../2026-11-27-changelog.md) 持续记录提交、验证和发布事实。

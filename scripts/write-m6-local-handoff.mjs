@@ -82,7 +82,7 @@ npm run m6:external-evidence:strict
 The packaged remote is \`${pkg.git.remote}\`. If the target repository changes, verify access with \`git ls-remote --heads <repo>\` before switching \`origin\`.
 `;
 
-const path = 'docs/testing/milestone-6/m6-local-evidence-handoff.md';
+const path = 'docs/testing/milestone-6/2026-09-29-m6-local-evidence-handoff.md';
 const previous = await readFile(path, 'utf8').catch(() => null);
 if (previous !== content) {
   if (checkOnly) {

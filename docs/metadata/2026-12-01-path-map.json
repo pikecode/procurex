@@ -1,0 +1,641 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-01",
+  "paths": {
+    "docs/requirements.md": "docs/product/2026-09-24-requirements.md",
+    "docs/template-current-spec.md": "docs/product/2026-10-10-template-current-spec.md",
+    "docs/procurement-withdrawal-and-returns.md": "docs/product/2026-10-21-procurement-withdrawal-and-returns.md",
+    "docs/purchase-request-finance-review.md": "docs/product/2026-10-16-purchase-request-finance-review.md",
+    "docs/store-balances-and-group-authorization.md": "docs/product/2026-10-21-store-balances-and-group-authorization.md",
+    "docs/non-default-supplier-price-notice.md": "docs/product/2026-10-21-non-default-supplier-price-notice.md",
+    "docs/procurement-1125-change-impact-assessment.md": "docs/product/changes/2026-11-25-receipt-loss-assessment.md",
+    "docs/procurement-1128-change-assessment.md": "docs/product/changes/2026-11-28-procurement-assessment.md",
+    "docs/procurement-1129-test-feedback.md": "docs/product/changes/2026-11-29-to-30-feedback.md",
+    "docs/2026-10-21-order-flow-refinements.md": "docs/product/changes/2026-10-21-order-flow-refinements.md",
+    "docs/api-design.md": "docs/design/technical/2026-09-24-api-design.md",
+    "docs/architecture-design.md": "docs/design/technical/2026-09-24-architecture-design.md",
+    "docs/database-design.md": "docs/design/technical/2026-09-24-database-design.md",
+    "docs/supplier-cash-payment-design.md": "docs/design/business/2026-11-10-supplier-cash-payment-design.md",
+    "docs/unified-price-management-design.md": "docs/design/business/2026-11-11-unified-price-management-design.md",
+    "docs/shipment-quantity-and-replenishment-design.md": "docs/design/business/2026-10-12-shipment-quantity-and-replenishment-design.md",
+    "docs/store-request-supplier-order-plan.md": "docs/design/business/2026-10-11-store-request-supplier-order-plan.md",
+    "docs/miniprogram-reporting-and-periodic-settlement-plan.md": "docs/design/business/2026-10-22-miniprogram-reporting-and-periodic-settlement-plan.md",
+    "docs/announcement-plan.md": "docs/design/business/2026-10-25-announcement-plan.md",
+    "docs/page-interaction-design.md": "docs/design/ui/2026-09-24-page-interaction-design.md",
+    "docs/miniprogram-product-design.md": "docs/design/ui/2026-10-10-miniprogram-product-design.md",
+    "docs/miniprogram-visual-design.md": "docs/design/ui/2026-10-12-miniprogram-visual-design.md",
+    "docs/miniprogram-role-ux-plan.md": "docs/design/ui/2026-10-11-miniprogram-role-ux-plan.md",
+    "docs/store-mine-layout-plan.md": "docs/design/ui/2026-10-11-store-mine-layout-plan.md",
+    "docs/store-page-ux-plan.md": "docs/design/ui/2026-10-11-store-page-ux-plan.md",
+    "docs/template-ui-optimization-plan.md": "docs/design/ui/2026-10-10-template-ui-optimization-plan.md",
+    "docs/template-settlement-plan.md": "docs/design/ui/2026-10-10-template-settlement-plan.md",
+    "docs/purchaser-todo-interaction.md": "docs/design/ui/2026-10-12-purchaser-todo-interaction.md",
+    "docs/supplier-order-printing.md": "docs/design/ui/2026-10-24-supplier-order-printing.md",
+    "docs/design-review-index.md": "docs/design/2026-09-24-design-review-index.md",
+    "docs/development-plan.md": "docs/planning/2026-09-24-development-plan.md",
+    "docs/estimation.md": "docs/planning/2026-09-23-estimation.md",
+    "docs/estimation.xlsx": "docs/planning/2026-09-24-estimation.xlsx",
+    "docs/pricing-cash-implementation-plan.md": "docs/planning/2026-11-11-pricing-cash-implementation-plan.md",
+    "docs/supplier-cash-payment-release-plan.md": "docs/planning/2026-10-28-supplier-cash-payment-release-plan.md",
+    "docs/role-scope-upgrade-plan.md": "docs/planning/2026-10-10-role-scope-upgrade-plan.md",
+    "docs/requirements-review.md": "docs/planning/2026-09-23-requirements-review.md",
+    "docs/requirements-surface-audit.md": "docs/planning/2026-09-30-requirements-surface-audit.md",
+    "docs/requirement-delivery-map.md": "docs/planning/2026-10-07-requirement-delivery-map.md",
+    "docs/completion-standard.md": "docs/planning/2026-10-07-completion-standard.md",
+    "docs/delivery-closure.md": "docs/planning/2026-10-07-delivery-closure.md",
+    "docs/requirements-0923-execution.md": "docs/planning/2026-09-23-requirements-execution.md",
+    "docs/server-deployment.md": "docs/operations/2026-10-10-server-deployment.md",
+    "docs/version-management.md": "docs/operations/2026-11-28-version-management.md",
+    "docs/command-recovery-runbook.md": "docs/operations/2026-10-05-command-recovery-runbook.md",
+    "docs/server-security-incident-20261024.md": "docs/operations/incidents/2026-10-24-server-security-incident.md",
+    "docs/continuation.md": "docs/archive/development/2026-09-27-continuation.md",
+    "docs/progress.md": "docs/archive/development/2026-09-24-progress.md",
+    "docs/development-log.md": "docs/archive/development/2026-09-24-development-log.md",
+    "docs/delivery-review.md": "docs/archive/development/2026-10-03-delivery-review.md",
+    "docs/react-admin-handoff.md": "docs/archive/development/2026-10-07-react-admin-handoff.md",
+    "docs/react-admin-migration.md": "docs/archive/development/2026-10-06-react-admin-migration.md",
+    "docs/customer-value-report.md": "docs/archive/reports/2026-09-24-customer-value-report.md",
+    "docs/store-mine-layout-summary.md": "docs/archive/ui-iterations/2026-10-11-store-mine-layout-summary.md",
+    "docs/template-settlement-summary.md": "docs/archive/ui-iterations/2026-10-10-template-settlement-summary.md",
+    "docs/miniprogram-role-ux-summary.md": "docs/archive/ui-iterations/2026-10-11-miniprogram-role-ux-summary.md",
+    "docs/store-page-ux-summary.md": "docs/archive/ui-iterations/2026-10-11-store-page-ux-summary.md",
+    "docs/template-ui-optimization-summary.md": "docs/archive/ui-iterations/2026-10-10-template-ui-optimization-summary.md",
+    "docs/requirements.md.bak": "docs/archive/copies/2026-09-24-requirements-backup.md",
+    "docs/procurement-1128-assessment-appendix.md": "docs/archive/copies/2026-11-29-procurement-1128-appendix-redirect.md",
+    "docs/procurement-1128-phase1-two-day-plan.md": "docs/archive/copies/2026-11-29-procurement-1128-phase-plan-redirect.md",
+    "docs/m6-local-evidence-handoff.md": "docs/testing/milestone-6/2026-09-29-m6-local-evidence-handoff.md",
+    "docs/m6-external-evidence-templates.md": "docs/testing/milestone-6/2026-09-28-m6-external-evidence-templates.md",
+    "docs/m6-customer-evidence-request.md": "docs/testing/milestone-6/2026-09-29-m6-customer-evidence-request.md",
+    "docs/m6-wechat-device-evidence-guide.md": "docs/testing/milestone-6/2026-09-29-m6-wechat-device-evidence-guide.md",
+    "docs/m6-storage-policy-guide.md": "docs/testing/milestone-6/2026-09-29-m6-storage-policy-guide.md",
+    "docs/m6-production-runtime-guide.md": "docs/testing/milestone-6/2026-09-29-m6-production-runtime-guide.md",
+    "docs/m6-production-readiness.md": "docs/testing/milestone-6/2026-09-28-m6-production-readiness.md",
+    "docs/m6-evidence-templates/production-initialization-signoff.json": "docs/testing/milestone-6/evidence-templates/2026-09-28-production-initialization-signoff.json",
+    "docs/m6-evidence-templates/production-runtime.json": "docs/testing/milestone-6/evidence-templates/2026-09-29-production-runtime.json",
+    "docs/m6-evidence-templates/wechat-device-manifest.json": "docs/testing/milestone-6/evidence-templates/2026-09-28-wechat-device-manifest.json",
+    "docs/m6-evidence-templates/customer-pilot-run.json": "docs/testing/milestone-6/evidence-templates/2026-09-28-customer-pilot-run.json",
+    "docs/m6-evidence-templates/production-storage-policy.json": "docs/testing/milestone-6/evidence-templates/2026-09-28-production-storage-policy.json",
+    "docs/m6-evidence-templates/production-recovery-drill.json": "docs/testing/milestone-6/evidence-templates/2026-09-28-production-recovery-drill.json",
+    "docs/m4-exit-checklist.md": "docs/testing/milestone-4/2026-09-27-m4-exit-checklist.md",
+    "docs/m4-manual-acceptance.md": "docs/testing/milestone-4/2026-09-27-m4-manual-acceptance.md",
+    "docs/regression-2026-10-10.md": "docs/testing/regressions/2026-10-10-miniprogram.md",
+    "docs/regression-2026-10-11.md": "docs/testing/regressions/2026-10-11-roles-and-admin.md",
+    "docs/supplier-cash-payment-acceptance.md": "docs/testing/acceptance/2026-11-11-supplier-cash-payment-acceptance.md",
+    "docs/miniprogram-server-test.md": "docs/testing/acceptance/2026-10-10-miniprogram-server-test.md",
+    "docs/miniprogram-five-role-regression.md": "docs/testing/acceptance/2026-10-10-miniprogram-five-role-regression.md",
+    "docs/normal-loss-acceptance.md": "docs/testing/acceptance/2026-11-27-normal-loss-acceptance.md",
+    "docs/billing-acceptance-seed.md": "docs/testing/acceptance/2026-09-27-billing-acceptance-seed.md",
+    "docs/master-data-audit-acceptance.md": "docs/testing/acceptance/2026-10-07-master-data-audit-acceptance.md",
+    "docs/local-business-acceptance.md": "docs/testing/acceptance/2026-10-10-local-business-acceptance.md",
+    "docs/privacy-legacy-acceptance.md": "docs/testing/acceptance/2026-10-05-privacy-legacy-acceptance.md",
+    "docs/admin-test-workbench.md": "docs/testing/acceptance/2026-10-11-admin-test-workbench.md",
+    "docs/server-scenario-acceptance.md": "docs/testing/acceptance/2026-10-12-server-scenario-acceptance.md",
+    "docs/acceptance-dashboard.md": "docs/testing/acceptance/2026-09-27-acceptance-dashboard.md",
+    "docs/finance-acceptance-matrix.md": "docs/testing/acceptance/2026-10-07-finance-acceptance-matrix.md",
+    "docs/online-acceptance-workbench.md": "docs/testing/acceptance/2026-10-12-online-acceptance-workbench.md",
+    "docs/formal-workspace-acceptance.md": "docs/testing/acceptance/2026-10-07-formal-workspace-acceptance.md",
+    "docs/account-management-acceptance.md": "docs/testing/acceptance/2026-10-10-account-management-acceptance.md",
+    "docs/numbered-local-test-data.md": "docs/testing/acceptance/2026-10-14-numbered-local-test-data.md",
+    "docs/local-native-visual-acceptance.md": "docs/testing/acceptance/2026-10-07-local-native-visual-acceptance.md",
+    "docs/main-flow-acceptance.md": "docs/testing/acceptance/2026-09-27-main-flow-acceptance.md",
+    "docs/local-operations-acceptance.md": "docs/testing/acceptance/2026-10-07-local-operations-acceptance.md",
+    "docs/CHANGELOG.md": "docs/2026-11-27-changelog.md",
+    "docs/README.md": "docs/2026-12-01-index.md",
+    "docs/archive/README.md": "docs/archive/2026-12-01-index.md",
+    "docs/archive/copies/procurement-1128-appendix-redirect.md": "docs/archive/copies/2026-11-29-procurement-1128-appendix-redirect.md",
+    "docs/archive/copies/procurement-1128-phase-plan-redirect.md": "docs/archive/copies/2026-11-29-procurement-1128-phase-plan-redirect.md",
+    "docs/archive/copies/requirements-backup.md": "docs/archive/copies/2026-09-24-requirements-backup.md",
+    "docs/archive/development/continuation.md": "docs/archive/development/2026-09-27-continuation.md",
+    "docs/archive/development/delivery-review.md": "docs/archive/development/2026-10-03-delivery-review.md",
+    "docs/archive/development/development-log.md": "docs/archive/development/2026-09-24-development-log.md",
+    "docs/archive/development/progress.md": "docs/archive/development/2026-09-24-progress.md",
+    "docs/archive/development/react-admin-handoff.md": "docs/archive/development/2026-10-07-react-admin-handoff.md",
+    "docs/archive/development/react-admin-migration.md": "docs/archive/development/2026-10-06-react-admin-migration.md",
+    "docs/archive/reports/customer-value-report.md": "docs/archive/reports/2026-09-24-customer-value-report.md",
+    "docs/archive/ui-iterations/miniprogram-role-ux-summary.md": "docs/archive/ui-iterations/2026-10-11-miniprogram-role-ux-summary.md",
+    "docs/archive/ui-iterations/store-mine-layout-summary.md": "docs/archive/ui-iterations/2026-10-11-store-mine-layout-summary.md",
+    "docs/archive/ui-iterations/store-page-ux-summary.md": "docs/archive/ui-iterations/2026-10-11-store-page-ux-summary.md",
+    "docs/archive/ui-iterations/template-settlement-summary.md": "docs/archive/ui-iterations/2026-10-10-template-settlement-summary.md",
+    "docs/archive/ui-iterations/template-ui-optimization-summary.md": "docs/archive/ui-iterations/2026-10-10-template-ui-optimization-summary.md",
+    "docs/design/README.md": "docs/design/2026-12-01-index.md",
+    "docs/design/business/announcement-plan.md": "docs/design/business/2026-10-25-announcement-plan.md",
+    "docs/design/business/miniprogram-reporting-and-periodic-settlement-plan.md": "docs/design/business/2026-10-22-miniprogram-reporting-and-periodic-settlement-plan.md",
+    "docs/design/business/shipment-quantity-and-replenishment-design.md": "docs/design/business/2026-10-12-shipment-quantity-and-replenishment-design.md",
+    "docs/design/business/store-request-supplier-order-plan.md": "docs/design/business/2026-10-11-store-request-supplier-order-plan.md",
+    "docs/design/business/supplier-cash-payment-design.md": "docs/design/business/2026-11-10-supplier-cash-payment-design.md",
+    "docs/design/business/unified-price-management-design.md": "docs/design/business/2026-11-11-unified-price-management-design.md",
+    "docs/design/design-review-index.md": "docs/design/2026-09-24-design-review-index.md",
+    "docs/design/technical/api-design.md": "docs/design/technical/2026-09-24-api-design.md",
+    "docs/design/technical/architecture-design.md": "docs/design/technical/2026-09-24-architecture-design.md",
+    "docs/design/technical/database-design.md": "docs/design/technical/2026-09-24-database-design.md",
+    "docs/design/ui/miniprogram-product-design.md": "docs/design/ui/2026-10-10-miniprogram-product-design.md",
+    "docs/design/ui/miniprogram-role-ux-plan.md": "docs/design/ui/2026-10-11-miniprogram-role-ux-plan.md",
+    "docs/design/ui/miniprogram-visual-design.md": "docs/design/ui/2026-10-12-miniprogram-visual-design.md",
+    "docs/design/ui/page-interaction-design.md": "docs/design/ui/2026-09-24-page-interaction-design.md",
+    "docs/design/ui/purchaser-todo-interaction.md": "docs/design/ui/2026-10-12-purchaser-todo-interaction.md",
+    "docs/design/ui/store-mine-layout-plan.md": "docs/design/ui/2026-10-11-store-mine-layout-plan.md",
+    "docs/design/ui/store-page-ux-plan.md": "docs/design/ui/2026-10-11-store-page-ux-plan.md",
+    "docs/design/ui/supplier-order-printing.md": "docs/design/ui/2026-10-24-supplier-order-printing.md",
+    "docs/design/ui/template-settlement-plan.md": "docs/design/ui/2026-10-10-template-settlement-plan.md",
+    "docs/design/ui/template-ui-optimization-plan.md": "docs/design/ui/2026-10-10-template-ui-optimization-plan.md",
+    "docs/metadata/path-map.json": "docs/metadata/2026-12-01-path-map.json",
+    "docs/operations/README.md": "docs/operations/2026-12-01-index.md",
+    "docs/operations/command-recovery-runbook.md": "docs/operations/2026-10-05-command-recovery-runbook.md",
+    "docs/operations/server-deployment.md": "docs/operations/2026-10-10-server-deployment.md",
+    "docs/operations/version-management.md": "docs/operations/2026-11-28-version-management.md",
+    "docs/planning/README.md": "docs/planning/2026-12-01-index.md",
+    "docs/planning/completion-standard.md": "docs/planning/2026-10-07-completion-standard.md",
+    "docs/planning/delivery-closure.md": "docs/planning/2026-10-07-delivery-closure.md",
+    "docs/planning/development-plan.md": "docs/planning/2026-09-24-development-plan.md",
+    "docs/planning/estimation.md": "docs/planning/2026-09-23-estimation.md",
+    "docs/planning/estimation.xlsx": "docs/planning/2026-09-24-estimation.xlsx",
+    "docs/planning/pricing-cash-implementation-plan.md": "docs/planning/2026-11-11-pricing-cash-implementation-plan.md",
+    "docs/planning/requirement-delivery-map.md": "docs/planning/2026-10-07-requirement-delivery-map.md",
+    "docs/planning/requirements-review.md": "docs/planning/2026-09-23-requirements-review.md",
+    "docs/planning/requirements-surface-audit.md": "docs/planning/2026-09-30-requirements-surface-audit.md",
+    "docs/planning/role-scope-upgrade-plan.md": "docs/planning/2026-10-10-role-scope-upgrade-plan.md",
+    "docs/planning/supplier-cash-payment-release-plan.md": "docs/planning/2026-10-28-supplier-cash-payment-release-plan.md",
+    "docs/product/README.md": "docs/product/2026-12-01-index.md",
+    "docs/product/non-default-supplier-price-notice.md": "docs/product/2026-10-21-non-default-supplier-price-notice.md",
+    "docs/product/procurement-withdrawal-and-returns.md": "docs/product/2026-10-21-procurement-withdrawal-and-returns.md",
+    "docs/product/purchase-request-finance-review.md": "docs/product/2026-10-16-purchase-request-finance-review.md",
+    "docs/product/requirements.md": "docs/product/2026-09-24-requirements.md",
+    "docs/product/store-balances-and-group-authorization.md": "docs/product/2026-10-21-store-balances-and-group-authorization.md",
+    "docs/product/template-current-spec.md": "docs/product/2026-10-10-template-current-spec.md",
+    "docs/testing/README.md": "docs/testing/2026-12-01-index.md",
+    "docs/testing/acceptance/acceptance-dashboard.md": "docs/testing/acceptance/2026-09-27-acceptance-dashboard.md",
+    "docs/testing/acceptance/account-management-acceptance.md": "docs/testing/acceptance/2026-10-10-account-management-acceptance.md",
+    "docs/testing/acceptance/admin-test-workbench.md": "docs/testing/acceptance/2026-10-11-admin-test-workbench.md",
+    "docs/testing/acceptance/billing-acceptance-seed.md": "docs/testing/acceptance/2026-09-27-billing-acceptance-seed.md",
+    "docs/testing/acceptance/finance-acceptance-matrix.md": "docs/testing/acceptance/2026-10-07-finance-acceptance-matrix.md",
+    "docs/testing/acceptance/formal-workspace-acceptance.md": "docs/testing/acceptance/2026-10-07-formal-workspace-acceptance.md",
+    "docs/testing/acceptance/local-business-acceptance.md": "docs/testing/acceptance/2026-10-10-local-business-acceptance.md",
+    "docs/testing/acceptance/local-native-visual-acceptance.md": "docs/testing/acceptance/2026-10-07-local-native-visual-acceptance.md",
+    "docs/testing/acceptance/local-operations-acceptance.md": "docs/testing/acceptance/2026-10-07-local-operations-acceptance.md",
+    "docs/testing/acceptance/main-flow-acceptance.md": "docs/testing/acceptance/2026-09-27-main-flow-acceptance.md",
+    "docs/testing/acceptance/master-data-audit-acceptance.md": "docs/testing/acceptance/2026-10-07-master-data-audit-acceptance.md",
+    "docs/testing/acceptance/miniprogram-five-role-regression.md": "docs/testing/acceptance/2026-10-10-miniprogram-five-role-regression.md",
+    "docs/testing/acceptance/miniprogram-server-test.md": "docs/testing/acceptance/2026-10-10-miniprogram-server-test.md",
+    "docs/testing/acceptance/normal-loss-acceptance.md": "docs/testing/acceptance/2026-11-27-normal-loss-acceptance.md",
+    "docs/testing/acceptance/numbered-local-test-data.md": "docs/testing/acceptance/2026-10-14-numbered-local-test-data.md",
+    "docs/testing/acceptance/online-acceptance-workbench.md": "docs/testing/acceptance/2026-10-12-online-acceptance-workbench.md",
+    "docs/testing/acceptance/privacy-legacy-acceptance.md": "docs/testing/acceptance/2026-10-05-privacy-legacy-acceptance.md",
+    "docs/testing/acceptance/server-scenario-acceptance.md": "docs/testing/acceptance/2026-10-12-server-scenario-acceptance.md",
+    "docs/testing/acceptance/supplier-cash-payment-acceptance.md": "docs/testing/acceptance/2026-11-11-supplier-cash-payment-acceptance.md",
+    "docs/testing/milestone-4/m4-exit-checklist.md": "docs/testing/milestone-4/2026-09-27-m4-exit-checklist.md",
+    "docs/testing/milestone-4/m4-manual-acceptance.md": "docs/testing/milestone-4/2026-09-27-m4-manual-acceptance.md",
+    "docs/testing/milestone-6/evidence-templates/customer-pilot-run.json": "docs/testing/milestone-6/evidence-templates/2026-09-28-customer-pilot-run.json",
+    "docs/testing/milestone-6/evidence-templates/production-initialization-signoff.json": "docs/testing/milestone-6/evidence-templates/2026-09-28-production-initialization-signoff.json",
+    "docs/testing/milestone-6/evidence-templates/production-recovery-drill.json": "docs/testing/milestone-6/evidence-templates/2026-09-28-production-recovery-drill.json",
+    "docs/testing/milestone-6/evidence-templates/production-runtime.json": "docs/testing/milestone-6/evidence-templates/2026-09-29-production-runtime.json",
+    "docs/testing/milestone-6/evidence-templates/production-storage-policy.json": "docs/testing/milestone-6/evidence-templates/2026-09-28-production-storage-policy.json",
+    "docs/testing/milestone-6/evidence-templates/wechat-device-manifest.json": "docs/testing/milestone-6/evidence-templates/2026-09-28-wechat-device-manifest.json",
+    "docs/testing/milestone-6/m6-customer-evidence-request.md": "docs/testing/milestone-6/2026-09-29-m6-customer-evidence-request.md",
+    "docs/testing/milestone-6/m6-external-evidence-templates.md": "docs/testing/milestone-6/2026-09-28-m6-external-evidence-templates.md",
+    "docs/testing/milestone-6/m6-local-evidence-handoff.md": "docs/testing/milestone-6/2026-09-29-m6-local-evidence-handoff.md",
+    "docs/testing/milestone-6/m6-production-readiness.md": "docs/testing/milestone-6/2026-09-28-m6-production-readiness.md",
+    "docs/testing/milestone-6/m6-production-runtime-guide.md": "docs/testing/milestone-6/2026-09-29-m6-production-runtime-guide.md",
+    "docs/testing/milestone-6/m6-storage-policy-guide.md": "docs/testing/milestone-6/2026-09-29-m6-storage-policy-guide.md",
+    "docs/testing/milestone-6/m6-wechat-device-evidence-guide.md": "docs/testing/milestone-6/2026-09-29-m6-wechat-device-evidence-guide.md"
+  },
+  "historicalSnapshots": [
+    "apps/web/m6-local-evidence-package.json",
+    "docs/testing/milestone-6/2026-09-29-m6-local-evidence-handoff.md"
+  ],
+  "localCopies": [
+    "docs/archive/copies/2026-11-29-procurement-1128-assessment-copy.md"
+  ],
+  "historicalRoots": [
+    "var/"
+  ],
+  "datePrefixes": {
+    "docs/2026-11-27-changelog.md": {
+      "date": "2026-11-27",
+      "source": "first Git addition in Asia/Shanghai: docs/CHANGELOG.md"
+    },
+    "docs/2026-12-01-index.md": {
+      "date": "2026-12-01",
+      "source": "first Git addition in Asia/Shanghai: docs/README.md"
+    },
+    "docs/archive/2026-12-01-index.md": {
+      "date": "2026-12-01",
+      "source": "first Git addition in Asia/Shanghai: docs/archive/README.md"
+    },
+    "docs/archive/copies/2026-11-29-procurement-1128-appendix-redirect.md": {
+      "date": "2026-11-29",
+      "source": "first Git addition in Asia/Shanghai: docs/archive/copies/procurement-1128-appendix-redirect.md"
+    },
+    "docs/archive/copies/2026-11-29-procurement-1128-assessment-copy.md": {
+      "date": "2026-11-29",
+      "source": "declared document date at line 3"
+    },
+    "docs/archive/copies/2026-11-29-procurement-1128-phase-plan-redirect.md": {
+      "date": "2026-11-29",
+      "source": "first Git addition in Asia/Shanghai: docs/archive/copies/procurement-1128-phase-plan-redirect.md"
+    },
+    "docs/archive/copies/2026-09-24-requirements-backup.md": {
+      "date": "2026-09-24",
+      "source": "first Git addition in Asia/Shanghai: docs/archive/copies/requirements-backup.md"
+    },
+    "docs/archive/development/2026-09-27-continuation.md": {
+      "date": "2026-09-27",
+      "source": "first Git addition in Asia/Shanghai: docs/archive/development/continuation.md"
+    },
+    "docs/archive/development/2026-10-03-delivery-review.md": {
+      "date": "2026-10-03",
+      "source": "declared document date at line 3"
+    },
+    "docs/archive/development/2026-09-24-development-log.md": {
+      "date": "2026-09-24",
+      "source": "first Git addition in Asia/Shanghai: docs/archive/development/development-log.md"
+    },
+    "docs/archive/development/2026-09-24-progress.md": {
+      "date": "2026-09-24",
+      "source": "first Git addition in Asia/Shanghai: docs/archive/development/progress.md"
+    },
+    "docs/archive/development/2026-10-07-react-admin-handoff.md": {
+      "date": "2026-10-07",
+      "source": "first Git addition in Asia/Shanghai: docs/archive/development/react-admin-handoff.md"
+    },
+    "docs/archive/development/2026-10-06-react-admin-migration.md": {
+      "date": "2026-10-06",
+      "source": "first Git addition in Asia/Shanghai: docs/archive/development/react-admin-migration.md"
+    },
+    "docs/archive/reports/2026-09-24-customer-value-report.md": {
+      "date": "2026-09-24",
+      "source": "declared document date at line 4"
+    },
+    "docs/archive/ui-iterations/2026-10-11-miniprogram-role-ux-summary.md": {
+      "date": "2026-10-11",
+      "source": "first Git addition in Asia/Shanghai: docs/archive/ui-iterations/miniprogram-role-ux-summary.md"
+    },
+    "docs/archive/ui-iterations/2026-10-11-store-mine-layout-summary.md": {
+      "date": "2026-10-11",
+      "source": "declared document date at line 3"
+    },
+    "docs/archive/ui-iterations/2026-10-11-store-page-ux-summary.md": {
+      "date": "2026-10-11",
+      "source": "declared document date at line 3"
+    },
+    "docs/archive/ui-iterations/2026-10-10-template-settlement-summary.md": {
+      "date": "2026-10-10",
+      "source": "declared document date at line 3"
+    },
+    "docs/archive/ui-iterations/2026-10-10-template-ui-optimization-summary.md": {
+      "date": "2026-10-10",
+      "source": "declared document date at line 3"
+    },
+    "docs/design/2026-12-01-index.md": {
+      "date": "2026-12-01",
+      "source": "first Git addition in Asia/Shanghai: docs/design/README.md"
+    },
+    "docs/design/business/2026-10-25-announcement-plan.md": {
+      "date": "2026-10-25",
+      "source": "first Git addition in Asia/Shanghai: docs/announcement-plan.md"
+    },
+    "docs/design/business/2026-10-22-miniprogram-reporting-and-periodic-settlement-plan.md": {
+      "date": "2026-10-22",
+      "source": "declared document date at line 3"
+    },
+    "docs/design/business/2026-10-12-shipment-quantity-and-replenishment-design.md": {
+      "date": "2026-10-12",
+      "source": "first Git addition in Asia/Shanghai: docs/design/business/shipment-quantity-and-replenishment-design.md"
+    },
+    "docs/design/business/2026-10-11-store-request-supplier-order-plan.md": {
+      "date": "2026-10-11",
+      "source": "first Git addition in Asia/Shanghai: docs/design/business/store-request-supplier-order-plan.md"
+    },
+    "docs/design/business/2026-11-10-supplier-cash-payment-design.md": {
+      "date": "2026-11-10",
+      "source": "declared document date at line 3"
+    },
+    "docs/design/business/2026-11-11-unified-price-management-design.md": {
+      "date": "2026-11-11",
+      "source": "declared document date at line 3"
+    },
+    "docs/design/2026-09-24-design-review-index.md": {
+      "date": "2026-09-24",
+      "source": "first Git addition in Asia/Shanghai: docs/design-review-index.md"
+    },
+    "docs/design/technical/2026-09-24-api-design.md": {
+      "date": "2026-09-24",
+      "source": "first Git addition in Asia/Shanghai: docs/api-design.md"
+    },
+    "docs/design/technical/2026-09-24-architecture-design.md": {
+      "date": "2026-09-24",
+      "source": "declared document date at line 10"
+    },
+    "docs/design/technical/2026-09-24-database-design.md": {
+      "date": "2026-09-24",
+      "source": "first Git addition in Asia/Shanghai: docs/database-design.md"
+    },
+    "docs/design/ui/2026-10-10-miniprogram-product-design.md": {
+      "date": "2026-10-10",
+      "source": "first Git addition in Asia/Shanghai: docs/design/ui/miniprogram-product-design.md"
+    },
+    "docs/design/ui/2026-10-11-miniprogram-role-ux-plan.md": {
+      "date": "2026-10-11",
+      "source": "first Git addition in Asia/Shanghai: docs/design/ui/miniprogram-role-ux-plan.md"
+    },
+    "docs/design/ui/2026-10-12-miniprogram-visual-design.md": {
+      "date": "2026-10-12",
+      "source": "first Git addition in Asia/Shanghai: docs/design/ui/miniprogram-visual-design.md"
+    },
+    "docs/design/ui/2026-09-24-page-interaction-design.md": {
+      "date": "2026-09-24",
+      "source": "first Git addition in Asia/Shanghai: docs/design/ui/page-interaction-design.md"
+    },
+    "docs/design/ui/2026-10-12-purchaser-todo-interaction.md": {
+      "date": "2026-10-12",
+      "source": "first Git addition in Asia/Shanghai: docs/design/ui/purchaser-todo-interaction.md"
+    },
+    "docs/design/ui/2026-10-11-store-mine-layout-plan.md": {
+      "date": "2026-10-11",
+      "source": "first Git addition in Asia/Shanghai: docs/design/ui/store-mine-layout-plan.md"
+    },
+    "docs/design/ui/2026-10-11-store-page-ux-plan.md": {
+      "date": "2026-10-11",
+      "source": "first Git addition in Asia/Shanghai: docs/design/ui/store-page-ux-plan.md"
+    },
+    "docs/design/ui/2026-10-24-supplier-order-printing.md": {
+      "date": "2026-10-24",
+      "source": "first Git addition in Asia/Shanghai: docs/design/ui/supplier-order-printing.md"
+    },
+    "docs/design/ui/2026-10-10-template-settlement-plan.md": {
+      "date": "2026-10-10",
+      "source": "first Git addition in Asia/Shanghai: docs/design/ui/template-settlement-plan.md"
+    },
+    "docs/design/ui/2026-10-10-template-ui-optimization-plan.md": {
+      "date": "2026-10-10",
+      "source": "first Git addition in Asia/Shanghai: docs/design/ui/template-ui-optimization-plan.md"
+    },
+    "docs/metadata/2026-12-01-path-map.json": {
+      "date": "2026-12-01",
+      "source": "first Git addition in Asia/Shanghai: docs/metadata/path-map.json"
+    },
+    "docs/operations/2026-12-01-index.md": {
+      "date": "2026-12-01",
+      "source": "first Git addition in Asia/Shanghai: docs/operations/README.md"
+    },
+    "docs/operations/2026-10-05-command-recovery-runbook.md": {
+      "date": "2026-10-05",
+      "source": "declared document date at line 3"
+    },
+    "docs/operations/incidents/2026-10-24-server-security-incident.md": {
+      "date": "2026-10-24",
+      "source": "existing filename date"
+    },
+    "docs/operations/2026-10-10-server-deployment.md": {
+      "date": "2026-10-10",
+      "source": "first Git addition in Asia/Shanghai: docs/operations/server-deployment.md"
+    },
+    "docs/operations/2026-11-28-version-management.md": {
+      "date": "2026-11-28",
+      "source": "first Git addition in Asia/Shanghai: docs/operations/version-management.md"
+    },
+    "docs/planning/2026-09-23-requirements-execution.md": {
+      "date": "2026-09-23",
+      "source": "existing filename date"
+    },
+    "docs/planning/2026-12-01-index.md": {
+      "date": "2026-12-01",
+      "source": "first Git addition in Asia/Shanghai: docs/planning/README.md"
+    },
+    "docs/planning/2026-10-07-completion-standard.md": {
+      "date": "2026-10-07",
+      "source": "first Git addition in Asia/Shanghai: docs/completion-standard.md"
+    },
+    "docs/planning/2026-10-07-delivery-closure.md": {
+      "date": "2026-10-07",
+      "source": "first Git addition in Asia/Shanghai: docs/delivery-closure.md"
+    },
+    "docs/planning/2026-09-24-development-plan.md": {
+      "date": "2026-09-24",
+      "source": "first Git addition in Asia/Shanghai: docs/development-plan.md"
+    },
+    "docs/planning/2026-09-23-estimation.md": {
+      "date": "2026-09-23",
+      "source": "declared document date at line 4"
+    },
+    "docs/planning/2026-09-24-estimation.xlsx": {
+      "date": "2026-09-24",
+      "source": "first Git addition in Asia/Shanghai: docs/estimation.xlsx"
+    },
+    "docs/planning/2026-11-11-pricing-cash-implementation-plan.md": {
+      "date": "2026-11-11",
+      "source": "declared document date at line 3"
+    },
+    "docs/planning/2026-10-07-requirement-delivery-map.md": {
+      "date": "2026-10-07",
+      "source": "first Git addition in Asia/Shanghai: docs/planning/requirement-delivery-map.md"
+    },
+    "docs/planning/2026-09-23-requirements-review.md": {
+      "date": "2026-09-23",
+      "source": "declared document date at line 3"
+    },
+    "docs/planning/2026-09-30-requirements-surface-audit.md": {
+      "date": "2026-09-30",
+      "source": "first Git addition in Asia/Shanghai: docs/planning/requirements-surface-audit.md"
+    },
+    "docs/planning/2026-10-10-role-scope-upgrade-plan.md": {
+      "date": "2026-10-10",
+      "source": "declared document date at line 3"
+    },
+    "docs/planning/2026-10-28-supplier-cash-payment-release-plan.md": {
+      "date": "2026-10-28",
+      "source": "declared document date at line 3"
+    },
+    "docs/product/2026-12-01-index.md": {
+      "date": "2026-12-01",
+      "source": "first Git addition in Asia/Shanghai: docs/product/README.md"
+    },
+    "docs/product/changes/2026-10-21-order-flow-refinements.md": {
+      "date": "2026-10-21",
+      "source": "existing filename date"
+    },
+    "docs/product/changes/2026-11-25-receipt-loss-assessment.md": {
+      "date": "2026-11-25",
+      "source": "existing filename date"
+    },
+    "docs/product/changes/2026-11-28-procurement-assessment.md": {
+      "date": "2026-11-28",
+      "source": "existing filename date"
+    },
+    "docs/product/changes/2026-11-29-to-30-feedback.md": {
+      "date": "2026-11-29",
+      "source": "existing filename date"
+    },
+    "docs/product/2026-10-21-non-default-supplier-price-notice.md": {
+      "date": "2026-10-21",
+      "source": "first Git addition in Asia/Shanghai: docs/non-default-supplier-price-notice.md"
+    },
+    "docs/product/2026-10-21-procurement-withdrawal-and-returns.md": {
+      "date": "2026-10-21",
+      "source": "first Git addition in Asia/Shanghai: docs/procurement-withdrawal-and-returns.md"
+    },
+    "docs/product/2026-10-16-purchase-request-finance-review.md": {
+      "date": "2026-10-16",
+      "source": "first Git addition in Asia/Shanghai: docs/product/purchase-request-finance-review.md"
+    },
+    "docs/product/2026-09-24-requirements.md": {
+      "date": "2026-09-24",
+      "source": "first Git addition in Asia/Shanghai: docs/product/requirements.md"
+    },
+    "docs/product/2026-10-21-store-balances-and-group-authorization.md": {
+      "date": "2026-10-21",
+      "source": "first Git addition in Asia/Shanghai: docs/product/store-balances-and-group-authorization.md"
+    },
+    "docs/product/2026-10-10-template-current-spec.md": {
+      "date": "2026-10-10",
+      "source": "first Git addition in Asia/Shanghai: docs/product/template-current-spec.md"
+    },
+    "docs/testing/2026-12-01-index.md": {
+      "date": "2026-12-01",
+      "source": "first Git addition in Asia/Shanghai: docs/testing/README.md"
+    },
+    "docs/testing/acceptance/2026-09-27-acceptance-dashboard.md": {
+      "date": "2026-09-27",
+      "source": "first Git addition in Asia/Shanghai: docs/acceptance-dashboard.md"
+    },
+    "docs/testing/acceptance/2026-10-10-account-management-acceptance.md": {
+      "date": "2026-10-10",
+      "source": "first Git addition in Asia/Shanghai: docs/account-management-acceptance.md"
+    },
+    "docs/testing/acceptance/2026-10-11-admin-test-workbench.md": {
+      "date": "2026-10-11",
+      "source": "first Git addition in Asia/Shanghai: docs/admin-test-workbench.md"
+    },
+    "docs/testing/acceptance/2026-09-27-billing-acceptance-seed.md": {
+      "date": "2026-09-27",
+      "source": "first Git addition in Asia/Shanghai: docs/billing-acceptance-seed.md"
+    },
+    "docs/testing/acceptance/2026-10-07-finance-acceptance-matrix.md": {
+      "date": "2026-10-07",
+      "source": "first Git addition in Asia/Shanghai: docs/finance-acceptance-matrix.md"
+    },
+    "docs/testing/acceptance/2026-10-07-formal-workspace-acceptance.md": {
+      "date": "2026-10-07",
+      "source": "first Git addition in Asia/Shanghai: docs/formal-workspace-acceptance.md"
+    },
+    "docs/testing/acceptance/2026-10-10-local-business-acceptance.md": {
+      "date": "2026-10-10",
+      "source": "first Git addition in Asia/Shanghai: docs/local-business-acceptance.md"
+    },
+    "docs/testing/acceptance/2026-10-07-local-native-visual-acceptance.md": {
+      "date": "2026-10-07",
+      "source": "first Git addition in Asia/Shanghai: docs/local-native-visual-acceptance.md"
+    },
+    "docs/testing/acceptance/2026-10-07-local-operations-acceptance.md": {
+      "date": "2026-10-07",
+      "source": "first Git addition in Asia/Shanghai: docs/local-operations-acceptance.md"
+    },
+    "docs/testing/acceptance/2026-09-27-main-flow-acceptance.md": {
+      "date": "2026-09-27",
+      "source": "first Git addition in Asia/Shanghai: docs/main-flow-acceptance.md"
+    },
+    "docs/testing/acceptance/2026-10-07-master-data-audit-acceptance.md": {
+      "date": "2026-10-07",
+      "source": "first Git addition in Asia/Shanghai: docs/master-data-audit-acceptance.md"
+    },
+    "docs/testing/acceptance/2026-10-10-miniprogram-five-role-regression.md": {
+      "date": "2026-10-10",
+      "source": "first Git addition in Asia/Shanghai: docs/miniprogram-five-role-regression.md"
+    },
+    "docs/testing/acceptance/2026-10-10-miniprogram-server-test.md": {
+      "date": "2026-10-10",
+      "source": "first Git addition in Asia/Shanghai: docs/miniprogram-server-test.md"
+    },
+    "docs/testing/acceptance/2026-11-27-normal-loss-acceptance.md": {
+      "date": "2026-11-27",
+      "source": "declared document date at line 3"
+    },
+    "docs/testing/acceptance/2026-10-14-numbered-local-test-data.md": {
+      "date": "2026-10-14",
+      "source": "first Git addition in Asia/Shanghai: docs/numbered-local-test-data.md"
+    },
+    "docs/testing/acceptance/2026-10-12-online-acceptance-workbench.md": {
+      "date": "2026-10-12",
+      "source": "first Git addition in Asia/Shanghai: docs/online-acceptance-workbench.md"
+    },
+    "docs/testing/acceptance/2026-10-05-privacy-legacy-acceptance.md": {
+      "date": "2026-10-05",
+      "source": "declared document date at line 3"
+    },
+    "docs/testing/acceptance/2026-10-12-server-scenario-acceptance.md": {
+      "date": "2026-10-12",
+      "source": "first Git addition in Asia/Shanghai: docs/server-scenario-acceptance.md"
+    },
+    "docs/testing/acceptance/2026-11-11-supplier-cash-payment-acceptance.md": {
+      "date": "2026-11-11",
+      "source": "declared document date at line 3"
+    },
+    "docs/testing/milestone-4/2026-09-27-m4-exit-checklist.md": {
+      "date": "2026-09-27",
+      "source": "first Git addition in Asia/Shanghai: docs/m4-exit-checklist.md"
+    },
+    "docs/testing/milestone-4/2026-09-27-m4-manual-acceptance.md": {
+      "date": "2026-09-27",
+      "source": "first Git addition in Asia/Shanghai: docs/m4-manual-acceptance.md"
+    },
+    "docs/testing/milestone-6/evidence-templates/2026-09-28-customer-pilot-run.json": {
+      "date": "2026-09-28",
+      "source": "first Git addition in Asia/Shanghai: docs/m6-evidence-templates/customer-pilot-run.json"
+    },
+    "docs/testing/milestone-6/evidence-templates/2026-09-28-production-initialization-signoff.json": {
+      "date": "2026-09-28",
+      "source": "first Git addition in Asia/Shanghai: docs/m6-evidence-templates/production-initialization-signoff.json"
+    },
+    "docs/testing/milestone-6/evidence-templates/2026-09-28-production-recovery-drill.json": {
+      "date": "2026-09-28",
+      "source": "first Git addition in Asia/Shanghai: docs/m6-evidence-templates/production-recovery-drill.json"
+    },
+    "docs/testing/milestone-6/evidence-templates/2026-09-29-production-runtime.json": {
+      "date": "2026-09-29",
+      "source": "first Git addition in Asia/Shanghai: docs/m6-evidence-templates/production-runtime.json"
+    },
+    "docs/testing/milestone-6/evidence-templates/2026-09-28-production-storage-policy.json": {
+      "date": "2026-09-28",
+      "source": "first Git addition in Asia/Shanghai: docs/m6-evidence-templates/production-storage-policy.json"
+    },
+    "docs/testing/milestone-6/evidence-templates/2026-09-28-wechat-device-manifest.json": {
+      "date": "2026-09-28",
+      "source": "first Git addition in Asia/Shanghai: docs/m6-evidence-templates/wechat-device-manifest.json"
+    },
+    "docs/testing/milestone-6/2026-09-29-m6-customer-evidence-request.md": {
+      "date": "2026-09-29",
+      "source": "first Git addition in Asia/Shanghai: docs/m6-customer-evidence-request.md"
+    },
+    "docs/testing/milestone-6/2026-09-28-m6-external-evidence-templates.md": {
+      "date": "2026-09-28",
+      "source": "first Git addition in Asia/Shanghai: docs/m6-external-evidence-templates.md"
+    },
+    "docs/testing/milestone-6/2026-09-29-m6-local-evidence-handoff.md": {
+      "date": "2026-09-29",
+      "source": "first Git addition in Asia/Shanghai: docs/m6-local-evidence-handoff.md"
+    },
+    "docs/testing/milestone-6/2026-09-28-m6-production-readiness.md": {
+      "date": "2026-09-28",
+      "source": "first Git addition in Asia/Shanghai: docs/m6-production-readiness.md"
+    },
+    "docs/testing/milestone-6/2026-09-29-m6-production-runtime-guide.md": {
+      "date": "2026-09-29",
+      "source": "first Git addition in Asia/Shanghai: docs/m6-production-runtime-guide.md"
+    },
+    "docs/testing/milestone-6/2026-09-29-m6-storage-policy-guide.md": {
+      "date": "2026-09-29",
+      "source": "first Git addition in Asia/Shanghai: docs/m6-storage-policy-guide.md"
+    },
+    "docs/testing/milestone-6/2026-09-29-m6-wechat-device-evidence-guide.md": {
+      "date": "2026-09-29",
+      "source": "first Git addition in Asia/Shanghai: docs/m6-wechat-device-evidence-guide.md"
+    },
+    "docs/testing/regressions/2026-10-10-miniprogram.md": {
+      "date": "2026-10-10",
+      "source": "existing filename date"
+    },
+    "docs/testing/regressions/2026-10-11-roles-and-admin.md": {
+      "date": "2026-10-11",
+      "source": "existing filename date"
+    }
+  }
+}

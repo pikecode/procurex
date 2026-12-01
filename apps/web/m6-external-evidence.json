@@ -67,7 +67,7 @@
   "expectedArtifacts": {
     "wechatManifest": {
       "path": "var/m6-wechat-device-evidence/manifest.json",
-      "template": "docs/testing/milestone-6/evidence-templates/wechat-device-manifest.json",
+      "template": "docs/testing/milestone-6/evidence-templates/2026-09-28-wechat-device-manifest.json",
       "fields": [
         "appId",
         "testAccounts",
@@ -82,7 +82,7 @@
     },
     "productionRuntime": {
       "path": "var/m6-production-runtime.json",
-      "template": "docs/testing/milestone-6/evidence-templates/production-runtime.json",
+      "template": "docs/testing/milestone-6/evidence-templates/2026-09-29-production-runtime.json",
       "fields": [
         "status=READY",
         "DATABASE_URL",
@@ -95,7 +95,7 @@
     },
     "storagePolicy": {
       "path": "var/m6-production-storage-policy.json",
-      "template": "docs/testing/milestone-6/evidence-templates/production-storage-policy.json",
+      "template": "docs/testing/milestone-6/evidence-templates/2026-09-28-production-storage-policy.json",
       "fields": [
         "status=READY",
         "signed=true",
@@ -111,7 +111,7 @@
     },
     "recoveryDrill": {
       "path": "var/m6-production-recovery-drill.json",
-      "template": "docs/testing/milestone-6/evidence-templates/production-recovery-drill.json",
+      "template": "docs/testing/milestone-6/evidence-templates/2026-09-28-production-recovery-drill.json",
       "fields": [
         "signed",
         "owner",
@@ -123,7 +123,7 @@
     },
     "initializationSignoff": {
       "path": "var/m6-initialization-signoff.json",
-      "template": "docs/testing/milestone-6/evidence-templates/production-initialization-signoff.json",
+      "template": "docs/testing/milestone-6/evidence-templates/2026-09-28-production-initialization-signoff.json",
       "fields": [
         "status=READY",
         "productionFinalSignoff.signed=true",
@@ -133,7 +133,7 @@
     },
     "pilotRun": {
       "path": "var/m6-pilot-run.json",
-      "template": "docs/testing/milestone-6/evidence-templates/customer-pilot-run.json",
+      "template": "docs/testing/milestone-6/evidence-templates/2026-09-28-customer-pilot-run.json",
       "fields": [
         "status=READY",
         "customerPilot.signed=true",

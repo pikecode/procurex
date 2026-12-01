@@ -52,7 +52,7 @@ const [
   reportsController,
   exportsController,
 ] = await Promise.all([
-  readProjectFile('docs/design/technical/api-design.md'),
+  readProjectFile('docs/design/technical/2026-09-24-api-design.md'),
   readProjectFile('package.json'),
   readProjectFile('apps/api/main.ts'),
   readProjectFile('apps/api/src/adjustments/adjustments.controller.ts'),

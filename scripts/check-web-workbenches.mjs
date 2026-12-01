@@ -117,9 +117,9 @@ for (const path of [
   'apps/web/ops.js',
   'apps/web/m6-readiness.html',
   'apps/web/m6-readiness.js',
-  'docs/testing/milestone-6/m6-wechat-device-evidence-guide.md',
-  'docs/testing/milestone-6/m6-production-runtime-guide.md',
-  'docs/testing/milestone-6/m6-storage-policy-guide.md',
+  'docs/testing/milestone-6/2026-09-29-m6-wechat-device-evidence-guide.md',
+  'docs/testing/milestone-6/2026-09-29-m6-production-runtime-guide.md',
+  'docs/testing/milestone-6/2026-09-29-m6-storage-policy-guide.md',
 ]) {
   assertExists(path, 'web asset');
 }
@@ -636,15 +636,15 @@ assertIncludes(m6Html, 'id="checks"', 'M6 readiness check list');
 assertIncludes(m6Html, 'id="external-checks"', 'M6 external evidence check list');
 assertIncludes(m6Html, 'id="package-checks"', 'M6 local evidence package list');
 assertIncludes(m6Html, 'id="handoff-links"', 'M6 review handoff list');
-assertIncludes(m6Html, 'docs/testing/milestone-6/m6-local-evidence-handoff.md', 'M6 local handoff visible path');
-assertIncludes(m6Html, 'docs/testing/milestone-6/m6-wechat-device-evidence-guide.md', 'M6 WeChat device guide visible path');
+assertIncludes(m6Html, 'docs/testing/milestone-6/2026-09-29-m6-local-evidence-handoff.md', 'M6 local handoff visible path');
+assertIncludes(m6Html, 'docs/testing/milestone-6/2026-09-29-m6-wechat-device-evidence-guide.md', 'M6 WeChat device guide visible path');
 assertIncludes(m6Html, 'm6:prepare-wechat-evidence', 'M6 WeChat evidence prepare command');
 assertIncludes(m6Html, 'm6:check-wechat-evidence', 'M6 WeChat evidence check command');
-assertIncludes(m6Html, 'docs/testing/milestone-6/m6-production-runtime-guide.md', 'M6 production runtime guide visible path');
+assertIncludes(m6Html, 'docs/testing/milestone-6/2026-09-29-m6-production-runtime-guide.md', 'M6 production runtime guide visible path');
 assertIncludes(m6Html, 'm6:check-production-runtime', 'M6 production runtime check command');
-assertIncludes(m6Html, 'docs/testing/milestone-6/m6-storage-policy-guide.md', 'M6 storage policy guide visible path');
+assertIncludes(m6Html, 'docs/testing/milestone-6/2026-09-29-m6-storage-policy-guide.md', 'M6 storage policy guide visible path');
 assertIncludes(m6Html, 'm6:check-storage-policy', 'M6 storage policy check command');
-assertIncludes(m6Html, 'docs/testing/milestone-6/m6-customer-evidence-request.md', 'M6 customer evidence request visible path');
+assertIncludes(m6Html, 'docs/testing/milestone-6/2026-09-29-m6-customer-evidence-request.md', 'M6 customer evidence request visible path');
 assertIncludes(m6Html, 'm6:external-evidence:strict', 'M6 strict external evidence visible command');
 assertIncludes(m6Js, 'm6-readiness.json', 'M6 readiness output loader');
 assertIncludes(m6Js, 'm6-external-evidence.json', 'M6 external evidence output loader');

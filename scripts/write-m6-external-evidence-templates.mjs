@@ -4,7 +4,7 @@ const checkOnly = process.argv.includes('--check');
 const baseDir = 'docs/testing/milestone-6/evidence-templates';
 
 const templates = {
-  'wechat-device-manifest.json': {
+  '2026-09-28-wechat-device-manifest.json': {
     appId: 'wx1234567890abcdef',
     testAccounts: ['store-tester-openid', 'supplier-tester-openid', 'purchaser-tester-openid'],
     bindingOperationMode: 'test-account-binding-or-customer-approved-binding-mode',
@@ -28,7 +28,7 @@ const templates = {
     signedBy: 'wechat acceptance owner',
     signedAt: '2026-09-28',
   },
-  'production-storage-policy.json': {
+  '2026-09-28-production-storage-policy.json': {
     status: 'READY',
     signed: true,
     owner: 'operations owner',
@@ -48,7 +48,7 @@ const templates = {
     downloadAuditPolicy: 'payment evidence downloads must be authenticated and audit logged',
     signedAt: '2026-09-28',
   },
-  'production-runtime.json': {
+  '2026-09-29-production-runtime.json': {
     status: 'READY',
     checks: [
       {
@@ -73,7 +73,7 @@ const templates = {
       },
     ],
   },
-  'production-recovery-drill.json': {
+  '2026-09-28-production-recovery-drill.json': {
     signed: true,
     owner: 'release or operations owner',
     drillWindow: {
@@ -91,7 +91,7 @@ const templates = {
       'login, order creation, receipt, statement, and payment smoke checks passed',
     ],
   },
-  'production-initialization-signoff.json': {
+  '2026-09-28-production-initialization-signoff.json': {
     status: 'READY',
     cutoffDate: '2026-09-28',
     productionFinalSignoff: {
@@ -113,7 +113,7 @@ const templates = {
       unmatchedRows: 0,
     },
   },
-  'customer-pilot-run.json': {
+  '2026-09-28-customer-pilot-run.json': {
     status: 'READY',
     customerPilot: {
       signed: true,
@@ -149,12 +149,12 @@ These templates define the shape of external launch evidence. They are examples,
 
 | Template | Target Evidence |
 |---|---|
-| \`${baseDir}/wechat-device-manifest.json\` | \`var/m6-wechat-device-evidence/manifest.json\` |
-| \`${baseDir}/production-runtime.json\` | \`var/m6-production-runtime.json\` |
-| \`${baseDir}/production-storage-policy.json\` | \`var/m6-production-storage-policy.json\` |
-| \`${baseDir}/production-recovery-drill.json\` | \`var/m6-production-recovery-drill.json\` |
-| \`${baseDir}/production-initialization-signoff.json\` | \`var/m6-initialization-signoff.json\` after customer finance sign-off |
-| \`${baseDir}/customer-pilot-run.json\` | \`var/m6-pilot-run.json\` after customer pilot sign-off |
+| \`${baseDir}/2026-09-28-wechat-device-manifest.json\` | \`var/m6-wechat-device-evidence/manifest.json\` |
+| \`${baseDir}/2026-09-29-production-runtime.json\` | \`var/m6-production-runtime.json\` |
+| \`${baseDir}/2026-09-28-production-storage-policy.json\` | \`var/m6-production-storage-policy.json\` |
+| \`${baseDir}/2026-09-28-production-recovery-drill.json\` | \`var/m6-production-recovery-drill.json\` |
+| \`${baseDir}/2026-09-28-production-initialization-signoff.json\` | \`var/m6-initialization-signoff.json\` after customer finance sign-off |
+| \`${baseDir}/2026-09-28-customer-pilot-run.json\` | \`var/m6-pilot-run.json\` after customer pilot sign-off |
 
 Use:
 
@@ -181,7 +181,7 @@ let changed = false;
 for (const [name, value] of Object.entries(templates)) {
   changed = await writeIfChanged(`${baseDir}/${name}`, `${JSON.stringify(value, null, 2)}\n`) || changed;
 }
-changed = await writeIfChanged('docs/testing/milestone-6/m6-external-evidence-templates.md', markdown) || changed;
+changed = await writeIfChanged('docs/testing/milestone-6/2026-09-28-m6-external-evidence-templates.md', markdown) || changed;
 
 console.log(checkOnly ? 'M6 external evidence templates are synchronized.' : 'M6 external evidence templates written.');
 if (!checkOnly) {
