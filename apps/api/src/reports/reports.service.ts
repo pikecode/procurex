@@ -184,8 +184,8 @@ export class ReportsService implements OnModuleInit, OnModuleDestroy {
       const data: any = type === 'order-amounts' ? await this.orderAmounts(filters) : type === 'product-quantities' ? await this.productQuantities(filters) : await this.profit(filters);
       const rows: unknown[][] = type === 'order-amounts' ? data.orders.map((r: any) => [r.supplierOrderId, r.storeId, r.supplierId, r.completedAt, r.goodsAmount, r.freightAmount, r.totalAmount, r.supplierOrderNo, r.requestNo])
         : type === 'product-quantities' ? data.products.map((r: any) => [r.productId, r.productName, r.unit, r.quantity])
-          : data.rows.map((r: any) => [r.supplierOrderId, r.storeId, r.supplierId, r.productId, r.productName, r.firstShippedAt, r.quantity, r.salesGoodsAmount, r.supplyGoodsAmount, r.profit, r.supplierOrderNo, r.requestNo]);
-      const headers = type === 'order-amounts' ? ['supplierOrderId','storeId','supplierId','completedAt','goodsAmount','freightAmount','totalAmount','supplierOrderNo','requestNo'] : type === 'product-quantities' ? ['productId','productName','unit','quantity'] : ['supplierOrderId','storeId','supplierId','productId','productName','firstShippedAt','quantity','salesGoodsAmount','supplyGoodsAmount','profit','supplierOrderNo','requestNo'];
+          : data.rows.map((r: any) => [r.supplierOrderId, r.storeId, r.supplierId, r.productId, r.productName, r.firstShippedAt, r.quantity, r.salesGoodsAmount, r.supplyGoodsAmount, r.profit, r.provisional ? '在途暂估' : '已确认', r.supplierOrderNo, r.requestNo]);
+      const headers = type === 'order-amounts' ? ['supplierOrderId','storeId','supplierId','completedAt','goodsAmount','freightAmount','totalAmount','supplierOrderNo','requestNo'] : type === 'product-quantities' ? ['productId','productName','unit','quantity'] : ['supplierOrderId','storeId','supplierId','productId','productName','firstShippedAt','quantity','salesGoodsAmount','supplyGoodsAmount','profit','amountState','supplierOrderNo','requestNo'];
       const csvContent = [headers, ...rows].map((row) => row.map((value) => `"${String(value ?? '').replaceAll('"', '""')}"`).join(',')).join('\r\n');
       await this.database.client.exportJob.update({ where: { id }, data: { status: 'READY', csvContent } });
     } catch (error) {
@@ -253,7 +253,7 @@ export class ReportsService implements OnModuleInit, OnModuleDestroy {
       },
       select: { supplierId: true, supplier: { select: { name: true } }, status: true, settlementMode: true,
         createdAt: true, completedAt: true, shipments: { where: { withdrawnAt: null }, select: { freight: true } },
-        items: { select: { quantity: true, receivedQuantity: true, normalLossQuantity: true, salesUnitPrice: true, supplyUnitPrice: true } } },
+        items: { select: { quantity: true, receivedQuantity: true, paidOverdelivery: true, freeOverdeliveryQuantity: true, settlementQuantitySnapshot: true, normalLossQuantity: true, salesUnitPrice: true, supplyUnitPrice: true } } },
     });
     const empty = () => ({ generatedAmount: new Decimal(0), generatedCount: 0, completedAmount: new Decimal(0), completedCount: 0,
       inProgressAmount: new Decimal(0), inProgressCount: 0, termForecastAmount: new Decimal(0) });
@@ -330,7 +330,7 @@ export class ReportsService implements OnModuleInit, OnModuleDestroy {
         status: { in: ['PUSHED', 'ACCEPTED', 'PARTIAL_SHIPPED', 'SHIPPED', 'COMPLETED'] },
         createdAt: { gte: shanghaiMidnight(filters.from!), lt: shanghaiMidnight(addDays(filters.to!)) } },
       select: { status: true, items: { where: filters.productId ? { productId: filters.productId } : undefined,
-        select: { id: true, productId: true, quantity: true, receivedQuantity: true, unitSnapshot: true,
+        select: { id: true, productId: true, quantity: true, receivedQuantity: true, paidOverdelivery: true, freeOverdeliveryQuantity: true, settlementQuantitySnapshot: true, unitSnapshot: true,
           product: { select: { name: true, imageFile: { select: { id: true } }, category: { select: { id: true, name: true, parentId: true, parent: { select: { id: true, name: true } } } } } } } } } });
     const names = await readUnitDisplayNames(this.database.client as Prisma.TransactionClient, orders.flatMap(order => order.items.map(item => item.unitSnapshot)));
     const products = new Map<string, { key: string; productId: string; productName: string; imageFile: { id: string } | null;
@@ -370,29 +370,35 @@ export class ReportsService implements OnModuleInit, OnModuleDestroy {
     const dateBasis = filters.profitDateBasis ?? 'firstShippedAt';
     const orderWhere = where(filters, dateBasis);
     const orders = await this.database.client.supplierOrder.findMany({
-      where: { ...orderWhere, settlementMode: { not: SettlementMode.SUPPLIER_TERM } },
-      include: { request: { select: { requestNo: true } }, store: { select: { name: true } }, supplier: { select: { name: true } }, shipments: { where: { withdrawnAt: null } }, items: { where: filters.productId ? { productId: filters.productId } : undefined, include: { product: { include: { baseUnit: true } } } } },
+      where: { ...orderWhere, ...(dateBasis === 'firstShippedAt' ? { status: { in: ['PARTIAL_SHIPPED', 'SHIPPED', 'COMPLETED'] as SupplierOrderStatus[] } } : {}), settlementMode: { not: SettlementMode.SUPPLIER_TERM } },
+      include: { request: { select: { requestNo: true } }, store: { select: { name: true } }, supplier: { select: { name: true } }, shipments: { where: { withdrawnAt: null } }, items: { where: filters.productId ? { productId: filters.productId } : undefined, include: { product: { include: { baseUnit: true } }, shipmentItems: { include: { gapAllocations: true } } } } },
       orderBy: [{ [dateBasis]: 'desc' }, { id: 'desc' }],
     });
     const rows = orders.flatMap((order) => order.items.map((item) => {
-      const quantity = settledReceiptQuantity(item);
+      const provisional = order.status !== 'COMPLETED';
+      const replacements = (item.shipmentItems ?? []).reduce((sum, shipment) => sum.plus(shipment.gapAllocations.reduce((total, gap) => total.plus(gap.quantity), new Decimal(0))), new Decimal(0));
+      const quantity = provisional ? Decimal.max(0, Decimal.min(item.quantity, new Decimal(item.shippedQuantity).minus(replacements))) : settledReceiptQuantity(item);
       const sales = quantity.mul(item.salesUnitPrice).toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
       const supply = quantity.mul(item.supplyUnitPrice).toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
-      return { supplierOrderId: order.id, supplierOrderNo: order.supplierOrderNo, requestNo: order.request?.requestNo ?? '', storeName: order.store?.name ?? '', supplierName: order.supplier?.name ?? '', completedAt: order.completedAt?.toISOString() ?? null, storeId: order.storeId, supplierId: order.supplierId, productId: item.productId, productName: item.product.name, unit: item.product.baseUnit.name, firstShippedAt: order.firstShippedAt?.toISOString() ?? null, quantity: quantity.toFixed(6), salesGoodsAmount: sales.toFixed(2), supplyGoodsAmount: supply.toFixed(2), profit: sales.minus(supply).toFixed(2), freightAmount: '0.00' };
+      return { provisional, supplierOrderId: order.id, supplierOrderNo: order.supplierOrderNo, requestNo: order.request?.requestNo ?? '', storeName: order.store?.name ?? '', supplierName: order.supplier?.name ?? '', completedAt: order.completedAt?.toISOString() ?? null, storeId: order.storeId, supplierId: order.supplierId, productId: item.productId, productName: item.product.name, unit: item.product.baseUnit.name, firstShippedAt: order.firstShippedAt?.toISOString() ?? null, quantity: quantity.toFixed(6), salesGoodsAmount: sales.toFixed(2), supplyGoodsAmount: supply.toFixed(2), profit: sales.minus(supply).toFixed(2), freightAmount: '0.00' };
     }));
-    const freightAmount = sum(orders.map((order) => sum(order.shipments.map((shipment) => shipment.freight))));
-    const salesGoodsAmount = sum(rows.map((row) => row.salesGoodsAmount));
-    const supplyGoodsAmount = sum(rows.map((row) => row.supplyGoodsAmount));
-    return envelope(dateBasis, 'Completed non-direct orders only. Profit is final received quantity times sales/supply price delta; freight is separate and excluded from profit.', {
-      totals: { salesGoodsAmount, supplyGoodsAmount, profit: new Decimal(salesGoodsAmount).minus(supplyGoodsAmount).toFixed(2), freightAmount }, rows,
+    const totalsFor = (provisional: boolean) => {
+      const selected = rows.filter(row => row.provisional === provisional);
+      const salesGoodsAmount = sum(selected.map(row => row.salesGoodsAmount));
+      const supplyGoodsAmount = sum(selected.map(row => row.supplyGoodsAmount));
+      const freightAmount = sum(orders.filter(order => (order.status !== 'COMPLETED') === provisional).map(order => sum(order.shipments.map(shipment => shipment.freight))));
+      return { salesGoodsAmount, supplyGoodsAmount, profit: new Decimal(salesGoodsAmount).minus(supplyGoodsAmount).toFixed(2), freightAmount };
+    };
+    return envelope(dateBasis, 'Non-direct orders. Completed amounts are confirmed; shipped in-transit quantities are provisional. Freight is separate and excluded from profit.', {
+      totals: totalsFor(false), estimatedTotals: totalsFor(true), rows,
     });
   }
 }
 
 function authorizedExport(job: { reportType: string; permissionScope: unknown; filters?: unknown }, roles: string[], scope?: unknown) {
-  if (job.reportType === 'profit' && !roles.some((role) => ['ADMIN', 'HQ_FINANCE', 'PURCHASER', 'GENERAL_MANAGER', 'REGION_FINANCE'].includes(role))) return false;
+  if (job.reportType === 'profit' && !roles.some((role) => ['ADMIN', 'HQ_FINANCE', 'PURCHASER', 'GENERAL_MANAGER'].includes(role))) return false;
   // Historical supplier order exports were sales-based; never expose their cached CSV.
-  if (job.reportType === 'order-amounts' && roles.includes('SUPPLIER') && !roles.some(role => ['ADMIN', 'HQ_FINANCE', 'PURCHASER', 'GENERAL_MANAGER', 'REGION_FINANCE'].includes(role))
+  if (job.reportType === 'order-amounts' && roles.includes('SUPPLIER') && !roles.some(role => ['ADMIN', 'HQ_FINANCE', 'PURCHASER', 'GENERAL_MANAGER'].includes(role))
     && !['SUPPLY', 'SUPPLIER_RECEIVABLE'].includes((job.filters as ReportFilters | undefined)?.amountBasis ?? '')) return false;
   const saved = (job.permissionScope ?? {}) as BusinessScope;
   const current = (scope ?? {}) as BusinessScope;

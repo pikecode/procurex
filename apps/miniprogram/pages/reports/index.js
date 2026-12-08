@@ -31,7 +31,7 @@ Page({
     const sequence = this.sequence = (this.sequence || 0) + 1, identity = actor();
     this.setData({ director: user.roles?.includes('GENERAL_MANAGER'), directorName: user.displayName || user.username });
     const sections = [{ id: 'overview', label: '总览' }, { id: 'products', label: user.scope?.type === 'SUPPLIER' ? '售出统计' : '商品统计' }, { id: 'statements', label: '账期结算' }];
-    if (user.roles?.some(role => ['ADMIN', 'PURCHASER', 'HQ_FINANCE', 'GENERAL_MANAGER', 'REGION_FINANCE'].includes(role))) sections.push({ id: 'profit', label: '利润' });
+    if (user.roles?.some(role => ['ADMIN', 'PURCHASER', 'HQ_FINANCE', 'GENERAL_MANAGER'].includes(role))) sections.push({ id: 'profit', label: '利润' });
     this.setData({ sections, section: sections.some(item => item.id === this.data.section) ? this.data.section : 'overview', products: [], visibleProducts: [], statements: [], visibleStatements: [], selectedStatement: null, detailOrder: null, profit: null,
       supplierRole: user.scope?.type === 'SUPPLIER', optionsLoading: true, loading: false, moreLoading: false,
       detailLoading: false, detailError: '', overview: null, orders: [], cursor: null, tiles: [], error: '', stores: [], suppliers: [], storeIndex: 0, supplierIndex: 0, filters: {} });
@@ -45,6 +45,7 @@ Page({
   },
   onHide() { this.sequence = (this.sequence || 0) + 1; },
   onUnload() { this.sequence = (this.sequence || 0) + 1; },
+  openLedgers() { wx.navigateTo({ url: '/pages/settlement-ledgers/index' }); },
   async onPullDownRefresh() { try { if (this.data.detailOrder) await this.openOrder({ currentTarget: { dataset: { id: this.data.detailOrder.id } } }); else if (this.data.selectedStatement) await this.openStatement({ currentTarget: { dataset: { id: this.data.selectedStatement.key } } }); else await this.query(); } finally { wx.stopPullDownRefresh(); } },
   active(sequence, identity) { return sequence === this.sequence && identity === actor(); },
   setMode(event) {
@@ -107,7 +108,7 @@ Page({
         return;
       }
       if (this.data.section === 'profit') {
-        const profit = await api.request(`/reports/profit?${query}&dateBasis=completedAt`);
+        const profit = await api.request(`/reports/profit?${query}&dateBasis=firstShippedAt`);
         if (this.active(sequence, identity)) this.setData({ profit });
         return;
       }

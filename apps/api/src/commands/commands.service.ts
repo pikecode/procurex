@@ -50,7 +50,7 @@ const DEFAULT_TTL_MS = 24 * 60 * 60 * 1000;
 export class CommandsService {
   constructor(private readonly database: DatabaseService) {}
 
-  async performAtomic<T>(command: BeginCommandResult, operation: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
+  async performAtomic<T>(command: BeginCommandResult, operation: (tx: Prisma.TransactionClient) => Promise<T>, transactionOptions?: { maxWait?: number; timeout?: number }): Promise<T> {
     let callbackRejected = false;
     return this.perform(command, async () => {
       try {
@@ -70,7 +70,7 @@ export class CommandsService {
             throw new Error('Atomic command must save its successful response before commit');
           }
           return result;
-        });
+        }, transactionOptions);
       } catch (error) {
         if (callbackRejected && command.command.action === 'price.process' && !(error instanceof HttpException)) {
           try {

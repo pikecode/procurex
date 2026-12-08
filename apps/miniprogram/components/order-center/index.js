@@ -46,7 +46,7 @@ Component({
     error: '', detailError: '', search: '', filter: 'all', supplierOptions: [{ id: '', name: '全部供应商' }], supplierId: '', supplierIndex: 0, supplierName: '全部供应商',
     storeOptions: [{ id: '', name: '全部门店' }], storeId: '', storeIndex: 0,
     from: '', to: '', dateError: '', limit: 10, total: 0, more: false, showPrices: false,
-    deliveryBusy: false, pendingDelivery: false, objectionOpen: false, objectionReason: '', objectionItems: [], deliveryError: '', detailTab: 'products', orderInfoOpen: false },
+    deliveryBusy: false, pendingDelivery: false, objectionOpen: false, objectionReason: '', objectionItems: [], paidOverdeliveryItemIds: [], deliveryError: '', detailTab: 'products', orderInfoOpen: false },
   observers: {
     'active, revision': function(active) {
       if (!active) { const hadDetail = Boolean(this.data.selectedId); this.sequence = (this.sequence || 0) + 1; this.detailSequence = (this.detailSequence || 0) + 1; this.setData({ selected: null, selectedId: '', detailing: false }); if (hadDetail) this.triggerEvent('detailchange', { open: false }); return; }
@@ -140,7 +140,7 @@ Component({
       const id = event.currentTarget.dataset.id || this.data.selectedId;
       const sequence = this.detailSequence = (this.detailSequence || 0) + 1;
       const actor = (api.currentUser() || {}).id;
-      this.setData({ selectedId: id, selected: null, detailing: true, detailError: '', showPrices: false, objectionOpen: false, objectionReason: '', deliveryError: '', detailTab: 'products', orderInfoOpen: false });
+      this.setData({ selectedId: id, selected: null, detailing: true, detailError: '', showPrices: false, paidOverdeliveryItemIds: [], objectionOpen: false, objectionReason: '', deliveryError: '', detailTab: 'products', orderInfoOpen: false });
       this.triggerEvent('detailchange', { open: true });
       this.top();
       try {
@@ -164,7 +164,7 @@ Component({
         this.setData({ detailTab: receiptExceptions.some(item => item.receiptExceptionStatus !== 'RESOLVED') && order.status !== 'COMPLETED' ? 'exceptions' : pendingReceiptCount > 0 ? 'shipments' : 'products',
           selected: { ...orderView({ ...order, pendingReceiptCount }),hasFreeOverdelivery:order.items.some(item=>Number(item.freeOverdeliveryQuantity)>0),
           canFinalize, canRaiseObjection, shortageAgreementRequired,
-          items: order.items.map(item => ({ ...item, imageLoading: !!item.imageFile })),
+          items: order.items.map(item => ({ ...item, paidOverdeliverySelected: false, canChoosePaidOverdelivery: Number(item.freeOverdeliveryQuantity) > 0 && Number(item.receivedQuantity) > Number(item.quantity), imageLoading: !!item.imageFile })),
           shipments,
           receiptExceptions } });
         this.setData({ objectionItems, objectionOpen: Boolean(this.data.canReceive && canRaiseObjection && shortageAgreementRequired && objectionItems.length) });
@@ -251,6 +251,11 @@ Component({
     selectObjection(event) {
       if (!this.data.deliveryBusy) this.setData({ objectionItems: this.data.objectionItems.map(item => item.id === event.currentTarget.dataset.id ? { ...item, checked: !item.checked } : item) });
     },
+    choosePaidOverdelivery(event) {
+      if (!this.data.canReceive || !this.data.selected?.canFinalize || this.data.deliveryBusy || this.finalizeModalOpen) return;
+      const ids = event.detail.value;
+      this.setData({ paidOverdeliveryItemIds: ids, 'selected.items': this.data.selected.items.map(item => ({ ...item, paidOverdeliverySelected: ids.includes(item.id) })) });
+    },
     async finalize(event) {
       const objection = event.currentTarget.dataset.action === 'raise-objection';
       if (!this.data.canReceive || this.data.deliveryBusy || this.data.pendingDelivery || this.finalizeModalOpen || !(objection ? this.data.selected?.canRaiseObjection : this.data.selected?.canFinalize)) return;
@@ -258,19 +263,21 @@ Component({
       const reason = this.data.objectionReason.trim();
       if (objection && (!reason || !items.length)) { this.setData({ deliveryError: '请选择异议商品并填写原因' }); return; }
       const order = this.data.selected;
+      const paidOverdeliveryItemIds = [...this.data.paidOverdeliveryItemIds];
+      const paidNames = (order.items || []).filter(item => paidOverdeliveryItemIds.includes(item.id)).map(item => item.productName).join("、");
       const actor = api.currentUser()?.id;
       this.finalizeModalOpen = true;
       let confirmed = false;
       try {
         confirmed = await new Promise(resolve => wx.showModal({ title: objection ? '提交订单异议' : '请确认整单完成', confirmText: objection ? '提交异议' : '完成整单', cancelText: '稍后处理',
-          content: objection ? '将通知供应商处理所选商品的缺量；供应商接受按实收结算后，本项异议直接解决。' : `${order.supplierName || '供应商订单'}\n订单号：${order.supplierOrderNo || order.id}\n${order.shipments?.length || 0} 批收货均已核对，整单尚未完成。\n请核对实际收货及其他异常处理结果。\n确认后按实际收货结算并完成整单。`, success: value => resolve(value.confirm), fail: () => resolve(false) }));
+          content: objection ? '将通知供应商处理所选商品的缺量；供应商接受按实收结算后，本项异议直接解决。' : `${order.supplierName || '供应商订单'}\n订单号：${order.supplierOrderNo || order.id}\n${order.shipments?.length || 0} 批收货均已核对，整单尚未完成。\n请核对实际收货及其他异常处理结果。\n确认后完成整单。\n${paidNames ? `付费超发：${paidNames}，按确认数量收费。` : "超发部分免费，结算数量不超过原订购量。"}`, success: value => resolve(value.confirm), fail: () => resolve(false) }));
       } finally { this.finalizeModalOpen = false; }
       if (!confirmed || !this.data.active || !this.data.canReceive || actor !== api.currentUser()?.id || this.data.selected?.id !== order.id || this.data.selected?.version !== order.version
         || this.data.deliveryBusy || this.data.pendingDelivery || !(objection ? this.data.selected?.canRaiseObjection : this.data.selected?.canFinalize)) return;
       this.setData({ deliveryBusy: true, deliveryError: '' });
       try {
         await api.roleCommand('store', `/supplier-orders/${order.id}/${objection ? 'raise-objection' : 'confirm-receipt'}`, {
-          method: 'POST', data: { expectedVersion: order.version, ...(objection ? { reason, items } : {}) },
+          method: 'POST', data: { expectedVersion: order.version, ...(objection ? { reason, items } : { paidOverdeliveryItemIds }) },
           header: { 'idempotency-key': `mini-order-receipt-${Date.now()}` }
         });
         if (actor !== api.currentUser()?.id || this.data.selectedId !== order.id) return;

@@ -133,8 +133,20 @@ export class AuthService {
       storeIds: [...new Set([...(value.storeIds ?? []), ...grouped.map(store => store.id)])].sort() };
   }
 
+  async notificationIdentity(userId: string) {
+    const user = await this.database.client.user.findUnique({
+      where: { id: userId },
+      include: {
+        roles: { include: { role: true } },
+        scopes: { include: { stores: true, storeGroups: true } },
+      },
+    });
+    if (!user || user.status !== 'ACTIVE') return null;
+    return { roles: user.roles.map(entry => entry.role.code), scope: await this.resolveScope(user.scopes[0]) };
+  }
+
   async storeOptions(auth: AuthenticatedSession) {
-    if (!auth.user.roles.includes('REGION_CHEF')) throw new ForbiddenException({ code: 'FORBIDDEN', message: '仅区域厨政经理可切换门店' });
+    if (!auth.user.roles.some(role => ['REGION_CHEF', 'REGION_MANAGER'].includes(role))) throw new ForbiddenException({ code: 'FORBIDDEN', message: '仅授权区域角色可切换门店' });
     return this.database.client.store.findMany({ where: { id: { in: auth.user.scope?.storeIds ?? [] } }, select: { id: true, name: true, status: true }, orderBy: { name: 'asc' } });
   }
 

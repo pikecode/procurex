@@ -201,7 +201,7 @@ Page({
   async onShow() {
     const user = api.openWorkspace('store');
     if (!user) return;
-    if (user.roles.includes('REGION_CHEF')) {
+    if (user.roles.some(role => ['REGION_CHEF', 'REGION_MANAGER'].includes(role))) {
       this.setData({ switchingStore: true, error: '' });
       try {
         const stores = await api.request('/auth/store-options');
@@ -254,7 +254,7 @@ Page({
     const canWrite = (user.roles || []).includes('STORE');
     this.setData({
       user,
-      roleText: user.roles.includes('REGION_CHEF') ? '区域厨政经理' : canWrite ? '厨政经理' : '门店财务',
+      roleText: user.roles.some(role => ['REGION_CHEF', 'REGION_MANAGER'].includes(role)) ? (user.roles.includes('REGION_MANAGER') ? '区域经理' : '区域厨政经理') : canWrite ? '厨政经理' : '门店财务',
       activeView: changedStore || (!canWrite && ['order', 'receive'].includes(this.data.activeView)) ? 'tasks' : this.data.activeView,
       storeId: scopedStoreId || '', canWrite,
       orderDate: storeView.dateText(new Date().toISOString(), false), reportRange: storeView.monthRange()
@@ -265,7 +265,7 @@ Page({
     if (receipt && receipt.key && receipt.shipmentId && receipt.body) this.setData({ pendingReceipt: receipt, activeView: 'receive',
       receiptOrigin: receipt.origin || null, receiptBackText: receipt.origin?.kind === 'order' ? '‹ 返回订单详情' : receipt.origin?.kind === 'request' ? '‹ 返回下货单详情' : '‹ 返回待收货批次' });
     this.refreshCatalogView();
-    if (!scopedStoreId && user.roles.includes('REGION_CHEF')) { this.setData({ loading: false, error: '暂无启用的授权门店，请联系管理员' }); return; }
+    if (!scopedStoreId && user.roles.some(role => ['REGION_CHEF', 'REGION_MANAGER'].includes(role))) { this.setData({ loading: false, error: '暂无启用的授权门店，请联系管理员' }); return; }
     const loading = this.loadWork();
     if (this.requestToRefresh) {
       const id = this.requestToRefresh; this.requestToRefresh = '';
@@ -742,7 +742,7 @@ Page({
           purchaseSalesPrice: supplier.purchaseSalesPrice == null ? '' : supplier.purchaseSalesPrice,
           supplierName: supplier.supplierName || '配送供应商', supplierId: supplier.supplierId || '',
           deliveryContactPhone: supplier.deliveryContactPhone || '',
-          canOrder: supplier.salesPrice != null && !!supplier.priceVersionId,
+          canOrder: item.product.canOrderNow !== false && supplier.salesPrice != null && !!supplier.priceVersionId,
           imageUrl: '', imageFailed: false };
       });
       this.setData({ products, store: catalog.store || {}, catalogLoaded: true, templateMissing: false });

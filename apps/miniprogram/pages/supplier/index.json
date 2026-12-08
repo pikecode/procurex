@@ -5,6 +5,7 @@
     "evidence-files": "../../components/evidence/index",
     "product-card": "../../components/product-card/index",
     "order-prepayment": "../../components/order-prepayment/index",
-    "no-supply-refunds": "../../components/no-supply-refunds/index"
+    "no-supply-refunds": "../../components/no-supply-refunds/index",
+    "order-price-history": "/components/order-price-history/index"
   }
 }

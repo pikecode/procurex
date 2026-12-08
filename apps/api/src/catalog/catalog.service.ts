@@ -1,3 +1,4 @@
+import { isWithinSaleSchedule } from '../../../../packages/domain/src/sale-schedule.js';
 import { randomUUID } from 'node:crypto';
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, type Category, type FileObject, type Product, type Store, type Unit } from '../../../../packages/backend/generated/prisma/client.js';
@@ -43,6 +44,8 @@ export type UnitView = {
 };
 
 export type ProductView = {
+  saleSchedule?: unknown;
+  canOrderNow?: boolean;
   supplierPurchasePrices?: ProductPurchasePrice[];
   supplierIds: string[];
   defaultSalesPrice: string | null;
@@ -539,6 +542,8 @@ function toUnitView(unit: Unit): UnitView {
 
 function toProductView(product: Product & { suppliers?: Array<{ supplierId: string }>; imageFile?: FileObject | null; conversion?: ProductUnitConversion | null }): ProductView {
   return {
+    saleSchedule: product.saleSchedule,
+    canOrderNow: isWithinSaleSchedule(product.saleSchedule),
     supplierIds: product.suppliers?.map(row => row.supplierId) ?? [],
     defaultSalesPrice: product.defaultSalesPrice?.toString() ?? null,
     purchaseUnitConversion: product.conversion ? { purchaseUnitId: product.conversion.fromUnitId, salesUnitId: product.conversion.toUnitId, salesUnitsPerPurchaseUnit: product.conversion.ratio.toString() } : null,

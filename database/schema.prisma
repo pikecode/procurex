@@ -211,6 +211,7 @@ model User {
   sessions      UserSession[]
   scopes        UserScope[]
   exportJobs    ExportJob[]
+  wechatBinding WechatBinding?
   notifications Notification[]
   authoredAnnouncements Announcement[] @relation("AnnouncementAuthor")
   announcementReceipts AnnouncementRecipient[]
@@ -275,6 +276,28 @@ model ExportJob {
   @@index([status, expiresAt])
 }
 
+model WechatBinding {
+  userId String @id @db.Uuid
+  openId String @unique @db.VarChar(128)
+  templateId String @db.VarChar(160)
+  remaining Int @default(0)
+  authorizedAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model WechatDelivery {
+  id String @id @default(uuid()) @db.Uuid
+  notificationId String @unique @db.Uuid
+  userId String @db.Uuid
+  status String @default("PROCESSING") @db.VarChar(30)
+  errorCode String? @db.VarChar(80)
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  finishedAt DateTime? @db.Timestamptz(6)
+  notification Notification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  @@index([status, createdAt])
+}
+
 model Notification {
   id          String              @id @default(uuid()) @db.Uuid
   recipientId String              @db.Uuid
@@ -286,6 +309,7 @@ model Notification {
   payload     Json
   readAt      DateTime?           @db.Timestamptz(6)
   createdAt   DateTime            @default(now()) @db.Timestamptz(6)
+  wechatDelivery WechatDelivery?
   recipient   User                @relation(fields: [recipientId], references: [id], onDelete: Cascade)
 
   @@unique([recipientId, eventKey, channel])
@@ -490,6 +514,7 @@ model Unit {
 }
 
 model Product {
+  saleSchedule Json?
   deletedAt DateTime? @db.Timestamptz(6)
   id            String                 @id @default(uuid()) @db.Uuid
   sku           String?                @unique @db.VarChar(100)
@@ -899,6 +924,10 @@ model OrderItem {
   shippedQuantity        Decimal                 @default(0) @db.Decimal(20, 6)
   receivedQuantity       Decimal                 @default(0) @db.Decimal(20, 6)
   normalLossQuantity     Decimal                 @default(0) @db.Decimal(20, 6)
+  settlementQuantitySnapshot Decimal? @db.Decimal(20, 6)
+  originalSalesUnitPrice Decimal? @db.Decimal(20, 6)
+  originalSupplyUnitPrice Decimal? @db.Decimal(20, 6)
+  paidOverdelivery Boolean @default(false)
   freeOverdeliveryQuantity Decimal               @default(0) @db.Decimal(20, 6)
   closedQuantity         Decimal                 @default(0) @db.Decimal(20, 6)
   salesUnitPrice         Decimal                 @db.Decimal(20, 6)

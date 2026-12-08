@@ -18,7 +18,7 @@ import type {
 export function adjustmentDocumentViewId(document: Pick<AdjustmentDocument, 'id' | 'storeId' | 'supplierId' | 'side' | 'sourcePriceChangeId' | 'sourceShipmentId' | 'sourceDiscrepancyId' | 'shipmentAdjustmentKind'> & { sourceRejectedOrderId?: string | null }): string | undefined {
   if (document.sourcePriceChangeId) return Buffer.from(JSON.stringify({ kind: 'PRICE_DOCUMENT', documentId: document.id, storeId: document.storeId, supplierId: document.supplierId })).toString('base64url');
   if (!document.sourceShipmentId && !document.sourceDiscrepancyId && !document.sourceRejectedOrderId) return undefined;
-  const kind = document.sourceRejectedOrderId ? 'ORDER_REJECTION' : document.shipmentAdjustmentKind === 'FREIGHT' ? 'FREIGHT_CHANGE' : document.sourceShipmentId ? 'PERMANENT_REDUCTION' : 'ACCEPTED_SHORTAGE';
+  const kind = document.shipmentAdjustmentKind === 'RECEIPT_SETTLEMENT' ? 'RECEIPT_SETTLEMENT' : document.sourceRejectedOrderId ? 'ORDER_REJECTION' : document.shipmentAdjustmentKind === 'FREIGHT' ? 'FREIGHT_CHANGE' : document.sourceShipmentId ? 'PERMANENT_REDUCTION' : 'ACCEPTED_SHORTAGE';
   return Buffer.from(JSON.stringify({ kind, documentId: document.id, storeId: document.storeId, supplierId: document.supplierId })).toString('base64url');
 }
 import { DatabaseService } from '../database/database.service.js';
@@ -29,7 +29,7 @@ export type AdjustmentDirection =
   | 'SUPPLIER_PAYABLE_INCREASE'
   | 'STORE_RECEIVABLE_DECREASE'
   | 'STORE_RECEIVABLE_INCREASE';
-export type AdjustmentType = 'RETURN_SHORTAGE' | 'PRICE_CHANGE' | 'ACCEPTED_SHORTAGE' | 'PERMANENT_REDUCTION' | 'FREIGHT_CHANGE' | 'ORDER_REJECTION';
+export type AdjustmentType = 'RECEIPT_SETTLEMENT' | 'RETURN_SHORTAGE' | 'PRICE_CHANGE' | 'ACCEPTED_SHORTAGE' | 'PERMANENT_REDUCTION' | 'FREIGHT_CHANGE' | 'ORDER_REJECTION';
 
 export type ListAdjustmentsInput = {
   storeId?: string;
@@ -243,7 +243,7 @@ export class AdjustmentsService {
       const remainingCredit = amount.isNegative() ? Decimal.max(0, amount.abs().minus(fundingRefund)) : new Decimal(0);
       const disposed = disposalItem?.disposal.status === DifferenceDisposalStatus.CONFIRMED || (amount.isNegative() && remainingCredit.isZero());
       const freight = document.shipmentAdjustmentKind === 'FREIGHT';
-      const type = document.sourceRejectedOrderId ? 'ORDER_REJECTION' as const : freight ? 'FREIGHT_CHANGE' as const : document.sourceShipmentId ? 'PERMANENT_REDUCTION' as const : 'ACCEPTED_SHORTAGE' as const;
+      const type = document.shipmentAdjustmentKind === 'RECEIPT_SETTLEMENT' ? 'RECEIPT_SETTLEMENT' as const : document.sourceRejectedOrderId ? 'ORDER_REJECTION' as const : freight ? 'FREIGHT_CHANGE' as const : document.sourceShipmentId ? 'PERMANENT_REDUCTION' as const : 'ACCEPTED_SHORTAGE' as const;
       const id = adjustmentDocumentViewId(document)!;
       return [{
         id, type, direction: side === 'STORE' ? (amount.isPositive() ? 'STORE_RECEIVABLE_INCREASE' as const : 'STORE_RECEIVABLE_DECREASE' as const) : (amount.isPositive() ? 'SUPPLIER_PAYABLE_INCREASE' as const : 'SUPPLIER_PAYABLE_DECREASE' as const),
@@ -555,8 +555,8 @@ function decodeAdjustmentId(id: string): { storeId: string; supplierId: string; 
       supplierId?: unknown;
     };
     if (
-      (parsed.kind === 'RETURN_SHORTAGE' || parsed.kind === 'PRICE_CHANGE' || parsed.kind === 'PRICE_DOCUMENT' || parsed.kind === 'ACCEPTED_SHORTAGE' || parsed.kind === 'PERMANENT_REDUCTION' || parsed.kind === 'FREIGHT_CHANGE' || parsed.kind === 'ORDER_REJECTION') &&
-      (parsed.kind === 'PRICE_DOCUMENT' || parsed.kind === 'ACCEPTED_SHORTAGE' || parsed.kind === 'PERMANENT_REDUCTION' || parsed.kind === 'FREIGHT_CHANGE' || parsed.kind === 'ORDER_REJECTION' ? typeof parsed.documentId === 'string' : parsed.kind === 'PRICE_CHANGE' ? typeof parsed.priceChangeId === 'string' : typeof parsed.returnId === 'string') &&
+      (parsed.kind === 'RETURN_SHORTAGE' || parsed.kind === 'PRICE_CHANGE' || parsed.kind === 'PRICE_DOCUMENT' || parsed.kind === 'ACCEPTED_SHORTAGE' || parsed.kind === 'RECEIPT_SETTLEMENT' || parsed.kind === 'PERMANENT_REDUCTION' || parsed.kind === 'FREIGHT_CHANGE' || parsed.kind === 'ORDER_REJECTION') &&
+      (parsed.kind === 'PRICE_DOCUMENT' || parsed.kind === 'ACCEPTED_SHORTAGE' || parsed.kind === 'RECEIPT_SETTLEMENT' || parsed.kind === 'PERMANENT_REDUCTION' || parsed.kind === 'FREIGHT_CHANGE' || parsed.kind === 'ORDER_REJECTION' ? typeof parsed.documentId === 'string' : parsed.kind === 'PRICE_CHANGE' ? typeof parsed.priceChangeId === 'string' : typeof parsed.returnId === 'string') &&
       typeof parsed.storeId === 'string' &&
       typeof parsed.supplierId === 'string'
     ) {

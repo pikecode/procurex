@@ -3,7 +3,7 @@ import { map } from 'rxjs';
 import type { AuthenticatedRequest } from '../auth/auth.guard.js';
 
 const costFields = new Set(['procurementFreightAmount','procurementPayableAmount','supplyTotalAmount', 'supplyGoodsAmount', 'supplyUnitPrice', 'supplyLineAmount', 'supplyPrice', 'supplyPriceSnapshot',
-  'purchaseSupplyPrice', 'purchaseSupplyUnitPrice', 'previousSupplyPrice', 'newSupplyPrice', 'profit']);
+  'purchaseSupplyPrice', 'purchaseSupplyUnitPrice', 'previousSupplyPrice', 'newSupplyPrice', 'supplyDelta', 'originalSupplyUnitPrice', 'profit']);
 
 export function storePriceView(value: unknown): unknown {
   if (value instanceof Date) return value;

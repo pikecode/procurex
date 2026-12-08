@@ -139,3 +139,39 @@ test('profit tab is limited to existing company permissions, never store or supp
   const company = page(request, { currentUser: () => ({ id: 'finance', roles: ['HQ_FINANCE'] }) });
   await company.onShow(); assert.equal(company.data.sections.some(row => row.id === 'profit'), true);
 });
+
+function ledgerPage(request, currentUser = () => ({ id: 'one', roles: ['STORE'], scope: { type: 'STORE', storeId: 's1' } })) {
+  let instance;
+  vm.runInNewContext(readFileSync('apps/miniprogram/pages/settlement-ledgers/index.js', 'utf8'), {
+    Page: definition => { instance = definition; }, wx: { redirectTo() {}, stopPullDownRefresh() {} },
+    require: path => path.includes('report-period') ? period : path.includes('store-view') ? view : { request, currentUser },
+  });
+  instance.setData = function(value) { Object.assign(this.data, value); };
+  instance.onLoad();
+  return instance;
+}
+
+test('ledger option failure prevents an unrestricted follow-up query', async () => {
+  const paths = [];
+  const instance = ledgerPage(async path => { paths.push(path); throw new Error('范围不可用'); });
+  await instance.onShow(); await instance.query();
+  assert.deepEqual(paths, ['/reports/options']); assert.equal(instance.data.error, '范围不可用');
+});
+
+test('ledger discards results after hiding or scope changes within the same account', async () => {
+  let user = { id: 'one', roles: ['STORE'], scope: { storeId: 's1' } }, resolve;
+  const instance = ledgerPage(async path => path === '/reports/options' ? { stores: [], suppliers: [] } : new Promise(done => { resolve = done; }), () => user);
+  const loading = instance.onShow(); await new Promise(done => setImmediate(done));
+  user = { ...user, scope: { storeId: 's2' } };
+  resolve([{ id: 'private-old-scope', orders: [] }]); await loading;
+  assert.equal(instance.data.rows.length, 0);
+  instance.onHide(); assert.equal(instance.data.selected, null); assert.equal(instance.data.optionsReady, false);
+});
+
+test('ledger validates date range and retains complete order details for independent filters', async () => {
+  const instance = ledgerPage(async path => path === '/reports/options' ? { stores: [], suppliers: [] } : [{ id: 'bill', cycle: 'MONTHLY', products: [{ productName: '菌子', categoryName: '菌类' }], orders: [{ id: 'a', provisional: false, hasException: false }, { id: 'b', provisional: true, hasException: true }] }]);
+  await instance.onShow(); instance.open({ currentTarget: { dataset: { id: 'bill' } } });
+  instance.orderFilter({ currentTarget: { dataset: { filter: 'exception' } } });
+  assert.deepEqual(Array.from(instance.data.orders, row => row.id), ['b']);
+  instance.setData({ from: 'invalid' }); await instance.query(); assert.ok(instance.data.error);
+});

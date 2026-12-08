@@ -4,6 +4,7 @@
     "document-no": "../document-no/index",
     "product-card": "../product-card/index",
     "evidence-files": "../evidence/index",
-    "order-prepayment": "../order-prepayment/index"
+    "order-prepayment": "../order-prepayment/index",
+    "order-price-history": "/components/order-price-history/index"
   }
 }

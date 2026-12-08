@@ -1,0 +1,14 @@
+<view wx:if="{{rows.length || error}}" class="history">
+  <button bindtap="toggle">结算价修改记录（{{rows.length}}）{{expanded ? '收起' : '展开'}}</button>
+  <view wx:if="{{expanded}}">
+    <text wx:if="{{error}}">{{error}}</text><button wx:if="{{error}}" bindtap="load">重新加载</button>
+    <view wx:for="{{rows}}" wx:key="id" class="record">
+      <text>{{item.time}} 北京时间 · {{item.actor.displayName}}</text><text>{{item.reason}}</text>
+      <view wx:for="{{item.changes}}" wx:for-item="change" wx:key="orderItemId">
+        <text>{{change.productName || '商品'}}</text>
+        <text wx:if="{{change.newSalesPrice !== undefined}}">门店结算价 ¥{{change.previousSalesPrice}} → ¥{{change.newSalesPrice}}；差额 ¥{{change.salesDelta}}</text>
+        <text wx:if="{{change.newSupplyPrice !== undefined}}">供货价 ¥{{change.previousSupplyPrice}} → ¥{{change.newSupplyPrice}}；差额 ¥{{change.supplyDelta}}</text>
+      </view>
+    </view>
+  </view>
+</view>

@@ -1,3 +1,4 @@
+import { changeCompletedOrderPrices } from '../../apps/api/src/supplier-orders/manual-order-prices.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { randomUUID } from 'node:crypto';
@@ -23,6 +24,9 @@ async function fixture(mode: Mode, run: (f: Awaited<ReturnType<typeof setup>>) =
     await db.userScope.deleteMany({ where: { user: { username: code } } });
     await db.fileObject.deleteMany({ where: { owner: { username: code } } });
     await db.adjustmentDocument.deleteMany({ where: { storeId: { in: ids } } });
+    await db.priceChangeAdjustment.deleteMany({ where: { orderItem: { supplierOrder: own } } });
+    await db.clearingItem.deleteMany({ where: { clearing: own } });
+    await db.clearingDocument.deleteMany({ where: own });
     await db.fundingAllocation.deleteMany({ where: own });
     await db.accountLedger.deleteMany({ where: { account: own } });
     await db.shipmentGapAllocation.deleteMany({ where: { shipmentItem: { shipment: { supplierOrder: own } } } });
@@ -600,4 +604,111 @@ test('concurrent receipt and withdrawal cannot both take effect',()=>fixture('CO
  assert.equal(results.filter(row=>row.status==='fulfilled').length,1);
  const persisted=await f.db.shipment.findUniqueOrThrow({where:{id:batch.id},include:{receipts:true}});
  assert.ok(persisted.withdrawnAt ? persisted.receipts.length===0 : persisted.receipts.length===1);
+}));
+
+
+for (const mode of ['COMPANY_TERM', 'SUPPLIER_TERM', 'STORED_VALUE', 'CREDIT'] as const) test(`explicit paid overdelivery ${mode} charges selected product only`, () => fixture(mode, async f => {
+  const batch = await f.ship([0, 1], '10.5');
+  await f.receive(batch, '10.5');
+  await f.act('confirm-receipt', { paidOverdeliveryItemIds: [f.order.items[0]!.id] });
+  const order = await f.current();
+  assert.equal(order.status, 'COMPLETED');
+  assert.equal(order.salesGoodsAmount.toString(), '205');
+  assert.equal(order.supplyGoodsAmount.toString(), '164');
+  const items = await f.db.orderItem.findMany({ where: { supplierOrderId: order.id } });
+  assert.equal(items.filter(item => item.paidOverdelivery).length, 1);
+  assert.ok(items.every(item => item.closedQuantity.eq(0)));
+}));
+
+test('paid overdelivery rejects invalid choices and creates a difference instead of changing frozen bills', () => fixture('COMPANY_TERM', async f => {
+  const batch = await f.ship([0, 1], '10.5');
+  await f.receive(batch, '10.5');
+  for (const ids of [[f.order.items[0]!.id, f.order.items[0]!.id], [randomUUID()]]) {
+    await assert.rejects(f.act('confirm-receipt', { paidOverdeliveryItemIds: ids }), /请选择本订单实际超收/);
+  }
+  await f.db.settlementItemSnapshot.create({ data: { settlementItemId: randomUUID(), supplierOrderId: f.order.id, kind: 'STORE_RECEIVABLE', goodsAmount: '200', freightAmount: '0', totalAmount: '200', sourceVersion: (await f.current()).version } });
+  await f.act('confirm-receipt', { paidOverdeliveryItemIds: [f.order.items[0]!.id] });
+  assert.equal(await f.db.orderItem.count({ where: { supplierOrderId: f.order.id, paidOverdelivery: true } }), 1);
+  const difference = await f.db.adjustmentDocument.findFirstOrThrow({ where: { supplierOrderId: f.order.id, side: 'STORE', shipmentAdjustmentKind: 'RECEIPT_SETTLEMENT' } });
+  assert.equal(difference.amount.toString(), '5');
+  assert.equal((await f.db.settlementItemSnapshot.findFirstOrThrow({ where: { supplierOrderId: f.order.id } })).goodsAmount.toString(), '200');
+}));
+
+
+test('paid overdelivery cannot opt in a product with no actual surplus', () => fixture('COMPANY_TERM', async f => {
+  const batch = await f.ship([0, 1], '10'); await f.receive(batch, '10');
+  await assert.rejects(f.act('confirm-receipt', { paidOverdeliveryItemIds: [f.order.items[0]!.id] }), /请选择本订单实际超收/);
+  await f.act('confirm-receipt'); assert.equal((await f.current()).salesGoodsAmount.toString(), '200');
+}));
+
+
+for (const mode of ['COMPANY_TERM', 'SUPPLIER_TERM', 'STORED_VALUE', 'CREDIT'] as const) test(`manual completed price ${mode} reconciles changes and retains original prices`, () => fixture(mode, async f => {
+  const batch = await f.ship([0, 1]); await f.receive(batch); await f.act('confirm-receipt');
+  const update = async (salesPrice: string, supplyPrice: string) => {
+    const order = await f.current();
+    return f.db.$transaction(tx => changeCompletedOrderPrices(tx, order.id, { expectedVersion: order.version, reason: '结账核价', items: [{ orderItemId: f.order.items[0]!.id, salesPrice, supplyPrice }] }));
+  };
+  await update('12', '9');
+  assert.equal((await f.current()).salesGoodsAmount.toString(), '220');
+  assert.equal((await f.current()).supplyGoodsAmount.toString(), '170');
+  await update('9', '7');
+  assert.equal((await f.current()).salesGoodsAmount.toString(), '190');
+  const item = await f.db.orderItem.findUniqueOrThrow({ where: { id: f.order.items[0]!.id } });
+  assert.equal(item.originalSalesUnitPrice?.toString(), '10'); assert.equal(item.originalSupplyUnitPrice?.toString(), '8');
+  assert.equal((await f.current()).status, 'COMPLETED');
+  const account = await f.db.storeAccount.findUniqueOrThrow({ where: { storeId: f.store.id } });
+  if (mode === 'STORED_VALUE') assert.equal(account.balance.toString(), '810');
+  if (mode === 'CREDIT') assert.equal(account.creditUsed.toString(), '190');
+  assert.equal(await f.db.priceChangeAdjustment.count({ where: { supplierOrderId: f.order.id } }), 2);
+}));
+
+test('manual price leaves frozen bill intact and records signed differences', () => fixture('COMPANY_TERM', async f => {
+  const batch = await f.ship([0, 1]); await f.receive(batch); await f.act('confirm-receipt');
+  for (const [kind, amount] of [['STORE_RECEIVABLE', '200'], ['SUPPLIER_PAYABLE', '160']]) await f.db.settlementItemSnapshot.create({ data: { settlementItemId: randomUUID(), supplierOrderId: f.order.id, kind: kind!, goodsAmount: amount!, freightAmount: '0', totalAmount: amount!, sourceVersion: (await f.current()).version } });
+  const order = await f.current(); await f.db.$transaction(tx => changeCompletedOrderPrices(tx, order.id, { expectedVersion: order.version, reason: '议价', items: [{ orderItemId: f.order.items[0]!.id, salesPrice: '9', supplyPrice: '7' }] }));
+  const docs = await f.db.adjustmentDocument.findMany({ where: { supplierOrderId: order.id } });
+  assert.equal(docs.length, 2); assert.ok(docs.every(document => document.amount.eq(-10)));
+  assert.equal((await f.db.settlementItemSnapshot.findFirstOrThrow({ where: { supplierOrderId: order.id, kind: 'STORE_RECEIVABLE' } })).goodsAmount.toString(), '200');
+}));
+
+test('manual price rolls back on insufficient balance and rejects stale, old and cash orders', () => fixture('STORED_VALUE', async f => {
+  const batch = await f.ship([0, 1]); await f.receive(batch); await f.act('confirm-receipt');
+  await f.db.storeAccount.update({ where: { storeId: f.store.id }, data: { balance: 0 } });
+  const order = await f.current();
+  const update = (version = order.version) => f.db.$transaction(tx => changeCompletedOrderPrices(tx, order.id, { expectedVersion: version, reason: '核价', items: [{ orderItemId: f.order.items[0]!.id, salesPrice: '11' }] }));
+  await assert.rejects(update(), /储值不足/); assert.equal((await f.current()).salesGoodsAmount.toString(), '200');
+  assert.equal(await f.db.priceChangeAdjustment.count({ where: { supplierOrderId: order.id } }), 0);
+  await assert.rejects(update(order.version - 1), /订单已变化/);
+  await f.db.supplierOrder.update({ where: { id: order.id }, data: { completedAt: new Date(Date.now() - 31 * 86400000) } });
+  await assert.rejects(update(), /30天/);
+  await f.db.supplierOrder.update({ where: { id: order.id }, data: { completedAt: new Date(), settlementMode: 'COMPANY_TERM', settlementCycleSnapshot: 'IMMEDIATE' } });
+  await assert.rejects(update(), /现结/);
+}));
+
+
+test('manual price discount below cleared credit creates a separate return without rewriting clearing history', () => fixture('CREDIT', async f => {
+  const batch = await f.ship([0, 1]); await f.receive(batch); await f.act('confirm-receipt');
+  const funding = await f.db.fundingAllocation.findFirstOrThrow({ where: { supplierOrderId: f.order.id } });
+  const clearing = await f.db.clearingDocument.create({ data: { clearingNo: randomUUID(), storeId: f.store.id, businessDate: new Date(), amount: '200', items: { create: { fundingAllocationId: funding.id, sourceVersion: funding.version, amount: '200' } } } });
+  await f.db.fundingAllocation.update({ where: { id: funding.id }, data: { netPaid: '200', creditOutstanding: 0, active: false } });
+  await f.db.storeAccount.update({ where: { storeId: f.store.id }, data: { creditUsed: 0 } });
+  const before = await f.db.clearingItem.findMany({ where: { clearingId: clearing.id } });
+  const order = await f.current();
+  await f.db.$transaction(tx => changeCompletedOrderPrices(tx, order.id, { expectedVersion: order.version, reason: '已清挂账降价', items: [{ orderItemId: f.order.items[0]!.id, salesPrice: '8' }] }));
+  assert.deepEqual(await f.db.clearingItem.findMany({ where: { clearingId: clearing.id } }), before);
+  const adjustment = await f.db.adjustmentDocument.findFirstOrThrow({ where: { supplierOrderId: order.id, side: 'STORE' } });
+  assert.equal(adjustment.amount.toString(), '-20');
+  assert.equal((await f.db.fundingAllocation.findUniqueOrThrow({ where: { id: funding.id } })).netPaid.toString(), '200');
+  assert.equal((await f.db.storeAccount.findUniqueOrThrow({ where: { storeId: f.store.id } })).creditUsed.toString(), '0');
+}));
+
+
+for (const mode of ['STORED_VALUE', 'CREDIT'] as const) test(`net-zero batch repricing ${mode} does not require temporary extra funds`, () => fixture(mode, async f => {
+  const batch = await f.ship([0, 1]); await f.receive(batch); await f.act('confirm-receipt');
+  await f.db.storeAccount.update({ where: { storeId: f.store.id }, data: mode === 'STORED_VALUE' ? { balance: 0 } : { creditLimit: '200' } });
+  const order = await f.current();
+  await f.db.$transaction(tx => changeCompletedOrderPrices(tx, order.id, { expectedVersion: order.version, reason: '两商品价格互调，净额不变', items: [{ orderItemId: f.order.items[0]!.id, salesPrice: '12' }, { orderItemId: f.order.items[1]!.id, salesPrice: '8' }] }));
+  assert.equal((await f.current()).salesGoodsAmount.toString(), '200');
+  const account = await f.db.storeAccount.findUniqueOrThrow({ where: { storeId: f.store.id } });
+  assert.equal(mode === 'CREDIT' ? account.creditUsed.toString() : account.balance.toString(), mode === 'CREDIT' ? '200' : '0');
 }));

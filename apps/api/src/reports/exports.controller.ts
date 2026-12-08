@@ -22,7 +22,7 @@ export class ExportsController {
     const type = body.reportType;
     if (type !== 'order-amounts' && type !== 'product-quantities' && type !== 'profit') throw new BadRequestException({ code: 'INVALID_REPORT_TYPE', message: 'Unsupported reportType' });
     const roles = request.auth!.user.roles;
-    if (type === 'profit' && !roles.some((role) => ['ADMIN', 'HQ_FINANCE', 'PURCHASER', 'GENERAL_MANAGER', 'REGION_FINANCE'].includes(role))) throw new ForbiddenException();
+    if (type === 'profit' && !roles.some((role) => ['ADMIN', 'HQ_FINANCE', 'PURCHASER', 'GENERAL_MANAGER'].includes(role))) throw new ForbiddenException();
     const filters = applyScope(parseFilters((body.filters ?? {}) as Record<string, unknown>, type === 'product-quantities'), request);
     return this.reports.createExport(request.auth!.user.id, request.auth!.user.scope, type, filters);
   }

@@ -78,12 +78,12 @@ export class NotificationsService {
       where = { supplierId: scope.supplierId };
     } else return [];
     const ids = [...new Set(rows.map(row => notificationOrderId(row.payload)).filter((id): id is string => !!id))];
-    if (!ids.length) return [];
-    const orders = await this.database.client.supplierOrder.findMany({
-      where: { ...where, id: { in: ids } }, select: { id: true },
-    });
-    const allowed = new Set(orders.map(order => order.id));
-    return rows.filter(row => allowed.has(notificationOrderId(row.payload) ?? ''));
+    const requestIds = [...new Set(rows.map(row => notificationRequestId(row.payload)).filter((id): id is string => !!id))];
+    const orders = ids.length ? await this.database.client.supplierOrder.findMany({ where: { ...where, id: { in: ids } }, select: { id: true } }) : [];
+    // A pending request has no supplier order yet; authorize it by its current store scope.
+    const requests = requestIds.length && scope?.type !== 'SUPPLIER' ? await this.database.client.purchaseRequest.findMany({ where: { storeId: 'storeId' in where ? where.storeId : undefined, id: { in: requestIds } }, select: { id: true } }) : [];
+    const allowed = new Set(orders.map(order => order.id)), allowedRequests = new Set(requests.map(row => row.id));
+    return rows.filter(row => allowed.has(notificationOrderId(row.payload) ?? '') || allowedRequests.has(notificationRequestId(row.payload) ?? ''));
   }
 }
 
@@ -113,4 +113,10 @@ function notificationView(row: {
     readAt: row.readAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),
   };
+}
+
+function notificationRequestId(payload: unknown): string | undefined {
+  if (!payload || typeof payload !== 'object' || !('purchaseRequestId' in payload)) return undefined;
+  const id = payload.purchaseRequestId;
+  return typeof id === 'string' && /^[0-9a-f-]{36}$/i.test(id) ? id.toLowerCase() : undefined;
 }

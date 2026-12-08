@@ -1,3 +1,4 @@
+<wechat-subscribe />
 <template name="confirmationFunds">
   <view class="confirmation-funds">
     <view class="funds-heading"><text>资金核验</text><button wx:if="{{!isFailure}}" class="funds-refresh" size="mini" bindtap="refreshConfirmationFunding" disabled="{{fundingLoading || savingRequest || confirming}}">{{fundingLoading ? '核验中' : '重新核验'}}</button></view>
@@ -35,8 +36,8 @@
   <block wx:if="{{activeView === 'tasks'}}">
     <view class="procurement-tabs sticky-bar"><view class="procurement-tab {{taskType === 'payments' ? 'selected' : ''}}" data-type="payments" bindtap="changeTaskType"><text class="task-count">{{loading || error ? '—' : paymentTasks.length}}</text><text>采购付款</text></view>
       <view class="procurement-tab {{taskType === 'requests' ? 'selected' : ''}}" data-type="requests" bindtap="changeTaskType"><text class="task-count {{loading || error || !procurementTasks.length ? 'is-empty' : ''}}">{{loading || error ? '—' : procurementTasks.length}}</text><text>下货单确认</text></view>
-      <view class="procurement-tab {{taskType === 'rejections' ? 'selected' : ''}}" data-type="rejections" bindtap="changeTaskType"><text class="task-count {{loading || error || !rejectionTodos.length ? 'is-empty' : ''}}">{{loading || error ? '—' : rejectionTodos.length}}</text><text>拒单改派</text></view>
-      <view class="procurement-tab {{taskType === 'freight' ? 'selected' : ''}}" data-type="freight" bindtap="changeTaskType"><text class="task-count {{loading || error || !pendingFreight.length ? 'is-empty' : ''}}">{{loading || error ? '—' : pendingFreight.length}}</text><text>运费审核</text></view>
+      <view wx:if="{{canReallocate}}" class="procurement-tab {{taskType === 'rejections' ? 'selected' : ''}}" data-type="rejections" bindtap="changeTaskType"><text class="task-count {{loading || error || !rejectionTodos.length ? 'is-empty' : ''}}">{{loading || error ? '—' : rejectionTodos.length}}</text><text>拒单改派</text></view>
+      <view wx:if="{{canReallocate}}" class="procurement-tab {{taskType === 'freight' ? 'selected' : ''}}" data-type="freight" bindtap="changeTaskType"><text class="task-count {{loading || error || !pendingFreight.length ? 'is-empty' : ''}}">{{loading || error ? '—' : pendingFreight.length}}</text><text>运费审核</text></view>
     </view>
     <view class="procurement-list">
       <view class="procurement-list-title">{{taskType === 'payments' ? '待采购付款订单' : taskType === 'requests' ? '待确认下货单' : taskType === 'rejections' ? '待改派订单' : '待审核运费'}}<text wx:if="{{taskType === 'requests'}}" class="returned-record-link" bindtap="showReturnedRequests">已退回门店 ›</text></view>
@@ -121,7 +122,7 @@
         <view class="generated-orders-title"><text class="card-title">{{activeView === 'rejections' && rejectedOrderId ? '被拒的供应商订单' : '采购确认后生成的供应商订单'}}</text><text class="generated-orders-caption">下货单按供应商拆分，每张订单单独跟进</text></view>
         <text class="order-count" wx:if="{{!rejectedOrderId}}">{{selectedRequest.supplierOrders.length}} 张</text>
       </view>
-      <view class="price-details-control"><text>供应商价格明细</text><switch aria-label="显示供应商价格明细" checked="{{showPriceDetails}}" bindchange="togglePriceDetails" color="#167e5a" /></view>
+      <view wx:if="{{canReallocate}}" class="price-details-control"><text>供应商价格明细</text><switch aria-label="显示供应商价格明细" checked="{{showPriceDetails}}" bindchange="togglePriceDetails" color="#167e5a" /></view>
       <view wx:for="{{selectedRequest.supplierOrders}}" wx:key="id" class="generated-order-card" wx:if="{{activeView !== 'rejections' || !rejectedOrderId || item.id === rejectedOrderId}}">
         <order-prepayment order-id="{{item.id}}" bind:changed="prepaymentChanged" />
         <view class="supplier-order-toggle pressable" data-id="{{item.id}}" bindtap="toggleSupplierOrder">
@@ -135,7 +136,7 @@
           <view wx:for="{{item.items}}" wx:for-item="product" wx:key="id" class="generated-order-product-block">
             <product-card product="{{product}}" variant="compact" bind:retryimage="retryProductImage"><view class="generated-order-product"><text>{{product.productName}}</text><text>¥{{labels.money(product.salesLineAmount)}}</text></view>
               <view class="generated-order-product-meta"><text>{{product.quantity}} {{product.unitName || product.unitSnapshot.salesUnitName || ''}}</text><text>销售价格 ¥{{labels.money(product.salesUnitPrice)}} / {{product.unitName || product.unitSnapshot.salesUnitName || ''}}</text></view>
-              <view class="generated-order-product-meta" wx:if="{{showPriceDetails}}"><text>供应商价格 ¥{{labels.money(product.supplyUnitPrice)}}</text><text>供应商金额 ¥{{labels.money(product.supplyLineAmount)}}</text></view>
+              <view class="generated-order-product-meta" wx:if="{{showPriceDetails && canReallocate}}"><text>供应商价格 ¥{{labels.money(product.supplyUnitPrice)}}</text><text>供应商金额 ¥{{labels.money(product.supplyLineAmount)}}</text></view>
             </product-card>
           </view>
           <view class="error-banner" wx:if="{{item.itemsError}}"><text>{{item.itemsError}}</text><button class="ghost" bindtap="loadRequestDetail" disabled="{{detailing || confirming || reallocating || recovering || pendingCommand}}">重试</button></view>
@@ -212,18 +213,18 @@
   <view class="sheet-mask" wx:if="{{editingRequest && editCartOpen}}" bindtap="toggleEditCart"><view class="request-cart-sheet" catchtap="keepEditCartOpen"><view class="section-head"><text class="card-title">下货清单 · {{editItems.length}} 种</text><button class="ghost" bindtap="toggleEditCart">关闭</button></view><scroll-view scroll-y><view class="request-cart-line" wx:for="{{editItems}}" wx:key="productId"><view><text>{{item.productName}}</text><text class="muted">{{item.quantity}} {{item.unitName}} · {{item.supplierIndex >= 0 ? item.suppliers[item.supplierIndex].supplierName : '请选择有效供应商'}}</text></view><button class="ghost" data-id="{{item.productId}}" bindtap="removeEditCartItem">移除</button></view></scroll-view><view class="request-cart-total">预估 ¥{{labels.money(editEstimatedAmount)}}</view></view></view>
 
   <view class="card" wx:if="{{(activeView === 'orders' || activeView === 'rejections') && requestId && selectedRequest && !editingRequest && (!selectedRequest.supplierOrders.length || selectedRequest.canGenerateRemaining || showOriginalRequest)}}">
-    <view class="product-list-toolbar"><text class="card-title">{{selectedRequest.canGenerateRemaining ? '待生成订单的商品' : '原下货单清单'}}</text><view class="price-details-control"><text>价格明细</text><switch aria-label="显示价格明细" checked="{{showPriceDetails}}" bindchange="togglePriceDetails" color="#167e5a" /></view></view>
-    <view class="procurement-summary"><text>{{selectedRequest.items.length}} 种商品</text><text wx:if="{{showPriceDetails}}">供应商金额 ¥{{labels.money(selectedRequest.supplyGoodsAmount)}}</text></view>
+    <view class="product-list-toolbar"><text class="card-title">{{selectedRequest.canGenerateRemaining ? '待生成订单的商品' : '原下货单清单'}}</text><view wx:if="{{canReallocate}}" class="price-details-control"><text>价格明细</text><switch aria-label="显示价格明细" checked="{{showPriceDetails}}" bindchange="togglePriceDetails" color="#167e5a" /></view></view>
+    <view class="procurement-summary"><text>{{selectedRequest.items.length}} 种商品</text><text wx:if="{{showPriceDetails && canReallocate}}">供应商金额 ¥{{labels.money(selectedRequest.supplyGoodsAmount)}}</text></view>
     <view class="list">
       <view class="assignment-caption" wx:if="{{assignmentGroups.length}}">供货分组 · {{assignmentGroups.length}} 家供应商</view>
       <view class="assignment-group" wx:for="{{assignmentGroups}}" wx:key="supplierId" wx:for-item="group">
         <view class="assignment-group-heading"><text>{{group.supplierName}}</text><text class="muted">{{group.itemCount}} 种商品</text></view>
         <view class="assignment-settlement" wx:if="{{group.settlementLabel}}"><text>{{group.settlementLabel}}</text><text>销售金额 ¥{{labels.money(group.salesAmount)}}</text></view>
-        <view class="assignment-group-totals" wx:if="{{showPriceDetails}}"><text>销售金额 ¥{{labels.money(group.salesAmount)}}</text><text>供应商金额 ¥{{labels.money(group.supplyAmount)}}</text></view>
+        <view class="assignment-group-totals" wx:if="{{showPriceDetails && canReallocate}}"><text>销售金额 ¥{{labels.money(group.salesAmount)}}</text><text>供应商金额 ¥{{labels.money(group.supplyAmount)}}</text></view>
         <view wx:for="{{group.items}}" wx:key="id" class="row assignment-product">
           <product-card product="{{item}}" bind:retryimage="retryProductImage"><view class="row-title assignment-product-heading"><text>{{item.productName}}</text></view>
           <view class="product-line-summary"><text class="product-quantity">订货 {{item.quantity}} {{item.unitName || item.unitSnapshot.salesUnitName || ''}}</text><text class="product-line-amount">¥{{labels.money(item.salesLineAmount)}}</text></view>
-          <view class="assignment-price-grid" wx:if="{{showPriceDetails}}">
+          <view class="assignment-price-grid" wx:if="{{showPriceDetails && canReallocate}}">
             <view><text class="price-label">销售价格</text><text class="price-value">¥{{labels.money(item.salesUnitPrice)}}<text class="price-unit"> / {{item.unitName || item.unitSnapshot.salesUnitName || ''}}</text></text></view>
             <view><text class="price-label">供应商价格</text><text class="price-value">¥{{labels.money(item.supplyUnitPrice)}}<text class="price-unit"> / {{item.unitName || item.unitSnapshot.salesUnitName || ''}}</text></text></view>
             <view><text class="price-label">销售金额</text><text class="price-value amount-value">¥{{labels.money(item.salesLineAmount)}}</text></view>
@@ -235,7 +236,7 @@
       <view wx:if="{{!assignmentItems.length}}" wx:for="{{selectedRequest.items}}" wx:key="id" class="row procurement-product-row">
         <product-card product="{{item}}" bind:retryimage="retryProductImage"><view class="row-title"><text>{{item.productName || '商品'}}</text></view>
         <view class="product-line-summary"><text class="product-quantity">订货 {{item.quantity}} {{item.unitName || item.unitSnapshot.salesUnitName || ''}}</text><text class="product-line-amount">¥{{labels.money(item.salesLineAmount)}}</text></view>
-        <view class="assignment-price-grid" wx:if="{{showPriceDetails}}">
+        <view class="assignment-price-grid" wx:if="{{showPriceDetails && canReallocate}}">
           <view><text class="price-label">销售价格</text><text class="price-value">¥{{labels.money(item.salesUnitPrice)}}<text class="price-unit"> / {{item.unitName || item.unitSnapshot.salesUnitName || ''}}</text></text></view>
           <view><text class="price-label">供应商价格</text><text class="price-value">¥{{labels.money(item.supplyUnitPrice)}}<text class="price-unit"> / {{item.unitName || item.unitSnapshot.salesUnitName || ''}}</text></text></view>
           <view><text class="price-label">销售金额</text><text class="price-value amount-value">¥{{labels.money(item.salesLineAmount)}}</text></view>

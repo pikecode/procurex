@@ -165,7 +165,7 @@ test('catalog endpoints create and archive basic product data', async () => {
       assert.equal(invalid.status, 400);
     }
     for (const optionalSku of [undefined, null, '   ']) {
-      const optional = await fetch(`${baseUrl}/products`, { method: 'POST', headers, body: JSON.stringify({ ...input, sku: optionalSku, defaultSalesPrice: '0' }) });
+      const optional = await fetch(`${baseUrl}/products`, { method: 'POST', headers, body: JSON.stringify({ ...input, name: `${input.name}-${optionalSku === undefined ? 'omitted' : optionalSku === null ? 'null' : 'blank'}`, sku: optionalSku, defaultSalesPrice: '0' }) });
       assert.equal(optional.status, 201);
       const { data } = await optional.json() as { data: { id: string; sku: string | null; defaultSalesPrice: string; version: number } };
       assert.equal(data.sku, null);

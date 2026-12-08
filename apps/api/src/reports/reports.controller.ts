@@ -88,7 +88,7 @@ export class ReportsController {
 
   @Get('profit')
   @AllowAssignedStores()
-  @RequireRoles('ADMIN', 'HQ_FINANCE', 'PURCHASER', 'GENERAL_MANAGER', 'REGION_FINANCE')
+  @RequireRoles('ADMIN', 'HQ_FINANCE', 'PURCHASER', 'GENERAL_MANAGER')
   profit(@Query() query: Record<string, unknown>, @Req() request?: AuthenticatedRequest) {
     if (query.dateBasis !== undefined && !['completedAt', 'firstShippedAt'].includes(query.dateBasis as string)) {
       throw new BadRequestException({ code: 'INVALID_REPORT_DATE_BASIS', message: 'dateBasis must be completedAt or firstShippedAt' });

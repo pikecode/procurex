@@ -72,9 +72,10 @@ export function remainingNormalShipmentQuantity(item: {
 }
 
 /** Financial quantity includes explicitly accepted transport loss; inventory remains actual received. */
-export function settledReceiptQuantity(item: { receivedQuantity: Decimal.Value; normalLossQuantity?: Decimal.Value; quantity?: Decimal.Value }): Decimal {
+export function settledReceiptQuantity(item: { receivedQuantity: Decimal.Value; normalLossQuantity?: Decimal.Value; quantity?: Decimal.Value; paidOverdelivery?: boolean; freeOverdeliveryQuantity?: Decimal.Value; settlementQuantitySnapshot?: Decimal.Value | null }): Decimal {
+  if (item.settlementQuantitySnapshot != null) return new Decimal(item.settlementQuantitySnapshot);
   const actual = new Decimal(item.receivedQuantity).plus(item.normalLossQuantity ?? 0);
-  return item.quantity === undefined ? actual : Decimal.min(actual, item.quantity);
+  return item.quantity === undefined ? actual : Decimal.min(actual, new Decimal(item.quantity).plus(item.paidOverdelivery ? item.freeOverdeliveryQuantity ?? 0 : 0));
 }
 
 

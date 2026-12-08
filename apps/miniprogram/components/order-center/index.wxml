@@ -51,7 +51,18 @@
       <view class="receipt-notice" wx:if="{{receiptNotice && receiptNotice.supplierOrderId === selected.id && !selected.canFinalize && selected.status !== 'COMPLETED'}}">{{receiptNotice.detail}}</view>
       <view class="receipt-notice" wx:if="{{selected.status === 'REJECTED'}}">供应商已拒单，等待采购调整。{{selected.rejectedReason ? '原因：' + selected.rejectedReason : ''}}</view>
       <view class="finalize-reminder" wx:if="{{canReceive && selected.canFinalize}}"><view><text>还差一步：确认整单完成</text><text>{{selected.shipments.length}} 批收货均已核对，确认后完成订单并生成最终结算数据</text></view></view>
+      <view class="band detail-panel" wx:if="{{canReceive && selected.canFinalize && selected.hasFreeOverdelivery}}">
+        <text class="title">超发结算</text>
+        <text class="meta">默认超发免费。仅勾选需要付费的商品，按确认数量结算。</text>
+        <checkbox-group bindchange="choosePaidOverdelivery">
+          <label class="row" wx:for="{{selected.items}}" wx:key="id" wx:if="{{item.canChoosePaidOverdelivery}}">
+            <text>{{item.productName}} · 实收 {{labels.quantity(item.receivedQuantity)}}</text>
+            <checkbox value="{{item.id}}" checked="{{item.paidOverdeliverySelected}}" disabled="{{deliveryBusy || pendingDelivery}}" color="#167e5a" />
+          </label>
+        </checkbox-group>
+      </view>
       <view class="delivery-error" wx:if="{{deliveryError}}">{{deliveryError}}</view>
+      <order-price-history order-id="{{selected.id}}" />
       <view class="detail-tabs">
         <view class="detail-tab {{detailTab === 'products' ? 'tab-active' : ''}}" data-tab="products" bindtap="chooseDetailTab">商品<text>{{selected.items.length}}</text></view>
         <view class="detail-tab {{detailTab === 'shipments' ? 'tab-active' : ''}}" data-tab="shipments" bindtap="chooseDetailTab">{{mode === 'store' ? '收货' : '发货'}}<text>{{selected.shipments.length}}</text></view>
@@ -59,8 +70,8 @@
       </view>
 
       <view class="band detail-panel" wx:if="{{detailTab === 'products'}}">
-        <view class="section-heading"><text class="title">商品明细</text><view class="price-switch" wx:if="{{mode === 'purchaser'}}"><text>供应商价格</text><switch checked="{{showPrices}}" bindchange="prices" color="#167e5a" /></view></view>
-        <view class="product" wx:for="{{selected.items}}" wx:key="id"><product-card product="{{item}}" variant="compact" bind:retryimage="retryImage"><view class="row"><text class="product-name">{{item.productName}}</text><text class="money">¥{{labels.money(item.salesLineAmount)}}</text></view><text class="meta">订货单价 ¥{{labels.money(item.salesUnitPrice)}} / {{item.unitName || item.unitSnapshot.salesUnitName || ''}}</text><text class="meta">订购 {{labels.quantity(item.quantity)}} · 已发 {{labels.quantity(item.shippedQuantity)}} · 实收 {{labels.quantity(item.receivedQuantity)}}</text><text class="meta">正常损耗 {{labels.quantity(item.normalLossQuantity || 0)}} · {{selected.status === 'COMPLETED' ? '结算' : '暂计结算'}} {{labels.quantity(item.settlementQuantity)}}<text wx:if="{{item.freeOverdeliveryQuantity > 0}}"> · 超发免费 {{labels.quantity(item.freeOverdeliveryQuantity)}}</text></text><text class="meta" wx:if="{{showPrices && mode === 'purchaser'}}">供应商价格 ¥{{labels.money(item.supplyUnitPrice)}} · 金额 ¥{{labels.money(item.supplyLineAmount)}}</text></product-card></view>
+        <view class="section-heading"><text class="title">商品明细</text><view class="price-switch" wx:if="{{mode === 'purchaser' && canReallocate}}"><text>供应商价格</text><switch checked="{{showPrices}}" bindchange="prices" color="#167e5a" /></view></view>
+        <view class="product" wx:for="{{selected.items}}" wx:key="id"><product-card product="{{item}}" variant="compact" bind:retryimage="retryImage"><view class="row"><text class="product-name">{{item.productName}}</text><text class="money">¥{{labels.money(item.salesLineAmount)}}</text></view><text class="meta">订货单价 ¥{{labels.money(item.salesUnitPrice)}} / {{item.unitName || item.unitSnapshot.salesUnitName || ''}}</text><text class="meta">订购 {{labels.quantity(item.quantity)}} · 已发 {{labels.quantity(item.shippedQuantity)}} · 实收 {{labels.quantity(item.receivedQuantity)}}</text><text class="meta">正常损耗 {{labels.quantity(item.normalLossQuantity || 0)}} · {{selected.status === 'COMPLETED' ? '结算' : '暂计结算'}} {{labels.quantity(item.settlementQuantity)}}<text wx:if="{{item.freeOverdeliveryQuantity > 0}}"> · {{item.paidOverdelivery ? '超发付费' : '超发免费'}} {{labels.quantity(item.paidOverdelivery ? item.paidOverdeliveryQuantity : item.freeOverdeliveryQuantity)}}</text></text><text class="meta" wx:if="{{showPrices && mode === 'purchaser'}}">供应商价格 ¥{{labels.money(item.supplyUnitPrice)}} · 金额 ¥{{labels.money(item.supplyLineAmount)}}</text></product-card></view>
       </view>
 
       <view class="band detail-panel" wx:if="{{detailTab === 'shipments'}}">

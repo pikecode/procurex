@@ -1,3 +1,4 @@
+import { SaleScheduleEditor } from '../components/SaleScheduleEditor';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, App, Button, Empty, Form, Image, Input, InputNumber, Modal, Segmented, Select, Switch, Table, Tag, Tooltip, TreeSelect } from 'antd';
 import { ChevronRight, Pencil, Trash2, ImageOff, Image as ImageIcon, LoaderCircle, Plus, RefreshCw, Search } from 'lucide-react';
@@ -10,7 +11,7 @@ import { useRows } from '../lib/useRows';
 import { positiveIntegerRule } from '../lib/catalogTypes';
 const referencePrice = (value: string | null) => value ?? '—';
 
-interface Product { id: string; name: string; sku: string | null; version: number; categoryId: string; baseUnitId: string; brandId: string | null; brand: string | null; defaultSalesPrice: string | null; minOrderQty: string; orderMultiple: string; isActive: boolean; imageFileId: string | null; purchaseUnitConversion: { purchaseUnitId: string; salesUnitsPerPurchaseUnit: string } | null }
+interface Product { saleSchedule?: unknown; id: string; name: string; sku: string | null; version: number; categoryId: string; baseUnitId: string; brandId: string | null; brand: string | null; defaultSalesPrice: string | null; minOrderQty: string; orderMultiple: string; isActive: boolean; imageFileId: string | null; purchaseUnitConversion: { purchaseUnitId: string; salesUnitsPerPurchaseUnit: string } | null }
 interface Named { id: string; name: string }
 interface Category extends Named { parentId: string | null }
 function ProductImage({ id }: { id: string | null }) {
@@ -34,6 +35,7 @@ export default function Products({ user }: { user: User }) {
   const [selectedProducts,setSelectedProducts]=useState<string[]>([]),[batchMode,setBatchMode]=useState<'category'|'templates'|null>(null),[batchCategory,setBatchCategory]=useState<string>(),[batchTemplates,setBatchTemplates]=useState<string[]>([]),[batchSupplier,setBatchSupplier]=useState<string>(),[batchPrice,setBatchPrice]=useState(''),[batchError,setBatchError]=useState(''),[batchBusy,setBatchBusy]=useState(false),[batchPreview,setBatchPreview]=useState<{templateId:string;added:number;skipped:number}[]>();
   const [associations,setAssociations]=useState<{productId:string;productName:string;templateId:string;templateName:string;suppliers:{id:string;name:string;primary:boolean}[]}[]>([]),[associationError,setAssociationError]=useState(''),[associationLoading,setAssociationLoading]=useState(false);
   useEffect(()=>{const controller=new AbortController();setAssociations([]);setAssociationError('');if(batchMode!=='templates')return;setAssociationLoading(true);void(async()=>{try{const rows:typeof associations=[];for(let i=0;i<selectedProducts.length;i+=5){rows.push(...(await Promise.all(selectedProducts.slice(i,i+5).map(id=>request<typeof associations>(`/products/${id}/template-associations`,{signal:controller.signal})))).flat());if(controller.signal.aborted)return;}setAssociations(rows);}catch(e){if(!controller.signal.aborted)setAssociationError((e as Error).message);}finally{if(!controller.signal.aborted)setAssociationLoading(false);}})();return()=>controller.abort();},[batchMode,selectedProducts]);
+  const [scheduleProducts, setScheduleProducts] = useState<Product[]>();
   const batchLock=useRef(false);
   async function saveBatch(preview=false){
     if(batchLock.current)return;batchLock.current=true;setBatchBusy(true);setBatchError('');
@@ -173,6 +175,7 @@ const useNarrow = () => { const [narrow, setNarrow] = useState(() => typeof wind
             <span className="product-scope">{activeCategoryName ? `分类：${activeCategoryName}` : `全部 ${data.rows.length} 个商品`}</span>
             <Tooltip title="刷新列表"><Button aria-label="刷新列表" icon={<RefreshCw size={16} />} onClick={() => { data.reload(); categories.reload(); }} loading={data.loading} /></Tooltip>
             {writable && <><Button disabled={!selectedProducts.length||batchBusy} onClick={()=>{setBatchMode('category');setBatchError('');setBatchPreview(undefined);}}>批量改分类（{selectedProducts.length}）</Button><Button disabled={!selectedProducts.length||batchBusy} onClick={()=>{setBatchMode('templates');setBatchError('');setBatchPreview(undefined);}}>关联模板（{selectedProducts.length}）</Button></>}
+            {writable && <Button disabled={!selectedProducts.length || selectedProducts.length > 100} onClick={() => setScheduleProducts(data.rows.filter(row => selectedProducts.includes(row.id)))}>批量设置售卖时间（{selectedProducts.length}）</Button>}
             {writable && <Button type="primary" icon={<Plus size={16} />} onClick={() => edit(null)}>新增</Button>}
           </div>
         </div>
@@ -196,6 +199,7 @@ const useNarrow = () => { const [narrow, setNarrow] = useState(() => typeof wind
               { title: '分类', width: 130, render: (_: unknown, row: Product) => categories.rows.find(item => item.id === row.categoryId)?.name || '-' },
               { title: '销售单位', width: 92, render: (_: unknown, row: Product) => units.rows.find(item => item.id === row.baseUnitId)?.name || '-' },
               { title: '商品价格（参考）', dataIndex: 'defaultSalesPrice', align: 'right' as const, width: 140, render: referencePrice },
+              { title: '售卖时间', width: 120, render: (_: unknown, row: Product) => <Button type="link" disabled={!writable} onClick={() => setScheduleProducts([row])}>{(row.saleSchedule as { enabled?: boolean } | null)?.enabled ? '已限制 · 配置' : '不限时 · 配置'}</Button> },
               { title: '状态', width: 72, render: (_: unknown, row: Product) => <Tag color={row.isActive ? 'green' : 'default'}>{row.isActive ? '启用' : '停用'}</Tag> },
             ]),
             { title: '操作', align: 'right' as const, width: 168, fixed: narrow ? undefined : 'right', render: (_, row) => <RowActions ariaLabel={row.name} actions={[
@@ -223,6 +227,7 @@ const useNarrow = () => { const [narrow, setNarrow] = useState(() => typeof wind
       {batchPreview?.map(row=><p key={row.templateId}>{templates.rows.find(template=>template.id===row.templateId)?.name}：新增{row.added}项，已有跳过{row.skipped}项</p>)}
       </>}
     </Modal>
+    {scheduleProducts && <SaleScheduleEditor products={scheduleProducts} close={() => setScheduleProducts(undefined)} saved={() => { setScheduleProducts(undefined); data.reload(); }} />}
     <Modal className="product-editor" title={`${writable ? editing ? '编辑' : '新增' : '查看'}商品`} open={editing !== undefined} width={modalWidth.wide} style={{ top: 24 }} onOk={() => save()} okText="保存" cancelText="取消" footer={!writable ? null : undefined}
       confirmLoading={saving} okButtonProps={{ disabled: uploading || Boolean(referencesError) || categories.loading || units.loading || brands.loading }} closable={!saving && !uploading} maskClosable={!saving && !uploading} keyboard={!saving && !uploading} onCancel={() => { if (!saving && !uploading) setEditing(undefined); }}>
       {(error || referencesError) && <Alert type="error" title={error || referencesError} showIcon />}

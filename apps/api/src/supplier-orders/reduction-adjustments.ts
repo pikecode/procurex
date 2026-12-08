@@ -3,7 +3,7 @@ import type { Prisma, SupplierOrder } from '../../../../packages/backend/generat
 import { settlementPeriod, type SettlementCycle } from '../../../../packages/domain/src/settlement-period.js';
 
 export async function createReductionDocuments(tx: Prisma.TransactionClient, input: {
-  order: SupplierOrder; shipmentId: string; baseline: Date;
+  order: SupplierOrder; shipmentId: string; baseline: Date; kind?: 'RECEIPT_SETTLEMENT';
   lines: Array<{ itemId: string; quantity: Decimal; salesChange: Decimal; supplyChange: Decimal; salesPrice: Decimal; supplyPrice: Decimal }>;
 }): Promise<void> {
   const { order } = input;
@@ -24,7 +24,7 @@ export async function createReductionDocuments(tx: Prisma.TransactionClient, inp
     })).filter(line => !line.amount.isZero());
     if (!lines.length) continue;
     await tx.adjustmentDocument.create({ data: {
-      sourceShipmentId: input.shipmentId, shipmentAdjustmentKind: 'REDUCTION', supplierOrderId: order.id, storeId: order.storeId, supplierId: order.supplierId,
+      sourceShipmentId: input.shipmentId, shipmentAdjustmentKind: input.kind ?? 'REDUCTION', supplierOrderId: order.id, storeId: order.storeId, supplierId: order.supplierId,
       side, amount: lines.reduce((sum, line) => sum.plus(line.amount), new Decimal(0)),
       originalPeriodKey: periodKey(input.baseline), settlementPeriodKey: periodKey(new Date()), sourceRevision: order.version + 1,
       items: { create: lines },

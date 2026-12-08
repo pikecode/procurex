@@ -239,3 +239,18 @@ test('supplier receivable detail uses direct settlement prices and company suppl
  const service=new ReportsService({client:{supplierOrder:{findMany:async()=>[make('SUPPLIER_TERM'),make('COMPANY_TERM')]}}} as any);
  const result=await service.orderAmounts({amountBasis:'SUPPLIER_RECEIVABLE',includeItems:true});assert.equal(result.amountBasis,'SUPPLIER_RECEIVABLE');assert.equal(result.orders[0]?.totalAmount,'245.00');assert.equal(result.orders[1]?.totalAmount,'205.00');assert.equal(result.months[0]?.totalAmount,'450.00');assert.equal(result.orders[0]?.items?.[0]?.unitPrice,'120');assert.equal(result.orders[1]?.items?.[0]?.unitPrice,'100');
 });
+
+
+test('shipment profit separates provisional regular quantities and replacement freight from confirmed money', async () => {
+  const service = new ReportsService({ client: { supplierOrder: { findMany: async () => [{
+    id: 'transit', status: 'SHIPPED', storeId: 'store', supplierId: 'supplier', firstShippedAt: new Date(), shipments: [{ freight: '3' }],
+    items: [{ productId: 'p', quantity: '5', shippedQuantity: '6.5', receivedQuantity: '0', salesUnitPrice: '10', supplyUnitPrice: '8',
+      shipmentItems: [{ gapAllocations: [{ quantity: '2' }] }], product: { name: '菌子', baseUnit: { name: '斤' } } }],
+  }] } } } as any);
+  const result = await service.profit({});
+  assert.equal(result.totals.profit, '0.00');
+  assert.equal(result.estimatedTotals.profit, '9.00');
+  assert.equal(result.estimatedTotals.freightAmount, '3.00');
+  assert.equal(result.rows[0]?.quantity, '4.500000');
+  assert.equal(result.rows[0]?.provisional, true);
+});

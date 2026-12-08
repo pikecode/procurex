@@ -18,7 +18,7 @@ export type DeliveryReview = {
   items: Array<{ orderItemId: string; quantity: string; shippedBefore: string }>;
 };
 export type DeliveryAction = 'withdraw-shipment' | 'close-no-supply' | 'finish-delivery' | 'confirm-receipt' | 'raise-objection' | 'respond-objection' | 'submit-receipt-exception' | 'respond-receipt-exception' | 'confirm-receipt-exception';
-export type DeliveryInput = { shipmentId?: string; expectedVersion: number; reason?: string; receiptId?: string; decision?: 'HANDLED' | 'DECLINED' | 'REPLENISH' | 'ACCEPT_SHORTAGE' | 'RETURN'; evidenceFileIds?: string[]; response?: 'REPLENISH' | 'DECLINE'; items?: Array<{ orderItemId: string; quantity: string }> };
+export type DeliveryInput = { paidOverdeliveryItemIds?: string[]; shipmentId?: string; expectedVersion: number; reason?: string; receiptId?: string; decision?: 'HANDLED' | 'DECLINED' | 'REPLENISH' | 'ACCEPT_SHORTAGE' | 'RETURN'; evidenceFileIds?: string[]; response?: 'REPLENISH' | 'DECLINE'; items?: Array<{ orderItemId: string; quantity: string }> };
 
 export function readDeliveryReview(value: unknown): DeliveryReview | null {
   if (!value || typeof value !== 'object' || !Array.isArray((value as DeliveryReview).items)) return null;
@@ -162,6 +162,12 @@ export async function transitionDelivery(tx: Prisma.TransactionClient, id: strin
     if (!['FINISHED', 'DECLINED'].includes(order.deliveryState ?? '')) fail('DELIVERY_NOT_FINISHED', '供应商尚未结束发货或异议尚未处理');
     if (!order.shipments.length || order.shipments.some(shipment => !shipment.receipts.length)) fail('RECEIPTS_REQUIRED', '请先核对所有发货批次的实收数量');
     if (unagreedShortages(order.items, order.shipments, order.deliveryState, review).length) fail('SHORTAGE_NOT_AGREED', '存在未经双方确认的少收，不能直接按实收完成订单，请先提交供应商处理');
+    const paidIds = input.paidOverdeliveryItemIds ?? [];
+    if (new Set(paidIds).size !== paidIds.length || paidIds.some(id => !order.items.some(item => item.id === id && new Decimal(item.freeOverdeliveryQuantity).gt(0) && item.receivedQuantity.gt(effectiveOrderItemQuantity(item))))) fail('INVALID_PAID_OVERDELIVERY_ITEMS', '请选择本订单实际超收的商品');
+    // No historical backfill: explicit store confirmation is the sole opt-in.
+    if (paidIds.length) {
+      await tx.orderItem.updateMany({ where: { supplierOrderId: id, id: { in: paidIds } }, data: { paidOverdelivery: true } });
+    }
     data = { ...data, ...await completeAtReceived(tx, order, now) };
   }
   if (acceptedShortage) {
@@ -218,14 +224,14 @@ async function completeAtReceived(tx: Prisma.TransactionClient, order: Awaited<R
       const target = effectiveOrderItemQuantity(item);
       const actual = new Decimal(item.receivedQuantity).plus(item.normalLossQuantity ?? 0);
       if (actual.gt(target.plus(item.freeOverdeliveryQuantity ?? 0))) throw new ConflictException({ code: 'RECEIVED_QUANTITY_EXCEEDED', message: '累计实收超过订单有效数量，请核对后再确认' });
-      const quantity = Decimal.min(actual,target);
+      const quantity = Decimal.min(actual, target.plus(item.paidOverdelivery ? item.freeOverdeliveryQuantity : 0));
       const sales = lineAmount(quantity, item.salesUnitPrice), supply = lineAmount(quantity, item.supplyUnitPrice);
       const salesChange = sales.minus(item.salesLineAmount), supplyChange = supply.minus(item.supplyLineAmount);
       salesDelta = salesDelta.plus(salesChange); supplyDelta = supplyDelta.plus(supplyChange);
-      lines.push({ itemId: item.id, quantity: target.minus(quantity), salesChange, supplyChange, salesPrice: new Decimal(item.salesUnitPrice), supplyPrice: new Decimal(item.supplyUnitPrice) });
-      await tx.orderItem.update({ where: { id: item.id }, data: { closedQuantity: { increment: target.minus(quantity) }, salesLineAmount: sales, supplyLineAmount: supply } });
+      lines.push({ itemId: item.id, quantity: target.minus(quantity).abs(), salesChange, supplyChange, salesPrice: new Decimal(item.salesUnitPrice), supplyPrice: new Decimal(item.supplyUnitPrice) });
+      await tx.orderItem.update({ where: { id: item.id }, data: { settlementQuantitySnapshot: quantity, closedQuantity: { increment: Decimal.max(0, target.minus(quantity)) }, salesLineAmount: sales, supplyLineAmount: supply } });
     }
-    await createReductionDocuments(tx, { order, shipmentId: order.shipments[order.shipments.length - 1]!.id, baseline: order.firstShippedAt!, lines });
+    await createReductionDocuments(tx, { order, shipmentId: order.shipments[order.shipments.length - 1]!.id, baseline: order.firstShippedAt!, lines, kind: 'RECEIPT_SETTLEMENT' });
     await tx.purchaseRequest.update({ where: { id: order.requestId }, data: { salesGoodsAmount: { increment: salesDelta }, supplyGoodsAmount: { increment: supplyDelta }, version: { increment: 1 } } });
     return { deliveryState: 'COMPLETED', status: 'COMPLETED', fulfillmentStatus: 'COMPLETED', completedAt: now,
       salesGoodsAmount: { increment: salesDelta }, supplyGoodsAmount: { increment: supplyDelta } };

@@ -57,3 +57,13 @@ test('explicit supplier RETURN unlocks the pending queue even without a legacy r
  const order={status:'SHIPPED',fulfillmentStatus:'SHIPPED',deliveryState:'FINISHED',deliveryReview:null};
  assert.equal(pendingReceiptKind(order,{shippedAt:new Date(),receipts:[{exceptionStatus:'RETURNED',items:[{discrepancy:{status:'OPEN'}}]}]}),'RETURNED');
 });
+
+test('paid overdelivery requires explicit opt-in and remains bounded by dispatched extra quantity', () => {
+  const item = { quantity: '4', receivedQuantity: '4.8', freeOverdeliveryQuantity: '0.8' };
+  assert.equal(settledReceiptQuantity(item).toString(), '4');
+  assert.equal(settledReceiptQuantity({ ...item, paidOverdelivery: false }).toString(), '4');
+  assert.equal(settledReceiptQuantity({ ...item, paidOverdelivery: true }).toString(), '4.8');
+  assert.equal(settledReceiptQuantity({ ...item, paidOverdelivery: true, receivedQuantity: '5.2' }).toString(), '4.8');
+  assert.equal(settledReceiptQuantity({ ...item, paidOverdelivery: true, receivedQuantity: '3.7' }).toString(), '3.7');
+  assert.equal(settledReceiptQuantity({ ...item, paidOverdelivery: true, receivedQuantity: '4.5', normalLossQuantity: '0.3' }).toString(), '4.8');
+});

@@ -72,7 +72,7 @@ export class PeriodicStatementsService implements OnModuleInit, OnModuleDestroy 
           const source = adjustmentSources.find(row => row.id === sourceId);
           const supplierOrderId = decodeOrderId(item.settlementItemId);
           return { ...item, supplierOrderId, supplierOrderNo: orders.find(order => order.id === supplierOrderId)?.supplierOrderNo,
-            originalPeriodKey: source?.originalPeriodKey, reason: source?.sourceDiscrepancyId ? '收货差异调整' : source?.sourceRejectedOrderId ? '拒单退款调整' : source?.sourceShipmentId ? '发货或运费调整' : source?.sourcePriceChangeId ? '价格调整' : '结算差额调整' };
+            originalPeriodKey: source?.originalPeriodKey, reason: source?.sourceDiscrepancyId ? '收货差异调整' : source?.sourceRejectedOrderId ? '拒单退款调整' : source?.shipmentAdjustmentKind === 'RECEIPT_SETTLEMENT' ? '收货结算数量调整' : source?.sourceShipmentId ? '发货或运费调整' : source?.sourcePriceChangeId ? '价格调整' : '结算差额调整' };
         }) };
         const sourceKey = `${summary.kind}:${summary.storeId}:${summary.supplierId}:${summary.cycle}:${summary.periodStart}:${summary.periodEndExclusive}`;
         const previous = await tx.periodicStatement.aggregate({ where: { sourceKey }, _max: { batch: true } });

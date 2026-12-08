@@ -4,7 +4,7 @@ var names = {
   SUCCEEDED: '已确认', FAILED: '未成功', PROCESSING: '待确认',
   AMBIENT: '常温', CHILLED: '冷藏', FROZEN: '冷冻', WARM: '保温',
   RESERVED: '待确认', RELEASED: '已释放', PENDING_DISPOSAL: '待处理', DISPOSED: '已处理',
-  PRICE_CHANGE: '价格调整', ACCEPTED_SHORTAGE: '少收调整', PERMANENT_REDUCTION: '减量调整', FREIGHT_CHANGE: '运费调整', RETURN_SHORTAGE: '历史差异调整', ORDER_REJECTION: '拒单退款调整',
+  RECEIPT_SETTLEMENT: '收货结算数量调整', PRICE_CHANGE: '价格调整', ACCEPTED_SHORTAGE: '少收调整', PERMANENT_REDUCTION: '减量调整', FREIGHT_CHANGE: '运费调整', RETURN_SHORTAGE: '历史差异调整', ORDER_REJECTION: '拒单退款调整',
   WEEKLY: '周结', HALF_MONTHLY: '半月结', MONTHLY: '月结', IMMEDIATE: '即时结算',
   STORE: '门店', STORE_FINANCE: '门店财务', SUPPLIER: '供应商', PURCHASER: '采购', ADMIN: '管理员', GENERAL_MANAGER: '总经理', HQ_FINANCE: '公司财务',
   SETTLED: '已结清', UNSETTLED: '待结清', PENDING_SETTLEMENT_CONFIRMATION: '待供应商确认收款', SHORTFALL: '待补足资金', PARTIAL_PAID: '部分付款',

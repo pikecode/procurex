@@ -1,3 +1,4 @@
+<wechat-subscribe />
 <test-context wx:if="{{activeView === 'mine'}}" />
 <wxs src="../../utils/labels.wxs" module="labels" />
 <view class="store-page {{workspaceTabbarVisible ? 'has-workspace-tabbar' : ''}}{{activeView === 'order' && orderStep === 'catalog' ? 'catalog-page' : ''}} {{canWrite && storeId && (activeView === 'order' || activeView === 'receive') ? 'has-checkout' : ''}}">

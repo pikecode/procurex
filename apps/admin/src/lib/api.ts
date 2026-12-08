@@ -112,6 +112,13 @@ function recordLoginFailure(id: string, started: number, reason: string, status?
     sessionStorage.setItem('procurex-login-diagnostics-v1', JSON.stringify([...history, loginDiagnostic]));
   } catch { /* Diagnostics must not prevent login when storage is unavailable. */ }
 }
+let storeContext: { userId: string; storeId: string } | undefined;
+export function setStoreContext(userId: string, storeId: string) {
+  if (!storeId) { if (storeContext?.userId === userId) storeContext = undefined; return; }
+  const user = getSession()?.user;
+  if (user?.id !== userId || user.scope?.type !== 'MULTI_STORE' || !user.roles.some(role => ['REGION_MANAGER', 'REGION_CHEF'].includes(role)) || !user.scope.storeIds?.includes(storeId)) throw new Error('所选门店不在当前授权范围内');
+  storeContext = { userId, storeId };
+}
 export async function request<T>(path: string, options: { method?: string; body?: unknown; signal?: AbortSignal; headers?: Record<string, string> } = {}): Promise<T> {
   const currentEpoch = epoch; const token = session?.accessToken;
   const isLogin = path === '/auth/login'; const started = Date.now();
@@ -133,7 +140,7 @@ export async function request<T>(path: string, options: { method?: string; body?
       const result = await fetch(`/api/v1${path}`, {
         method: options.method || 'GET', signal: controller?.signal || options.signal,
         headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(options.body ? { 'Content-Type': 'application/json' } : {}),
-          ...options.headers, ...(isLogin ? { 'x-trace-id': diagnosticId } : {}) },
+          ...(storeContext?.userId === session?.user.id && /^\/(supplier-orders|purchase-requests|shipments|stores|discrepancies)(\/|$)/.test(path.split('?')[0]) ? { 'x-store-id': storeContext!.storeId } : {}), ...options.headers, ...(isLogin ? { 'x-trace-id': diagnosticId } : {}) },
         body: options.body === undefined ? undefined : JSON.stringify(options.body),
       });
       const body = await result.json().catch(() => null);

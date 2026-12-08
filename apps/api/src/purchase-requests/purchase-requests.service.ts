@@ -1,3 +1,5 @@
+import { notifyProcurementRequest } from './request-todos.js';
+import { assertProductsOnSale } from '../catalog/product-sale-schedule.js';
 import {orderEvidence,orderEvidenceInclude,type OrderEvidence} from '../common/order-evidence.js';
 import { prepaymentRuleSnapshot } from '../supplier-prepayments/payment-policy.js';
 import { randomInt } from 'node:crypto';
@@ -253,6 +255,7 @@ export class PurchaseRequestsService {
       await lockCatalog(tx, true);
       // Reuse the command transaction; a second pooled connection can starve under load.
       const preview = await this.previewService.preview(input, tx);
+      await assertProductsOnSale(tx, preview.items.map(item => item.productId));
       const status = preview.funding.canConfirm ? PurchaseRequestStatus.PENDING_PROCUREMENT : PurchaseRequestStatus.PENDING_FUNDS;
       for (const item of preview.items) await requireTransactionUnitsUnchanged(tx, item.productId, item.unitSnapshot);
       for (const item of preview.items) {
@@ -295,6 +298,7 @@ export class PurchaseRequestsService {
       const request = await tx.purchaseRequest.update({ where: { id: created.id }, data: {
         status: funding.canConfirm ? PurchaseRequestStatus.PENDING_PROCUREMENT : PurchaseRequestStatus.PENDING_FUNDS,
       } });
+      await notifyProcurementRequest(tx, request);
       return { request, funding, preview };
     };
     const { request, funding, preview } = transaction ? await execute(transaction) : await this.database.client.$transaction(execute);
@@ -339,6 +343,7 @@ export class PurchaseRequestsService {
       throw new ConflictException({ code: 'PURCHASE_REQUEST_ITEMS_NOT_EDITABLE', message: '采购已确认，门店不能再修改该下货单' });
     }
     const preview = await this.previewService.preview(input, transaction);
+    await assertProductsOnSale(transaction, preview.items.map(item => item.productId));
     if (preview.templateId !== request.templateId) throw new ConflictException({ code: 'STORE_TEMPLATE_CHANGED', message: '门店订货模板已变更，请联系采购处理原下货单' });
     const prepared = await this.prepareReplacement(id, expectedVersion, preview.items.map(item => ({
       productId: item.productId, supplierId: item.supplierId, quantity: item.quantity,
@@ -546,6 +551,7 @@ export class PurchaseRequestsService {
       const actualFunding = await synchronizeRequestFunding(tx, request.id, { deferCreditShortfall: true });
       await tx.purchaseRequest.update({ where: { id: request.id }, data: { status: actualFunding.canConfirm ? PurchaseRequestStatus.PENDING_PROCUREMENT : PurchaseRequestStatus.PENDING_FUNDS } });
 
+      await notifyProcurementRequest(tx, await tx.purchaseRequest.findUniqueOrThrow({ where: { id: request.id } }));
       return this.get(request.id, undefined, tx);
     };
     const updated = transaction ? await execute(transaction) : await this.database.client.$transaction(execute);
@@ -1205,6 +1211,8 @@ export class PurchaseRequestsService {
           })),
         });
 
+        const supplierRecipients = await tx.user.findMany({ where: { status: 'ACTIVE', roles: { some: { role: { code: 'SUPPLIER' } } }, scopes: { some: { scopeType: 'SUPPLIER', supplierId } } }, select: { id: true } });
+        if (supplierRecipients.length) await tx.notification.createMany({ data: supplierRecipients.map(user => ({ recipientId: user.id, eventKey: `ORDER_READY:${supplierOrder.id}`, channel: 'IN_APP', title: supplierOrder.prepaymentRuleSnapshot ? '新订单待供应商确认' : '新订单待发货', body: `订单 ${supplierOrder.supplierOrderNo} 已由采购确认，请查看订单并处理。`, payload: { type: 'ORDER_DELIVERY', supplierOrderId: supplierOrder.id } })), skipDuplicates: true });
         createdOrderIds.push(supplierOrder.id);
         await tx.fundingAllocation.updateMany({ where: { requestId: request.id, supplierId, active: true }, data: { supplierOrderId: supplierOrder.id } });
       }

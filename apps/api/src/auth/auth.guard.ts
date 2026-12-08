@@ -32,7 +32,7 @@ export class AuthGuard implements CanActivate {
     const testUserId = headerValue(request.headers, 'x-test-user-id');
     request.auth = testUserId ? { ...authenticated, user: await this.authService.testIdentity(authenticated, testUserId) } : authenticated;
     const storeId = headerValue(request.headers, 'x-store-id');
-    if (storeId && request.auth.user.roles.includes('REGION_CHEF')) {
+    if (storeId && request.auth.user.roles.some(role => ['REGION_CHEF', 'REGION_MANAGER'].includes(role))) {
       const scope = request.auth.user.scope;
       if (scope?.type !== 'MULTI_STORE' || !scope.storeIds?.includes(storeId.toLowerCase())) {
         throw new ForbiddenException({ code: 'SCOPE_MISMATCH', message: '该门店不在当前授权范围内，请重新选择门店' });

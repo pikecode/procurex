@@ -14,7 +14,8 @@
     "pages/region/index",
     "pages/finance-accounts/index",
     "pages/announcements/index",
-    "pages/statement-confirmations/index"
+    "pages/statement-confirmations/index",
+    "pages/settlement-ledgers/index"
   ],
   "window": {
     "navigationBarTitleText": "ProcureX",
@@ -27,7 +28,8 @@
     "supplier-price-notice": "/components/supplier-price-notice/index",
     "announcement-inbox": "/components/announcement-inbox/index",
     "statement-inbox": "/components/statement-inbox/index",
-    "order-evidence": "/components/order-evidence/index"
+    "order-evidence": "/components/order-evidence/index",
+    "wechat-subscribe": "/components/wechat-subscribe/index"
   },
   "tabBar": {
     "custom": true,

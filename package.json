@@ -60,6 +60,8 @@
     "web:compatibility": "node scripts/check-web-compatibility.mjs",
     "web:capture-workspace": "node --env-file-if-exists=.env scripts/capture-web-workspace.mjs",
     "mini:upload": "node scripts/upload-miniprogram.mjs",
+    "test:1207": "node scripts/check-1207-acceptance.mjs",
+    "mini:test-session": "node --test scripts/test-miniprogram-session.mjs",
     "mini:check": "node scripts/check-miniprogram-surface.mjs",
     "mini:visual-evidence": "node scripts/check-native-visual-evidence.mjs --with-price-recovery --with-multirole-navigation",
     "mini:visual-evidence-test": "node --test scripts/test-native-visual-evidence.mjs",

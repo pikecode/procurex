@@ -245,7 +245,7 @@ assertIncludes(exportsController, '@Get()', 'exports controller');
 assertIncludes(exportsController, '@Get(\':id/download\')', 'exports controller');
 assertIncludes(prismaSchema, 'model ExportJob', 'export job schema');
 assertIncludes(prismaSchema, 'PROCESSING', 'export processing status');
-assertIncludes(reportsController, "@RequireRoles('ADMIN', 'HQ_FINANCE', 'PURCHASER', 'GENERAL_MANAGER', 'REGION_FINANCE')", 'reports controller');
+assertIncludes(reportsController, "@RequireRoles('ADMIN', 'HQ_FINANCE', 'PURCHASER', 'GENERAL_MANAGER')", 'reports controller');
 assertIncludes(reconciliationController, "@Controller('reconciliation-issues')", 'reconciliation controller');
 assertIncludes(reconciliationController, "@RequireRoles('ADMIN', 'HQ_FINANCE')", 'reconciliation controller');
 assertIncludes(prismaSchema, 'model ShipmentGapAllocation', 'prisma schema');

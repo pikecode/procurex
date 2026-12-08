@@ -1,0 +1,1 @@
+<view wx:if="{{enabled}}" class="subscription"><button size="mini" bindtap="subscribe" loading="{{busy}}" disabled="{{busy}}">订阅订单待办提醒</button><button size="mini" bindtap="revoke" disabled="{{busy}}">关闭微信提醒</button><text wx:if="{{message}}">{{message}}</text></view>

@@ -1,14 +1,17 @@
+import { useNavigate } from 'react-router-dom';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Badge, Button, Drawer, List, Modal, Tag, Tooltip } from 'antd';
 import { Bell, Check, CheckCheck, RotateCcw } from 'lucide-react';
 import { modalWidth } from '../lib/theme';
-import { request } from '../lib/api';
+import { request, getSession } from '../lib/api';
 import { workflowTime } from '../lib/workflowTypes';
 
-type Notice = { id: string; title: string; body: string; status: string; createdAt: string; readAt: string | null };
+type Notice = { id: string; title: string; body: string; status: string; createdAt: string; readAt: string | null; payload?: { supplierOrderId?: string; purchaseRequestId?: string } };
 type Inbox = { unreadCount: number; notifications: Notice[] };
 
 export function Notifications({ userId }: { userId: string }) {
+  const navigate = useNavigate();
+  const target = (notice?: Notice) => { const user = getSession()?.user; const order = notice?.payload?.supplierOrderId, purchase = notice?.payload?.purchaseRequestId; const valid = (value?: string) => value && /^[0-9a-f-]{36}$/i.test(value); if (valid(order)) return `${user?.roles.includes('STORE') || user?.scope?.type === 'STORE' ? '/store-orders' : '/supplier-orders'}?${user?.roles.includes('STORE') || user?.scope?.type === 'STORE' ? 'supplierOrder' : 'order'}=${order}`; if (valid(purchase) && user?.roles.some(role => ['PURCHASER', 'PURCHASE_FOLLOWER', 'ADMIN'].includes(role))) return `/purchase-requests?request=${purchase}`; return ''; };
   const [open, setOpen] = useState(false); const [detail, setDetail] = useState<Notice>();
   const [inbox, setInbox] = useState<Inbox>({ unreadCount: 0, notifications: [] });
   const [loading, setLoading] = useState(false); const [saving, setSaving] = useState(false);
@@ -48,6 +51,7 @@ export function Notifications({ userId }: { userId: string }) {
       {error && <Alert type="error" showIcon title={error} />}
       <p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{detail?.body}</p>
       <small>{workflowTime(detail?.createdAt)}</small>
+      {target(detail) && <Button type="primary" onClick={() => { const path = target(detail); setDetail(undefined); setOpen(false); navigate(path); }}>查看订单</Button>}
     </Modal>
   </>;
 }

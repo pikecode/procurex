@@ -372,3 +372,18 @@ test('formal rejection entry remains read-only unless purchasing-manager permiss
 test('receipt exception products sort ahead of normal products by order line id, not duplicate names',async()=>{
  const detail={...row(1),items:[{id:'normal1',productName:'同名商品',quantity:'10',receivedQuantity:'10'},{id:'bad',productName:'同名商品',quantity:'10',receivedQuantity:'9'},{id:'normal2',quantity:'10',receivedQuantity:'10'}],shipments:[{id:'batch',receiptDifferences:[{orderItemId:'bad',productName:'同名商品'}]}]};const {instance}=center(async()=>detail);await instance.open(tap('order1'));assert.deepEqual(Array.from(instance.data.selected.items,item=>item.id),['bad','normal1','normal2']);
 });
+
+test('paid surplus defaults free and sends only explicitly selected products after confirmation', async () => {
+  const commands = [];
+  const detail = { ...row(1), version: 7, status: 'SHIPPED', deliveryState: 'FINISHED', pendingReceiptCount: 0, openReceiptExceptionCount: 0,
+    shortageAgreementRequired: false, items: [{ id: 'a', productName: '菌子', quantity: '4', receivedQuantity: '4.8', freeOverdeliveryQuantity: '0.8' }, { id: 'b', productName: '其他', quantity: '4', receivedQuantity: '4.5', freeOverdeliveryQuantity: '0.5' }], shipments: [{ id: 'batch', currentReceiptRevision: 1 }] };
+  const { instance } = center(async path => path === '/supplier-orders' ? [detail] : detail,
+    { roleCommand: async (...args) => commands.push(args) }, { showModal: options => { assert.match(options.content, /付费超发：菌子/); options.success({ confirm: true }); } });
+  await instance.open(tap('order1'));
+  assert.equal(instance.data.paidOverdeliveryItemIds.length, 0);
+  instance.choosePaidOverdelivery({ detail: { value: ['a'] } });
+  await instance.finalize({ currentTarget: { dataset: {} } });
+  assert.equal(commands.length, 1);
+  assert.equal(JSON.stringify(commands[0][2].data.paidOverdeliveryItemIds), '["a"]');
+  assert.equal(instance.data.paidOverdeliveryItemIds.length, 0);
+});

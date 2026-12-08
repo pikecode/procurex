@@ -16,6 +16,8 @@ export class BusinessScopeGuard implements CanActivate {
       if (!this.reflector.getAllAndOverride<boolean>(MULTI_STORE_READY, [context.getHandler(), context.getClass()])) throw new ForbiddenException({ code: 'ROLE_SCOPE_UNSUPPORTED', message: '该功能尚未开放多门店访问' });
       return true;
     }
+    // AuthGuard has already validated and narrowed an assigned regional manager's selected store.
+    if (user.roles.includes('REGION_MANAGER') && user.roles.includes('STORE') && user.scope?.type === 'STORE' && user.scope.storeId) return true;
     if (user.roles.some(role => (ASSIGNED_STORE_ROLES as readonly string[]).includes(role))) {
       if (user.scope?.type !== 'MULTI_STORE') throw new ForbiddenException({ code: 'SCOPE_REQUIRED', message: '请先分配可管理的门店' });
       assignedStoreIds(user.scope);

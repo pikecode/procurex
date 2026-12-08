@@ -128,7 +128,7 @@ Page({
         suppliers: [], supplierIndex: -1, assignmentItems: [], assignmentGroups: [], editCatalog: null, editingRequest: false, editItems: [], addableProducts: [], editReason: '', savingRequest: false, rejectReason: '', rejectingRequest: false, showPriceDetails: false, detailError: '', result: null, freightConfirmations: [], selectedFreight: null, paymentTasks: [], procurementTasks: [], pendingFreight: [],
         reports: { orderAmount: null, productQuantity: null } });
     }
-    this.setData({ user, roleText: '采购', canReallocate: (user.roles || []).some(role => ['ADMIN', 'PURCHASER'].includes(role)) });
+    this.setData({ user, roleText: (user.roles || []).includes('PURCHASE_FOLLOWER') && !(user.roles || []).includes('PURCHASER') ? '采购跟单' : '采购经理', canReallocate: (user.roles || []).some(role => ['ADMIN', 'PURCHASER'].includes(role)) });
     this.syncCommands();
     this.loadWork();
     if (this.data.requestId && !this.data.detailing && !this.data.confirming && !this.data.reallocating && !this.data.recovering && !this.data.savingRequest && !this.data.editingRequest && !this.data.rejectingRequest) this.loadRequestDetail();
@@ -234,6 +234,7 @@ Page({
   },
 
   togglePriceDetails(event) {
+    if (!this.data.canReallocate) return;
     this.setData({ showPriceDetails: !!event.detail.value });
   },
 
@@ -296,7 +297,7 @@ Page({
   async loadSuppliers() {
     const actorId = this.data.user.id;
     try {
-      const suppliers = await api.request('/suppliers');
+      const suppliers = this.data.canReallocate ? await api.request('/suppliers') : (await api.request('/reports/options')).suppliers.map(row => ({ ...row, status: 'ACTIVE' }));
       if (actorId !== this.data.user.id) return;
       this.setData({ suppliers: suppliers.filter(item => item.status === 'ACTIVE'), reportSupplierOptions: [{ id: '', name: '全部供应商' }, ...suppliers.map(row => ({ id: row.id, name: row.name }))] });
     } catch (error) {
@@ -357,6 +358,7 @@ Page({
   },
 
   async loadFreight() {
+    if (!this.data.canReallocate && this.data.user?.roles?.includes('PURCHASE_FOLLOWER')) { this.setData({ freightConfirmations: [], pendingFreight: [] }); return; }
     const actorId = this.data.user.id;
     try {
       const freightConfirmations = await api.request('/freight-confirmations');
@@ -399,6 +401,7 @@ Page({
   },
 
   async loadRejections(toggleLoading = true) {
+    if (!this.data.canReallocate && this.data.user?.roles?.includes('PURCHASE_FOLLOWER')) { this.setData({ rejectionTodos: [] }); return; }
     if (toggleLoading) this.setData({ loading: true, error: '' });
     try {
       const rejectionTodos = await api.request('/purchase-requests/rejection-todos');
@@ -438,7 +441,7 @@ Page({
       selectedRequest.canGenerateRemaining = ['PENDING_PROCUREMENT', 'PENDING_FUNDS', 'PENDING_FINANCE', 'PARTIAL_PUSHED'].includes(selectedRequest.status) && selectedRequest.pendingItems.length > 0;
       this.setData({ selectedRequest, assignmentItems: [], assignmentGroups: [], editCatalog: null,
         ...(!sameRequest ? { expandedOrders: this.data.rejectedOrderId ? { [this.data.rejectedOrderId]: true } : {}, showOriginalRequest: false } : {}) });
-      if (['PENDING_PROCUREMENT', 'PENDING_FUNDS', 'PENDING_FINANCE'].includes(selectedRequest.status) && !(selectedRequest.supplierOrders || []).length) {
+      if (this.data.canReallocate && ['PENDING_PROCUREMENT', 'PENDING_FUNDS', 'PENDING_FINANCE'].includes(selectedRequest.status) && !(selectedRequest.supplierOrders || []).length) {
         const catalog = await api.request(`/purchase-requests/${id}/edit-catalog`);
         if (this.data.requestId !== id || sequence !== this.detailRequestSequence) return;
         const assignmentItems = (selectedRequest.items || []).map(item => {

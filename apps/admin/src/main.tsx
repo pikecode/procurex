@@ -1,3 +1,4 @@
+import RegionalStoreOrders from './pages/RegionalStoreOrders';
 import { lazy, StrictMode, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
@@ -14,6 +15,7 @@ import { billingAccess } from './lib/billingAccess';
 import { tokenCssVars, tokens } from './lib/theme';
 import { avatarColor, identitySummary, initialOf } from './lib/identity';
 
+const SettlementLedgers = lazy(() => import('./pages/SettlementLedgers'));
 const PeriodicStatements = lazy(() => import('./pages/PeriodicStatements'));
 const Announcements = lazy(() => import('./pages/Announcements'));
 const Stores = lazy(() => import('./pages/Stores'));
@@ -22,6 +24,7 @@ const Directories = lazy(() => import('./pages/Directories'));
 const CatalogRegistries = lazy(() => import('./pages/CatalogRegistries'));
 const Products = lazy(() => import('./pages/Products'));
 const Suppliers = lazy(() => import('./pages/Suppliers'));
+const OrderPrices = lazy(() => import('./pages/OrderPrices'));
 const PriceManagement = lazy(() => import('./pages/PriceManagement'));
 const Templates = lazy(() => import('./pages/Templates'));
 const PurchaseWorkspace = lazy(() => import('./pages/PurchaseWorkspace'));
@@ -55,6 +58,8 @@ function Login({ authenticated }: { authenticated: (user: User) => void }) {
   </section></main>;
 }
 const labels: Record<string, string> = { '/stores': '门店管理', '/store-groups': '门店分组', '/collection-accounts': '收款账户', '/categories': '商品分类', '/brands': '品牌管理', '/units': '单位管理', '/products': '商品管理', '/suppliers': '供应商管理', '/logistics-companies': '物流公司', '/templates': '订货模板', '/purchase-requests': '采购申请', '/supplier-orders': '供应商订单', '/discrepancies': '收货差异' };
+labels['/order-prices'] = '已完成订单改价';
+labels['/settlement-ledgers'] = '账期总览';
 labels['/prices'] = '统一价格管理';
 labels['/reports'] = '业务报表'; labels['/settlement-differences'] = '结算差异';
 labels['/commands'] = '命令诊断';
@@ -80,6 +85,7 @@ function Shell({ user, signedOut }: { user: User; signedOut: () => void }) {
     { key: 'procurement', label: '采购履约', icon: <ShoppingCart size={17} />, children: ['purchase-requests', 'supplier-orders', ...(hasRole(user, 'ADMIN') ? ['discrepancies'] : [])].map(kind => ({ key: `/${kind}`, label: labels[`/${kind}`], icon: <Folders size={16} /> })) },
     ...(central || multiStore || hasRole(user, 'PURCHASER') ? [{ key: 'finance', label: '财务结算', icon: <Landmark size={17} />, children: [{ key: '/store-finance', label: '门店财务', icon: <Landmark size={16} /> }, { key: '/finance', label: billingLabel, icon: <Landmark size={16} /> }, { key: '/settlement-differences', label: '结算差异', icon: <Landmark size={16} /> }, { key: '/collection-accounts', label: '收款账户', icon: <Landmark size={16} /> }] }] : []),
   ];
+  if (multiStore && hasRole(user, 'REGION_MANAGER', 'REGION_CHEF')) items.push({ key: '/store-orders', label: '门店订单处理', icon: <StoreIcon size={16} /> });
   if (storeRole) items.push({ key: '/settlement-differences', label: '结算差异', icon: <Landmark size={16} /> });
 
   if (supplierRole) items.splice(0, items.length, { key: '/supplier-orders', label: '供应商工作台', icon: <Folders size={16} /> }, { key: '/discrepancies', label: '收货差异', icon: <Folders size={16} /> }, { key: 'finance', label: '财务管理', icon: <Landmark size={17} />, children: [{ key: '/finance', label: '账单与收款', icon: <Landmark size={16} /> }, { key: '/settlement-differences', label: '结算差异', icon: <Landmark size={16} /> }] }, { key: '/reports', label: '业务报表', icon: <Folders size={16} /> });
@@ -92,6 +98,8 @@ function Shell({ user, signedOut }: { user: User; signedOut: () => void }) {
     if (item.children ? item.children.length === 0 : !canAccessPage(user, item.key)) items.splice(index, 1);
   }
   if (canAccessPage(user, '/periodic-statements')) { const item = { key: '/periodic-statements', label: '账期结算确认', icon: <Landmark size={16} /> }; const group = items.find(entry => entry.key === 'finance' && entry.children); if (group?.children) group.children.push(item); else items.push(item); }
+  if (canAccessPage(user, '/order-prices')) items.push({ key: '/order-prices', label: '已完成订单改价', icon: <SlidersHorizontal size={16} /> });
+  if (canAccessPage(user, '/settlement-ledgers')) items.push({ key: '/settlement-ledgers', label: '账期总览', icon: <BarChart3 size={16} /> });
   if (canAccessPage(user, '/change-requests')) items.push({ key: '/change-requests', label: '资料与供货价审核', icon: <Folders size={16} /> });
   if (canAccessPage(user, '/announcements')) items.push({ key: '/announcements', label: '公告', icon: <Megaphone size={16} /> });
   const activeGroup = items.find(item => item.children?.some(child => child.key === location.pathname))?.key;
@@ -138,17 +146,19 @@ function Shell({ user, signedOut }: { user: User; signedOut: () => void }) {
       <Route path="/announcements" element={<Announcements key={user.id} user={user} />} />
       <Route path="/users" element={hasRole(user, 'ADMIN') ? <Users /> : <Result status="403" title="无权访问此页面" />} />
       <Route path="/stores" element={<Stores user={user} />} />
-      <Route path="/store-orders" element={<StoreOrders user={user} />} />
+      <Route path="/store-orders" element={multiStore && hasRole(user, 'REGION_MANAGER', 'REGION_CHEF') ? <RegionalStoreOrders user={user} /> : <StoreOrders user={user} />} />
       <Route path="/store-finance" element={<StoreFinance user={user} />} />
       <Route path="/finance" element={<Billing user={user} />} />
       <Route path="/finance-review" element={<Navigate to="/purchase-requests" replace />} />
       <Route path="/settlement-differences" element={<SettlementDifferences user={user} />} />
       <Route path="/periodic-statements" element={<PeriodicStatements user={user} />} />
+      <Route path="/settlement-ledgers" element={<SettlementLedgers />} />
       <Route path="/reports" element={<Reports user={user} />} />
       <Route path="/products" element={<Products user={user} />} />
       <Route path="/suppliers" element={<Suppliers user={user} />} />
       <Route path="/logistics-companies" element={<CatalogRegistries key="logistics-companies" kind="logistics-companies" user={user} />} />
       <Route path="/templates" element={<Templates />} />
+      <Route path="/order-prices" element={<OrderPrices user={user} />} />
       <Route path="/prices" element={<PriceManagement user={user} />} />
       <Route path="/purchase-requests" element={<PurchaseWorkspace user={user} />} />
       <Route path="/supplier-orders" element={supplierRole ? <SupplierWorkspace user={user} /> : <SupplierOrders user={user} />} />

@@ -8,7 +8,7 @@ function authHeaders(testControl = false, storeContext = true) {
   const identity = user?.testIdentity;
   return { ...(token ? { authorization: `Bearer ${token}` } : {}),
     ...(!testControl && identity ? { 'x-test-user-id': identity.userId } : {}),
-    ...(!testControl && storeContext && user?.roles?.includes('REGION_CHEF') && user.scope?.storeId ? { 'x-store-id': user.scope.storeId } : {}) };
+    ...(!testControl && storeContext && user?.roles?.some(role => ['REGION_CHEF', 'REGION_MANAGER'].includes(role)) && user.scope?.storeId ? { 'x-store-id': user.scope.storeId } : {}) };
 }
 
 function apiBase() {
@@ -27,7 +27,7 @@ function request(path, options = {}) {
       timeout: options.timeout || 10000,
       header: {
         ...(options.data ? { 'content-type': 'application/json' } : {}),
-        ...authHeaders(options.testControl, !['/me', '/auth/store-options', '/auth/logout'].includes(path)),
+        ...authHeaders(options.testControl, !['/me', '/auth/store-options', '/auth/logout'].includes(path) && !path.startsWith('/reports/') && !path.startsWith('/notifications') && !path.startsWith('/files/')),
         ...(options.header || {})
       },
       success(response) {
@@ -128,15 +128,16 @@ async function switchTestIdentity(userId) {
 
 function currentUser() {
   const user = wx.getStorageSync(userKey);
-  if (!user?.roles?.includes('REGION_CHEF')) return user;
-  const storeId = wx.getStorageSync(`procurex-active-store-${user.id}`);
+  if (!user?.roles?.some(role => ['REGION_CHEF', 'REGION_MANAGER'].includes(role))) return user;
+  const storedStoreId = wx.getStorageSync(`procurex-active-store-${user.id}`);
+  const storeId = typeof storedStoreId === 'string' && user.scope?.storeIds?.includes(storedStoreId) ? storedStoreId : undefined;
   return { ...user, roles: [...new Set([...user.roles.filter(role => role !== 'STORE'), ...(storeId ? ['STORE'] : [])])],
     scope: { ...user.scope, type: 'MULTI_STORE', storeId: storeId || undefined } };
 }
 
 function selectStore(storeId, options) {
   const user = currentUser();
-  if (!user?.roles.includes('REGION_CHEF') || (storeId && !options.some(store => store.id === storeId && store.status === 'ACTIVE'))) throw new Error('请选择授权范围内启用的门店');
+  if (!user?.roles.some(role => ['REGION_CHEF', 'REGION_MANAGER'].includes(role)) || (storeId && !options.some(store => store.id === storeId && store.status === 'ACTIVE'))) throw new Error('请选择授权范围内启用的门店');
   if (activeRequests || roleFlights.size) throw new Error('请等待当前操作完成后再切换门店');
   if (roleCommandState('store').pending) throw new Error('请先核对原提交结果，再切换门店');
   for (const kind of ['order', 'receipt']) if (user.scope?.storeId && wx.getStorageSync(`procurex-${kind}-${user.id}-${user.scope.storeId}`)) throw new Error('请先核对待确认的订货或收货，再切换门店');
@@ -201,9 +202,9 @@ function workspaceNames(user) {
   // Business and master-data work must use an explicit target identity or the desktop admin.
   if (roles.includes('ADMIN') && !user.testIdentity) return [];
   const workspaces = [];
-  if (roles.includes('STORE') || roles.includes('STORE_FINANCE') && user.scope?.type !== 'MULTI_STORE' || roles.includes('REGION_CHEF')) workspaces.push('store');
+  if (roles.includes('STORE') || roles.includes('STORE_FINANCE') && user.scope?.type !== 'MULTI_STORE' || roles.includes('REGION_CHEF') || roles.includes('REGION_MANAGER') && user.scope?.type === 'MULTI_STORE' && (user.scope.storeIds?.length || user.scope.storeGroupIds?.length)) workspaces.push('store');
   if (roles.includes('SUPPLIER')) workspaces.push('supplier');
-  if (roles.includes('PURCHASER') || roles.includes('ADMIN')) workspaces.push('purchaser');
+  if (roles.includes('PURCHASER') || roles.includes('ADMIN') || roles.includes('PURCHASE_FOLLOWER') && user.scope?.type === 'MULTI_STORE' && (user.scope.storeIds?.length || user.scope.storeGroupIds?.length)) workspaces.push('purchaser');
   if (roles.includes('HQ_FINANCE') || roles.includes('ADMIN')) workspaces.push('finance');
   if (user.scope?.type === 'MULTI_STORE' && (user.scope.storeIds?.length || user.scope.storeGroupIds?.length) && roles.some(role => ['REGION_MANAGER', 'REGION_FINANCE', 'PURCHASE_FOLLOWER', 'STORE_FINANCE'].includes(role))) workspaces.push('region');
   return workspaces;
@@ -300,7 +301,7 @@ async function uploadEvidence(path, purpose) {
 
 function imagePath(file) {
   return new Promise((resolve, reject) => wx.downloadFile({ url: `${apiBase()}/files/${file.id}/download`,
-    header: authHeaders(), timeout: 10000,
+    header: authHeaders(false, false), timeout: 10000,
     success: result => result.statusCode === 200 && result.tempFilePath ? resolve(result.tempFilePath) : reject(new Error('图片加载失败')),
     fail: () => reject(new Error('图片加载失败，请检查网络')) }));
 }

@@ -49,6 +49,7 @@ export type ListSupplierOrdersInput = {
 };
 
 export type SupplierOrderSummaryView = {
+  completedAt?: string | null;
   orderEvidence?: OrderEvidence;
   prepaymentStage?: string | null;
   requiresPrepayment?: boolean;
@@ -113,6 +114,8 @@ export type SupplierOrderItemView = ReturnType<typeof transactionUnitView> & {
   effectiveQuantity?: string;
   remainingToShipQuantity?: string;
   regularShipmentCapacity?: string;
+  paidOverdelivery?: boolean;
+  paidOverdeliveryQuantity?: string;
   freeOverdeliveryQuantity?: string;
   salesPriceVersionId: string | null;
   supplyPriceVersionId: string | null;
@@ -266,6 +269,7 @@ export type ShipmentPreviewItemView = {
   shipQuantity: string;
   permanentlyReduceQuantity: string;
   remainingQuantityAfter: string;
+  paidOverdelivery?: boolean;
   freeOverdeliveryQuantity?: string;
   chargeableQuantity?: string;
   salesLineAmount: string;
@@ -292,14 +296,14 @@ export class SupplierOrdersService {
         status: input.status,
       },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-      include: { request: { select: { requestNo: true } }, supplier: { select: { name: true } }, store: { select: { name: true } },
+      include: { _count: { select: { priceChangeRuns: { where: { skipReason: 'MANUAL_SETTLEMENT' } } } }, request: { select: { requestNo: true } }, supplier: { select: { name: true } }, store: { select: { name: true } },
         shipments: { where: { withdrawnAt: null }, select: { freight: true, shippedAt: true, receipts: { where: { isCurrent: true }, select: { exceptionStatus: true, items: { select: { discrepancy: { select: { status: true, returnRecord: { select: { id: true } } } } } } } } } }, items: {
         orderBy: { createdAt: 'asc' }, select: { product: { select: { name: true } }, replenishmentGaps: { where: { status: { in: ['PENDING', 'PARTIAL_FILLED'] }, remainingQuantity: { gt: 0 } }, select: { id: true } } },
       } },
     });
 
     const evidenceRows=orders.length?await this.database.client.shipment.findMany({...orderEvidenceInclude,where:{withdrawnAt:null,supplierOrderId:{in:orders.map(order=>order.id)}}}):[];
-    return orders.map(order => ({ ...toSupplierOrderSummaryView(order), orderEvidence:orderEvidence(evidenceRows.filter(batch=>batch.supplierOrderId===order.id)), ...orderChargeTotals(order), ...procurementChargeTotals(order), shipmentCount: order.shipments.length,
+    return orders.map(order => ({ ...toSupplierOrderSummaryView(order), manualPriceChangeCount: order._count.priceChangeRuns, orderEvidence:orderEvidence(evidenceRows.filter(batch=>batch.supplierOrderId===order.id)), ...orderChargeTotals(order), ...procurementChargeTotals(order), shipmentCount: order.shipments.length,
       pendingReplenishmentCount: order.items.reduce((sum, item) => sum + item.replenishmentGaps.length, 0),
       pendingReceiptCount: order.shipments.filter(shipment => pendingReceiptKind(order, shipment)).length,
       returnedReceiptCount: order.shipments.filter(shipment => pendingReceiptKind(order, shipment) === 'RETURNED').length,
@@ -817,6 +821,11 @@ export class SupplierOrdersService {
     throw new ConflictException({ code: 'SHIPMENT_QUANTITY_LOCKED', message: '发货已提交，数量不能修改；请通过收货异常协商处理或补发' });
   }
 
+  async manualPriceHistory(id: string) {
+    return this.database.client.auditLog.findMany({ where: { entityType: 'SupplierOrder', entityId: id, action: 'supplier-order.manual-price' }, orderBy: { createdAt: 'desc' },
+      select: { id: true, reason: true, createdAt: true, after: true, actor: { select: { displayName: true } } } });
+  }
+
   async deliveryAction(id: string, action: DeliveryAction, input: DeliveryInput, tx: Prisma.TransactionClient, scope?: { type: string; storeId?: string; supplierId?: string }, actorUserId?: string) {
     return transitionDelivery(tx, id, action, input, scope, actorUserId);
   }
@@ -1077,6 +1086,7 @@ function toSupplierOrderSummaryView(order: SupplierOrder): SupplierOrderSummaryV
     requiresPrepayment: !!order.prepaymentRuleSnapshot,
     confirmedFreight: order.confirmedFreight?.toFixed(2) ?? null,
     prepaymentStage: !['CANCELED','REJECTED','COMPLETED'].includes(order.status) && order.prepaymentRuleSnapshot && !order.prepaymentRegisteredAt ? order.supplierConfirmedAt ? 'PENDING_PURCHASE_PAYMENT' : 'PENDING_SUPPLIER_CONFIRMATION' : null,
+    completedAt: order.completedAt?.toISOString() ?? null,
     settlementMode: order.settlementMode,
     settlementCycleSnapshot: order.settlementCycleSnapshot,
     nonDefaultSupplier: order.nonDefaultSupplier,
@@ -1129,6 +1139,8 @@ function toSupplierOrderItemView(item: OrderItem): SupplierOrderItemView {
     productId: item.productId,
     quantity: item.quantity.toString(),
     shippedQuantity: item.shippedQuantity.toString(),
+    paidOverdelivery: item.paidOverdelivery,
+    paidOverdeliveryQuantity: item.paidOverdelivery ? Decimal.max(0, settledReceiptQuantity(item).minus(item.quantity)).toString() : '0',
     freeOverdeliveryQuantity:(item.freeOverdeliveryQuantity ?? new Decimal(0)).toString(),
     receivedQuantity: item.receivedQuantity.toString(),
         normalLossQuantity: (item.normalLossQuantity ?? 0).toString(),

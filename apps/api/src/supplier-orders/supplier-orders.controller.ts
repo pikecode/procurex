@@ -1,3 +1,4 @@
+import { changeCompletedOrderPrices, type ManualOrderPriceInput } from './manual-order-prices.js';
 import { Body, Controller, ForbiddenException, Get, Param, Post, Query, Req, UseGuards, UseInterceptors } from '@nestjs/common';
 import { BusinessScopeGuard } from '../auth/business-scope.guard.js';
 import { AllowAssignedStores, assignedStoreIds, ASSIGNED_STORE_ROLES, isCompanyUser } from '../auth/store-scope.js';
@@ -133,6 +134,38 @@ export class SupplierOrdersController {
     return this.supplierOrdersService.get(id, scope);
   }
 
+  @Get(':id/price-adjustments')
+  @AllowAssignedStores()
+  @RequireRoles('GENERAL_MANAGER', 'REGION_CHEF', 'ADMIN', 'PURCHASER', 'HQ_FINANCE', 'SUPPLIER', 'STORE', 'STORE_FINANCE', ...ASSIGNED_STORE_ROLES)
+  async priceHistory(@Req() request: AuthenticatedRequest, @Param('id') id: string) {
+    await this.get(request, id);
+    return this.supplierOrdersService.manualPriceHistory(id);
+  }
+
+  @Post(':id/settlement-prices')
+  @RequireRoles('PURCHASER')
+  async changeSettlementPrices(@Req() request: AuthenticatedRequest, @Param('id') id: string, @Body() body: ManualOrderPriceInput) {
+    const issues = [...validateUuid('id', id), ...validateExpectedVersion('expectedVersion', body?.expectedVersion)];
+    if (!body || !Array.isArray(body.items) || !body.items.length || body.items.length > 100) issues.push({ field: 'items', code: 'INVALID_ITEMS', message: '请选择改价商品' });
+    else body.items.forEach((item, index) => {
+      issues.push(...validateUuid(`items.${index}.orderItemId`, item?.orderItemId));
+      if (item?.salesPrice !== undefined) issues.push(...validateDecimalString(`items.${index}.salesPrice`, item.salesPrice, 2));
+      if (item?.supplyPrice !== undefined) issues.push(...validateDecimalString(`items.${index}.supplyPrice`, item.supplyPrice, 2));
+    });
+    if (typeof body?.reason !== 'string' || !body.reason.trim() || body.reason.length > 500) issues.push({ field: 'reason', code: 'INVALID_REASON', message: '请填写改价原因（最多500字）' });
+    throwIfInvalid(issues);
+    await this.get(request, id);
+    const auth = request.auth!, traceId = getOrCreateTraceId(request);
+    const command = await this.commandsService.begin({ actorUserId: auth.user.actorUserId ?? auth.user.id, action: 'supplier-order.manual-price', idempotencyKey: requireIdempotencyKey(request.headers), requestBody: { id, ...body } as never, traceId });
+    if (command.state === 'replay') return command.command.responseBody;
+    return this.commandsService.performAtomic(command, async tx => {
+      const result = await changeCompletedOrderPrices(tx, id, body);
+      await this.commandsService.succeed({ commandId: command.command.id, resourceType: 'SupplierOrder', resourceId: id, responseBody: result }, tx);
+      await this.audit.record({ actorUserId: auth.user.actorUserId ?? auth.user.id, activeScope: auditScope(auth), action: 'supplier-order.manual-price', entityType: 'SupplierOrder', entityId: id, traceId, reason: body.reason.trim(), after: result }, tx);
+      return result;
+    }, { timeout: 60000, maxWait: 10000 });
+  }
+
   @Post(':id/shipment-preview')
   @RequireRoles('ADMIN', 'SUPPLIER')
   shipmentPreview(@Req() request: AuthenticatedRequest, @Param('id') id: string, @Body() body: ShipmentPreviewBody): Promise<ShipmentPreviewView> {
@@ -194,6 +227,10 @@ export class SupplierOrdersController {
 
   private async runDeliveryAction(request: AuthenticatedRequest, id: string, action: DeliveryAction, body: DeliveryInput) {
     const issues = [...validateUuid('id', id), ...validateExpectedVersion('expectedVersion', body.expectedVersion)];
+    if (body.paidOverdeliveryItemIds !== undefined) {
+      if (action !== 'confirm-receipt' || !Array.isArray(body.paidOverdeliveryItemIds) || body.paidOverdeliveryItemIds.length > 1000) issues.push({ field: 'paidOverdeliveryItemIds', code: 'INVALID_PAID_OVERDELIVERY_ITEMS', message: '付费超发商品仅允许在整单收货确认时选择' });
+      else body.paidOverdeliveryItemIds.forEach((itemId, index) => issues.push(...validateUuid(`paidOverdeliveryItemIds.${index}`, itemId)));
+    }
     if (action === 'withdraw-shipment') issues.push(...validateUuid('shipmentId', body.shipmentId));
     if (action.endsWith('receipt-exception')) issues.push(...validateUuid('receiptId', body.receiptId));
     if (body.reason !== undefined && (typeof body.reason !== 'string' || body.reason.length > 500)) issues.push({ field: 'reason', code: 'INVALID_REASON', message: '说明最多500字' });

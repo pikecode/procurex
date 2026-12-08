@@ -20,6 +20,7 @@ function page(role, request = async () => ({}), apiOverrides = {}, wxOverrides =
   definition.originalLoadWork = definition.loadWork;
   definition.loadWork = async () => {};
   definition.data.canWrite = true;
+  if (role === 'purchaser') definition.data.canReallocate = true;
   return definition;
 }
 
@@ -1048,8 +1049,8 @@ for (const role of ['REGION_MANAGER', 'REGION_FINANCE', 'PURCHASE_FOLLOWER']) {
       switchTab: options => calls.push(options.url), redirectTo: options => calls.push(options.url)
     } });
     assert.equal(module.exports.openWorkspace('region').id, 'assigned');
-    assert.equal(module.exports.openWorkspace('purchaser'), null);
-    assert.equal(calls.at(-1), '/pages/region/index');
+    if (role === 'PURCHASE_FOLLOWER') assert.equal(module.exports.openWorkspace('purchaser').id, 'assigned');
+    else { assert.equal(module.exports.openWorkspace('purchaser'), null); assert.equal(calls.at(-1), role === 'REGION_MANAGER' ? '/pages/store/index' : '/pages/region/index'); }
     user = { ...user, scope: { type: 'MULTI_STORE', storeIds: [] } };
     assert.equal(module.exports.openWorkspace('region'), null);
     assert.equal(calls.at(-1), '/pages/login/index');
@@ -2228,7 +2229,7 @@ test('regional chef can refresh identity and store choices without a revoked sel
     assert.equal(harness.calls.at(-1).header['x-store-id'], undefined);
   }
   await api.request('/purchase-requests');
-  assert.equal(harness.calls.at(-1).header['x-store-id'], 'removed-store');
+  assert.equal(harness.calls.at(-1).header['x-store-id'], undefined);
 });
 
 test('regional chef selects only enabled authorized stores and clears previous store data', async () => {
@@ -3051,9 +3052,10 @@ test('purchaser prices distinguish snapshot unit prices from amounts in both det
   assert.ok(!markup.includes('供货金额'));
   assert.ok(!markup.includes('defaultSalesPrice'));
   assert.ok(markup.includes('!visibleRequests.length && !loading && !error'));
-  assert.equal((markup.match(/class="assignment-price-grid" wx:if="\{\{showPriceDetails\}\}"/g) || []).length, 2);
-  assert.ok(markup.includes('class="assignment-group-totals" wx:if="{{showPriceDetails}}"'));
+  assert.equal((markup.match(/class="assignment-price-grid" wx:if="\{\{showPriceDetails && canReallocate\}\}"/g) || []).length, 2);
+  assert.ok(markup.includes('class="assignment-group-totals" wx:if="{{showPriceDetails && canReallocate}}"'));
   const purchaser = page('purchaser');
+  purchaser.setData({ canReallocate: true });
   assert.equal(purchaser.data.showPriceDetails, false);
   purchaser.togglePriceDetails({ detail: { value: true } });
   assert.equal(purchaser.data.showPriceDetails, true);
@@ -3062,6 +3064,13 @@ test('purchaser prices distinguish snapshot unit prices from amounts in both det
   purchaser.togglePriceDetails({ detail: { value: true } });
   purchaser.backToList();
   assert.equal(purchaser.data.showPriceDetails, false);
+});
+
+test('scoped follower cannot reveal procurement supply price details', () => {
+  const follower = page('purchaser');
+  follower.setData({ canReallocate: false, showPriceDetails: false });
+  follower.togglePriceDetails({ detail: { value: true } });
+  assert.equal(follower.data.showPriceDetails, false);
 });
 
 test('purchaser detail retries failures and blocks commands until refreshed', async () => {
@@ -3672,7 +3681,7 @@ test('workspace navigation follows role and assigned-store permissions', () => {
   assert.deepEqual(names({ roles: ['ADMIN', 'STORE', 'SUPPLIER'], scope: { type: 'ALL' } }), []);
   assert.deepEqual(names({ roles: ['STORE', 'SUPPLIER', 'STORE'] }), ['store', 'supplier']);
   for (const role of ['REGION_MANAGER', 'REGION_FINANCE', 'PURCHASE_FOLLOWER']) {
-    assert.deepEqual(names({ roles: [role], scope: { type: 'MULTI_STORE', storeIds: ['s1'] } }), ['region']);
+    assert.deepEqual(names({ roles: [role], scope: { type: 'MULTI_STORE', storeIds: ['s1'] } }), role === 'REGION_MANAGER' ? ['store', 'region'] : role === 'PURCHASE_FOLLOWER' ? ['purchaser', 'region'] : ['region']);
     assert.deepEqual(names({ roles: [role], scope: { type: 'MULTI_STORE', storeIds: [] } }), []);
   }
 });
@@ -4207,4 +4216,18 @@ test('store canonicalizes typed and restored cart quantities before preview and 
  store.data.cart=[{productId:'p',quantity:'0002.500000'}];assert.equal(store.orderInput().items[0].quantity,'2.5');
  store.data.cart=[{productId:'p',quantity:'0000.000001'}];assert.equal(store.orderInput().items[0].quantity,'0.000001');
  store.data.cart=[{productId:'p',quantity:'1e3'}];assert.throws(()=>store.orderInput(),/数量/);
+});
+
+
+test('purchase follower shares the procurement workspace but cannot load product reassignment controls', async () => {
+  const calls = [];
+  const purchaser = page('purchaser', async path => {
+    calls.push(path);
+    if (path.endsWith('/confirmation-preview')) return { funding: { canConfirm: true }, items: [], suppliers: [] };
+    return { id: 'r', version: 1, status: 'PENDING_PROCUREMENT', supplierOrders: [], items: [{ id: 'i', productId: 'p', supplierId: 's', salesLineAmount: '10' }] };
+  });
+  purchaser.data.user = { id: 'f', roles: ['PURCHASE_FOLLOWER'] }; purchaser.data.canReallocate = false; purchaser.data.requestId = 'r';
+  await purchaser.loadRequestDetail('r');
+  assert.equal(calls.some(path => path.endsWith('/edit-catalog')), false);
+  assert.equal(purchaser.data.assignmentItems.length, 0);
 });

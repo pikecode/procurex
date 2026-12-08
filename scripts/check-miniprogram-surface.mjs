@@ -64,6 +64,7 @@ assert.deepEqual(appJson.pages, [
   'pages/finance-accounts/index',
   'pages/announcements/index',
   'pages/statement-confirmations/index',
+  'pages/settlement-ledgers/index',
 ], 'mini-program must expose login, store, supplier, and purchaser pages');
 
 for (const page of appJson.pages) {

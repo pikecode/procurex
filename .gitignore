@@ -59,3 +59,6 @@ skills-lock.json
 
 # Local 1128 test logs, compiler output and comparison reports
 /var/1128-validation/
+
+# Local 1207 regression, browser screenshots and exported test statements
+/var/1207-validation/
