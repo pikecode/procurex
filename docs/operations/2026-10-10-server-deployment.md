@@ -1,5 +1,16 @@
 # 服务器部署
 
+### 最新发布：20261208-iteration（2026-12-08，已部署）
+
+- 19:08检查发现服务器已重启约2分钟，SSH、HTTPS及数据库恢复；此前失联根因未确认，没有取得可确认OOM的日志。本次改用预编译包，避免业务主机再次运行TypeScript编译。
+- API、后台镜像及current均切换至`20261208-iteration`，实现提交`251b4a6a30e9b1e97f86cc00cf825da920f1bef7`。预编译包SHA256 `21a20eb04af97f2e84942e12ba70008531b4399c6eac0efac8e924e68e5bec7e`。新API Linux容器334项单测通过。
+- 旧98项迁移校验和一致，新增6项迁移完成，共104项。停API备份后，迁移前后77张原有表按原有列比较行数及完整内容摘要，全部一致；未回填历史价格、数量或清理数据。
+- 备份`/opt/procurex/backups/20261208-iteration/`，异机副本`/private/tmp/procurex-release-20261208-iteration/backup/`。数据库SHA256 `f25894692959b775f70e38d3b32352e3d11e38b2e7650913056245dfde1ceabf`；私有文件SHA256 `4adf07c86e19e23d05336a837ab9c10b01e434f141a32ae00b62078183295985`，异机一致，恢复目录可读。本次异机复制与迁移有重叠，验收结束前已完成副本校验；后续须将异机校验成功作为迁移前的硬门禁。
+- 旧release实际使用独立`.env.runtime`，共享运行文件较旧。首次切换缺少现结开关，已复制上一release实际配置并仅重建API，19:18核验现结true、订阅false。审计中的本轮首条新下货在19:22，晚于开关修正；未修改账号密码。数据库及其他项目6个容器相对重启后的发布基线ID、启动时间一致。
+- 公网健康、HTML与入口资源哈希、新售卖时间字段、改价历史、账期总览、在途利润及管理员登录/退出通过；真实浏览器7模板配置商品逐一打开、账期页面和390px显示通过，无页面错误。验收仅登录/退出及业务只读查询，没有生产业务写入。上线后已有真实下货、收货等审计，不得用旧全库覆盖新业务。
+- 小程序1.6.0于18:26:41上传开发版，815245字节，来源251b4a6；未设体验版、未提审、未正式发布。手机不会因后台上线自动更新微信正式版。
+- 本机证据`/private/tmp/procurex-release-20261208-iteration/`含`public-result.json`、`new-smoke-authorized.log`、`browser/result.json`及备份；服务端保留构建、Linux单测、迁移及数据摘要。旧release/镜像与`shared/compose.env.before-20261208-iteration`保留，新增业务后优先前向修复。临时验证凭据已删除。
+
 ### 2026-12-08｜1207发布受阻，小程序1.6.0已上传
 
 - 用户授权部署旧服务器并上传小程序。实现提交`251b4a6a30e9b1e97f86cc00cf825da920f1bef7`；发布前完整专项脚本通过，核心集成79/79，后台生产构建通过。
@@ -345,9 +356,9 @@ node scripts/sync-server-miniprogram.mjs --apply
 1. 本地运行 `npm run build`、`npm test`、`npm run build:admin`。
 2. 打包源码，排除 `.git`、环境文件、node_modules、var、后端生成产物。上传到新的 release 目录；另用 `scp -r apps/admin/dist root@8.138.19.56:/opt/procurex/releases/<release>/apps/admin/` 上传前端构建产物，避免递归排除 `dist` 时误删它。
    发布归档如果只列文件，解包会受umask影响而创建仅root可读的隐式父目录；构建前核验发布源码和静态目录为0755、静态文件可由Nginx读取。共享凭据仍在release外保持0600，不跟随放宽权限。验收必须同时请求SPA与HTML引用的JS/CSS，不能只用入口返回200判断后台可用。
-3. 生成独立数据库随机密码，写入 `shared/compose.env`；运行环境写入 `shared/runtime.env`。各 release 的 `.env.runtime` 链接到后者。不得打印/提交凭据。
-4. `docker compose --env-file /opt/procurex/shared/compose.env -f infra/deploy/compose.yaml build api admin`。
-5. 使用同一 Compose 命令 `up -d --wait postgres`；再 `run --rm api npm run db:migrate`。迁移由单一发布操作员执行。
+3. 首次部署才生成数据库密码。既有升级保留上一release实际生效的运行配置及密码；其`.env.runtime`可能是独立文件，不能假定共享文件就是最新版本。核对旧容器与新容器的现结、订阅等开关，不打印或提交凭据。
+4. 业务主机优先使用本地已验证编译产物和原Linux镜像依赖构建；先确认依赖锁文件及运行环境兼容，再在限制内存的新镜像中运行单测。避免在业务主机执行高内存TypeScript编译，保留旧哈希静态资源。
+5. 既有数据库不重建。停止API写入，备份并验证可恢复性，异机副本摘要校验成功后才由单一发布操作员执行迁移。比较原有列数据摘要，通过后仅更新API/admin；首次部署才启动新postgres服务。
 6. 首次空库用 `run --name procurex-bootstrap api node infra/deploy/bootstrap-admin.mjs` 初始化管理员；取出凭据到 root 私有文件后移除该临时容器。
 7. `up -d --wait`，检查 API readiness、登录、后台路由及未认证 API 拒绝访问。`smoke.mjs` 使用受限管理员凭据，仅进行只读业务检查和登录/退出，不创建测试订单。
 8. 设置 `current` 链接；安装每日备份定时任务并执行一次。备份仅为同机副本，异地备份/恢复演练待补。
