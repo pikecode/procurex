@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-11T00:22:54.686Z",
+  "generatedAt": "2026-12-11T00:37:07.137Z",
   "timezone": "Asia/Shanghai",
   "scope": "全部本地已记录任务的当前快照，并非仅当日工时",
   "events": [
@@ -3486,10 +3486,221 @@
       "exitCode": 0,
       "previousHash": "cc830c7a93d95637b54e42e390ded4f6f66ace0a4a61d8469da6ea961c5c7af5",
       "hash": "e376b78632f635c4068f76aa3043a977f8eebd50a39fd53b1456ce4442421a02"
+    },
+    {
+      "id": "b87855ad-20cb-42d6-9c60-2b094a5462a7",
+      "at": "2026-12-11T00:23:01.845Z",
+      "type": "commit",
+      "taskId": "RELEASE-1211",
+      "taskIds": [
+        "OPS-WORKLOG-1210",
+        "1210-BILL-WORKFLOW",
+        "1210-CASH-QUANTITY",
+        "UNASSIGNED",
+        "1210-REPORTS",
+        "RELEASE-1211"
+      ],
+      "commit": "1942952b25dac925a38dc1fc695aa2cecb49de07",
+      "subject": "feat: add versioned billing approval, cash quantities and remembered login",
+      "files": [
+        ".githooks/post-commit",
+        "AGENTS.md",
+        "apps/admin/src/components/BillingInbox.tsx",
+        "apps/admin/src/components/Notifications.tsx",
+        "apps/admin/src/components/OrderDelivery.tsx",
+        "apps/admin/src/components/OrderPrepayment.tsx",
+        "apps/admin/src/lib/workflowTypes.ts",
+        "apps/admin/src/main.tsx",
+        "apps/admin/src/pages/PeriodicStatements.tsx",
+        "apps/admin/src/pages/SettlementLedgers.tsx",
+        "apps/admin/src/pages/ShipmentEditor.tsx",
+        "apps/admin/src/pages/Users.tsx",
+        "apps/admin/src/styles.css",
+        "apps/api/src/auth/auth.controller.ts",
+        "apps/api/src/auth/auth.service.ts",
+        "apps/api/src/files/files.service.ts",
+        "apps/api/src/payment-records/payment-records.service.ts",
+        "apps/api/src/periodic-statements/billing-actions.ts",
+        "apps/api/src/periodic-statements/billing-generation.ts",
+        "apps/api/src/periodic-statements/periodic-policy.ts",
+        "apps/api/src/periodic-statements/periodic-statements.controller.ts",
+        "apps/api/src/periodic-statements/periodic-statements.service.ts",
+        "apps/api/src/reports/reports.service.ts",
+        "apps/api/src/reports/settlement-ledgers.controller.ts",
+        "apps/api/src/reports/settlement-ledgers.service.ts",
+        "apps/api/src/supplier-orders/fulfillment-status.ts",
+        "apps/api/src/supplier-orders/no-supply.ts",
+        "apps/api/src/supplier-orders/supplier-orders.service.ts",
+        "apps/api/src/supplier-orders/withdraw-shipment.ts",
+        "apps/api/src/supplier-prepayments/confirmed-quantities.ts",
+        "apps/api/src/supplier-prepayments/supplier-confirmation.service.ts",
+        "apps/api/src/supplier-prepayments/supplier-prepayments.controller.ts",
+        "apps/api/src/users/users.service.ts",
+        "apps/miniprogram/components/order-prepayment/index.js",
+        "apps/miniprogram/components/order-prepayment/index.wxml",
+        "apps/miniprogram/components/order-prepayment/index.wxss",
+        "apps/miniprogram/components/statement-inbox/index.js",
+        "apps/miniprogram/pages/finance/index.wxml",
+        "apps/miniprogram/pages/login/index.js",
+        "apps/miniprogram/pages/login/index.wxml",
+        "apps/miniprogram/pages/login/index.wxss",
+        "apps/miniprogram/pages/purchaser/index.wxml",
+        "apps/miniprogram/pages/region/index.wxml",
+        "apps/miniprogram/pages/reports/index.json",
+        "apps/miniprogram/pages/settlement-ledgers/index.js",
+        "apps/miniprogram/pages/settlement-ledgers/index.json",
+        "apps/miniprogram/pages/settlement-ledgers/index.wxml",
+        "apps/miniprogram/pages/settlement-ledgers/index.wxss",
+        "apps/miniprogram/pages/statement-confirmations/index.js",
+        "apps/miniprogram/pages/statement-confirmations/index.wxml",
+        "apps/miniprogram/pages/store/index.js",
+        "apps/miniprogram/pages/store/index.wxml",
+        "apps/miniprogram/pages/supplier/index.js",
+        "apps/miniprogram/pages/supplier/index.wxml",
+        "apps/miniprogram/utils/api.js",
+        "apps/miniprogram/utils/delivery.js",
+        "database/migrations/202612090001_remembered_devices/migration.sql",
+        "database/migrations/202612100001_cash_confirmed_quantity/migration.sql",
+        "database/migrations/202612100002_bill_workflow/migration.sql",
+        "database/schema.prisma",
+        "docs/2026-11-27-changelog.md",
+        "docs/2026-12-01-index.md",
+        "docs/design/2026-12-01-index.md",
+        "docs/design/business/2026-12-09-remembered-account-login.md",
+        "docs/operations/2026-12-01-index.md",
+        "docs/operations/2026-12-10-automatic-worklog.md",
+        "docs/planning/2026-12-01-index.md",
+        "docs/planning/2026-12-08-procurement-iteration-implementation.md",
+        "docs/planning/2026-12-10-billing-review-and-implementation-plan.md",
+        "package.json",
+        "packages/domain/src/settlement-ledger.ts",
+        "releases/miniprogram.json",
+        "scripts/check-1210-billing-admin.mjs",
+        "scripts/install-worklog.mjs",
+        "scripts/test-login-remembered.mjs",
+        "scripts/test-miniprogram-pages.mjs",
+        "scripts/test-miniprogram-session.mjs",
+        "scripts/test-report-page.mjs",
+        "scripts/test-statement-confirmations.mjs",
+        "scripts/test-worklog.mjs",
+        "scripts/worklog.mjs",
+        "var/1210-validation/billing-payout-desktop.png",
+        "var/1210-validation/billing-payout-mobile.png",
+        "var/1210-validation/billing-store.png",
+        "var/1210-validation/billing-supplier.png"
+      ],
+      "previousHash": "e376b78632f635c4068f76aa3043a977f8eebd50a39fd53b1456ce4442421a02",
+      "hash": "2bb0cc4531fdcabe17e2745a90720e49eba1a7260bffd5581339f8ce6195a441"
+    },
+    {
+      "id": "a4bc93dc-6120-4cf9-a1e6-b84ba9eeede7",
+      "at": "2026-12-11T00:23:17.471Z",
+      "type": "commit",
+      "taskId": "RELEASE-1211",
+      "taskIds": [
+        "1210-BILL-WORKFLOW",
+        "RELEASE-1211",
+        "1210-CASH-QUANTITY",
+        "UNASSIGNED"
+      ],
+      "commit": "dd5da74bebc9f010dbecfae5f9c29e61226b7c82",
+      "subject": "test: include billing, cash quantity and remembered login regressions",
+      "files": [
+        "tests/integration/billing-workflow-v2-http.test.ts",
+        "tests/integration/billing-workflow-v2.test.ts",
+        "tests/integration/cash-confirmed-quantities.test.ts",
+        "tests/integration/periodic-statements-http.test.ts",
+        "tests/integration/periodic-statements.test.ts",
+        "tests/integration/remembered-login-http.test.ts",
+        "tests/unit/billing-policy-v2.test.ts",
+        "tests/unit/cash-confirmed-quantities.test.ts",
+        "tests/unit/settlement-ledgers.test.ts",
+        "tests/unit/user-management.test.ts"
+      ],
+      "previousHash": "2bb0cc4531fdcabe17e2745a90720e49eba1a7260bffd5581339f8ce6195a441",
+      "hash": "6cab1308a36e6f0c7c7bfa6e346fc9423f5dbcd2cfdf6ec237dc1e824ea81079"
+    },
+    {
+      "id": "ade65c22-a405-4686-ab23-f1d8c3b1fc27",
+      "at": "2026-12-11T00:23:28.012Z",
+      "type": "command-start",
+      "taskId": "RELEASE-1211",
+      "runId": "5c6d939d-3fb2-4549-8aea-0ab3f1babe9f",
+      "pid": 10917,
+      "program": "npm",
+      "previousHash": "6cab1308a36e6f0c7c7bfa6e346fc9423f5dbcd2cfdf6ec237dc1e824ea81079",
+      "hash": "8df5f04cdbbe78eadd3e3ddd58dc6d00a37cafb30c846b013d1fb1be1dd9deba"
+    },
+    {
+      "id": "f178c0f8-9a87-479c-afdd-4ebb206efab1",
+      "at": "2026-12-11T00:23:29.379Z",
+      "type": "command-end",
+      "taskId": "RELEASE-1211",
+      "runId": "5c6d939d-3fb2-4549-8aea-0ab3f1babe9f",
+      "program": "npm",
+      "durationMs": 1362,
+      "exitCode": 1,
+      "previousHash": "8df5f04cdbbe78eadd3e3ddd58dc6d00a37cafb30c846b013d1fb1be1dd9deba",
+      "hash": "c2217939ed9b2b34536867da962cf7ac66cf82e4439b43a95ceff83ae8a515be"
+    },
+    {
+      "id": "39384092-592c-4567-bcb3-8cc9e44c94d9",
+      "at": "2026-12-11T00:28:29.379Z",
+      "type": "pause",
+      "taskId": "RELEASE-1211",
+      "recordedAt": "2026-12-11T00:28:39.872Z",
+      "reason": "5分钟无文件活动且无运行中计时命令，自动暂停；不代表人工空闲鉴定",
+      "previousHash": "c2217939ed9b2b34536867da962cf7ac66cf82e4439b43a95ceff83ae8a515be",
+      "hash": "5341f5e137c1db536937e835e4981e452f99f1e54d66bed6f203304fb836eedb"
+    },
+    {
+      "id": "910caf8f-5f51-4906-9eff-2da5c7a3f886",
+      "at": "2026-12-11T00:35:42.504Z",
+      "type": "start",
+      "taskId": "RELEASE-1211",
+      "title": "1210功能部署推送与小程序上传",
+      "scheme": "提交已验收改动，预编译镜像，停写备份异机校验，增量迁移与只读验收，上传语义版本",
+      "previousHash": "5341f5e137c1db536937e835e4981e452f99f1e54d66bed6f203304fb836eedb",
+      "hash": "1ed025a01f337fb4ed8bced533bcfa8313ca1d13204e12f0084206aa5ac6e3f1"
+    },
+    {
+      "id": "6eb47a0d-8d00-457b-a8f3-008756e1765a",
+      "at": "2026-12-11T00:36:44.078Z",
+      "type": "files",
+      "taskId": "RELEASE-1211",
+      "files": [
+        "docs/2026-11-27-changelog.md",
+        "docs/operations/2026-10-10-server-deployment.md",
+        "docs/planning/2026-12-10-billing-review-and-implementation-plan.md"
+      ],
+      "previousHash": "1ed025a01f337fb4ed8bced533bcfa8313ca1d13204e12f0084206aa5ac6e3f1",
+      "hash": "6d1f775542015bb48d1603f67d0810a37eecdca0ba67cff169f69b5c6485551b"
+    },
+    {
+      "id": "eeeb210f-a0f5-46a4-9c16-2ebf23deb425",
+      "at": "2026-12-11T00:36:44.078Z",
+      "type": "files",
+      "taskId": "RELEASE-1211",
+      "files": [
+        "docs/2026-11-27-changelog.md",
+        "docs/operations/2026-10-10-server-deployment.md",
+        "docs/planning/2026-12-10-billing-review-and-implementation-plan.md"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "6d1f775542015bb48d1603f67d0810a37eecdca0ba67cff169f69b5c6485551b",
+      "hash": "ff959080e18d56c977cc0d868b9217d3ea9e1b4d7aa251470a606036823169d4"
+    },
+    {
+      "id": "a180fddd-6502-4121-b991-3d5c6247fe61",
+      "at": "2026-12-11T00:37:06.968Z",
+      "type": "pause",
+      "taskId": "RELEASE-1211",
+      "previousHash": "ff959080e18d56c977cc0d868b9217d3ea9e1b4d7aa251470a606036823169d4",
+      "hash": "f6ad0d6db016dd3184a0da457a26bd5b3523e090904344a866217f881d383865"
     }
   ],
-  "verifiedEvents": 291,
-  "lastEventHash": "e376b78632f635c4068f76aa3043a977f8eebd50a39fd53b1456ce4442421a02",
+  "verifiedEvents": 300,
+  "lastEventHash": "f6ad0d6db016dd3184a0da457a26bd5b3523e090904344a866217f881d383865",
   "tasks": [
     {
       "id": "OPS-WORKLOG-1210",
@@ -3509,7 +3720,9 @@
         "docs/operations/2026-12-01-index.md",
         "docs/operations/2026-12-10-automatic-worklog.md"
       ],
-      "commits": [],
+      "commits": [
+        "1942952b25dac925a38dc1fc695aa2cecb49de07"
+      ],
       "sessions": [
         {
           "start": "2026-12-10T09:32:51.997Z",
@@ -3549,7 +3762,9 @@
         "tests/unit/settlement-ledgers.test.ts",
         "scripts/test-report-page.mjs"
       ],
-      "commits": [],
+      "commits": [
+        "1942952b25dac925a38dc1fc695aa2cecb49de07"
+      ],
       "sessions": [
         {
           "start": "2026-12-10T09:52:35.410Z",
@@ -3586,7 +3801,10 @@
         "docs/2026-11-27-changelog.md",
         "docs/planning/2026-12-10-billing-review-and-implementation-plan.md"
       ],
-      "commits": [],
+      "commits": [
+        "1942952b25dac925a38dc1fc695aa2cecb49de07",
+        "dd5da74bebc9f010dbecfae5f9c29e61226b7c82"
+      ],
       "sessions": [
         {
           "start": "2026-12-10T10:00:50.356Z",
@@ -3625,7 +3843,10 @@
         "database/migrations/202612100002_bill_workflow/migration.sql",
         "database/migrations/202612100002_bill_workflow"
       ],
-      "commits": [],
+      "commits": [
+        "1942952b25dac925a38dc1fc695aa2cecb49de07",
+        "dd5da74bebc9f010dbecfae5f9c29e61226b7c82"
+      ],
       "sessions": [],
       "approvedMinutes": null,
       "approvalNote": "",
@@ -3676,7 +3897,10 @@
         "docs/planning/2026-12-10-billing-review-and-implementation-plan.md",
         "package.json"
       ],
-      "commits": [],
+      "commits": [
+        "1942952b25dac925a38dc1fc695aa2cecb49de07",
+        "dd5da74bebc9f010dbecfae5f9c29e61226b7c82"
+      ],
       "sessions": [
         {
           "start": "2026-12-10T13:04:01.489Z",
@@ -3698,24 +3922,35 @@
       "id": "RELEASE-1211",
       "title": "1210功能部署推送与小程序上传",
       "scheme": "提交已验收改动，预编译镜像，停写备份异机校验，增量迁移与只读验收，上传语义版本",
-      "elapsedMs": 68895,
-      "commandMs": 20965,
+      "elapsedMs": 488052,
+      "commandMs": 22327,
       "files": [
         "releases/miniprogram.json",
-        "tests/integration/billing-workflow-v2.test.ts"
+        "tests/integration/billing-workflow-v2.test.ts",
+        "docs/2026-11-27-changelog.md",
+        "docs/operations/2026-10-10-server-deployment.md",
+        "docs/planning/2026-12-10-billing-review-and-implementation-plan.md"
       ],
-      "commits": [],
+      "commits": [
+        "1942952b25dac925a38dc1fc695aa2cecb49de07",
+        "dd5da74bebc9f010dbecfae5f9c29e61226b7c82"
+      ],
       "sessions": [
         {
           "start": "2026-12-11T00:21:45.791Z",
-          "end": null,
-          "elapsedMs": 68895
+          "end": "2026-12-11T00:28:29.379Z",
+          "elapsedMs": 403588
+        },
+        {
+          "start": "2026-12-11T00:35:42.504Z",
+          "end": "2026-12-11T00:37:06.968Z",
+          "elapsedMs": 84464
         }
       ],
       "approvedMinutes": null,
       "approvalNote": "",
       "reviewer": "",
-      "status": "进行中"
+      "status": "已暂停"
     }
   ]
 }
