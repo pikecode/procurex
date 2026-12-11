@@ -43,9 +43,10 @@ test('due periodic statements freeze once, route all confirmations, isolate scop
       const director = await createActor('GENERAL_MANAGER', 'COMPANY');
       const client = new Proxy(tx, { get(target, key) { return key === '$transaction' ? (operation: (tx: typeof target) => Promise<unknown>) => operation(target) : Reflect.get(target, key); } });
       const service = new PeriodicStatementsService({ client } as never);
-      assert.equal((await service.generate(procurement, new Date('2026-10-15T15:59:59Z'))).createdCount, 0);
-      assert.equal((await service.generate(procurement, new Date('2026-10-15T16:00:00Z'))).createdCount, 2);
-      assert.equal((await service.generate(procurement, new Date('2026-10-16T00:00:00Z'))).createdCount, 0);
+      assert.equal((await service.generateLegacy(procurement, new Date('2026-10-15T15:59:59Z'))).createdCount, 0);
+      assert.equal((await service.generateLegacy(procurement, new Date('2026-10-15T16:00:00Z'))).createdCount, 2);
+      assert.equal((await service.generateLegacy(procurement, new Date('2026-10-16T00:00:00Z'))).createdCount, 0);
+      assert.equal((await service.generate(procurement, new Date('2026-10-16T00:00:00Z'))).createdCount, 0, 'new generator must retain legacy periods without restarting them');
       const docs = await service.list(procurement, { todo: true }); assert.equal(docs.length, 2);
       const selected = docs.find(row => row.kind === 'STORE')!; assert.equal(selected.totalAmount, '125.00');
       assert.equal(await tx.settlementItemSnapshot.count({ where: { supplierOrderId: { in: orders.map(order => order.id) } } }), 3);
@@ -77,7 +78,7 @@ test('due periodic statements freeze once, route all confirmations, isolate scop
       await tx.$executeRawUnsafe('ROLLBACK TO SAVEPOINT immutable_snapshot_test');
       await tx.supplierOrder.update({ where: { id: orders[2]!.id }, data: { status: 'COMPLETED', completedAt: new Date('2026-10-20T00:00:00Z') } });
       await tx.orderItem.update({ where: { id: orders[2]!.items[0]!.id }, data: { receivedQuantity: 8 } });
-      assert.equal((await service.generate(procurement, new Date('2026-10-21T00:00:00Z'))).createdCount, 1);
+      assert.equal((await service.generateLegacy(procurement, new Date('2026-10-21T00:00:00Z'))).createdCount, 1);
       const all = await service.list(procurement); const supplement = all.find(row => row.kind === 'STORE' && row.batch === 2)!;
       assert.ok(supplement); assert.equal(supplement.totalAmount, '125.00'); assert.equal((await service.get(procurement, selected.id)).relatedStatements.length, 1);
       assert.equal((await service.get(procurement, selected.id)).content.lines.length, 1);

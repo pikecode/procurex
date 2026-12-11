@@ -1,0 +1,110 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { randomUUID } from 'node:crypto';
+import type { AddressInfo } from 'node:net';
+import { NestFactory } from '@nestjs/core';
+import { PrismaPg } from '@prisma/adapter-pg';
+import { PrismaClient } from '../../packages/backend/generated/prisma/client.js';
+import { AppModule } from '../../apps/api/src/app.module.js';
+import { ApiExceptionFilter } from '../../apps/api/src/common/api-exception.filter.js';
+import { ResponseEnvelopeInterceptor } from '../../apps/api/src/common/response-envelope.interceptor.js';
+import { hashPassword } from '../../packages/domain/src/password.js';
+
+// This scenario mutates account authorization; never default to the application's database.
+const connectionString = process.env.DATABASE_URL || '';
+const url = new URL(connectionString || 'postgresql://invalid/invalid');
+const isolated = process.env.NODE_ENV === 'test' && url.hostname === '127.0.0.1' && url.port === '55459' && url.pathname === '/procurex';
+
+test('remembered devices: consent, hashed storage, logout, replacement, expiry, forgetting, password reset and administrator revocation', async () => {
+  assert.ok(isolated, 'Explicit dedicated 127.0.0.1:55459 test database is required');
+  const db = new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
+  const app = await NestFactory.create(AppModule, { logger: false });
+  app.setGlobalPrefix('api/v1'); app.useGlobalFilters(new ApiExceptionFilter()); app.useGlobalInterceptors(new ResponseEnvelopeInterceptor());
+  const prefix = `remember_${randomUUID().slice(0, 8)}`, password = 'test-remember-only';
+  try {
+    const passwordHash = await hashPassword(password);
+    const user = await db.user.create({ data: { username: prefix, displayName: '免密测试', passwordHash } });
+    const other = await db.user.create({ data: { username: prefix + '_other', displayName: '另一个账号', passwordHash } });
+    const role = await db.role.upsert({ where: { code: 'ADMIN' }, update: {}, create: { code: 'ADMIN', name: 'Admin' } });
+    const admin = await db.user.create({ data: { username: prefix + '_admin', displayName: '授权管理', passwordHash, roles: { create: { roleId: role.id } }, scopes: { create: { scopeType: 'COMPANY' } } } });
+    await app.listen(0, '127.0.0.1');
+    const base = `http://127.0.0.1:${(app.getHttpServer().address() as AddressInfo).port}/api/v1`;
+    const call = async (path: string, body?: unknown, token?: string, method = body === undefined ? 'GET' : 'POST') => {
+      const response = await fetch(base + path, { method, headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+      return { status: response.status, body: await response.json() as any };
+    };
+    const login = (extra = {}, username = user.username, pass = password) => call('/auth/login', { username, password: pass, client: 'MINIPROGRAM', ...extra });
+    const remembered = (credential: string) => call('/auth/remembered-login', { credential });
+    const forget = (credential: string) => call('/auth/remembered-forget', { credential });
+    const plain = await login(); assert.equal(plain.status, 201); assert.equal(plain.body.data.rememberedCredential, undefined);
+    assert.equal(await db.rememberedDevice.count({ where: { userId: user.id } }), 0);
+    assert.equal((await login({ rememberAccount: 'true' })).status, 400);
+    assert.equal((await login({ rememberAccount: true, client: 'web' })).status, 400);
+    assert.equal((await login({ rememberAccount: true }, user.username, 'wrong-password')).status, 401);
+    let granted = await login({ rememberAccount: true }); assert.equal(granted.status, 201);
+    const first = granted.body.data.rememberedCredential.token;
+    assert.match(first, /^[A-Za-z0-9_-]{43}$/);
+    const device = await db.rememberedDevice.findFirstOrThrow({ where: { userId: user.id } });
+    assert.equal(device.tokenHash.length, 64); assert.notEqual(device.tokenHash, first);
+    assert.ok(!JSON.stringify(device).includes(password) && !JSON.stringify(device).includes(first));
+    assert.ok(device.expiresAt.getTime() > Date.now() + 89 * 86400000);
+    await call('/auth/logout', {}, granted.body.data.accessToken);
+    assert.equal((await call('/me', undefined, granted.body.data.accessToken)).status, 401);
+    const resumed = await remembered(first); assert.equal(resumed.status, 201); assert.equal(resumed.body.data.user.id, user.id);
+    assert.notEqual(resumed.body.data.accessToken, granted.body.data.accessToken);
+    const otherGrant = await login({ rememberAccount: true }, other.username);
+    assert.equal((await remembered(otherGrant.body.data.rememberedCredential.token)).body.data.user.id, other.id);
+    const crossAccount = await login({ rememberAccount: true, previousCredential: otherGrant.body.data.rememberedCredential.token });
+    assert.equal(crossAccount.status, 201);
+    assert.equal((await remembered(otherGrant.body.data.rememberedCredential.token)).status, 201);
+    // Re-authentication replaces this device's old grant and all sessions derived from it.
+    granted = await login({ rememberAccount: true, previousCredential: first });
+    assert.equal(granted.status, 201); assert.equal((await remembered(first)).status, 401);
+    assert.equal((await call('/me', undefined, resumed.body.data.accessToken)).status, 401);
+    const replacement = granted.body.data.rememberedCredential.token;
+    const { createHash } = await import('node:crypto');
+    const grantRow = await db.rememberedDevice.findUniqueOrThrow({ where: { tokenHash: createHash('sha256').update(replacement).digest('hex') } });
+    const expiry = new Date(Date.now() + 3600000);
+    await db.rememberedDevice.update({ where: { id: grantRow.id }, data: { expiresAt: expiry } });
+    // Credentials are fixed-term; new sessions never extend beyond their device grant.
+    const nearExpiry = await db.rememberedDevice.findFirstOrThrow({ where: { userId: user.id, expiresAt: expiry } });
+    assert.ok(nearExpiry.expiresAt <= new Date(Date.now() + 3600100));
+    const bounded = await remembered(replacement);
+    assert.equal(bounded.status, 201); assert.ok(Date.parse(bounded.body.data.expiresAt) <= expiry.getTime());
+    const independent = await login({ rememberAccount: true });
+    assert.equal((await forget(replacement)).status, 201); assert.equal((await forget(replacement)).status, 201);
+    assert.equal((await remembered(replacement)).status, 401);
+    assert.equal((await call('/me', undefined, granted.body.data.accessToken)).status, 401);
+    assert.equal((await remembered(independent.body.data.rememberedCredential.token)).status, 201);
+    assert.equal((await remembered('bad-format')).status, 400);
+    assert.equal((await remembered('x'.repeat(43))).status, 401);
+    await db.rememberedDevice.updateMany({ where: { userId: user.id }, data: { expiresAt: new Date('2000-01-01') } });
+    assert.equal((await remembered(independent.body.data.rememberedCredential.token)).status, 401);
+    granted = await login({ rememberAccount: true });
+    const adminLogin = await login({}, admin.username);
+    const noRemember = await login({ rememberAccount: false, previousCredential: granted.body.data.rememberedCredential.token });
+    assert.equal(noRemember.status, 201); assert.equal(noRemember.body.data.rememberedCredential, undefined);
+    assert.equal((await remembered(granted.body.data.rememberedCredential.token)).status, 401);
+    granted = await login({ rememberAccount: true });
+    assert.equal((await call(`/users/${user.id}/revoke-sessions`, {}, adminLogin.body.data.accessToken)).status, 201);
+    assert.equal((await remembered(granted.body.data.rememberedCredential.token)).status, 401);
+    granted = await login({ rememberAccount: true });
+    const row = await db.user.findUniqueOrThrow({ where: { id: user.id } });
+    assert.equal((await call(`/users/${user.id}/password`, { expectedVersion: row.updatedAt.getTime(), password: 'changed-remember-password' }, adminLogin.body.data.accessToken)).status, 201);
+    assert.equal((await remembered(granted.body.data.rememberedCredential.token)).status, 401);
+    assert.equal((await call('/me', undefined, granted.body.data.accessToken)).status, 401);
+    granted = await login({ rememberAccount: true }, user.username, 'changed-remember-password');
+    const updated = await db.user.findUniqueOrThrow({ where: { id: user.id } });
+    assert.equal((await call(`/users/${user.id}`, { expectedVersion: updated.updatedAt.getTime(), status: 'DISABLED' }, adminLogin.body.data.accessToken, 'PATCH')).status, 200);
+    assert.equal((await remembered(granted.body.data.rememberedCredential.token)).status, 401);
+    assert.equal((await remembered(otherGrant.body.data.rememberedCredential.token)).status, 201);
+    const concurrentToken = otherGrant.body.data.rememberedCredential.token;
+    const [concurrent] = await Promise.all([remembered(concurrentToken), forget(concurrentToken)]);
+    assert.ok([201, 401].includes(concurrent.status));
+    if (concurrent.status === 201) assert.equal((await call('/me', undefined, concurrent.body.data.accessToken)).status, 401);
+  } finally {
+    await app.close();
+    await db.user.deleteMany({ where: { username: { startsWith: prefix } } });
+    await db.$disconnect();
+  }
+});

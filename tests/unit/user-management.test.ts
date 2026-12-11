@@ -8,18 +8,20 @@ import { UserStatus } from '../../packages/backend/generated/prisma/enums.js';
 const context = { actorUserId: 'actor', activeScope: { roles: ['ADMIN'] }, traceId: 'test' };
 function setup(role = 'ADMIN', others = 0) {
   const user = { id: 'target', username: 'target', displayName: 'Target', passwordHash: null as string | null, phone: null, status: UserStatus.ACTIVE, createdAt: new Date(1), updatedAt: new Date(1), roles: [{ role: { code: role } }], scopes: [{ scopeType: 'COMPANY', storeId: null, supplierId: null }] };
+  let devicesRevoked = 0;
   let revoked = 0; const audit: unknown[] = [];
   const tx = { $executeRaw: async () => 1,
     user: { findUnique: async () => user, findUniqueOrThrow: async () => user, count: async () => others,
       updateMany: async ({ data }: { data: Record<string, unknown> }) => { Object.assign(user, Object.fromEntries(Object.entries(data).filter(([, value]) => value !== undefined))); return { count: 1 }; },
       update: async ({ data }: { data: Record<string, unknown> }) => { Object.assign(user, data); return user; } },
+    rememberedDevice: { updateMany: async () => { devicesRevoked++; return { count: 2 }; } },
     userSession: { updateMany: async () => { revoked++; return { count: 2 }; } },
     userScope: { upsert: async () => {} }, store: { findFirst: async () => null }, supplier: { findFirst: async () => null },
     role: { findUnique: async () => ({ id: 'role' }) }, userRole: { deleteMany: async () => {}, create: async () => {} },
   };
   const client = { ...tx, $transaction: async (work: (value: typeof tx) => unknown) => work(tx) };
   const service = new UsersService({ client } as never, { record: async (value: unknown) => { audit.push(value); } } as never);
-  return { service, user, audit, revoked: () => revoked };
+  return { service, user, audit, revoked: () => revoked, devicesRevoked: () => devicesRevoked };
 }
 
 test('account changes protect self and last active administrator', async () => {
@@ -35,10 +37,10 @@ test('account changes protect self and last active administrator', async () => {
 test('disabling an account revokes sessions while display-name edits do not', async () => {
   const disabled = setup('PURCHASER');
   await disabled.service.updateUser('target', { expectedVersion: 1, status: UserStatus.DISABLED }, context);
-  assert.equal(disabled.revoked(), 1);
+  assert.equal(disabled.revoked(), 1); assert.equal(disabled.devicesRevoked(), 1);
   const name = setup();
   await name.service.updateUser('target', { expectedVersion: 1, displayName: 'Updated' }, context);
-  assert.equal(name.revoked(), 0);
+  assert.equal(name.revoked(), 0); assert.equal(name.devicesRevoked(), 0);
   const entry = name.audit[0] as { before: { displayName: string; roles: string[] }; after: { displayName: string; roles: string[] } };
   assert.equal(entry.before.displayName, 'Target');
   assert.equal(entry.after.displayName, 'Updated');
@@ -58,14 +60,14 @@ test('password changes verify old password, reject unchanged passwords and redac
   await assert.rejects(target.service.changePassword('target', 'OldPassword123!', 'OldPassword123!', context), /新密码不能/);
   await target.service.changePassword('target', 'OldPassword123!', 'NewPassword123!', context);
   assert.equal(await verifyPassword('NewPassword123!', target.user.passwordHash), true);
-  assert.equal(target.revoked(), 1);
+  assert.equal(target.revoked(), 1); assert.equal(target.devicesRevoked(), 1);
   assert.ok(!JSON.stringify(target.audit).includes('Password123'));
   assert.ok(!JSON.stringify(target.audit).includes(target.user.passwordHash));
 });
 
 test('session revocation preserves account status', async () => {
   const target = setup(); await target.service.revokeSessions('target', context);
-  assert.equal(target.revoked(), 1); assert.equal(target.user.status, UserStatus.ACTIVE);
+  assert.equal(target.revoked(), 1); assert.equal(target.devicesRevoked(), 1); assert.equal(target.user.status, UserStatus.ACTIVE);
 });
 
 test('password and role controller validation rejects invalid input before persistence', () => {

@@ -43,7 +43,7 @@ test('HTTP confirmations are atomic under retries, support multi-store finance, 
     for (const path of ['/reports/options', '/reports/overview?from=2026-10-01&to=2026-10-31', '/reports/profit?from=2026-10-01&to=2026-10-31', '/periodic-statements']) assert.equal((await call(tokens.director, path)).status, 200, path);
     for (const path of ['/users', '/stores', '/suppliers', '/payment-records']) assert.equal((await call(tokens.director, path)).status, 403, path);
     assert.equal((await call(tokens.director, '/periodic-statements/generate', 'POST', {})).status, 403);
-    const regionalProfit = await call(tokens.regional, '/reports/profit?from=2026-10-01&to=2026-10-31'); assert.equal(regionalProfit.status, 200); const profit = ((await regionalProfit.json()) as any).data; assert.ok(profit.rows.every((row: any) => row.storeId === store.id));
+    assert.equal((await call(tokens.regional, '/reports/profit?from=2026-10-01&to=2026-10-31')).status, 403, '区域财务不因新增账单审批而获得利润权限');
     assert.equal((await call(financeToken, '/reports/profit')).status, 403);
     assert.equal((await call(tokens.vendor, '/periodic-statements/' + statementId)).status, 404);
     const decide = (token: string, version: number, key = randomUUID(), files: string[] = []) => call(token, `/periodic-statements/${statementId}/decide`, 'POST', { expectedVersion: version, action: 'CONFIRM', note: '核对无误', evidenceFileIds: files }, key);
