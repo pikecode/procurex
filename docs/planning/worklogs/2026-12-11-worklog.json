@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-11T00:37:07.137Z",
+  "generatedAt": "2026-12-11T02:56:04.680Z",
   "timezone": "Asia/Shanghai",
   "scope": "全部本地已记录任务的当前快照，并非仅当日工时",
   "events": [
@@ -3697,10 +3697,178 @@
       "taskId": "RELEASE-1211",
       "previousHash": "ff959080e18d56c977cc0d868b9217d3ea9e1b4d7aa251470a606036823169d4",
       "hash": "f6ad0d6db016dd3184a0da457a26bd5b3523e090904344a866217f881d383865"
+    },
+    {
+      "id": "2b5e574d-1cf2-4e81-a014-0ef28b8eb348",
+      "at": "2026-12-11T00:37:07.269Z",
+      "type": "commit",
+      "taskId": null,
+      "taskIds": [
+        "RELEASE-1211"
+      ],
+      "commit": "63baf69738904780199d723e8c62a69d4ce78a26",
+      "subject": "docs: record billing deployment, backup verification and pending WeChat login",
+      "files": [
+        "docs/2026-11-27-changelog.md",
+        "docs/operations/2026-10-10-server-deployment.md",
+        "docs/planning/2026-12-10-billing-review-and-implementation-plan.md"
+      ],
+      "previousHash": "f6ad0d6db016dd3184a0da457a26bd5b3523e090904344a866217f881d383865",
+      "hash": "83c8401d2fd8aa6c64e9944bc6a944e1797ab29d6301cd8ad5082ae18e2e228f"
+    },
+    {
+      "id": "4caad355-4364-41ca-96e7-f7157d53d4a1",
+      "at": "2026-12-11T02:19:11.516Z",
+      "type": "start",
+      "taskId": "RELEASE-1211",
+      "title": "1210功能部署推送与小程序上传",
+      "scheme": "微信重新登录后上传1.7.0并校验回执，同步发布文档",
+      "previousHash": "83c8401d2fd8aa6c64e9944bc6a944e1797ab29d6301cd8ad5082ae18e2e228f",
+      "hash": "7f6f62639a624cfbd7ee7d87c158b0f184953737a72ad0a1a95af0618e0e29df"
+    },
+    {
+      "id": "99f25da6-8c99-49fd-aff4-da43f5318d2e",
+      "at": "2026-12-11T02:19:11.696Z",
+      "type": "command-start",
+      "taskId": "RELEASE-1211",
+      "runId": "15b10de2-9238-4a21-86e2-849da62c3669",
+      "pid": 97642,
+      "program": "npm",
+      "previousHash": "7f6f62639a624cfbd7ee7d87c158b0f184953737a72ad0a1a95af0618e0e29df",
+      "hash": "596165b26ebe6fd6050e2e25e3c1028af3936216202a9bec59af21b23a5e9ed0"
+    },
+    {
+      "id": "884bd16a-0a38-46f6-a6f7-d34a5d30c8d5",
+      "at": "2026-12-11T02:19:13.058Z",
+      "type": "command-end",
+      "taskId": "RELEASE-1211",
+      "runId": "15b10de2-9238-4a21-86e2-849da62c3669",
+      "program": "npm",
+      "durationMs": 1348,
+      "exitCode": 1,
+      "previousHash": "596165b26ebe6fd6050e2e25e3c1028af3936216202a9bec59af21b23a5e9ed0",
+      "hash": "26f215b308ebb9eef0932de5ffa22e6cf849e9a835cbe2bc1785e78f12e69fd7"
+    },
+    {
+      "id": "98129e8d-02c7-4560-88d7-7657f80877b4",
+      "at": "2026-12-11T02:20:41.385Z",
+      "type": "pause",
+      "taskId": "RELEASE-1211",
+      "previousHash": "26f215b308ebb9eef0932de5ffa22e6cf849e9a835cbe2bc1785e78f12e69fd7",
+      "hash": "2eccf519664c86a2bc3d224f767a36c1019bd47f2d595aef88b7c4f76a34da49"
+    },
+    {
+      "id": "5b93f58c-98fd-42dc-8f57-b97044cc7564",
+      "at": "2026-12-11T02:45:42.304Z",
+      "type": "start",
+      "taskId": "RELEASE-1211",
+      "title": "1210功能部署推送与小程序上传",
+      "scheme": "确认微信开发工具授权，重试1.7.0上传并校验回执",
+      "previousHash": "2eccf519664c86a2bc3d224f767a36c1019bd47f2d595aef88b7c4f76a34da49",
+      "hash": "422ff06d3b8daf9743320b58449c69724e037fcfd45ee0fbc7179a581ef79c96"
+    },
+    {
+      "id": "a58898b5-f6a0-4f47-ab50-9bc24bf78e02",
+      "at": "2026-12-11T02:45:42.482Z",
+      "type": "command-start",
+      "taskId": "RELEASE-1211",
+      "runId": "9da910fd-cbbd-4cf9-9802-c7fc1315382b",
+      "pid": 34245,
+      "program": "npm",
+      "previousHash": "422ff06d3b8daf9743320b58449c69724e037fcfd45ee0fbc7179a581ef79c96",
+      "hash": "83189742777dda468e22de66ee76246f6444f8c6ec856e72f227c176c0169de7"
+    },
+    {
+      "id": "d6687f74-5926-400c-aea5-e729b5306a46",
+      "at": "2026-12-11T02:45:42.798Z",
+      "type": "command-end",
+      "taskId": "RELEASE-1211",
+      "runId": "9da910fd-cbbd-4cf9-9802-c7fc1315382b",
+      "program": "npm",
+      "durationMs": 333,
+      "exitCode": 1,
+      "previousHash": "83189742777dda468e22de66ee76246f6444f8c6ec856e72f227c176c0169de7",
+      "hash": "c624043a9e4a0660b7e23efc6e6e14cc1e545fd1d376ec45addd0430fc2ee798"
+    },
+    {
+      "id": "4bb14243-e9aa-4789-abe0-3f36ad037ace",
+      "at": "2026-12-11T02:48:03.654Z",
+      "type": "pause",
+      "taskId": "RELEASE-1211",
+      "previousHash": "c624043a9e4a0660b7e23efc6e6e14cc1e545fd1d376ec45addd0430fc2ee798",
+      "hash": "3ec89208d0ff1792f55c47429e91e34459a6f0a74fe0da8815323cd1fe120c4b"
+    },
+    {
+      "id": "39428a3c-7948-43a7-9e7c-0067a64d0b48",
+      "at": "2026-12-11T02:55:12.995Z",
+      "type": "start",
+      "taskId": "RELEASE-1211",
+      "title": "1210功能部署推送与小程序上传",
+      "scheme": "开发工具已确认login:true，上传1.7.0并登记微信成功回执",
+      "previousHash": "3ec89208d0ff1792f55c47429e91e34459a6f0a74fe0da8815323cd1fe120c4b",
+      "hash": "541a5e0c5e5a7dcffea51bf00e909e22d3122467b039d73cbd15848a03cd3b59"
+    },
+    {
+      "id": "91889194-88fb-4d48-ae3b-e09c015c403f",
+      "at": "2026-12-11T02:55:13.155Z",
+      "type": "command-start",
+      "taskId": "RELEASE-1211",
+      "runId": "1ec8100a-bd9e-4670-afd5-de66799deb1c",
+      "pid": 48606,
+      "program": "npm",
+      "previousHash": "541a5e0c5e5a7dcffea51bf00e909e22d3122467b039d73cbd15848a03cd3b59",
+      "hash": "90d13df5783b059056059ae805c75fb607e60b6b170bffb3056269a344f3754f"
+    },
+    {
+      "id": "c8eb35ad-2f34-4b0c-9377-0acd36f2c09a",
+      "at": "2026-12-11T02:55:22.708Z",
+      "type": "command-end",
+      "taskId": "RELEASE-1211",
+      "runId": "1ec8100a-bd9e-4670-afd5-de66799deb1c",
+      "program": "npm",
+      "durationMs": 9543,
+      "exitCode": 0,
+      "previousHash": "90d13df5783b059056059ae805c75fb607e60b6b170bffb3056269a344f3754f",
+      "hash": "706575c7130db46c72259764958c956b7ef1b01b4c7f8c0c54cda4cfbf478670"
+    },
+    {
+      "id": "e965e7c6-d985-4116-a7dd-0be856188009",
+      "at": "2026-12-11T02:56:04.445Z",
+      "type": "files",
+      "taskId": "RELEASE-1211",
+      "files": [
+        "docs/2026-11-27-changelog.md",
+        "docs/operations/2026-10-10-server-deployment.md",
+        "docs/planning/2026-12-10-billing-review-and-implementation-plan.md"
+      ],
+      "previousHash": "706575c7130db46c72259764958c956b7ef1b01b4c7f8c0c54cda4cfbf478670",
+      "hash": "9517c0f2f7664d22de3c7ab05128b8a6a2cc88ceafd40de493c54df9744b1b7c"
+    },
+    {
+      "id": "c0749b9e-8346-4544-8f2c-7df5c721c2ea",
+      "at": "2026-12-11T02:56:04.446Z",
+      "type": "files",
+      "taskId": "RELEASE-1211",
+      "files": [
+        "docs/2026-11-27-changelog.md",
+        "docs/operations/2026-10-10-server-deployment.md",
+        "docs/planning/2026-12-10-billing-review-and-implementation-plan.md"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "9517c0f2f7664d22de3c7ab05128b8a6a2cc88ceafd40de493c54df9744b1b7c",
+      "hash": "35f68cc95eb97de1e9bec30d4d5ef4ee3f7a9b2ef2fcf23f8e69a9ab166f1496"
+    },
+    {
+      "id": "db519936-c320-4a1f-b3ba-f270086d317a",
+      "at": "2026-12-11T02:56:04.512Z",
+      "type": "stop",
+      "taskId": "RELEASE-1211",
+      "previousHash": "35f68cc95eb97de1e9bec30d4d5ef4ee3f7a9b2ef2fcf23f8e69a9ab166f1496",
+      "hash": "9c023ac1b2830cb514b6827705e28f96ff4cdc15f3c8fdb784c4b70f9c79ed92"
     }
   ],
-  "verifiedEvents": 300,
-  "lastEventHash": "f6ad0d6db016dd3184a0da457a26bd5b3523e090904344a866217f881d383865",
+  "verifiedEvents": 315,
+  "lastEventHash": "9c023ac1b2830cb514b6827705e28f96ff4cdc15f3c8fdb784c4b70f9c79ed92",
   "tasks": [
     {
       "id": "OPS-WORKLOG-1210",
@@ -3921,9 +4089,9 @@
     {
       "id": "RELEASE-1211",
       "title": "1210功能部署推送与小程序上传",
-      "scheme": "提交已验收改动，预编译镜像，停写备份异机校验，增量迁移与只读验收，上传语义版本",
-      "elapsedMs": 488052,
-      "commandMs": 22327,
+      "scheme": "开发工具已确认login:true，上传1.7.0并登记微信成功回执",
+      "elapsedMs": 770788,
+      "commandMs": 33551,
       "files": [
         "releases/miniprogram.json",
         "tests/integration/billing-workflow-v2.test.ts",
@@ -3933,7 +4101,8 @@
       ],
       "commits": [
         "1942952b25dac925a38dc1fc695aa2cecb49de07",
-        "dd5da74bebc9f010dbecfae5f9c29e61226b7c82"
+        "dd5da74bebc9f010dbecfae5f9c29e61226b7c82",
+        "63baf69738904780199d723e8c62a69d4ce78a26"
       ],
       "sessions": [
         {
@@ -3945,12 +4114,27 @@
           "start": "2026-12-11T00:35:42.504Z",
           "end": "2026-12-11T00:37:06.968Z",
           "elapsedMs": 84464
+        },
+        {
+          "start": "2026-12-11T02:19:11.516Z",
+          "end": "2026-12-11T02:20:41.385Z",
+          "elapsedMs": 89869
+        },
+        {
+          "start": "2026-12-11T02:45:42.304Z",
+          "end": "2026-12-11T02:48:03.654Z",
+          "elapsedMs": 141350
+        },
+        {
+          "start": "2026-12-11T02:55:12.995Z",
+          "end": "2026-12-11T02:56:04.512Z",
+          "elapsedMs": 51517
         }
       ],
       "approvedMinutes": null,
       "approvalNote": "",
       "reviewer": "",
-      "status": "已暂停"
+      "status": "已结束"
     }
   ]
 }
