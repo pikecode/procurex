@@ -1,3 +1,6 @@
+import { decideBilling, type BillingDecision } from './billing-actions.js';
+import { generateBillingDocuments, type BillingContent } from './billing-generation.js';
+import { billingStages, isStoreStatementView } from './periodic-policy.js';
 import { settledReceiptQuantity } from '../supplier-orders/fulfillment-status.js';
 import { randomUUID, createHash } from 'node:crypto';
 import { ConflictException, ForbiddenException, Injectable, Logger, NotFoundException, type OnModuleInit, type OnModuleDestroy } from '@nestjs/common';
@@ -27,6 +30,19 @@ export class PeriodicStatementsService implements OnModuleInit, OnModuleDestroy 
   }
   async generate(actor?: StatementActor, now = new Date()) {
     if (actor && !canGenerateStatements(actor)) throw new ForbiddenException();
+    const legacy = await this.generateLegacy(actor, now, true);
+    const result = await this.database.client.$transaction(async tx => {
+      await lockPricePublication(tx, true);
+      const locked = await tx.$queryRaw<Array<{ locked: boolean }>>`SELECT pg_try_advisory_xact_lock(810092) AS locked`;
+      if (!locked[0]?.locked) return {createdCount:0,busy:true};
+      const rows = await generateBillingDocuments(tx, actor, now);
+      for (const row of rows) { await this.notify(tx,row); if(actor) await this.audit(tx,actor,row.id,'billing.generate',{version:row.version,workflowVersion:2}); }
+      return {createdCount:rows.length,busy:false};
+    }, {timeout:60000});
+    return {createdCount:legacy.createdCount+result.createdCount,busy:legacy.busy||result.busy};
+  }
+  async generateLegacy(actor?: StatementActor, now = new Date(), existingOnly = false) {
+    if (actor && !canGenerateStatements(actor)) throw new ForbiddenException();
     const today = shanghaiDay(now);
     return this.database.client.$transaction(async tx => {
       await lockPricePublication(tx);
@@ -38,6 +54,7 @@ export class PeriodicStatementsService implements OnModuleInit, OnModuleDestroy 
       const summaries = [...(await new DirectStatementsService(database).list(filters)).map(row => ({ ...row, kind: 'DIRECT' })), ...(await new StoreStatementsService(database).list(filters)).map(row => ({ ...row, kind: 'STORE' }))];
       let createdCount = 0;
       for (const summary of summaries) {
+        if (existingOnly && !await tx.periodicStatement.findFirst({where:{workflowVersion:1,kind:summary.kind,storeId:summary.storeId,supplierId:summary.supplierId,cycle:summary.cycle,periodStart:summary.periodStart,periodEndExclusive:summary.periodEndExclusive}})) continue;
         if (summary.cycle === 'IMMEDIATE' || summary.periodEndExclusive > today) continue;
         const bill = summary.kind === 'DIRECT' ? await new DirectStatementsService(database).get(summary.id, scope) : await new StoreStatementsService(database).get(summary.id, scope);
         const allIds = [...bill.lines.map(line => line.settlementItemId), ...bill.adjustmentItems.map(item => item.settlementItemId)];
@@ -94,7 +111,7 @@ export class PeriodicStatementsService implements OnModuleInit, OnModuleDestroy 
     if (actor.roles.includes('GENERAL_MANAGER') && actor.scope?.type === 'COMPANY') return {};
     if (actor.scope?.type === 'MULTI_STORE') return { storeId: storeFilter(undefined, assignedStoreIds(actor.scope)) };
     if (['STORE', 'STORE_FINANCE'].includes(actor.scope?.type ?? '') && actor.scope?.storeId) return { storeId: actor.scope.storeId };
-    if (actor.roles.includes('SUPPLIER') && actor.scope?.supplierId) return { supplierId: actor.scope.supplierId, kind: 'DIRECT' };
+    if (actor.roles.includes('SUPPLIER') && actor.scope?.supplierId) return { supplierId: actor.scope.supplierId, OR: [{kind:'DIRECT'},{workflowVersion:2}] };
     throw new ForbiddenException();
   }
   async list(actor: StatementActor, query: { from?: string; to?: string; storeId?: string; supplierId?: string; todo?: boolean } = {}) {
@@ -102,20 +119,36 @@ export class PeriodicStatementsService implements OnModuleInit, OnModuleDestroy 
     return rows.filter(row => !query.todo || canConfirmStatement(actor, row)).map(row => this.summary(row, actor));
   }
   private summary(row: PeriodicStatement, actor: StatementActor) {
-    return { id: row.id, statementNo: row.statementNo, kind: row.kind, storeId: row.storeId, supplierId: row.supplierId, storeName: row.storeName, supplierName: row.supplierName, cycle: row.cycle, periodStart: row.periodStart, periodEndExclusive: row.periodEndExclusive, batch: row.batch, stage: row.stage, stageLabel: stageLabels[row.stage], version: row.version, goodsAmount: row.goodsAmount.toFixed(2), freightAmount: row.freightAmount.toFixed(2), adjustmentAmount: row.adjustmentAmount.toFixed(2), totalAmount: row.totalAmount.toFixed(2), createdAt: row.createdAt.toISOString(), approvedAt: row.approvedAt?.toISOString() ?? null, canConfirm: canConfirmStatement(actor, row), canGenerate: canGenerateStatements(actor), canWithdraw: canGenerateStatements(actor) && !['PURCHASE', 'RETURNED', 'APPROVED'].includes(row.stage) };
+    const store = row.workflowVersion === 2 && isStoreStatementView(actor);
+    const content = row.content as unknown as BillingContent;
+    const amounts = store ? content.storeView : row;
+    const dual = row.workflowVersion === 2 && !store && !actor.roles.includes('SUPPLIER');
+    return { workflowVersion:row.workflowVersion, paymentRecordId: store ? null : row.paymentRecordId,
+      priceLabel:row.workflowVersion===2&&!store&&row.kind!=='DIRECT'?'供货结算价':'门店结算价',
+      ...(dual?{storeSettlementAmount:content.storeView.totalAmount}:{}),
+      canReturn:row.workflowVersion===2&&canConfirmStatement(actor,row)&&!['SETTLEMENT_PENDING','PAID'].includes(row.stage),
+      actionLabel:row.workflowVersion===2?({SETTLEMENT_PENDING:'发起账单审核',MANAGER_REVIEW:'审核并提交供应商',SUPPLIER_CONFIRM:'确认账单',PAYMENT_REQUEST:'发起请款',FINANCE_REVIEW:'审核请款',PAYMENT_READY:'登记实际付款并结清'} as Record<string,string>)[row.stage]:undefined,
+      id: row.id, statementNo: row.statementNo, kind: row.kind, storeId: row.storeId, supplierId: row.supplierId, storeName: row.storeName, supplierName: row.supplierName, cycle: row.cycle, periodStart: row.periodStart, periodEndExclusive: row.periodEndExclusive, batch: row.batch, stage: row.stage, stageLabel: stageLabels[row.stage], version: row.version, goodsAmount: new Decimal(amounts.goodsAmount).toFixed(2), freightAmount: new Decimal(amounts.freightAmount).toFixed(2), adjustmentAmount: new Decimal(amounts.adjustmentAmount).toFixed(2), totalAmount: new Decimal(amounts.totalAmount).toFixed(2), createdAt: row.createdAt.toISOString(), approvedAt: row.approvedAt?.toISOString() ?? null, canConfirm: canConfirmStatement(actor, row), canGenerate: canGenerateStatements(actor), canWithdraw: row.workflowVersion===1 && canGenerateStatements(actor) && !['PURCHASE', 'RETURNED', 'APPROVED'].includes(row.stage) };
   }
   async get(actor: StatementActor, id: string) {
     const row = await this.database.client.periodicStatement.findFirst({ where: { AND: [{ id }, this.where(actor)] }, include: { confirmations: { include: { evidenceFiles: { select: { id: true, filename: true, mimeType: true } } }, orderBy: { createdAt: 'asc' } }, lines: { select: { settlementItemId: true } } } });
     if (!row) throw new NotFoundException();
-    const allocations = await this.database.client.paymentAllocation.findMany({ where: { settlementItemId: { in: row.lines.map(line => line.settlementItemId) }, state: { in: ['RESERVED', 'CONFIRMED'] } }, select: { amount: true, state: true } });
+    const visibleContent = row.workflowVersion===2 ? (isStoreStatementView(actor)?(row.content as unknown as BillingContent).storeView:row.content as unknown as BillingContent):null;
+    const visibleIds = visibleContent ? [...visibleContent.lines.map(line=>line.settlementItemId),...visibleContent.adjustments.map(line=>line.settlementItemId)] : row.lines.map(line=>line.settlementItemId);
+    const allocations = await this.database.client.paymentAllocation.findMany({ where: { settlementItemId: { in: visibleIds }, state: { in: ['RESERVED', 'CONFIRMED'] } }, select: { amount: true, state: true } });
     const paid = allocations.filter(item => item.state === 'CONFIRMED').reduce((sum, item) => sum.plus(item.amount), new Decimal(0));
     const pending = allocations.filter(item => item.state === 'RESERVED').reduce((sum, item) => sum.plus(item.amount), new Decimal(0));
+    const offsets=visibleContent?await this.database.client.differenceDisposalItem.findMany({where:{targetDebitItemId:{in:visibleIds},disposal:{status:{in:['PENDING','CONFIRMED']}}},select:{amount:true,disposal:{select:{status:true}}}}):[];
+    const offset=offsets.reduce((sum,item)=>sum.plus(item.amount),new Decimal(0));
+    const positiveGross=visibleContent?[...visibleContent.lines.map(line=>line.totalAmount),...visibleContent.adjustments.filter(line=>new Decimal(line.amount).gt(0)).map(line=>line.amount)].reduce((sum,value)=>sum.plus(value),new Decimal(0)):row.totalAmount;
     const related = await this.database.client.periodicStatement.findMany({ where: { sourceKey: row.sourceKey, id: { not: id } }, orderBy: { batch: 'asc' } });
     const candidates = await this.actors(this.database.client as Prisma.TransactionClient);
-    const missingStages = ['PURCHASE', 'CHEF', 'COMPANY_FINANCE', 'STORE_FINANCE', 'DIRECTOR'].filter(stage => !candidates.some(candidate => !candidate.roles.includes('ADMIN') && canConfirmStatement(candidate, { ...row, stage })));
-    return { ...this.summary(row, actor), content: row.content as unknown as StatementContent, relatedStatements: related.map(item => this.summary(item, actor)), confirmations: row.confirmations.map(item => ({ id: item.id, actorName: item.actorName, action: item.action, fromStage: item.fromStage, toStage: item.toStage, stepLabel: item.fromStage === 'RETURNED' ? '采购重新提交' : (stageLabels[item.fromStage] ?? item.fromStage).replace(/^待/, ''), note: item.note, createdAt: item.createdAt.toISOString(), evidenceFiles: item.evidenceFiles })), missingStages: missingStages.map(stage => stageLabels[stage]), confirmedPaidAmount: paid.toFixed(2), pendingPaymentAmount: pending.toFixed(2), payableAmount: Decimal.max(0, row.totalAmount.minus(paid).minus(pending)).toFixed(2) };
+    const missingStages = (row.workflowVersion===2?billingStages.filter(stage=>stage!=='PAID'):['PURCHASE', 'CHEF', 'COMPANY_FINANCE', 'STORE_FINANCE', 'DIRECTOR']).filter(stage => !candidates.some(candidate => !candidate.roles.includes('ADMIN') && canConfirmStatement(candidate, { ...row, stage })));
+    return { ...this.summary(row, actor), content: row.workflowVersion===2 ? (isStoreStatementView(actor)?(row.content as unknown as BillingContent).storeView:(({storeView,...view})=>view)(row.content as unknown as BillingContent)) : row.content as unknown as StatementContent, relatedStatements: related.map(item => this.summary(item, actor)), confirmations: row.confirmations.map(item => ({ id: item.id, actorName: item.actorName, action: item.action, fromStage: item.fromStage, toStage: item.toStage, stepLabel: item.fromStage === 'RETURNED' ? '采购重新提交' : (stageLabels[item.fromStage] ?? item.fromStage).replace(/^待/, ''), note: item.note, createdAt: item.createdAt.toISOString(), evidenceFiles: row.workflowVersion===2&&row.kind==='STORE'&&isStoreStatementView(actor)&&item.fromStage==='PAYMENT_READY'?[]:item.evidenceFiles })), missingStages: missingStages.map(stage => stageLabels[stage]), confirmedPaidAmount: paid.toFixed(2), pendingPaymentAmount: pending.toFixed(2), payableAmount: Decimal.max(0, positiveGross.minus(paid).minus(pending).minus(offset)).toFixed(2) };
   }
-  async decide(actor: StatementActor, id: string, input: { expectedVersion: number; action: string; note: string; evidenceFileIds: string[] }, requestKey: string) {
+  async decide(actor: StatementActor, id: string, input: BillingDecision, requestKey: string) {
+    const routing = await this.database.client.periodicStatement.findUnique({where:{id},select:{workflowVersion:true}});
+    if(routing?.workflowVersion===2)return this.database.client.$transaction(tx=>decideBilling(tx,actor,id,input,requestKey,row=>this.notify(tx,row)),{timeout:30000});
     const hash = createHash('sha256').update(JSON.stringify({ ...input, effectiveUserId: actor.id })).digest('hex');
     return this.database.client.$transaction(async tx => {
       await tx.$queryRaw`SELECT id FROM "PeriodicStatement" WHERE id = ${id}::uuid FOR UPDATE`;
@@ -153,7 +186,7 @@ export class PeriodicStatementsService implements OnModuleInit, OnModuleDestroy 
   private async notify(tx: Prisma.TransactionClient, doc: PeriodicStatement) {
     const recipients = (await this.actors(tx)).filter(actor => canConfirmStatement(actor, doc));
     const first = await tx.periodicStatementLine.findFirst({ where: { statementId: doc.id } });
-    await tx.notification.createMany({ data: recipients.map(actor => ({ recipientId: actor.id, eventKey: `statement:${doc.id}:${doc.version}`, title: stageLabels[doc.stage] ?? '账期结算确认', body: `${doc.storeName} · ${doc.supplierName} · ${doc.totalAmount.toFixed(2)}元`, payload: { type: 'PERIODIC_STATEMENT', statementId: doc.id, ...(first ? { supplierOrderId: first.supplierOrderId } : {}) } })), skipDuplicates: true });
+    await tx.notification.createMany({ data: recipients.map(actor => ({ recipientId: actor.id, eventKey: `statement:${doc.id}:${doc.version}`, title: stageLabels[doc.stage] ?? '账期结算确认', body: `${doc.storeName} · ${doc.supplierName} · ${this.summary(doc, actor).totalAmount}元`, payload: { type: 'PERIODIC_STATEMENT', statementId: doc.id, ...(first ? { supplierOrderId: first.supplierOrderId } : {}) } })), skipDuplicates: true });
   }
   private audit(tx: Prisma.TransactionClient, actor: StatementActor, id: string, action: string, after: object) {
     return tx.auditLog.create({ data: { actorUserId: actor.actorUserId ?? actor.id, activeScope: { ...(actor.scope ?? {}), effectiveUserId: actor.id }, action, entityType: 'PeriodicStatement', entityId: id, traceId: actor.traceId ?? randomUUID(), after: after as Prisma.InputJsonValue } });

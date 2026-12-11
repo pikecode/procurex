@@ -253,7 +253,7 @@ export class ReportsService implements OnModuleInit, OnModuleDestroy {
       },
       select: { supplierId: true, supplier: { select: { name: true } }, status: true, settlementMode: true,
         createdAt: true, completedAt: true, shipments: { where: { withdrawnAt: null }, select: { freight: true } },
-        items: { select: { quantity: true, receivedQuantity: true, paidOverdelivery: true, freeOverdeliveryQuantity: true, settlementQuantitySnapshot: true, normalLossQuantity: true, salesUnitPrice: true, supplyUnitPrice: true } } },
+        items: { select: { quantity: true, confirmedQuantity: true, receivedQuantity: true, paidOverdelivery: true, freeOverdeliveryQuantity: true, settlementQuantitySnapshot: true, normalLossQuantity: true, salesUnitPrice: true, supplyUnitPrice: true } } },
     });
     const empty = () => ({ generatedAmount: new Decimal(0), generatedCount: 0, completedAmount: new Decimal(0), completedCount: 0,
       inProgressAmount: new Decimal(0), inProgressCount: 0, termForecastAmount: new Decimal(0) });
@@ -330,7 +330,7 @@ export class ReportsService implements OnModuleInit, OnModuleDestroy {
         status: { in: ['PUSHED', 'ACCEPTED', 'PARTIAL_SHIPPED', 'SHIPPED', 'COMPLETED'] },
         createdAt: { gte: shanghaiMidnight(filters.from!), lt: shanghaiMidnight(addDays(filters.to!)) } },
       select: { status: true, items: { where: filters.productId ? { productId: filters.productId } : undefined,
-        select: { id: true, productId: true, quantity: true, receivedQuantity: true, paidOverdelivery: true, freeOverdeliveryQuantity: true, settlementQuantitySnapshot: true, unitSnapshot: true,
+        select: { id: true, productId: true, quantity: true, confirmedQuantity: true, receivedQuantity: true, paidOverdelivery: true, freeOverdeliveryQuantity: true, settlementQuantitySnapshot: true, unitSnapshot: true,
           product: { select: { name: true, imageFile: { select: { id: true } }, category: { select: { id: true, name: true, parentId: true, parent: { select: { id: true, name: true } } } } } } } } } });
     const names = await readUnitDisplayNames(this.database.client as Prisma.TransactionClient, orders.flatMap(order => order.items.map(item => item.unitSnapshot)));
     const products = new Map<string, { key: string; productId: string; productName: string; imageFile: { id: string } | null;
@@ -377,7 +377,7 @@ export class ReportsService implements OnModuleInit, OnModuleDestroy {
     const rows = orders.flatMap((order) => order.items.map((item) => {
       const provisional = order.status !== 'COMPLETED';
       const replacements = (item.shipmentItems ?? []).reduce((sum, shipment) => sum.plus(shipment.gapAllocations.reduce((total, gap) => total.plus(gap.quantity), new Decimal(0))), new Decimal(0));
-      const quantity = provisional ? Decimal.max(0, Decimal.min(item.quantity, new Decimal(item.shippedQuantity).minus(replacements))) : settledReceiptQuantity(item);
+      const quantity = provisional ? Decimal.max(0, Decimal.min(item.confirmedQuantity ?? item.quantity, new Decimal(item.shippedQuantity).minus(replacements))) : settledReceiptQuantity(item);
       const sales = quantity.mul(item.salesUnitPrice).toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
       const supply = quantity.mul(item.supplyUnitPrice).toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
       return { provisional, supplierOrderId: order.id, supplierOrderNo: order.supplierOrderNo, requestNo: order.request?.requestNo ?? '', storeName: order.store?.name ?? '', supplierName: order.supplier?.name ?? '', completedAt: order.completedAt?.toISOString() ?? null, storeId: order.storeId, supplierId: order.supplierId, productId: item.productId, productName: item.product.name, unit: item.product.baseUnit.name, firstShippedAt: order.firstShippedAt?.toISOString() ?? null, quantity: quantity.toFixed(6), salesGoodsAmount: sales.toFixed(2), supplyGoodsAmount: supply.toFixed(2), profit: sales.minus(supply).toFixed(2), freightAmount: '0.00' };

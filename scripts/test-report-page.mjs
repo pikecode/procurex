@@ -175,3 +175,21 @@ test('ledger validates date range and retains complete order details for indepen
   assert.deepEqual(Array.from(instance.data.orders, row => row.id), ['b']);
   instance.setData({ from: 'invalid' }); await instance.query(); assert.ok(instance.data.error);
 });
+
+test('1210 billing categories query independently and clear prior-category rows', async () => {
+  const calls = [];
+  const instance = ledgerPage(async path => { calls.push(path); return path === '/reports/options' ? { stores: [], suppliers: [] } : [{ id: path.includes('category=OTHER') ? 'other' : 'term', cycle: 'IMMEDIATE', products: [], orders: [], paymentStatus: 'SETTLED' }]; });
+  await instance.onShow(); assert.ok(calls.at(-1).includes('category=TERM'));
+  await instance.chooseBillingCategory({ currentTarget: { dataset: { category: 'OTHER' } } });
+  assert.ok(calls.at(-1).includes('category=OTHER')); assert.equal(instance.data.visible[0].id, 'other');
+  instance.choosePayment({ currentTarget: { dataset: { status: 'OPEN' } } }); assert.equal(instance.data.visible.length, 0);
+  instance.choosePayment({ currentTarget: { dataset: { status: 'SETTLED' } } }); assert.equal(instance.data.visible.length, 1);
+});
+
+test('1210 ledger details default to product statistics and switch tabs without losing the source data', async () => {
+  const instance = ledgerPage(async path => path === '/reports/options' ? { stores: [], suppliers: [] } : [{ id: 'bill', cycle: 'MONTHLY', products: [{ productName: '菌子', categoryName: '菌类' }], orders: [{ id: 'a', provisional: true, hasException: true }] }]);
+  await instance.onShow(); instance.open({ currentTarget: { dataset: { id: 'bill' } } });
+  assert.equal(instance.data.detailTab, 'products'); assert.equal(instance.data.products.length, 1);
+  instance.chooseDetailTab({ currentTarget: { dataset: { tab: 'orders' } } });
+  assert.equal(instance.data.detailTab, 'orders'); assert.equal(instance.data.orders.length, 1);
+});

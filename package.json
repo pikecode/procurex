@@ -61,7 +61,7 @@
     "web:capture-workspace": "node --env-file-if-exists=.env scripts/capture-web-workspace.mjs",
     "mini:upload": "node scripts/upload-miniprogram.mjs",
     "test:1207": "node scripts/check-1207-acceptance.mjs",
-    "mini:test-session": "node --test scripts/test-miniprogram-session.mjs",
+    "mini:test-session": "node --test scripts/test-miniprogram-session.mjs scripts/test-login-remembered.mjs",
     "mini:check": "node scripts/check-miniprogram-surface.mjs",
     "mini:visual-evidence": "node scripts/check-native-visual-evidence.mjs --with-price-recovery --with-multirole-navigation",
     "mini:visual-evidence-test": "node --test scripts/test-native-visual-evidence.mjs",
@@ -126,7 +126,11 @@
     "main-flow:capture-demo-evidence": "node scripts/capture-main-flow-demo-evidence.mjs",
     "main-flow:capture-interactive-demo": "node scripts/capture-main-flow-interactive-demo.mjs",
     "mini:compile": "node scripts/check-miniprogram-native-compile.mjs",
-    "docs:check": "node scripts/check-docs.mjs"
+    "worklog": "node scripts/worklog.mjs",
+    "worklog:install": "node scripts/install-worklog.mjs",
+    "worklog:test": "node --test scripts/test-worklog.mjs",
+    "docs:check": "node scripts/check-docs.mjs",
+    "test:1210:admin": "node scripts/check-1210-billing-admin.mjs"
   },
   "dependencies": {
     "@nestjs/common": "12.1.0",

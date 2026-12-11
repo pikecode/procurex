@@ -10,6 +10,7 @@ export type FulfillmentStatusItem = {
   normalLossQuantity?: Decimal.Value;
   closedQuantity?: Decimal.Value;
   quantity: Decimal;
+  confirmedQuantity?: Decimal.Value | null;
   shippedQuantity: Decimal;
   receivedQuantity: Decimal;
   shipmentItems: Array<{ permanentlyReduced: Decimal }>;
@@ -51,15 +52,16 @@ export function resolveSupplierOrderFulfillmentStatus(items: FulfillmentStatusIt
   return anyShipped ? FulfillmentStatus.PARTIAL_SHIPPED : FulfillmentStatus.PENDING;
 }
 
-export function effectiveOrderItemQuantity(item: Pick<FulfillmentStatusItem, 'quantity' | 'shipmentItems' | 'discrepancies' | 'closedQuantity' | 'freeOverdeliveryQuantity'>): Decimal {
+export function effectiveOrderItemQuantity(item: Pick<FulfillmentStatusItem, 'quantity' | 'confirmedQuantity' | 'shipmentItems' | 'discrepancies' | 'closedQuantity' | 'freeOverdeliveryQuantity'>): Decimal {
   const reduced = item.shipmentItems.reduce((sum, shipment) => sum.plus(shipment.permanentlyReduced), new Decimal(0));
   const accepted = item.discrepancies.filter(discrepancy => discrepancy.status === DiscrepancyStatus.RESOLVED && !discrepancy.returnRecord)
     .reduce((sum, discrepancy) => sum.plus(discrepancy.missingQuantity), new Decimal(0));
-  return Decimal.max(0, new Decimal(item.quantity).minus(reduced).minus(Decimal.max(0, accepted.minus(item.freeOverdeliveryQuantity ?? 0))).minus(item.closedQuantity ?? 0));
+  return Decimal.max(0, new Decimal(item.confirmedQuantity ?? item.quantity).minus(reduced).minus(Decimal.max(0, accepted.minus(item.freeOverdeliveryQuantity ?? 0))).minus(item.closedQuantity ?? 0));
 }
 
 export function remainingNormalShipmentQuantity(item: {
   quantity: Decimal.Value;
+  confirmedQuantity?: Decimal.Value | null;
   shippedQuantity: Decimal.Value;
   shipmentItems?: Array<{ permanentlyReduced: Decimal.Value; gapAllocations?: Array<{ quantity: Decimal.Value }> }>;
 }): Decimal {
@@ -68,20 +70,20 @@ export function remainingNormalShipmentQuantity(item: {
   const replenished = shipments.reduce((sum, shipment) => sum.plus((shipment.gapAllocations ?? [])
     .reduce((quantity, allocation) => quantity.plus(allocation.quantity), new Decimal(0))), new Decimal(0));
   // Gap replacements repair earlier shipments; they do not consume the unshipped original quantity.
-  return Decimal.max(0, new Decimal(item.quantity).minus(item.shippedQuantity).minus(reduced).plus(replenished));
+  return Decimal.max(0, new Decimal(item.confirmedQuantity ?? item.quantity).minus(item.shippedQuantity).minus(reduced).plus(replenished));
 }
 
 /** Financial quantity includes explicitly accepted transport loss; inventory remains actual received. */
-export function settledReceiptQuantity(item: { receivedQuantity: Decimal.Value; normalLossQuantity?: Decimal.Value; quantity?: Decimal.Value; paidOverdelivery?: boolean; freeOverdeliveryQuantity?: Decimal.Value; settlementQuantitySnapshot?: Decimal.Value | null }): Decimal {
+export function settledReceiptQuantity(item: { receivedQuantity: Decimal.Value; normalLossQuantity?: Decimal.Value; quantity?: Decimal.Value; confirmedQuantity?: Decimal.Value | null; paidOverdelivery?: boolean; freeOverdeliveryQuantity?: Decimal.Value; settlementQuantitySnapshot?: Decimal.Value | null }): Decimal {
   if (item.settlementQuantitySnapshot != null) return new Decimal(item.settlementQuantitySnapshot);
   const actual = new Decimal(item.receivedQuantity).plus(item.normalLossQuantity ?? 0);
-  return item.quantity === undefined ? actual : Decimal.min(actual, new Decimal(item.quantity).plus(item.paidOverdelivery ? item.freeOverdeliveryQuantity ?? 0 : 0));
+  return item.quantity === undefined ? actual : Decimal.min(actual, new Decimal(item.confirmedQuantity ?? item.quantity).plus(item.paidOverdelivery ? item.freeOverdeliveryQuantity ?? 0 : 0));
 }
 
 
 /** Exact (unclamped) regular capacity: replenishments do not consume the original order. */
-export function regularShipmentCapacity(item: {quantity:Decimal.Value;shippedQuantity:Decimal.Value;shipmentItems?:Array<{permanentlyReduced:Decimal.Value;gapAllocations?:Array<{quantity:Decimal.Value}>}>}): Decimal {
+export function regularShipmentCapacity(item: {quantity:Decimal.Value;confirmedQuantity?:Decimal.Value|null;shippedQuantity:Decimal.Value;shipmentItems?:Array<{permanentlyReduced:Decimal.Value;gapAllocations?:Array<{quantity:Decimal.Value}>}>}): Decimal {
  const reduced=(item.shipmentItems??[]).reduce((sum,row)=>sum.plus(row.permanentlyReduced),new Decimal(0));
  const replaced=(item.shipmentItems??[]).reduce((sum,row)=>sum.plus((row.gapAllocations??[]).reduce((n,gap)=>n.plus(gap.quantity),new Decimal(0))),new Decimal(0));
- return new Decimal(item.quantity).minus(item.shippedQuantity).minus(reduced).plus(replaced);
+ return new Decimal(item.confirmedQuantity ?? item.quantity).minus(item.shippedQuantity).minus(reduced).plus(replaced);
 }

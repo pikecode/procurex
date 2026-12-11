@@ -3,10 +3,11 @@ const view = require('../../utils/store-view');
 const period = require('../../utils/report-period');
 const identity = () => { const user = api.currentUser(); return user ? JSON.stringify([user.id, user.roles, user.scope]) : ''; };
 Page({
-  data: { from: '', to: '', rows: [], visible: [], selected: null, loading: false, optionsReady: false, error: '',
+  data: { billingCategory: 'TERM', detailTab: 'products', paymentFilter: 'all', from: '', to: '', rows: [], visible: [], selected: null, loading: false, optionsReady: false, error: '',
     stores: [{ id: '', name: '全部门店' }], suppliers: [{ id: '', name: '全部供应商' }], storeIndex: 0, supplierIndex: 0,
     cycles: ['全部账期', '周结', '半月结', '月结'], cycleIndex: 0, viewModes: ['按账期', '按门店', '按供应商'], viewIndex: 0, orderFilter: 'all', productSearch: '', category: '', categories: ['全部分类'], categoryIndex: 0 },
-  onLoad() {
+  onLoad(options = {}) {
+    if (options.category === 'OTHER') this.setData({ billingCategory: 'OTHER' });
     const month = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 7);
     const range = period.month(month); this.setData({ from: range.from, to: range.to });
   },
@@ -32,22 +33,31 @@ Page({
     this.setData({ loading: true, error: '', selected: null });
     const store = this.data.stores[this.data.storeIndex]?.id, supplier = this.data.suppliers[this.data.supplierIndex]?.id;
     try {
-      const rows = await api.request(`/reports/settlement-ledgers?from=${this.data.from}&to=${this.data.to}${store ? '&storeId=' + encodeURIComponent(store) : ''}${supplier ? '&supplierId=' + encodeURIComponent(supplier) : ''}`);
+      const rows = await api.request(`/reports/settlement-ledgers?category=${this.data.billingCategory}&from=${this.data.from}&to=${this.data.to}${store ? '&storeId=' + encodeURIComponent(store) : ''}${supplier ? '&supplierId=' + encodeURIComponent(supplier) : ''}`);
       if (sequence !== this.sequence || actor !== identity()) return;
       this.setData({ rows: rows.map(row => ({ ...row, orders: row.orders.map(order => ({ ...order, createdText: view.dateText(order.createdAt) })) })) }); this.filter();
     } catch (error) { if (sequence === this.sequence && actor === identity()) this.setData({ error: error.message, rows: [], visible: [] }); }
     finally { if (sequence === this.sequence && actor === identity()) this.setData({ loading: false }); }
   },
+  async chooseBillingCategory(event) {
+    const category = event.currentTarget.dataset.category;
+    if (!['TERM', 'OTHER'].includes(category) || category === this.data.billingCategory || this.data.loading) return;
+    this.setData({ billingCategory: category, cycleIndex: 0, paymentFilter: 'all', rows: [], visible: [], selected: null });
+    await this.query();
+  },
+  choosePayment(event) { this.setData({ paymentFilter: event.currentTarget.dataset.status }); this.filter(); },
+  chooseDetailTab(event) { const tab = event.currentTarget.dataset.tab; if (['products', 'orders'].includes(tab)) this.setData({ detailTab: tab }); },
+  openProcessing(event) { const id=event?.currentTarget?.dataset?.id;wx.navigateTo({ url: '/pages/statement-confirmations/index'+(id?'?id='+encodeURIComponent(id):'') }); },
   date(event) { if (['from', 'to'].includes(event.currentTarget.dataset.field)) this.setData({ [event.currentTarget.dataset.field]: event.detail.value }); },
   choose(event) { const field = event.currentTarget.dataset.field; if (!['storeIndex', 'supplierIndex', 'cycleIndex', 'viewIndex', 'categoryIndex'].includes(field)) return; this.setData({ [field]: Number(event.detail.value) }); if (field === 'cycleIndex' || field === 'viewIndex') this.filter(); else if (field === 'categoryIndex') this.filterDetail(); },
   filter() {
     const cycle = ['', 'WEEKLY', 'HALF_MONTHLY', 'MONTHLY'][this.data.cycleIndex];
-    const rows = this.data.rows.filter(row => !cycle || row.cycle === cycle).slice();
+    const rows = this.data.rows.filter(row => (!cycle || row.cycle === cycle) && (this.data.paymentFilter === 'all' || row.paymentStatus === this.data.paymentFilter)).slice();
     if (this.data.viewIndex === 1) rows.sort((a, b) => a.storeName.localeCompare(b.storeName) || b.periodStart.localeCompare(a.periodStart));
     if (this.data.viewIndex === 2) rows.sort((a, b) => a.supplierName.localeCompare(b.supplierName) || b.periodStart.localeCompare(a.periodStart));
     this.setData({ visible: rows });
   },
-  open(event) { const selected = this.data.rows.find(row => row.id === event.currentTarget.dataset.id); if (!selected) return; this.setData({ selected, orderFilter: 'all', productSearch: '', categories: ['全部分类', ...new Set(selected.products.map(row => row.categoryName))], categoryIndex: 0 }); this.filterDetail(); },
+  open(event) { const selected = this.data.rows.find(row => row.id === event.currentTarget.dataset.id); if (!selected) return; this.setData({ selected, detailTab: 'products', orderFilter: 'all', productSearch: '', categories: ['全部分类', ...new Set(selected.products.map(row => row.categoryName))], categoryIndex: 0 }); this.filterDetail(); },
   back() { this.setData({ selected: null }); },
   search(event) { this.setData({ productSearch: event.detail.value }); this.filterDetail(); },
   orderFilter(event) { this.setData({ orderFilter: event.currentTarget.dataset.filter }); this.filterDetail(); },

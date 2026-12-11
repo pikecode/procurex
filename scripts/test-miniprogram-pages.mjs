@@ -1166,7 +1166,7 @@ test('store workspace has four primary destinations and puts account and settlem
   const nav = markup.slice(markup.indexOf('<view class="store-nav">'), markup.indexOf('<view class="sheet-mask"'));
   assert.deepEqual([...nav.matchAll(/data-view="([^"]+)"/g)].map(match => match[1]), ['tasks', 'orders', 'reports', 'mine']);
   const hub = markup.slice(markup.indexOf("<block wx:if=\"{{activeView === 'reports'}}\">"), markup.indexOf("<block wx:if=\"{{activeView === 'order' && orderStep === 'catalog'}}\">"));
-  for (const label of ['账户余额', '经营报表', '供应商结算单', '账户流水']) assert.ok(hub.includes(label));
+  for (const label of ['账户余额', '采购报表', '供应商结算单', '账户流水']) assert.ok(hub.includes(label));
 });
 
 test('store order tasks share status categorization, sort newest first, and count complete orders not batches', async () => {
@@ -3700,9 +3700,10 @@ test('admin login opens only the identity picker even with another role', async 
   const calls = [];
   const login = page('login', undefined, {
     checkHealth: async () => ({}),
+    rememberedAccount: () => null,
     login: async () => ({ id: 'admin', roles: ['ADMIN', 'STORE'], scope: { type: 'ALL' }, testWorkbenchEnabled: true }),
     workspaceNames: module.exports.workspaceNames,
-  }, { setStorageSync() {}, switchTab: value => calls.push(value.url), reLaunch: value => calls.push(value.url) });
+  }, { getStorageSync: () => [], setStorageSync() {}, switchTab: value => calls.push(value.url), reLaunch: value => calls.push(value.url) });
   login.setData({ username: 'admin', password: 'test' });
   await login.submit();
   assert.deepEqual(calls, ['/pages/test-workbench/index']);
@@ -4230,4 +4231,35 @@ test('purchase follower shares the procurement workspace but cannot load product
   await purchaser.loadRequestDetail('r');
   assert.equal(calls.some(path => path.endsWith('/edit-catalog')), false);
   assert.equal(purchaser.data.assignmentItems.length, 0);
+});
+
+
+test('cash confirmation loads original quantities, edits individual lines and submits confirmed quantities once', async () => {
+  const calls=[];
+  const component=prepaymentUploadComponent({currentUser:()=>({id:'supplier',roles:['SUPPLIER']}),request:async(path,options)=>{
+    calls.push({path,options});
+    return {applicable:true,version:2,items:[{orderItemId:'a',productName:'菌子',orderedQuantity:'4',confirmedQuantity:'4'}]};
+  }});
+  component.triggerEvent=()=>{};
+  await component.load();
+  component.inputQuantity({currentTarget:{dataset:{id:'a'}},detail:{value:'4.8'}});
+  assert.equal(component.data.quantityDrafts[0].orderedQuantity,'4');
+  component.data.freight='5';
+  await component.action({currentTarget:{dataset:{action:'confirm'}}});
+  const command=calls.find(row=>row.options?.method==='POST');
+  assert.equal(command.options.data.items[0].quantity,'4.8');
+  assert.equal(command.options.data.expectedVersion,2);
+  assert.equal(component.data.busy,false);
+});
+
+test('cash shipping uses the confirmed quantity as its ceiling and does not offer free overdelivery again', () => {
+  const q={exports:{}}, m={exports:{}};
+  vm.runInNewContext(readFileSync('apps/miniprogram/utils/quantity.js','utf8'),{module:q});
+  vm.runInNewContext(readFileSync('apps/miniprogram/utils/delivery.js','utf8'),{module:m,require:()=>q.exports});
+  const lines=m.exports.shipmentLines({items:[{id:'a',quantity:'4',confirmedQuantity:'4.8',shippedQuantity:'0',regularShipmentCapacity:'4.8'}]});
+  assert.equal(lines[0].shipQuantity,'4.8');
+  assert.equal(lines[0].maxShipQuantity,'4.8');
+  assert.equal(m.exports.shipmentPayload(lines)[0].shipQuantity,'4.8');
+  lines[0].shipQuantity='4.9';
+  assert.throws(()=>m.exports.shipmentPayload(lines),/超过/);
 });

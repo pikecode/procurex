@@ -25,7 +25,7 @@ export async function withdrawShipment(tx: Prisma.TransactionClient, orderId: st
     await tx.shipmentItem.update({where:{id:line.id},data:{quantity:0,permanentlyReduced:0,salesLineAmount:0,supplyLineAmount:0}});
     const all=await tx.shipmentItem.findMany({where:{orderItemId:item.id},include:{gapAllocations:true}});
     const replacements=all.reduce((sum,row)=>sum.plus(row.gapAllocations.reduce((q,gap)=>q.plus(gap.quantity),new Decimal(0))),new Decimal(0));
-    await tx.orderItem.update({where:{id:item.id},data:{shippedQuantity:shipped,freeOverdeliveryQuantity:Decimal.max(0,shipped.minus(replacements).minus(item.quantity))}});
+    await tx.orderItem.update({where:{id:item.id},data:{shippedQuantity:shipped,freeOverdeliveryQuantity:Decimal.max(0,shipped.minus(replacements).minus(item.confirmedQuantity ?? item.quantity))}});
   }
   if(batch.freightConfirmationId)await tx.freightConfirmation.update({where:{id:batch.freightConfirmationId},data:{status:'CONFIRMED',usedAt:null,version:{increment:1}}});
   const remaining=await tx.shipment.count({where:{supplierOrderId:orderId,withdrawnAt:null}});

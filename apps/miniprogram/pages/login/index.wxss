@@ -17,3 +17,13 @@
 .login-form .button-row button { height: 88rpx; line-height: 88rpx; }
 .login-form .error-message { margin: 0 -32rpx 0 0; }
 .login-footer { margin-top: 40rpx; }
+.account-history { margin-bottom: 28rpx; }
+.saved-account { display: flex; align-items: center; gap: 16rpx; margin-top: 12rpx; }
+.saved-account button { margin: 0; font-size: 28rpx; }
+.account-select { flex: 1; min-width: 0; padding: 16rpx 20rpx; text-align: left; line-height: 1.5; }
+.account-select text { display: block; overflow-wrap: anywhere; }
+.account-status { font-size: 24rpx; }
+.account-forget { flex-shrink: 0; padding: 14rpx 20rpx; line-height: 1.5; }
+.restore-session { margin-bottom: 24rpx; font-size: 28rpx; }
+.remember-account { display: flex; align-items: center; margin-top: 28rpx; font-size: 26rpx; line-height: 1.6; }
+.remember-hint { display: block; margin-top: 12rpx; font-size: 24rpx; line-height: 1.6; }

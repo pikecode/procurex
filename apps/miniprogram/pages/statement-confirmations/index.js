@@ -2,7 +2,7 @@ const api = require('../../utils/api');
 const view = require('../../utils/store-view');
 function identity() { const user = api.currentUser(); return JSON.stringify([user?.id, user?.roles, user?.scope]); }
 Page({
-  data: { rows: [], visibleRows: [], selected: null, filter: 'todo', search: '', loading: false, saving: false, uploading: false, error: '', note: '', evidence: [], canGenerate: false, pending: null, states: [{ id: 'todo', label: '待我确认' }, { id: 'all', label: '全部' }, { id: 'APPROVED', label: '已确认' }, { id: 'RETURNED', label: '已退回' }] },
+  data: { rows: [], visibleRows: [], selected: null, filter: 'todo', search: '', loading: false, saving: false, uploading: false, error: '', note: '', businessDate: '', evidence: [], canGenerate: false, pending: null, states: [{ id: 'todo', label: '待我确认' }, { id: 'all', label: '全部' }, { id: 'PAID', label: '已结清' }, { id: 'APPROVED', label: '旧单已确认' }, { id: 'RETURNED', label: '已退回' }] },
   onLoad(options = {}) { this.initialId = options.id || ''; },
   async onShow() {
     const user = api.currentUser();
@@ -31,6 +31,7 @@ Page({
   filterRows() { const search = this.data.search.trim().toLowerCase(); this.setData({ visibleRows: this.data.rows.filter(row => (['todo', 'all'].includes(this.data.filter) || row.stage === this.data.filter) && (!search || [row.storeName, row.supplierName, row.statementNo].some(text => String(text).toLowerCase().includes(search)))) }); },
   async changeFilter(event) { if (this.data.saving) return; this.setData({ filter: event.currentTarget.dataset.id }); await this.load(); },
   onSearch(event) { this.setData({ search: event.detail.value }); this.filterRows(); },
+  onBusinessDate(event) { if(!this.data.saving)this.setData({businessDate:event.detail.value}); },
   onNote(event) { if (!this.data.saving) this.setData({ note: event.detail.value }); },
   async open(event) {
     if (this.data.saving || this.data.uploading) return;
@@ -48,7 +49,7 @@ Page({
       }
       // Fixed-precision quantities are added by the shared quantity helper, never by money rounding.
       const quantity = require('../../utils/quantity');
-      this.setData({ selected: { ...doc, missingStagesText: (doc.missingStages || []).join('、'), periodText: view.statementPeriod(doc), products: [...products.values()].map(row => ({ ...row, quantity: quantity.sum(row.quantities) })), confirmations: doc.confirmations.map(row => ({ ...row, createdText: view.dateText(row.createdAt) })) } });
+      this.setData({ businessDate:this.data.businessDate||new Date(Date.now()+8*3600000).toISOString().slice(0,10), selected: { ...doc, missingStagesText: (doc.missingStages || []).join('、'), periodText: view.statementPeriod(doc), products: [...products.values()].map(row => ({ ...row, quantity: quantity.sum(row.quantities) })), confirmations: doc.confirmations.map(row => ({ ...row, createdText: view.dateText(row.createdAt) })) } });
     } catch (error) { if (this.active(sequence, actor)) this.setData({ error: error.message }); }
     finally { if (this.active(sequence, actor)) this.setData({ loading: false }); }
   },
@@ -62,7 +63,7 @@ Page({
   async addEvidence() {
     if (this.data.uploading || this.data.saving || this.data.evidence.length >= 6) return;
     const sequence = this.sequence, actor = identity(); this.setData({ uploading: true, error: '' });
-    try { const chosen = await api.chooseEvidence(6 - this.data.evidence.length); for (const file of chosen) { if (!this.active(sequence, actor)) return; const uploaded = await api.uploadEvidence(file.path, 'STATEMENT_CONFIRMATION'); if (this.active(sequence, actor)) this.setData({ evidence: [...this.data.evidence, { ...uploaded, path: file.path }] }); } }
+    try { const chosen = await api.chooseEvidence(6 - this.data.evidence.length); for (const file of chosen) { if (!this.active(sequence, actor)) return; const uploaded = await api.uploadEvidence(file.path, this.data.selected?.workflowVersion===2&&this.data.selected.stage==='PAYMENT_READY'?'PAYMENT':'STATEMENT_CONFIRMATION'); if (this.active(sequence, actor)) this.setData({ evidence: [...this.data.evidence, { ...uploaded, path: file.path }] }); } }
     catch (error) { if (this.active(sequence, actor)) this.setData({ error: error.message }); } finally { if (this.active(sequence, actor)) this.setData({ uploading: false }); }
   },
   removeEvidence(event) { if (!this.data.saving && !this.data.uploading) this.setData({ evidence: this.data.evidence.filter(row => row.id !== event.currentTarget.dataset.id) }); },
@@ -70,8 +71,9 @@ Page({
     const doc = this.data.selected, action = event.currentTarget.dataset.action;
     if (!doc || this.data.saving || this.data.uploading || !['CONFIRM', 'RETURN', 'WITHDRAW'].includes(action)) return;
     if (!this.data.note.trim()) { this.setData({ error: '请填写确认或退回意见后提交' }); return; }
+    if(action==='CONFIRM'&&doc.workflowVersion===2&&doc.stage==='PAYMENT_READY'&&(!this.data.businessDate||!this.data.evidence.length)){this.setData({error:'请填写实际付款日期并上传付款凭证'});return;}
     const sequence = this.sequence, actor = identity(); this.setData({ saving: true, error: '' });
-    try { await api.roleCommand('statements', '/periodic-statements/' + doc.id + '/decide', { method: 'POST', data: { expectedVersion: doc.version, action, note: this.data.note.trim(), evidenceFileIds: this.data.evidence.map(file => file.id) }, header: { 'idempotency-key': 'statement-' + doc.id + '-' + doc.version } }); if (this.active(sequence, actor)) { this.setData({ saving: false }); await this.open({ currentTarget: { dataset: { id: doc.id } } }); wx.showToast({ title: action === 'CONFIRM' ? '账单确认已提交' : '已退回采购', icon: 'none' }); } }
+    try { await api.roleCommand('statements', '/periodic-statements/' + doc.id + '/decide', { method: 'POST', data: { expectedVersion: doc.version, action, note: this.data.note.trim(), evidenceFileIds: this.data.evidence.map(file => file.id), ...(doc.workflowVersion===2&&doc.stage==='PAYMENT_READY'&&action==='CONFIRM'?{businessDate:this.data.businessDate}:{}) }, header: { 'idempotency-key': 'statement-' + doc.id + '-' + doc.version } }); if (this.active(sequence, actor)) { this.setData({ saving: false }); await this.open({ currentTarget: { dataset: { id: doc.id } } }); wx.showToast({ title: action === 'CONFIRM' ? '账单确认已提交' : doc.workflowVersion===2?'已退回上一步':'已退回采购', icon: 'none' }); } }
     catch (error) { if (this.active(sequence, actor)) this.setData({ error: error.message }); } finally { if (actor === identity()) { this.setData({ saving: false }); this.syncPending(); } }
   },
   async retryPending() {

@@ -356,11 +356,17 @@ export class PaymentRecordsService {
     };
   }
 
-  async create(input: CreatePaymentRecordInput, scope?: PaymentScope, transaction?: Prisma.TransactionClient): Promise<PaymentRecordView> {
+  async create(input: CreatePaymentRecordInput, scope?: PaymentScope, transaction?: Prisma.TransactionClient, approvedStatementId?: string): Promise<PaymentRecordView> {
     const execute = async (tx: Prisma.TransactionClient) => {
     const settlementItemIds = input.items.map((item) => item.settlementItemId);
     for (const id of [...settlementItemIds].sort()) {
       await waitForSettlementLock(tx, id);
+    }
+    const controlled = await tx.periodicStatementLine.findMany({ where: { settlementItemId: { in: settlementItemIds }, document: { workflowVersion: 2 } }, include: { document: true } });
+    for (const line of controlled) {
+      const decoded = decodeSettlementItemId(line.settlementItemId);
+      const supplierSide = decoded.kind === 'DIRECT' || decoded.kind === 'SUPPLIER_PAYABLE' || decoded.kind === 'ADJUSTMENT' && (line.document.kind === 'DIRECT' || decoded.adjustmentSide === 'SUPPLIER');
+      if (supplierSide && (line.statementId !== approvedStatementId || line.document.stage !== 'PAYMENT_READY')) throw new ConflictException({ code: 'BILLING_APPROVAL_REQUIRED', message: '此账期须通过账单审批，并在账单中登记付款，不可绕过流程' });
     }
     const preview = await this.preview(settlementItemIds, tx, scope);
     if (!input.evidenceFileIds.length) {

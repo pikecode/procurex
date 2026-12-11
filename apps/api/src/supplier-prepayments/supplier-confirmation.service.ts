@@ -1,3 +1,6 @@
+import { lockPricePublication } from '../pricing/price-checkpoint.js';
+import { lockFundingRequest } from '../purchase-requests/request-funding.js';
+import { previewConfirmedQuantities } from './confirmed-quantities.js';
 import { notifyPrepayment } from './prepayment-notifications.js';
 import { randomUUID } from 'node:crypto';
 import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
@@ -10,17 +13,27 @@ import { confirmedPrepaymentAmount, PURCHASE_PREPAYMENT_RULE } from './payment-p
 export class SupplierConfirmationService {
   constructor(private readonly database: DatabaseService, private readonly audit: AuditService) {}
 
-  async confirm(id: string, expectedVersion: number, freight: string, supplierId: string | undefined, context: MasterDataAuditContext) {
+  async confirm(id: string, expectedVersion: number, freight: string, supplierId: string | undefined, context: MasterDataAuditContext, quantities?: unknown) {
     return this.database.client.$transaction(async tx => {
-      await tx.$queryRaw`SELECT id FROM "SupplierOrder" WHERE id = ${id}::uuid FOR UPDATE`;
-      const order = await tx.supplierOrder.findUnique({ where: { id } });
+      const scoped = await tx.supplierOrder.findFirst({ where: { id, ...(supplierId ? { supplierId } : {}) }, select: { storeId: true, requestId: true } });
+      if (!scoped) throw new NotFoundException('供应商订单不存在');
+      await lockPricePublication(tx);
+      await lockFundingRequest(tx, scoped.storeId, scoped.requestId);
+      const order = await tx.supplierOrder.findUnique({ where: { id }, include: { items: true } });
       if (!order || supplierId && order.supplierId !== supplierId) throw new NotFoundException('供应商订单不存在');
       if (order.prepaymentRuleSnapshot !== PURCHASE_PREPAYMENT_RULE) throw new ConflictException({ code: 'PREPAYMENT_NOT_APPLICABLE', message: '此订单不适用现结确认流程' });
       if (order.supplierConfirmedAt) throw new ConflictException({ code: 'ORDER_ALREADY_CONFIRMED', message: '订单已确认，请刷新核对' });
       if (order.version !== expectedVersion || order.status !== 'PUSHED' || order.firstShippedAt || order.withdrawnAt) throw new ConflictException({ code: 'VERSION_CONFLICT', message: '订单状态已变化，请刷新' });
-      const amount = confirmedPrepaymentAmount(order.supplyGoodsAmount.toString(), freight);
-      const result = await tx.supplierOrder.update({ where: { id }, data: { supplierConfirmedAt: new Date(), supplierConfirmedBy: context.actorUserId, confirmedFreight: freight, confirmedPaymentAmount: amount, version: { increment: 1 } } });
-      await this.audit.record({ ...context, action: 'supplier-order.confirm-payment-amount', entityType: 'SupplierOrder', entityId: id, after: { amount, freight } }, tx);
+      if (order.paymentClaimedBy || order.prepaymentRegisteredAt || order.prepaymentPaymentId) throw new ConflictException('订单已进入付款流程，不能修改确认数量');
+      // Undefined preserves legacy callers; both current clients submit explicit lines.
+      const preview = quantities === undefined ? null : previewConfirmedQuantities(order.items, quantities);
+      const amount = confirmedPrepaymentAmount((preview?.supplyGoodsAmount ?? order.supplyGoodsAmount).toString(), freight);
+      if (preview) {
+        for (const item of preview.items) await tx.orderItem.update({ where: { id: item.id }, data: { confirmedQuantity: item.quantity, salesLineAmount: item.salesLineAmount, supplyLineAmount: item.supplyLineAmount } });
+        await tx.purchaseRequest.update({ where: { id: order.requestId }, data: { salesGoodsAmount: { increment: preview.salesGoodsAmount.minus(order.salesGoodsAmount) }, supplyGoodsAmount: { increment: preview.supplyGoodsAmount.minus(order.supplyGoodsAmount) }, version: { increment: 1 } } });
+      }
+      const result = await tx.supplierOrder.update({ where: { id }, data: { ...(preview ? { salesGoodsAmount: preview.salesGoodsAmount, supplyGoodsAmount: preview.supplyGoodsAmount } : {}), supplierConfirmedAt: new Date(), supplierConfirmedBy: context.actorUserId, confirmedFreight: freight, confirmedPaymentAmount: amount, version: { increment: 1 } } });
+      await this.audit.record({ ...context, action: 'supplier-order.confirm-payment-amount', entityType: 'SupplierOrder', entityId: id, before: { items: order.items.map(item => ({ id: item.id, quantity: item.quantity.toString() })), supplyGoodsAmount: order.supplyGoodsAmount.toString() }, after: { amount, freight, items: preview?.items.map(item => ({ id: item.id, confirmedQuantity: item.quantity.toString() })) ?? [] } }, tx);
       await notifyPrepayment(tx, order, 'PAYMENT_REQUIRED');
       return { id: result.id, version: result.version, confirmedPaymentAmount: amount, freight, stage: 'PENDING_PURCHASE_PAYMENT' };
     });

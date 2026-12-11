@@ -1,5 +1,5 @@
 {
-  "navigationBarTitleText": "经营报表",
+  "navigationBarTitleText": "采购报表",
   "enablePullDownRefresh": true,
   "usingComponents": {
     "product-card": "../../components/product-card/index",

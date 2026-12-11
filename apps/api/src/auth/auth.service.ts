@@ -10,10 +10,13 @@ export type LoginInput = {
   username: string;
   password: string;
   client: string;
+  rememberAccount?: boolean;
+  previousCredential?: string;
 };
 
 export type LoginResult = {
   accessToken: string;
+  rememberedCredential?: { token: string; expiresAt: string };
   session: UserSession;
   user: {
     id: string;
@@ -33,6 +36,7 @@ export type AuthenticatedSession = {
 };
 
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
+const DEVICE_TTL_MS = 90 * 24 * 60 * 60 * 1000;
 const MINI_SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
 @Injectable()
@@ -53,14 +57,25 @@ export class AuthService {
     }
 
     const accessToken = randomBytes(32).toString('base64url');
+    const deviceToken = input.rememberAccount && input.client === 'MINIPROGRAM' ? randomBytes(32).toString('base64url') : undefined;
+    const deviceExpiry = new Date(Date.now() + DEVICE_TTL_MS);
     const session = await this.database.client.$transaction(async tx => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(810081)`;
       const current = await tx.user.findUnique({ where: { id: user.id } });
       if (!current || current.status !== UserStatus.ACTIVE || current.passwordHash !== user.passwordHash || current.updatedAt.getTime() !== user.updatedAt.getTime()) {
         throw new UnauthorizedException({ code: 'INVALID_CREDENTIALS', message: '账号已变更，请重新登录' });
       }
+      if (input.previousCredential && input.client === 'MINIPROGRAM') {
+        const previous = await tx.rememberedDevice.findUnique({ where: { tokenHash: tokenHash(input.previousCredential) } });
+        if (previous?.userId === user.id) {
+          await tx.rememberedDevice.update({ where: { id: previous.id }, data: { revokedAt: new Date() } });
+          await tx.userSession.updateMany({ where: { rememberedDeviceId: previous.id, revokedAt: null }, data: { revokedAt: new Date() } });
+        }
+      }
+      const device = deviceToken ? await tx.rememberedDevice.create({ data: { userId: user.id, tokenHash: tokenHash(deviceToken), passwordFingerprint: tokenHash(user.passwordHash ?? ''), expiresAt: deviceExpiry } }) : undefined;
       return tx.userSession.create({
       data: {
+        rememberedDeviceId: device?.id,
         userId: user.id,
         tokenHash: tokenHash(accessToken),
         client: input.client,
@@ -71,6 +86,7 @@ export class AuthService {
 
     return {
       accessToken,
+      ...(deviceToken ? { rememberedCredential: { token: deviceToken, expiresAt: deviceExpiry.toISOString() } } : {}),
       session,
       user: {
         id: user.id,
@@ -81,6 +97,35 @@ export class AuthService {
         ...(this.workbenchEnabled(user.username) && user.roles.some(entry => entry.role.code === 'ADMIN') ? { testWorkbenchEnabled: true } : {}),
       },
     };
+  }
+
+  async loginRemembered(credential: string): Promise<LoginResult> {
+    const accessToken = randomBytes(32).toString('base64url');
+    const { session, user } = await this.database.client.$transaction(async tx => {
+      // Same lock as password changes, account disabling and administrator revocation.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(810081)`;
+      const device = await tx.rememberedDevice.findUnique({ where: { tokenHash: tokenHash(credential) }, include: { user: { include: { roles: { include: { role: true } }, scopes: { include: { stores: true, storeGroups: true } } } } } });
+      if (!device || device.revokedAt || device.expiresAt <= new Date() || device.user.status !== UserStatus.ACTIVE || !device.user.passwordHash || device.passwordFingerprint !== tokenHash(device.user.passwordHash)) {
+        throw new UnauthorizedException({ code: 'REMEMBERED_LOGIN_EXPIRED', message: '此账号免密授权已失效，请输入密码重新登录' });
+      }
+      await tx.rememberedDevice.update({ where: { id: device.id }, data: { lastUsedAt: new Date() } });
+      const session = await tx.userSession.create({ data: { userId: device.userId, rememberedDeviceId: device.id, tokenHash: tokenHash(accessToken), client: 'MINIPROGRAM', expiresAt: new Date(Math.min(device.expiresAt.getTime(), Date.now() + MINI_SESSION_TTL_MS)) } });
+      return { session, user: device.user };
+    });
+    return { accessToken, session, user: { id: user.id, username: user.username, displayName: user.displayName,
+      roles: user.roles.map(entry => entry.role.code).sort(), scope: await this.resolveScope(user.scopes[0]),
+      ...(this.workbenchEnabled(user.username) && user.roles.some(entry => entry.role.code === 'ADMIN') ? { testWorkbenchEnabled: true } : {}) } };
+  }
+
+  async forgetRemembered(credential: string): Promise<{ revoked: true }> {
+    await this.database.client.$transaction(async tx => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(810081)`;
+      const device = await tx.rememberedDevice.findUnique({ where: { tokenHash: tokenHash(credential) } });
+      if (!device) return;
+      await tx.rememberedDevice.update({ where: { id: device.id }, data: { revokedAt: new Date() } });
+      await tx.userSession.updateMany({ where: { rememberedDeviceId: device.id, revokedAt: null }, data: { revokedAt: new Date() } });
+    });
+    return { revoked: true };
   }
 
   async authenticate(accessToken: string): Promise<AuthenticatedSession | null> {

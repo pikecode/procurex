@@ -208,6 +208,7 @@ model User {
   updatedAt     DateTime        @updatedAt @db.Timestamptz(6)
   roles         UserRole[]
   commands      CommandRecord[]
+  rememberedDevices RememberedDevice[]
   sessions      UserSession[]
   scopes        UserScope[]
   exportJobs    ExportJob[]
@@ -337,7 +338,26 @@ model AuditLog {
   @@index([traceId])
 }
 
+model RememberedDevice {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  tokenHash String @unique @db.Char(64)
+  passwordFingerprint String @db.Char(64)
+  expiresAt DateTime @db.Timestamptz(6)
+  revokedAt DateTime? @db.Timestamptz(6)
+  lastUsedAt DateTime? @db.Timestamptz(6)
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessions UserSession[]
+
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+}
+
 model UserSession {
+  rememberedDeviceId String? @db.Uuid
+  rememberedDevice RememberedDevice? @relation(fields: [rememberedDeviceId], references: [id], onDelete: SetNull)
+
   id         String    @id @default(uuid()) @db.Uuid
   userId     String    @db.Uuid
   tokenHash  String    @unique @db.Char(64)
@@ -350,6 +370,7 @@ model UserSession {
 
   @@index([userId, revokedAt])
   @@index([expiresAt])
+  @@index([rememberedDeviceId])
 }
 
 model CommandRecord {
@@ -921,6 +942,7 @@ model OrderItem {
   supplierOrderId        String                  @db.Uuid
   productId              String                  @db.Uuid
   quantity               Decimal                 @db.Decimal(20, 6)
+  confirmedQuantity      Decimal?                @db.Decimal(20, 6)
   shippedQuantity        Decimal                 @default(0) @db.Decimal(20, 6)
   receivedQuantity       Decimal                 @default(0) @db.Decimal(20, 6)
   normalLossQuantity     Decimal                 @default(0) @db.Decimal(20, 6)
@@ -1300,6 +1322,7 @@ model ClearingItem {
 }
 
 model PaymentRecord {
+  periodicStatement PeriodicStatement?
   id              String                 @id @default(uuid()) @db.Uuid
   paymentNo       String                 @unique @db.VarChar(80)
   direction       PaymentRecordDirection
@@ -1504,6 +1527,9 @@ model AnnouncementRecipient {
 
 // Immutable periodic snapshots; supplements use a separate batch and never rewrite closed documents.
 model PeriodicStatement {
+  workflowVersion Int @default(1)
+  paymentRecordId String? @unique @db.Uuid
+  paymentRecord PaymentRecord? @relation(fields: [paymentRecordId], references: [id], onDelete: Restrict)
   id String @id @default(uuid()) @db.Uuid
   statementNo String @unique @db.VarChar(80)
   sourceKey String @db.VarChar(250)

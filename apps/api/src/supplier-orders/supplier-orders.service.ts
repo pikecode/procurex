@@ -111,6 +111,7 @@ export type SupplierOrderDetailView = SupplierOrderSummaryView & {
 };
 
 export type SupplierOrderItemView = ReturnType<typeof transactionUnitView> & {
+  confirmedQuantity?: string | null;
   effectiveQuantity?: string;
   remainingToShipQuantity?: string;
   regularShipmentCapacity?: string;
@@ -539,8 +540,8 @@ export class SupplierOrdersService {
       const regular=handledQuantity.minus(allocatedGapQuantity);
       const capacity=regularShipmentCapacity(item);
       const isReplenishment=allocatedGapQuantity.gt(0)||order.deliveryState==='REPLENISHING';
-      if (isReplenishment ? regular.gt(remainingBefore) : regular.gte(capacity.plus(1))) {
-        throw new ConflictException({ code: 'INVALID_SHIPMENT_QUANTITY', message: isReplenishment ? '补发数量不能超过授权待补数量' : '累计普通发货数量必须小于订购数量加1，超出订购量的部分免费' });
+      if (isReplenishment ? regular.gt(remainingBefore) : item.confirmedQuantity != null ? regular.gt(capacity) : regular.gte(capacity.plus(1))) {
+        throw new ConflictException({ code: 'INVALID_SHIPMENT_QUANTITY', message: isReplenishment ? '补发数量不能超过授权待补数量' : item.confirmedQuantity != null ? '现结发货不能超过付款前确认数量' : '累计普通发货数量必须小于订购数量加1，超出订购量的部分免费' });
       }
       const freeOverdeliveryAfter=isReplenishment?new Decimal(item.freeOverdeliveryQuantity ?? 0):Decimal.max(0,regular.minus(capacity));
       const chargedQuantity=shipQuantity.minus(Decimal.max(0,freeOverdeliveryAfter.minus(item.freeOverdeliveryQuantity ?? 0)));
@@ -1138,6 +1139,7 @@ function toSupplierOrderItemView(item: OrderItem): SupplierOrderItemView {
     id: item.id,
     productId: item.productId,
     quantity: item.quantity.toString(),
+    confirmedQuantity: item.confirmedQuantity?.toString() ?? null,
     shippedQuantity: item.shippedQuantity.toString(),
     paidOverdelivery: item.paidOverdelivery,
     paidOverdeliveryQuantity: item.paidOverdelivery ? Decimal.max(0, settledReceiptQuantity(item).minus(item.quantity)).toString() : '0',

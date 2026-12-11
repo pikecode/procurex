@@ -1,5 +1,5 @@
 {
-  "navigationBarTitleText": "账期总览",
+  "navigationBarTitleText": "结算账单",
   "enablePullDownRefresh": true,
   "usingComponents": {
     "document-no": "/components/document-no/index",

@@ -82,6 +82,7 @@ Page({
     const open = () => { if (this.data.activeView === 'orders') this.selectComponent?.('#formal-orders')?.chooseFilter({ currentTarget: { dataset: { filter } } }); };
     if (wx.nextTick) wx.nextTick(open); else open();
   },
+  openSettlementLedgers() { if (!this.data.submitting && !this.data.receiving) wx.navigateTo({ url: '/pages/settlement-ledgers/index' }); },
   openReports() { if (!this.data.submitting && !this.data.receiving) wx.navigateTo({ url: '/pages/reports/index' }); },
   callDeliveryContact(event) {
     const phoneNumber = String(event.currentTarget.dataset.phone || '').trim();

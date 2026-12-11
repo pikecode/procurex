@@ -65,3 +65,17 @@ test('statement inbox polls only while visible and clears stale counts on failur
   fail = true; await instance.refresh(); assert.equal(instance.data.count, 0);
   component.pageLifetimes.hide.call(instance); const before = calls; await instance.refresh(); assert.equal(calls, before); assert.equal(cleared, 1);
 });
+
+test('v2 payout requires date and evidence, uploads PAYMENT purpose and submits the exact stage version', async()=>{
+ const current={...doc,workflowVersion:2,stage:'PAYMENT_READY',version:6};const purposes=[];
+ const {page:p,commands}=page({request:async()=>current,chooseEvidence:async()=>[{path:'photo'}],uploadEvidence:async(path,purpose)=>{purposes.push(purpose);return{id:'proof'};}});
+ await p.onShow();p.onNote({detail:{value:'出纳已转账'}});
+ await p.decide(tap('CONFIRM'));assert.equal(commands.length,0);assert.match(p.data.error,/付款凭证/);
+ await p.addEvidence();assert.equal(purposes[0],'PAYMENT');p.onBusinessDate({detail:{value:'2026-12-10'}});
+ await p.decide(tap('CONFIRM'));assert.equal(commands.length,1);assert.equal(commands[0][2].data.businessDate,'2026-12-10');assert.equal(commands[0][2].data.expectedVersion,6);
+});
+test('v2 supplier evidence remains a statement attachment and return uses its own action',async()=>{
+ const current={...doc,workflowVersion:2,stage:'SUPPLIER_CONFIRM',version:3};const purposes=[];
+ const {page:p,commands}=page({request:async()=>current,chooseEvidence:async()=>[{path:'photo'}],uploadEvidence:async(path,purpose)=>{purposes.push(purpose);return{id:'proof'};}});
+ await p.onShow();await p.addEvidence();assert.equal(purposes[0],'STATEMENT_CONFIRMATION');p.onNote({detail:{value:'请重新核对'}});await p.decide(tap('RETURN'));assert.equal(commands[0][2].data.action,'RETURN');assert.equal(commands[0][2].data.businessDate,undefined);
+});

@@ -44,7 +44,7 @@ export default function Users() {
     try { await request(`/users/${passwordUser.id}/password`, { method: 'POST', body: { password: value.password, expectedVersion: passwordUser.version } }); setPasswordUser(null); passwordForm.resetFields(); data.reload(); message.success('密码已重置，旧会话已退出'); }
     catch (failure) { setPasswordError((failure as Error).message); } finally { setPasswordSaving(false); }
   };
-  const revoke = (row: Row) => modal.confirm({ title: `强制退出 ${row.username} 的登录？`, content: '该账号在所有设备上的登录将失效，下次访问需要重新登录。账号不会停用，密码不变，仍可重新登录。', okText: '强制退出登录', cancelText: '取消', onOk: async () => { try { await request(`/users/${row.id}/revoke-sessions`, { method: 'POST' }); data.reload(); message.success('已强制退出该账号的全部登录'); } catch (failure) { message.error((failure as Error).message); throw failure; } } });
+  const revoke = (row: Row) => modal.confirm({ title: `强制退出 ${row.username} 的登录？`, content: '该账号在所有设备上的登录及记住账号的免密授权均将失效，下次需输入密码。账号不会停用，密码不变。', okText: '强制退出登录', cancelText: '取消', onOk: async () => { try { await request(`/users/${row.id}/revoke-sessions`, { method: 'POST' }); data.reload(); message.success('已退出全部登录并撤销免密授权'); } catch (failure) { message.error((failure as Error).message); throw failure; } } });
   const save = async () => {
     if (saving) return;
     const value = await form.validateFields().catch(() => null); if (!value) return;

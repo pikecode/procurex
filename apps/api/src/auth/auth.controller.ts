@@ -11,9 +11,12 @@ type LoginBody = {
   username?: unknown;
   password?: unknown;
   client?: unknown;
+  rememberAccount?: unknown;
+  previousCredential?: unknown;
 };
 
 type LoginResponse = {
+  rememberedCredential?: { token: string; expiresAt: string };
   accessToken: string;
   expiresAt: string;
   user: LoginResult['user'];
@@ -33,10 +36,22 @@ export class AuthController {
     const result = await this.authService.login(input);
 
     return {
+      ...(result.rememberedCredential ? { rememberedCredential: result.rememberedCredential } : {}),
       accessToken: result.accessToken,
       expiresAt: result.session.expiresAt.toISOString(),
       user: result.user,
     };
+  }
+
+  @Post('auth/remembered-login')
+  async rememberedLogin(@Body() body: { credential?: unknown }): Promise<LoginResponse> {
+    const result = await this.authService.loginRemembered(parseDeviceCredential(body));
+    return { accessToken: result.accessToken, expiresAt: result.session.expiresAt.toISOString(), user: result.user };
+  }
+
+  @Post('auth/remembered-forget')
+  forgetRemembered(@Body() body: { credential?: unknown }) {
+    return this.authService.forgetRemembered(parseDeviceCredential(body));
   }
 
   @Post('auth/logout')
@@ -82,7 +97,7 @@ export class AuthController {
   }
 }
 
-function parseLoginBody(body: LoginBody): { username: string; password: string; client: string } {
+function parseLoginBody(body: LoginBody): { username: string; password: string; client: string; rememberAccount?: boolean; previousCredential?: string } {
   const issues: ValidationIssue[] = [];
 
   if (typeof body.username !== 'string' || body.username.trim().length === 0) {
@@ -97,11 +112,20 @@ function parseLoginBody(body: LoginBody): { username: string; password: string; 
     issues.push({ field: 'client', code: 'INVALID_CLIENT', message: 'client is required' });
   }
 
+  if (body.rememberAccount !== undefined && (typeof body.rememberAccount !== 'boolean' || body.client !== 'MINIPROGRAM')) issues.push({ field: 'rememberAccount', code: 'INVALID_REMEMBER_ACCOUNT', message: '记住账号仅支持小程序布尔选项' });
+  if (body.previousCredential !== undefined && (body.client !== 'MINIPROGRAM' || typeof body.previousCredential !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(body.previousCredential))) issues.push({ field: 'previousCredential', code: 'INVALID_DEVICE_CREDENTIAL', message: '设备授权格式无效' });
   throwIfInvalid(issues);
 
   return {
+    previousCredential: body.previousCredential as string | undefined,
+    rememberAccount: body.rememberAccount as boolean | undefined,
     username: (body.username as string).trim(),
     password: body.password as string,
     client: (body.client as string).trim(),
   };
+}
+
+function parseDeviceCredential(body: { credential?: unknown }): string {
+  throwIfInvalid(typeof body?.credential === 'string' && /^[A-Za-z0-9_-]{43}$/.test(body.credential) ? [] : [{ field: 'credential', code: 'INVALID_DEVICE_CREDENTIAL', message: '免密授权无效，请重新输入密码登录' }]);
+  return body.credential as string;
 }

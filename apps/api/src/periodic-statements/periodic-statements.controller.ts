@@ -27,7 +27,7 @@ export class PeriodicStatementsController {
   @Get(':id')
   get(@Param('id') id: string, @Req() request: AuthenticatedRequest) { if (!uuid.test(id)) invalid('单据编号无效'); return this.service.get({ ...request.auth!.user, traceId: getOrCreateTraceId(request) }, id); }
   @Post(':id/decide')
-  @RequireRoles('ADMIN', 'PURCHASER', 'PURCHASE_FOLLOWER', 'HQ_FINANCE', 'REGION_FINANCE', 'STORE', 'REGION_CHEF', 'STORE_FINANCE', 'GENERAL_MANAGER')
+  @RequireRoles('ADMIN', 'PURCHASER', 'PURCHASE_FOLLOWER', 'HQ_FINANCE', 'REGION_FINANCE', 'STORE', 'REGION_CHEF', 'STORE_FINANCE', 'GENERAL_MANAGER', 'SUPPLIER')
   decide(@Param('id') id: string, @Body() body: Record<string, unknown>, @Headers('idempotency-key') key: string, @Req() request: AuthenticatedRequest) {
     if (!uuid.test(id) || !key || key.length > 128 || !/^[a-zA-Z0-9._:-]+$/.test(key)) invalid('单据编号或提交标识无效');
     if (!body || typeof body !== 'object' || Array.isArray(body)) invalid('请提交有效的确认内容');
@@ -36,6 +36,6 @@ export class PeriodicStatementsController {
     if (typeof body.note !== 'string' || !body.note.trim() || body.note.trim().length > 500) invalid('请填写500字以内的确认意见');
     const ids = body.evidenceFileIds ?? [];
     if (!Array.isArray(ids) || ids.length > 6 || ids.some(id => typeof id !== 'string' || !uuid.test(id)) || new Set(ids).size !== ids.length) invalid('最多上传6张图片，不能重复');
-    return this.service.decide({ ...request.auth!.user, traceId: getOrCreateTraceId(request) }, id, { expectedVersion: body.expectedVersion as number, action: body.action as string, note: (body.note as string).trim(), evidenceFileIds: ids as string[] }, key);
+    return this.service.decide({ ...request.auth!.user, traceId: getOrCreateTraceId(request) }, id, { expectedVersion: body.expectedVersion as number, action: body.action as string, note: (body.note as string).trim(), evidenceFileIds: ids as string[], ...(body.businessDate!==undefined?{businessDate:String(body.businessDate)}:{}) }, key);
   }
 }

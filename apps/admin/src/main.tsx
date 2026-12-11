@@ -1,3 +1,4 @@
+import { BillingInbox } from './components/BillingInbox';
 import RegionalStoreOrders from './pages/RegionalStoreOrders';
 import { lazy, StrictMode, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -131,7 +132,7 @@ function Shell({ user, signedOut }: { user: User; signedOut: () => void }) {
       <Tooltip title={collapsed ? '展开菜单' : '收起菜单'}><Button className="desktop-menu" type="text" aria-label={collapsed ? '展开菜单' : '收起菜单'} icon={<ChevronLeft size={18} style={{ transform: collapsed ? 'rotate(180deg)' : undefined }} />} onClick={() => setCollapsed(!collapsed)} /></Tooltip>
       <Button className="mobile-menu" type="text" aria-label="打开菜单" icon={<MenuIcon size={18} />} onClick={() => setMobileOpen(true)} />
       <span className="breadcrumb">{location.pathname === '/finance' ? billingLabel : location.pathname === '/store-finance' ? (storeRole ? '门店账户' : '门店财务') : location.pathname === '/store-orders' ? '门店订单' : labels[location.pathname] || '后台管理'}</span></div>
-      <div className="actions"><Notifications key={user.id} userId={user.id} />
+      <div className="actions">{canAccessPage(user,'/periodic-statements')&&<BillingInbox identity={JSON.stringify([user.id,user.roles,user.scope])}/>}<Notifications key={user.id} userId={user.id} />
         <Dropdown menu={{ items: userMenu, onClick: onUserMenu }} placement="bottomRight" trigger={['click']}>
           <button className="user-trigger" aria-label="账号菜单" aria-haspopup="menu">
             <span className="user-avatar" style={{ background: avatarColor(user.id || user.username || '') }} aria-hidden="true">{initialOf(user.displayName || user.username || '')}</span>

@@ -16,7 +16,7 @@ export async function closeNoSupply(tx:Prisma.TransactionClient,id:string,expect
  if(order.paymentClaimedBy&&!order.prepaymentRegisteredAt)throw new ConflictException({code:'PAYMENT_IN_PROGRESS',message:'采购正在处理付款，请先核实是否已转账；确认未转账并释放付款后再结束供货'});
  const now=new Date();const updated=await tx.supplierOrder.update({where:{id},data:{status:'CANCELED',fulfillmentStatus:'CANCELED',deliveryState:NO_SUPPLY,deliveryCompletedAt:now,deliveryNote:reason.trim(),version:{increment:1}}});
  // Preserve the original ordered quantity, prices, goods amount and payment evidence; the closed obligation is zero.
- for(const item of order.items)await tx.orderItem.update({where:{id:item.id},data:{closedQuantity:item.quantity}});
+ for(const item of order.items)await tx.orderItem.update({where:{id:item.id},data:{closedQuantity:item.confirmedQuantity ?? item.quantity}});
  const others=await tx.supplierOrder.count({where:{requestId:order.requestId,withdrawnAt:null,status:{not:'CANCELED'}}});
  await tx.purchaseRequest.update({where:{id:order.requestId},data:{...(others===0?{status:'CANCELED'}:{}),version:{increment:1}}});
  await synchronizeRequestFunding(tx,order.requestId,{sourceId:id});

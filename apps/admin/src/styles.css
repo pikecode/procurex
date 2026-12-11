@@ -52,3 +52,5 @@
 .table-skeleton-row{display:flex;align-items:center;gap:16px;padding:12px}
 .table-skeleton-bar{height:12px;border-radius:4px;background:var(--sunken);flex:none}
 .table-skeleton-row .ant-table-cell{padding:12px 12px}
+
+.billing-inbox-short{display:none}@media(max-width:480px){.billing-inbox-full{display:none}.billing-inbox-short{display:inline}.billing-inbox{padding-inline:8px}}

@@ -123,7 +123,10 @@ export class UsersService {
         await tx.userRole.deleteMany({ where: { userId: id } });
         await tx.userRole.create({ data: { userId: id, roleId: role.id } });
       }
-      if (nextStatus !== UserStatus.ACTIVE || input.role || input.scope) await tx.userSession.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: new Date() } });
+      if (nextStatus !== UserStatus.ACTIVE || input.role || input.scope) {
+        await tx.userSession.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: new Date() } });
+        await tx.rememberedDevice.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: new Date() } });
+      }
       const result = await tx.user.findUniqueOrThrow({ where: { id }, include: { roles: { include: { role: true } }, scopes: { include: { stores: true, storeGroups: true } } } });
       if (context) await this.audit.record({ ...context, action: 'user.update', entityType: 'User', entityId: id,
         before, after: accountAuditSnapshot(result) }, tx);
@@ -144,6 +147,7 @@ export class UsersService {
       if (userVersion(user) !== expectedVersion) throw new ConflictException({ code: 'VERSION_CONFLICT', message: '账号已变更，请刷新后重试' });
       await tx.user.update({ where: { id }, data: { passwordHash, updatedAt: new Date(Math.max(Date.now(), expectedVersion + 1)) } });
       await tx.userSession.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: new Date() } });
+      await tx.rememberedDevice.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: new Date() } });
       return { id, revoked: true as const };
     });
   }
@@ -159,6 +163,7 @@ export class UsersService {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(810081)`;
       if (!await tx.user.findUnique({ where: { id } })) throw new NotFoundException({ code: 'USER_NOT_FOUND', message: '用户不存在' });
       await tx.userSession.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: new Date() } });
+      await tx.rememberedDevice.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: new Date() } });
       return { id, revoked: true as const };
     });
   }

@@ -4,7 +4,7 @@ import Decimal from 'decimal.js';
 import { hasRole, request, type User } from '../lib/api';
 import { canRecoverWorkflow, useWorkflowCommand } from '../lib/useWorkflowCommand';
 
-type Line = { id: string; productName: string; quantity: string; receivedQuantity: string; normalLossQuantity?: string };
+type Line = { id: string; productName: string; quantity: string; confirmedQuantity?: string | null; receivedQuantity: string; normalLossQuantity?: string };
 type Batch = { id: string; shipmentNo: string; canWithdraw?: boolean; receiptId?: string; receiptExceptionStatus?: string; receiptExceptionDecision?: string; canConfirmReceiptException?: boolean; receiptDifferences?: { missingQuantity: string }[] };
 type Delivery = { id: string; version: number; status: string; deliveryState?: string; shipmentCount?: number; pendingReceiptCount?: number; openReceiptExceptionCount?: number; shortageAgreementRequired?: boolean; unagreedShortageItems?: { orderItemId: string; quantity: string }[]; items: Line[]; shipments: Batch[] };
 type Action = { path: string; title: string; receiptId?: string; shipmentId?: string; decision?: string; shortage?: boolean; response?: string; reasonRequired?: boolean; items?: { orderItemId: string; quantity: string }[] };
@@ -25,7 +25,7 @@ export function OrderDelivery({ orderId, user, onChange, command }: { orderId: s
   if (!order) return <Spin size="small" />;
   if (['COMPLETED', 'CANCELED', 'REJECTED'].includes(order.status)) return null;
   const ready = ['FINISHED', 'DECLINED'].includes(order.deliveryState || '') && order.shipments.length > 0 && order.pendingReceiptCount === 0 && !order.openReceiptExceptionCount;
-  const surplus = order.items.filter(item => new Decimal(item.receivedQuantity).plus(item.normalLossQuantity || 0).gt(item.quantity));
+  const surplus = order.items.filter(item => new Decimal(item.receivedQuantity).plus(item.normalLossQuantity || 0).gt(item.confirmedQuantity ?? item.quantity));
   return <section className="price-band"><h3>订单履约处理</h3>
     {(error || command.error) && <Alert type="error" title={error || command.error} />}
     {command.pending && <Alert type="warning" title={`待确认提交：${command.pending.label}`} action={<Button disabled={!canRecoverWorkflow(user, command.pending?.path)} loading={command.busy} onClick={async () => { if (canRecoverWorkflow(user, command.pending?.path) && await command.recover()) refresh(); }}>恢复原提交</Button>} />}

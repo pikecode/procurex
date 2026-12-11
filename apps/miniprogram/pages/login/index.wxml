@@ -1,9 +1,18 @@
 <view class="page login-page">
   <view class="hero"><text class="eyebrow">PROCUREX · 采购协同</text><text class="title">登录</text></view>
   <view class="login-form">
-  <view wx:if="{{accountHistory.length}}"><text>最近使用的账号</text><button wx:for="{{accountHistory}}" wx:key="*this" data-username="{{item}}" bindtap="chooseAccount" disabled="{{loading}}">{{item}}</button></view><button bindtap="retryRestore" disabled="{{loading}}">恢复已有登录</button>
+  <view class="account-history" wx:if="{{accountOptions.length}}">
+    <text class="field-label">最近使用的账号</text>
+    <view class="saved-account" wx:for="{{accountOptions}}" wx:key="username">
+      <button class="account-select" data-username="{{item.username}}" bindtap="chooseAccount" disabled="{{loading}}"><text>{{item.username}}</text><text class="account-status">{{item.remembered ? '点击免密登录' : '点击填写账号'}}</text></button>
+      <button class="account-forget" data-username="{{item.username}}" bindtap="forgetAccount" disabled="{{loading}}">忘记</button>
+    </view>
+  </view>
+  <button class="restore-session" bindtap="retryRestore" disabled="{{loading}}">恢复已有登录</button>
   <view class="field"><text class="field-label">账号</text><input value="{{username}}" data-field="username" bindinput="onInput" placeholder="请输入业务账号" /></view>
   <view class="field"><text class="field-label">密码</text><input password value="{{password}}" data-field="password" bindinput="onInput" placeholder="请输入密码" bindconfirm="submit" /></view>
+  <checkbox-group bindchange="rememberChanged"><label class="remember-account"><checkbox value="remember" checked="{{rememberAccount}}" disabled="{{loading}}" color="#167e5a" /><text>记住此账号，90天内可免密登录</text></label></checkbox-group>
+  <text class="remember-hint">仅在本人设备勾选。退出登录会保留授权，选择“忘记”可撤销。</text>
   <view class="button-row"><button class="primary" disabled="{{loading}}" loading="{{loading}}" bindtap="submit">{{loadingText || '登录'}}</button></view>
   <view wx:if="{{error}}" class="error-message">{{error}}</view>
   </view>

@@ -70,16 +70,53 @@ async function checkHealth() {
   return request('/health/live', { timeout: 5000 });
 }
 
-async function login(username, password) {
-  const result = await request('/auth/login', {
-    method: 'POST',
-    data: { username, password, client: 'MINIPROGRAM' }
-  });
-  const history=wx.getStorageSync('procurexAccountHistory');
-  wx.setStorageSync('procurexAccountHistory',[String(username).trim(),...(Array.isArray(history)?history:[])].filter((value,index,rows)=>typeof value==='string'&&value&&rows.indexOf(value)===index).slice(0,8));
+const rememberedKey = 'procurexRememberedDevices';
+function rememberedAccounts() {
+  const records = wx.getStorageSync(rememberedKey);
+  return (Array.isArray(records) ? records : []).filter(item => item && item.base === apiBase() && typeof item.username === 'string' && typeof item.token === 'string' && /^[A-Za-z0-9_-]{43}$/.test(item.token));
+}
+function rememberedAccount(username) { return rememberedAccounts().find(item => item.username === String(username).trim() && Date.parse(item.expiresAt) > Date.now()); }
+function replaceRemembered(username, credential) {
+  const all = wx.getStorageSync(rememberedKey);
+  const others = (Array.isArray(all) ? all : []).filter(item => item && !(item.base === apiBase() && item.username === username));
+  if (credential) others.unshift({ base: apiBase(), username, token: credential.token, expiresAt: credential.expiresAt });
+  wx.setStorageSync(rememberedKey, others.slice(0, 24));
+}
+function acceptLogin(result, username) {
+  const history = wx.getStorageSync('procurexAccountHistory');
+  wx.setStorageSync('procurexAccountHistory', [username, ...(Array.isArray(history) ? history : [])].filter((value, index, rows) => typeof value === 'string' && value && rows.indexOf(value) === index).slice(0, 8));
+  wx.setStorageSync('procurexLastUsername', username);
   wx.setStorageSync(tokenKey, result.accessToken);
   wx.setStorageSync(userKey, result.user);
   return result.user;
+}
+async function login(username, password, rememberAccount = false) {
+  username = String(username).trim();
+  const previous = rememberedAccounts().find(item => item.username === username);
+  const result = await request('/auth/login', { method: 'POST', data: { username, password, client: 'MINIPROGRAM', rememberAccount, ...(previous ? { previousCredential: previous.token } : {}) } });
+  replaceRemembered(username, result.rememberedCredential);
+  return acceptLogin(result, username);
+}
+async function loginRemembered(username) {
+  const saved = rememberedAccount(username);
+  if (!saved) throw new Error('此账号免密授权已过期，请输入密码重新登录');
+  try {
+    const result = await request('/auth/remembered-login', { method: 'POST', data: { credential: saved.token } });
+    return acceptLogin(result, result.user.username || saved.username);
+  } catch (error) {
+    if (error.status === 401) replaceRemembered(saved.username, null);
+    throw error;
+  }
+}
+async function forgetAccount(username) {
+  username = String(username).trim();
+  const saved = rememberedAccounts().find(item => item.username === username);
+  if (saved) await request('/auth/remembered-forget', { method: 'POST', data: { credential: saved.token } });
+  replaceRemembered(username, null);
+  const history = wx.getStorageSync('procurexAccountHistory');
+  wx.setStorageSync('procurexAccountHistory', (Array.isArray(history) ? history : []).filter(item => item !== username));
+  if (wx.getStorageSync('procurexLastUsername') === username) wx.removeStorageSync('procurexLastUsername');
+  if (currentUser()?.username === username) { wx.removeStorageSync(tokenKey); wx.removeStorageSync(userKey); }
 }
 
 async function restoreSession() {
@@ -311,6 +348,9 @@ module.exports = {
   request,
   checkHealth,
   login,
+  rememberedAccount,
+  loginRemembered,
+  forgetAccount,
   restoreSession,
   currentUser,
   selectStore,

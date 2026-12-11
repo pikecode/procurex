@@ -1,0 +1,3721 @@
+{
+  "generatedAt": "2026-12-11T00:22:54.686Z",
+  "timezone": "Asia/Shanghai",
+  "scope": "全部本地已记录任务的当前快照，并非仅当日工时",
+  "events": [
+    {
+      "id": "620810b4-ab79-446c-90aa-c156482a3034",
+      "at": "2026-12-10T09:32:51.997Z",
+      "type": "start",
+      "taskId": "OPS-WORKLOG-1210",
+      "title": "自动任务及工时追踪",
+      "scheme": "追加式日志、文件观察器、提交关联、可核对结算台账",
+      "previousHash": "",
+      "hash": "a2e5569e8214685cea0303b23daed6ef0d6a4fba26fb14a9e632cbdde5b67c22"
+    },
+    {
+      "id": "76747996-5d64-45f7-b400-1de0943d5d75",
+      "at": "2026-12-10T09:34:20.585Z",
+      "type": "files",
+      "taskId": "OPS-WORKLOG-1210",
+      "files": [
+        ".githooks/post-commit",
+        "scripts/install-worklog.mjs",
+        "scripts/worklog.mjs"
+      ],
+      "previousHash": "a2e5569e8214685cea0303b23daed6ef0d6a4fba26fb14a9e632cbdde5b67c22",
+      "hash": "df21b5077d894cb1539bb186fe8afe86e125d120134d0a5b97bb968e5d1169a2"
+    },
+    {
+      "id": "f18469e5-78b4-47ef-a407-b5296bed59b4",
+      "at": "2026-12-10T09:35:34.919Z",
+      "type": "files",
+      "taskId": "OPS-WORKLOG-1210",
+      "files": [
+        "AGENTS.md",
+        "package.json",
+        "scripts/worklog.mjs"
+      ],
+      "previousHash": "df21b5077d894cb1539bb186fe8afe86e125d120134d0a5b97bb968e5d1169a2",
+      "hash": "daefd202206b70a3e540d8c88fc4d8542701ff72bb4e2ce9bbe966f9b7c13bfd"
+    },
+    {
+      "id": "d45cc33b-757b-49d9-b24e-5f5d999b0854",
+      "at": "2026-12-10T09:36:58.798Z",
+      "type": "files",
+      "taskId": "OPS-WORKLOG-1210",
+      "files": [
+        "scripts/test-worklog.mjs"
+      ],
+      "previousHash": "daefd202206b70a3e540d8c88fc4d8542701ff72bb4e2ce9bbe966f9b7c13bfd",
+      "hash": "5b5cf31802d858643de31f7a666d7c603549b83849d779418d95921db0ab25b9"
+    },
+    {
+      "id": "bc370df5-8801-43a2-ba8f-f685199770fe",
+      "at": "2026-12-10T09:36:58.799Z",
+      "type": "command-start",
+      "taskId": "OPS-WORKLOG-1210",
+      "runId": "11fbc58e-ff74-4585-ab86-da82ed58569c",
+      "pid": 28111,
+      "program": "npm",
+      "previousHash": "5b5cf31802d858643de31f7a666d7c603549b83849d779418d95921db0ab25b9",
+      "hash": "fcd86e277fd88beddc5e9d1e1e0a795472a4a15ba25e102be9816ba1dd4216bf"
+    },
+    {
+      "id": "b47d734e-5fb2-48c8-8ad4-ff0bb033de0b",
+      "at": "2026-12-10T09:37:00.443Z",
+      "type": "command-end",
+      "taskId": "OPS-WORKLOG-1210",
+      "runId": "11fbc58e-ff74-4585-ab86-da82ed58569c",
+      "program": "npm",
+      "durationMs": 1650,
+      "exitCode": 0,
+      "previousHash": "fcd86e277fd88beddc5e9d1e1e0a795472a4a15ba25e102be9816ba1dd4216bf",
+      "hash": "3ffc44a5a3f91d4e1349182aa631e8c7b3a33dbc4a14d903f94818fdf0894593"
+    },
+    {
+      "id": "bbb330dd-137a-4c56-a421-1d0067c8d4e2",
+      "at": "2026-12-10T09:37:45.839Z",
+      "type": "files",
+      "taskId": "OPS-WORKLOG-1210",
+      "files": [
+        "scripts/test-worklog.mjs",
+        "scripts/worklog.mjs"
+      ],
+      "previousHash": "3ffc44a5a3f91d4e1349182aa631e8c7b3a33dbc4a14d903f94818fdf0894593",
+      "hash": "1e23f882e94fe0a272d746a538defa952e3e518406c21bdb16d22fe3a483703a"
+    },
+    {
+      "id": "6baa7e74-c070-4612-8441-a6f25065ca1e",
+      "at": "2026-12-10T09:37:45.840Z",
+      "type": "command-start",
+      "taskId": "OPS-WORKLOG-1210",
+      "runId": "9ecde446-e661-45ef-9bfa-5429dee3b181",
+      "pid": 32000,
+      "program": "npm",
+      "previousHash": "1e23f882e94fe0a272d746a538defa952e3e518406c21bdb16d22fe3a483703a",
+      "hash": "78aea85f3ee64a918223af90281236c2865796cd16b528b0843c86037a0a842e"
+    },
+    {
+      "id": "7c801cf9-d886-4846-8431-3727b9ce8cec",
+      "at": "2026-12-10T09:37:47.464Z",
+      "type": "command-end",
+      "taskId": "OPS-WORKLOG-1210",
+      "runId": "9ecde446-e661-45ef-9bfa-5429dee3b181",
+      "program": "npm",
+      "durationMs": 1625,
+      "exitCode": 0,
+      "previousHash": "78aea85f3ee64a918223af90281236c2865796cd16b528b0843c86037a0a842e",
+      "hash": "fd7792e520b3b1f7a44688be65a9e423f0ffa9660b1f3870be6dd7d41bda68be"
+    },
+    {
+      "id": "6f8e1334-8a02-40be-aa02-66738d945122",
+      "at": "2026-12-10T09:39:24.618Z",
+      "type": "files",
+      "taskId": "OPS-WORKLOG-1210",
+      "files": [
+        "scripts/worklog.mjs"
+      ],
+      "previousHash": "fd7792e520b3b1f7a44688be65a9e423f0ffa9660b1f3870be6dd7d41bda68be",
+      "hash": "017168d9d98adce543113703f76100f97095fca12dc7891a7e1e445c2af3ef4d"
+    },
+    {
+      "id": "62d59c4b-a515-409e-8c04-d12071c8f32d",
+      "at": "2026-12-10T09:39:24.619Z",
+      "type": "command-start",
+      "taskId": "OPS-WORKLOG-1210",
+      "runId": "26f38eb2-c98b-4e16-b558-51eaf888148a",
+      "pid": 37935,
+      "program": "npm",
+      "previousHash": "017168d9d98adce543113703f76100f97095fca12dc7891a7e1e445c2af3ef4d",
+      "hash": "22ec850f2d23543c5cf4a36aa43a79478a48672f8d0019b33459256f4a7b6edc"
+    },
+    {
+      "id": "d83b0991-e7e7-4643-8582-d4801aad08b7",
+      "at": "2026-12-10T09:39:26.240Z",
+      "type": "command-end",
+      "taskId": "OPS-WORKLOG-1210",
+      "runId": "26f38eb2-c98b-4e16-b558-51eaf888148a",
+      "program": "npm",
+      "durationMs": 1628,
+      "exitCode": 0,
+      "previousHash": "22ec850f2d23543c5cf4a36aa43a79478a48672f8d0019b33459256f4a7b6edc",
+      "hash": "24addb010be494e8480e75c4604fd1d571751d01cc0c9e215f1ee86a843e3554"
+    },
+    {
+      "id": "2573a0b7-ee85-4a42-bc9b-1dfa1e540223",
+      "at": "2026-12-10T09:40:14.796Z",
+      "type": "files",
+      "taskId": "OPS-WORKLOG-1210",
+      "files": [
+        "scripts/test-worklog.mjs",
+        "scripts/worklog.mjs"
+      ],
+      "previousHash": "24addb010be494e8480e75c4604fd1d571751d01cc0c9e215f1ee86a843e3554",
+      "hash": "98ceeb0da1f3f70e480f411e203fe186c06e0fdb3f3dba05702e7720744b7094"
+    },
+    {
+      "id": "51132206-1f1f-421b-9f24-1d3dfa3d61a7",
+      "at": "2026-12-10T09:40:14.798Z",
+      "type": "command-start",
+      "taskId": "OPS-WORKLOG-1210",
+      "runId": "bf0e518c-721d-43e0-9187-4d37ba834db8",
+      "pid": 42508,
+      "program": "npm",
+      "previousHash": "98ceeb0da1f3f70e480f411e203fe186c06e0fdb3f3dba05702e7720744b7094",
+      "hash": "ddc786c0727bdaa4715df067f97a16073dacf6ab696ef3fa71d9b0284a6e0fa4"
+    },
+    {
+      "id": "7840b089-656b-40b7-8583-96698884fb12",
+      "at": "2026-12-10T09:40:15.226Z",
+      "type": "files",
+      "taskId": "OPS-WORKLOG-1210",
+      "files": [
+        "scripts/test-worklog.mjs",
+        "scripts/worklog.mjs"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "ddc786c0727bdaa4715df067f97a16073dacf6ab696ef3fa71d9b0284a6e0fa4",
+      "hash": "721f2ed08b13c2eb6f0e16d86fd54375b552791e4569d2a6c734d4bf27e4c39e"
+    },
+    {
+      "id": "2f6d555f-2cdc-4e1d-a94f-81d9db77dceb",
+      "at": "2026-12-10T09:40:17.917Z",
+      "type": "command-end",
+      "taskId": "OPS-WORKLOG-1210",
+      "runId": "bf0e518c-721d-43e0-9187-4d37ba834db8",
+      "program": "npm",
+      "durationMs": 3123,
+      "exitCode": 0,
+      "previousHash": "721f2ed08b13c2eb6f0e16d86fd54375b552791e4569d2a6c734d4bf27e4c39e",
+      "hash": "38e9693c2ac36bff49e1cdd1e34019265c0ef81b99349857aa4c321f622f9ca0"
+    },
+    {
+      "id": "fcb0cec9-3049-49ea-baee-e0b71f9e8bc5",
+      "at": "2026-12-10T09:42:11.020Z",
+      "type": "files",
+      "taskId": "OPS-WORKLOG-1210",
+      "files": [
+        "docs/2026-11-27-changelog.md",
+        "docs/2026-12-01-index.md",
+        "docs/operations/2026-12-01-index.md",
+        "docs/operations/2026-12-10-automatic-worklog.md"
+      ],
+      "previousHash": "38e9693c2ac36bff49e1cdd1e34019265c0ef81b99349857aa4c321f622f9ca0",
+      "hash": "9a61cfbb74930af6e069e753babf0259fb3a81da7540062705f6d58bdd28dd27"
+    },
+    {
+      "id": "81031e56-0606-4d97-a1b4-87d06a78bc2c",
+      "at": "2026-12-10T09:42:11.020Z",
+      "type": "files",
+      "taskId": "OPS-WORKLOG-1210",
+      "files": [
+        "docs/2026-11-27-changelog.md",
+        "docs/2026-12-01-index.md",
+        "docs/operations/2026-12-01-index.md",
+        "docs/operations/2026-12-10-automatic-worklog.md"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "9a61cfbb74930af6e069e753babf0259fb3a81da7540062705f6d58bdd28dd27",
+      "hash": "0bc99f1eb80803bd9f75d41c85f37e5b1f7b9b90f81a69b4adb229c62d70dea9"
+    },
+    {
+      "id": "a0cde54b-8239-4b65-a8d6-131b6f2bcc25",
+      "at": "2026-12-10T09:42:11.253Z",
+      "type": "command-start",
+      "taskId": "OPS-WORKLOG-1210",
+      "runId": "b6695420-e575-48ca-8e60-3778ec28cffb",
+      "pid": 48817,
+      "program": "npm",
+      "previousHash": "0bc99f1eb80803bd9f75d41c85f37e5b1f7b9b90f81a69b4adb229c62d70dea9",
+      "hash": "ff4d56ce88d18ba922587289218ed52ac63c2122f95ca0988cde93e87fdc3de4"
+    },
+    {
+      "id": "e1c173c5-d629-4018-82d9-c473488438c5",
+      "at": "2026-12-10T09:42:11.828Z",
+      "type": "command-end",
+      "taskId": "OPS-WORKLOG-1210",
+      "runId": "b6695420-e575-48ca-8e60-3778ec28cffb",
+      "program": "npm",
+      "durationMs": 581,
+      "exitCode": 0,
+      "previousHash": "ff4d56ce88d18ba922587289218ed52ac63c2122f95ca0988cde93e87fdc3de4",
+      "hash": "217b1935853b9ba1f500371612d7c48fbb39d0b2041bc8b642a9d6458035c92d"
+    },
+    {
+      "id": "5871dd94-eb47-4530-b15b-f3fd0faf07d7",
+      "at": "2026-12-10T09:43:59.929Z",
+      "type": "files",
+      "taskId": "OPS-WORKLOG-1210",
+      "files": [
+        "scripts/worklog.mjs"
+      ],
+      "previousHash": "217b1935853b9ba1f500371612d7c48fbb39d0b2041bc8b642a9d6458035c92d",
+      "hash": "df18dda5cb63a04b60efe6e416bdd53c2d2729db82d695744003473921a54db4"
+    },
+    {
+      "id": "a1b29e71-9e8d-442d-92d0-6b5b57391e43",
+      "at": "2026-12-10T09:43:59.930Z",
+      "type": "command-start",
+      "taskId": "OPS-WORKLOG-1210",
+      "runId": "004323aa-4226-4d01-8e6b-1ceb17afdab8",
+      "pid": 54388,
+      "program": "npm",
+      "previousHash": "df18dda5cb63a04b60efe6e416bdd53c2d2729db82d695744003473921a54db4",
+      "hash": "8b6a13622d8e3819682f161682c6c49b382962f50d135874ea3a165f2ac45f41"
+    },
+    {
+      "id": "5f5ee2e9-20b5-435c-bf6f-07f3e49429f0",
+      "at": "2026-12-10T09:44:00.379Z",
+      "type": "files",
+      "taskId": "OPS-WORKLOG-1210",
+      "files": [
+        "scripts/worklog.mjs"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "8b6a13622d8e3819682f161682c6c49b382962f50d135874ea3a165f2ac45f41",
+      "hash": "c942cb52bbe344dade99fe12dd6e6fe11dfa75aa86e8ea4cdb2128e447b7e24f"
+    },
+    {
+      "id": "ddaa5bfc-06a2-4f90-b3cd-e7019f4c5997",
+      "at": "2026-12-10T09:44:02.524Z",
+      "type": "command-end",
+      "taskId": "OPS-WORKLOG-1210",
+      "runId": "004323aa-4226-4d01-8e6b-1ceb17afdab8",
+      "program": "npm",
+      "durationMs": 2593,
+      "exitCode": 0,
+      "previousHash": "c942cb52bbe344dade99fe12dd6e6fe11dfa75aa86e8ea4cdb2128e447b7e24f",
+      "hash": "13f94eaec615766e848d854e9bac5fc1ddb3c4fedadcb62555e8efcba1187f31"
+    },
+    {
+      "id": "fd143b31-b764-482c-ab11-1e33a7896e87",
+      "at": "2026-12-10T09:44:43.483Z",
+      "type": "command-start",
+      "taskId": "OPS-WORKLOG-1210",
+      "runId": "8b32d7b5-470f-4e34-a7c0-3006fbe3cb1a",
+      "pid": 58838,
+      "program": "npm",
+      "previousHash": "13f94eaec615766e848d854e9bac5fc1ddb3c4fedadcb62555e8efcba1187f31",
+      "hash": "e24ba57bf3fa29f1eef7dcca1a2892b8e1c51799bcdcc0a3cb5e18aca0b2b985"
+    },
+    {
+      "id": "ae4bc17b-6daf-4a90-b9de-972e9f9103db",
+      "at": "2026-12-10T09:44:43.936Z",
+      "type": "command-end",
+      "taskId": "OPS-WORKLOG-1210",
+      "runId": "8b32d7b5-470f-4e34-a7c0-3006fbe3cb1a",
+      "program": "npm",
+      "durationMs": 459,
+      "exitCode": 0,
+      "previousHash": "e24ba57bf3fa29f1eef7dcca1a2892b8e1c51799bcdcc0a3cb5e18aca0b2b985",
+      "hash": "7de198b92a8480442dbfdeca70a4df689eaf266fa986ac598af2e3f7a50e3d77"
+    },
+    {
+      "id": "fe23b74a-59ca-44a4-af58-054b50afff47",
+      "at": "2026-12-10T09:44:44.087Z",
+      "type": "command-start",
+      "taskId": "OPS-WORKLOG-1210",
+      "runId": "de3c593a-862c-4368-8cd3-e09773bddbd6",
+      "pid": 59018,
+      "program": "git",
+      "previousHash": "7de198b92a8480442dbfdeca70a4df689eaf266fa986ac598af2e3f7a50e3d77",
+      "hash": "38889ee9da967a34ba4ca69c69b965939b8265873c85b5feadd821faa42de394"
+    },
+    {
+      "id": "adf7897a-6884-48d7-b5ea-837caa831877",
+      "at": "2026-12-10T09:44:44.155Z",
+      "type": "command-end",
+      "taskId": "OPS-WORKLOG-1210",
+      "runId": "de3c593a-862c-4368-8cd3-e09773bddbd6",
+      "program": "git",
+      "durationMs": 68,
+      "exitCode": 0,
+      "previousHash": "38889ee9da967a34ba4ca69c69b965939b8265873c85b5feadd821faa42de394",
+      "hash": "74d3557b2fd5de7c6e457c1a74c79d5ee52da1a9faa33b4c45e776cada58c46d"
+    },
+    {
+      "id": "97c32b04-f5b2-4c7d-b318-ad979710b7d5",
+      "at": "2026-12-10T09:44:44.305Z",
+      "type": "stop",
+      "taskId": "OPS-WORKLOG-1210",
+      "previousHash": "74d3557b2fd5de7c6e457c1a74c79d5ee52da1a9faa33b4c45e776cada58c46d",
+      "hash": "3d1fc48efb5cf4d860ea7538816fbe7f861a1221dd526c6fb66b8b9a891bc1d7"
+    },
+    {
+      "id": "3acb5b8c-aed6-4339-aab9-478f462f907f",
+      "at": "2026-12-10T09:52:35.410Z",
+      "type": "start",
+      "taskId": "1210-REPORTS",
+      "title": "账期入口、分类与报表展示补齐",
+      "scheme": "统一原对账入口与实时账期投影，区分账期和其他结算记录，保留原付款流程",
+      "previousHash": "3d1fc48efb5cf4d860ea7538816fbe7f861a1221dd526c6fb66b8b9a891bc1d7",
+      "hash": "3967b8f7f5637c29cc823577d441a73e3176751c8e68677bf8b060d52333dc73"
+    },
+    {
+      "id": "2b1c4eb9-ca31-4a45-81d0-0c864cc2ebf1",
+      "at": "2026-12-10T09:54:39.662Z",
+      "type": "files",
+      "taskId": "1210-REPORTS",
+      "files": [
+        "apps/api/src/reports/settlement-ledgers.controller.ts",
+        "apps/api/src/reports/settlement-ledgers.service.ts",
+        "apps/miniprogram/pages/finance/index.wxml",
+        "apps/miniprogram/pages/purchaser/index.wxml",
+        "apps/miniprogram/pages/region/index.wxml",
+        "apps/miniprogram/pages/reports/index.json",
+        "apps/miniprogram/pages/settlement-ledgers/index.js",
+        "apps/miniprogram/pages/store/index.js",
+        "apps/miniprogram/pages/store/index.wxml",
+        "apps/miniprogram/pages/supplier/index.js",
+        "apps/miniprogram/pages/supplier/index.wxml",
+        "packages/domain/src/settlement-ledger.ts"
+      ],
+      "previousHash": "3967b8f7f5637c29cc823577d441a73e3176751c8e68677bf8b060d52333dc73",
+      "hash": "75d33db1ab15de50cc0ea642d403b3b9d5df6cba4fee88abcc225c4b6f172717"
+    },
+    {
+      "id": "a47b8fec-6041-45f6-a770-e53e7e2b44a8",
+      "at": "2026-12-10T09:54:39.664Z",
+      "type": "command-start",
+      "taskId": "1210-REPORTS",
+      "runId": "b90e28f2-d64b-4b9b-bd5e-22ab0720243e",
+      "pid": 81200,
+      "program": "npm",
+      "previousHash": "75d33db1ab15de50cc0ea642d403b3b9d5df6cba4fee88abcc225c4b6f172717",
+      "hash": "78a784cddc74c35e9ad82a3dd83ed2607d6c96ed0039714596b6cca07e6523b0"
+    },
+    {
+      "id": "e229dc47-4754-468f-a49b-978642a28b39",
+      "at": "2026-12-10T09:54:40.072Z",
+      "type": "files",
+      "taskId": "1210-REPORTS",
+      "files": [
+        "apps/api/src/reports/settlement-ledgers.controller.ts",
+        "apps/api/src/reports/settlement-ledgers.service.ts",
+        "apps/miniprogram/pages/finance/index.wxml",
+        "apps/miniprogram/pages/purchaser/index.wxml",
+        "apps/miniprogram/pages/region/index.wxml",
+        "apps/miniprogram/pages/reports/index.json",
+        "apps/miniprogram/pages/settlement-ledgers/index.js",
+        "apps/miniprogram/pages/store/index.js",
+        "apps/miniprogram/pages/store/index.wxml",
+        "apps/miniprogram/pages/supplier/index.js",
+        "apps/miniprogram/pages/supplier/index.wxml",
+        "packages/domain/src/settlement-ledger.ts"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "78a784cddc74c35e9ad82a3dd83ed2607d6c96ed0039714596b6cca07e6523b0",
+      "hash": "b0108c2d9f3969ad3d5b355730bc0fac3671e58d645ad8d9a3dba4a3c35509e4"
+    },
+    {
+      "id": "e89b6268-2714-4cfe-ac62-a5e843667c3d",
+      "at": "2026-12-10T09:54:46.834Z",
+      "type": "command-end",
+      "taskId": "1210-REPORTS",
+      "runId": "b90e28f2-d64b-4b9b-bd5e-22ab0720243e",
+      "program": "npm",
+      "durationMs": 7174,
+      "exitCode": 0,
+      "previousHash": "b0108c2d9f3969ad3d5b355730bc0fac3671e58d645ad8d9a3dba4a3c35509e4",
+      "hash": "dd20507db73ab072d7181893f87a1196016b0276b95a48a710b8952c32b5da2c"
+    },
+    {
+      "id": "fbe38482-67b1-4cb3-a4d7-37d96b3759c5",
+      "at": "2026-12-10T09:55:38.683Z",
+      "type": "files",
+      "taskId": "1210-REPORTS",
+      "files": [
+        "apps/miniprogram/pages/settlement-ledgers/index.wxml",
+        "apps/miniprogram/pages/settlement-ledgers/index.wxss"
+      ],
+      "previousHash": "dd20507db73ab072d7181893f87a1196016b0276b95a48a710b8952c32b5da2c",
+      "hash": "8f00afb3e36d4dfef7e6d52601ef0b06eb2e4943d198dde0b1a15621cf4a1c34"
+    },
+    {
+      "id": "268daf75-bafb-4eed-b5e4-782dec92d249",
+      "at": "2026-12-10T09:55:38.684Z",
+      "type": "command-start",
+      "taskId": "1210-REPORTS",
+      "runId": "95e7c2ec-e617-4cc4-8f62-aaaf2f1eba6c",
+      "pid": 82597,
+      "program": "npm",
+      "previousHash": "8f00afb3e36d4dfef7e6d52601ef0b06eb2e4943d198dde0b1a15621cf4a1c34",
+      "hash": "4a0676209f8dcc5350d0879c0296e64ff11fcfe78ff14a77321a0f33b5c24c3b"
+    },
+    {
+      "id": "c49b6a05-7724-49db-a541-abd917f3cd3d",
+      "at": "2026-12-10T09:55:39.106Z",
+      "type": "files",
+      "taskId": "1210-REPORTS",
+      "files": [
+        "apps/miniprogram/pages/settlement-ledgers/index.wxml",
+        "apps/miniprogram/pages/settlement-ledgers/index.wxss"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "4a0676209f8dcc5350d0879c0296e64ff11fcfe78ff14a77321a0f33b5c24c3b",
+      "hash": "08c7080ea86f95b0ead32d1b2e55dfc3d39f3f6add2f196ba628d00cf82a03d3"
+    },
+    {
+      "id": "8742f59f-85a4-4d78-8570-5c929bc24996",
+      "at": "2026-12-10T09:55:39.278Z",
+      "type": "command-end",
+      "taskId": "1210-REPORTS",
+      "runId": "95e7c2ec-e617-4cc4-8f62-aaaf2f1eba6c",
+      "program": "npm",
+      "durationMs": 592,
+      "exitCode": 1,
+      "previousHash": "08c7080ea86f95b0ead32d1b2e55dfc3d39f3f6add2f196ba628d00cf82a03d3",
+      "hash": "d0b15ea712245c90ce7fee451345f243c1bd58c63c45f9aea804d5b2c64dff76"
+    },
+    {
+      "id": "56f41b46-c2be-4f5f-8174-963a8e84a941",
+      "at": "2026-12-10T09:55:39.458Z",
+      "type": "command-start",
+      "taskId": "1210-REPORTS",
+      "runId": "b3777f66-9b49-448d-a877-135161f0fe1e",
+      "pid": 82756,
+      "program": "npm",
+      "previousHash": "d0b15ea712245c90ce7fee451345f243c1bd58c63c45f9aea804d5b2c64dff76",
+      "hash": "03fa122e8b07dac6f0cc6863dcc74cceebab43d76ff089d3dc762368f4e124ea"
+    },
+    {
+      "id": "df3d74d9-1ba7-4e72-8a7e-e04bea40d159",
+      "at": "2026-12-10T09:55:39.690Z",
+      "type": "command-end",
+      "taskId": "1210-REPORTS",
+      "runId": "b3777f66-9b49-448d-a877-135161f0fe1e",
+      "program": "npm",
+      "durationMs": 234,
+      "exitCode": 0,
+      "previousHash": "03fa122e8b07dac6f0cc6863dcc74cceebab43d76ff089d3dc762368f4e124ea",
+      "hash": "4c96b4cc5d1a04a29ea8db69735054d1292a229bd58443184c653c9e3e1cd045"
+    },
+    {
+      "id": "8fe4b3fe-1a4d-4b35-93f0-08cc9e23c907",
+      "at": "2026-12-10T09:58:25.799Z",
+      "type": "files",
+      "taskId": "1210-REPORTS",
+      "files": [
+        "apps/admin/src/pages/SettlementLedgers.tsx",
+        "apps/api/src/reports/settlement-ledgers.service.ts",
+        "apps/miniprogram/pages/settlement-ledgers/index.json",
+        "scripts/test-miniprogram-pages.mjs",
+        "tests/unit/settlement-ledgers.test.ts"
+      ],
+      "previousHash": "4c96b4cc5d1a04a29ea8db69735054d1292a229bd58443184c653c9e3e1cd045",
+      "hash": "79a5e2a8f8ff4919b9144660555857ede8f18cdfda6a1a4b501a34fc820d3709"
+    },
+    {
+      "id": "ca11c443-a273-473e-9c20-ac7d53e1391a",
+      "at": "2026-12-10T09:58:25.800Z",
+      "type": "command-start",
+      "taskId": "1210-REPORTS",
+      "runId": "f92bcd8b-79f2-4f47-88b9-7059fc68c7c5",
+      "pid": 87362,
+      "program": "npm",
+      "previousHash": "79a5e2a8f8ff4919b9144660555857ede8f18cdfda6a1a4b501a34fc820d3709",
+      "hash": "11297b69ffff7640f230c99ac5e9a44b2b0eace80d94a7f77d8056b2d3ed07c1"
+    },
+    {
+      "id": "7cde9db9-0d63-4465-ae15-751274c03d42",
+      "at": "2026-12-10T09:58:26.227Z",
+      "type": "files",
+      "taskId": "1210-REPORTS",
+      "files": [
+        "apps/admin/src/pages/SettlementLedgers.tsx",
+        "apps/api/src/reports/settlement-ledgers.service.ts",
+        "apps/miniprogram/pages/settlement-ledgers/index.json",
+        "scripts/test-miniprogram-pages.mjs",
+        "tests/unit/settlement-ledgers.test.ts"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "11297b69ffff7640f230c99ac5e9a44b2b0eace80d94a7f77d8056b2d3ed07c1",
+      "hash": "76c950466bef66f6d66b28e08d9f7caf3a8e41f91eb4b9953c97632aa052543c"
+    },
+    {
+      "id": "bf07deb9-a856-4c1e-9ac0-2d90c747c870",
+      "at": "2026-12-10T09:58:32.994Z",
+      "type": "command-end",
+      "taskId": "1210-REPORTS",
+      "runId": "f92bcd8b-79f2-4f47-88b9-7059fc68c7c5",
+      "program": "npm",
+      "durationMs": 7194,
+      "exitCode": 0,
+      "previousHash": "76c950466bef66f6d66b28e08d9f7caf3a8e41f91eb4b9953c97632aa052543c",
+      "hash": "d13b20be71193e2bd9696b66da0b6399ed4cb3d860c80b709564203592f54f90"
+    },
+    {
+      "id": "bbd337aa-e99b-45ab-aef1-092e73d61019",
+      "at": "2026-12-10T09:58:33.176Z",
+      "type": "command-start",
+      "taskId": "1210-REPORTS",
+      "runId": "2fefaea5-9f23-4c78-b223-19cbbf1fb7dd",
+      "pid": 87680,
+      "program": "npm",
+      "previousHash": "d13b20be71193e2bd9696b66da0b6399ed4cb3d860c80b709564203592f54f90",
+      "hash": "732b918e44400005291723e32bb00f0fba2aaa209ff9d5bbc373ececf443381e"
+    },
+    {
+      "id": "938efd90-648f-49a7-b327-096f95a05ec6",
+      "at": "2026-12-10T09:58:33.779Z",
+      "type": "command-end",
+      "taskId": "1210-REPORTS",
+      "runId": "2fefaea5-9f23-4c78-b223-19cbbf1fb7dd",
+      "program": "npm",
+      "durationMs": 607,
+      "exitCode": 0,
+      "previousHash": "732b918e44400005291723e32bb00f0fba2aaa209ff9d5bbc373ececf443381e",
+      "hash": "7f1ee751f8e6d55716b2661a900ab4af96b5fb571887feed840dfca4a7d4c236"
+    },
+    {
+      "id": "868f1f74-2f51-4c38-b351-3a750ef7798f",
+      "at": "2026-12-10T09:59:03.361Z",
+      "type": "files",
+      "taskId": "1210-REPORTS",
+      "files": [
+        "tests/unit/settlement-ledgers.test.ts"
+      ],
+      "previousHash": "7f1ee751f8e6d55716b2661a900ab4af96b5fb571887feed840dfca4a7d4c236",
+      "hash": "0200ed80aa68712f274d48ad22686cf2aba84cee234a223c966f0ca6ff0469d5"
+    },
+    {
+      "id": "6b0a83ff-1dbd-44f1-9e06-4c29f13fe3e1",
+      "at": "2026-12-10T09:59:03.363Z",
+      "type": "command-start",
+      "taskId": "1210-REPORTS",
+      "runId": "2105ac68-3f65-4876-ab7e-efc40d648b72",
+      "pid": 88452,
+      "program": "npm",
+      "previousHash": "0200ed80aa68712f274d48ad22686cf2aba84cee234a223c966f0ca6ff0469d5",
+      "hash": "c3a0a1d09f3b1788ca5a962bcb22864efbd25f0e50c644b929e4ec6c6c0f3bfb"
+    },
+    {
+      "id": "448f65c2-6892-4a33-9863-fd7b4b6d7899",
+      "at": "2026-12-10T09:59:03.788Z",
+      "type": "files",
+      "taskId": "1210-REPORTS",
+      "files": [
+        "tests/unit/settlement-ledgers.test.ts"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "c3a0a1d09f3b1788ca5a962bcb22864efbd25f0e50c644b929e4ec6c6c0f3bfb",
+      "hash": "fe68abf913d48eedc833857c9c162f8a8fc1e315744200d20d90db757ccd38b7"
+    },
+    {
+      "id": "96d3a25b-edf8-46a0-a38e-83a795c59294",
+      "at": "2026-12-10T09:59:10.383Z",
+      "type": "command-end",
+      "taskId": "1210-REPORTS",
+      "runId": "2105ac68-3f65-4876-ab7e-efc40d648b72",
+      "program": "npm",
+      "durationMs": 7024,
+      "exitCode": 0,
+      "previousHash": "fe68abf913d48eedc833857c9c162f8a8fc1e315744200d20d90db757ccd38b7",
+      "hash": "862152a9b85cfa78a2bc715ac0c28bd8c0578a1d08070d62273cd100b65a8d9d"
+    },
+    {
+      "id": "9ab95394-20a5-42e5-8c7f-7ba691677932",
+      "at": "2026-12-10T10:00:46.339Z",
+      "type": "files",
+      "taskId": "1210-REPORTS",
+      "files": [
+        "scripts/test-report-page.mjs"
+      ],
+      "previousHash": "862152a9b85cfa78a2bc715ac0c28bd8c0578a1d08070d62273cd100b65a8d9d",
+      "hash": "3f3b31a279e76c3d068c8dd26f0e9db7bc9b84609da73a298792984c6425cdff"
+    },
+    {
+      "id": "11ca48b5-385c-458d-b5af-7c6eb473b1e2",
+      "at": "2026-12-10T10:00:46.341Z",
+      "type": "command-start",
+      "taskId": "1210-REPORTS",
+      "runId": "8e58012b-bba8-4d67-98e0-9855ee4debcd",
+      "pid": 90732,
+      "program": "npm",
+      "previousHash": "3f3b31a279e76c3d068c8dd26f0e9db7bc9b84609da73a298792984c6425cdff",
+      "hash": "1f7cccc33114fe735eaadfa0b2f7d33fa29dcae4d2514ed6eb33fd3a79e60e55"
+    },
+    {
+      "id": "909834ac-1ed1-4857-92d6-44b876c7bca9",
+      "at": "2026-12-10T10:00:46.758Z",
+      "type": "files",
+      "taskId": "1210-REPORTS",
+      "files": [
+        "scripts/test-report-page.mjs"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "1f7cccc33114fe735eaadfa0b2f7d33fa29dcae4d2514ed6eb33fd3a79e60e55",
+      "hash": "9add3553df774d14a72913a6c61e364ce01194b765ad718d7a01e0c2467de880"
+    },
+    {
+      "id": "dca7048e-e178-4aca-a1aa-42ed43e656e8",
+      "at": "2026-12-10T10:00:46.919Z",
+      "type": "command-end",
+      "taskId": "1210-REPORTS",
+      "runId": "8e58012b-bba8-4d67-98e0-9855ee4debcd",
+      "program": "npm",
+      "durationMs": 580,
+      "exitCode": 0,
+      "previousHash": "9add3553df774d14a72913a6c61e364ce01194b765ad718d7a01e0c2467de880",
+      "hash": "0667788ea0eeb6500cf76927b22977e097b4b77872dd8a9f3afeee687fc12eb2"
+    },
+    {
+      "id": "2d8f5824-37ab-439d-92c1-f7948a81a946",
+      "at": "2026-12-10T10:00:47.097Z",
+      "type": "command-start",
+      "taskId": "1210-REPORTS",
+      "runId": "a8f7765e-ae7a-4f6e-92c4-60ce01098aaa",
+      "pid": 90890,
+      "program": "npm",
+      "previousHash": "0667788ea0eeb6500cf76927b22977e097b4b77872dd8a9f3afeee687fc12eb2",
+      "hash": "0dd7dd2f31926fd902a9ff036a426e4655621ff2f1692cf100e61e3e119003aa"
+    },
+    {
+      "id": "44acbfc4-5e63-4c90-98a1-cfe12e2f0188",
+      "at": "2026-12-10T10:00:49.997Z",
+      "type": "command-end",
+      "taskId": "1210-REPORTS",
+      "runId": "a8f7765e-ae7a-4f6e-92c4-60ce01098aaa",
+      "program": "npm",
+      "durationMs": 2899,
+      "exitCode": 0,
+      "previousHash": "0dd7dd2f31926fd902a9ff036a426e4655621ff2f1692cf100e61e3e119003aa",
+      "hash": "4e49e4c499feb6976f4ae36f6bb8daede2a75a1c63606619cb7c9a46be52aac6"
+    },
+    {
+      "id": "26321408-cada-4b19-b43b-f14ef0ef86cf",
+      "at": "2026-12-10T10:00:50.171Z",
+      "type": "pause",
+      "taskId": "1210-REPORTS",
+      "previousHash": "4e49e4c499feb6976f4ae36f6bb8daede2a75a1c63606619cb7c9a46be52aac6",
+      "hash": "0ca9dbbc556939635c969d336702bed76debc567ac1198e3f38386dbf2ccdb7c"
+    },
+    {
+      "id": "3bef4622-8678-4e3d-9525-851946f5b068",
+      "at": "2026-12-10T10:00:50.356Z",
+      "type": "start",
+      "taskId": "1210-CASH-QUANTITY",
+      "title": "现结供应商确认数量",
+      "scheme": "保留原订购量，记录供应商确认量快照，付款前重算金额并锁定，贯通发货收货退补",
+      "previousHash": "0ca9dbbc556939635c969d336702bed76debc567ac1198e3f38386dbf2ccdb7c",
+      "hash": "3484d8e42d30a5e88dcff7fee03823ad7e7ce1615ac4f11204e35bf83bfe4b56"
+    },
+    {
+      "id": "4a7ee6d8-345a-4cb4-ab4c-b85214d36bee",
+      "at": "2026-12-10T10:05:50.356Z",
+      "type": "pause",
+      "taskId": "1210-CASH-QUANTITY",
+      "recordedAt": "2026-12-10T10:06:03.004Z",
+      "reason": "5分钟无文件活动且无运行中计时命令，自动暂停；不代表人工空闲鉴定",
+      "previousHash": "3484d8e42d30a5e88dcff7fee03823ad7e7ce1615ac4f11204e35bf83bfe4b56",
+      "hash": "d4eb375b4040b987b7b9926500922a65fe0489cd2a28fbd6d8d674cbf348035c"
+    },
+    {
+      "id": "9a5d8292-58cc-41a1-8fb4-2f264ae4993f",
+      "at": "2026-12-10T10:07:26.242Z",
+      "type": "files",
+      "taskId": null,
+      "files": [
+        "apps/api/src/supplier-orders/fulfillment-status.ts",
+        "apps/api/src/supplier-orders/supplier-orders.service.ts",
+        "apps/api/src/supplier-orders/withdraw-shipment.ts",
+        "apps/api/src/supplier-prepayments/confirmed-quantities.ts",
+        "apps/api/src/supplier-prepayments/supplier-confirmation.service.ts",
+        "apps/api/src/supplier-prepayments/supplier-prepayments.controller.ts",
+        "apps/miniprogram/utils/delivery.js",
+        "database/migrations/202612100001_cash_confirmed_quantity/migration.sql",
+        "database/schema.prisma"
+      ],
+      "previousHash": "d4eb375b4040b987b7b9926500922a65fe0489cd2a28fbd6d8d674cbf348035c",
+      "hash": "8e364f2b32d26d9f9fe727d11535f1491374fc5120961340641367e9ccf3550d"
+    },
+    {
+      "id": "c3fb8a48-18e7-4640-8618-b38b842e5dd5",
+      "at": "2026-12-10T10:07:26.242Z",
+      "type": "files",
+      "taskId": null,
+      "files": [
+        "apps/api/src/supplier-orders/fulfillment-status.ts",
+        "apps/api/src/supplier-orders/supplier-orders.service.ts",
+        "apps/api/src/supplier-orders/withdraw-shipment.ts",
+        "apps/api/src/supplier-prepayments/confirmed-quantities.ts",
+        "apps/api/src/supplier-prepayments/supplier-confirmation.service.ts",
+        "apps/api/src/supplier-prepayments/supplier-prepayments.controller.ts",
+        "apps/miniprogram/utils/delivery.js",
+        "database/migrations/202612100001_cash_confirmed_quantity",
+        "database/migrations/202612100001_cash_confirmed_quantity/migration.sql",
+        "database/schema.prisma"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "8e364f2b32d26d9f9fe727d11535f1491374fc5120961340641367e9ccf3550d",
+      "hash": "dc3e2b32fb5e4d55bdd781a97eb24b5d152484ec6dcc364a8f390fb9fe1875c6"
+    },
+    {
+      "id": "62655de4-595f-42b9-ae5f-cc8de8f3514b",
+      "at": "2026-12-10T10:07:41.965Z",
+      "type": "start",
+      "taskId": "1210-CASH-QUANTITY",
+      "title": "现结供应商确认数量",
+      "scheme": "保留原订购量，确认量快照与付款前重算，贯通发货收货",
+      "previousHash": "dc3e2b32fb5e4d55bdd781a97eb24b5d152484ec6dcc364a8f390fb9fe1875c6",
+      "hash": "f53193cac632528ca87ba50757494c6b5a68843ffa73d2731b591f2d1cf2471e"
+    },
+    {
+      "id": "285dc744-ccde-4f74-9bac-2c439c8653a8",
+      "at": "2026-12-10T10:07:42.119Z",
+      "type": "command-start",
+      "taskId": "1210-CASH-QUANTITY",
+      "runId": "aac375fa-ac35-473d-ac1d-11986acb478f",
+      "pid": 1724,
+      "program": "npm",
+      "previousHash": "f53193cac632528ca87ba50757494c6b5a68843ffa73d2731b591f2d1cf2471e",
+      "hash": "32fb06f2e3398ccf9a91bd34c5df54dfdd38c966cd6ad1bdd121f5ff344bd557"
+    },
+    {
+      "id": "9472cba9-f43e-4403-a9a2-24dd48bb6c8a",
+      "at": "2026-12-10T10:07:43.066Z",
+      "type": "command-end",
+      "taskId": "1210-CASH-QUANTITY",
+      "runId": "aac375fa-ac35-473d-ac1d-11986acb478f",
+      "program": "npm",
+      "durationMs": 945,
+      "exitCode": 0,
+      "previousHash": "32fb06f2e3398ccf9a91bd34c5df54dfdd38c966cd6ad1bdd121f5ff344bd557",
+      "hash": "3eb577b1e31b6522826206185adde421f2734e5d4bdf1ebb799eca9749b70d91"
+    },
+    {
+      "id": "d011c10b-6517-478c-a4b5-016812e20f84",
+      "at": "2026-12-10T10:09:13.596Z",
+      "type": "files",
+      "taskId": "1210-CASH-QUANTITY",
+      "files": [
+        "apps/admin/src/components/OrderPrepayment.tsx",
+        "apps/api/src/reports/reports.service.ts",
+        "apps/api/src/reports/settlement-ledgers.service.ts",
+        "apps/miniprogram/components/order-prepayment/index.js",
+        "apps/miniprogram/components/order-prepayment/index.wxml",
+        "apps/miniprogram/components/order-prepayment/index.wxss"
+      ],
+      "previousHash": "3eb577b1e31b6522826206185adde421f2734e5d4bdf1ebb799eca9749b70d91",
+      "hash": "3a45932ee4fce3ce5221076dbf75418582f127c4255ba6fd973a3241f5efd66c"
+    },
+    {
+      "id": "9cc68346-8831-49e9-8123-25333c5fa239",
+      "at": "2026-12-10T10:09:13.597Z",
+      "type": "command-start",
+      "taskId": "1210-CASH-QUANTITY",
+      "runId": "15510549-b229-4510-b230-18fc0795a7ee",
+      "pid": 3968,
+      "program": "npm",
+      "previousHash": "3a45932ee4fce3ce5221076dbf75418582f127c4255ba6fd973a3241f5efd66c",
+      "hash": "5863006878e3695d93c7420f07f5edc3aa49ef9801e51ff5f43967c93a88128c"
+    },
+    {
+      "id": "ea358061-1554-4998-986e-82ee462ac310",
+      "at": "2026-12-10T10:09:14.052Z",
+      "type": "files",
+      "taskId": "1210-CASH-QUANTITY",
+      "files": [
+        "apps/admin/src/components/OrderPrepayment.tsx",
+        "apps/api/src/reports/reports.service.ts",
+        "apps/api/src/reports/settlement-ledgers.service.ts",
+        "apps/miniprogram/components/order-prepayment/index.js",
+        "apps/miniprogram/components/order-prepayment/index.wxml",
+        "apps/miniprogram/components/order-prepayment/index.wxss"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "5863006878e3695d93c7420f07f5edc3aa49ef9801e51ff5f43967c93a88128c",
+      "hash": "898dd8abc343d223ea3c94685189c812c96bace59c98ff92adb10fc65468f6a9"
+    },
+    {
+      "id": "77de7016-4dc0-4e3d-894a-c7060e47d780",
+      "at": "2026-12-10T10:09:19.488Z",
+      "type": "command-end",
+      "taskId": "1210-CASH-QUANTITY",
+      "runId": "15510549-b229-4510-b230-18fc0795a7ee",
+      "program": "npm",
+      "durationMs": 5893,
+      "exitCode": 0,
+      "previousHash": "898dd8abc343d223ea3c94685189c812c96bace59c98ff92adb10fc65468f6a9",
+      "hash": "1281725e5dff63c2048f2cd57cd41ae2989c48f58a12af7983510c89ca20b1d5"
+    },
+    {
+      "id": "31e33287-cbae-4d1f-833a-0d867beb28d7",
+      "at": "2026-12-10T10:10:22.776Z",
+      "type": "files",
+      "taskId": "1210-CASH-QUANTITY",
+      "files": [
+        "tests/integration/cash-confirmed-quantities.test.ts",
+        "tests/unit/cash-confirmed-quantities.test.ts"
+      ],
+      "previousHash": "1281725e5dff63c2048f2cd57cd41ae2989c48f58a12af7983510c89ca20b1d5",
+      "hash": "2368dab4ff6d5e656e10a1287c89feb38ee4c0addd044951adb8c81eae3dac5a"
+    },
+    {
+      "id": "0b4b3882-69f4-494a-be00-e6fbc77989e7",
+      "at": "2026-12-10T10:10:22.777Z",
+      "type": "command-start",
+      "taskId": "1210-CASH-QUANTITY",
+      "runId": "f6849b18-286e-4e98-987b-db8ebde5dd8c",
+      "pid": 5590,
+      "program": "npm",
+      "previousHash": "2368dab4ff6d5e656e10a1287c89feb38ee4c0addd044951adb8c81eae3dac5a",
+      "hash": "0aaba574ecd36b5dc7b5127b800b0dfad0b34e741d5bbbfcc079347fd013cb0a"
+    },
+    {
+      "id": "6853e907-dea4-431b-a91f-6517f378315b",
+      "at": "2026-12-10T10:10:23.217Z",
+      "type": "files",
+      "taskId": "1210-CASH-QUANTITY",
+      "files": [
+        "tests/integration/cash-confirmed-quantities.test.ts",
+        "tests/unit/cash-confirmed-quantities.test.ts"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "0aaba574ecd36b5dc7b5127b800b0dfad0b34e741d5bbbfcc079347fd013cb0a",
+      "hash": "ac491b6ab2f692a78734e2c323224dadf5248bfa21bd83a7d50997005ccd7f57"
+    },
+    {
+      "id": "ddb17949-5c6b-4534-9d2a-b08e6792fe70",
+      "at": "2026-12-10T10:10:28.642Z",
+      "type": "command-end",
+      "taskId": "1210-CASH-QUANTITY",
+      "runId": "f6849b18-286e-4e98-987b-db8ebde5dd8c",
+      "program": "npm",
+      "durationMs": 5868,
+      "exitCode": 2,
+      "previousHash": "ac491b6ab2f692a78734e2c323224dadf5248bfa21bd83a7d50997005ccd7f57",
+      "hash": "55473fcf4e7f581953458d69b4e210b75738cbb05cd0dcf55d6b1d60ae61f315"
+    },
+    {
+      "id": "d38874e1-e9e7-4454-9931-b23038ce3745",
+      "at": "2026-12-10T10:11:02.147Z",
+      "type": "files",
+      "taskId": "1210-CASH-QUANTITY",
+      "files": [
+        "tests/integration/cash-confirmed-quantities.test.ts"
+      ],
+      "previousHash": "55473fcf4e7f581953458d69b4e210b75738cbb05cd0dcf55d6b1d60ae61f315",
+      "hash": "f5e0f6b48288d66537a87e787be0e67b2400e3231ffd43934c1b3b1a4045e569"
+    },
+    {
+      "id": "cf87022c-37f8-4c9c-bb2f-f82479c0ecf2",
+      "at": "2026-12-10T10:11:02.148Z",
+      "type": "command-start",
+      "taskId": "1210-CASH-QUANTITY",
+      "runId": "f1bfffb9-e85a-42aa-a07a-e568f90a52c8",
+      "pid": 6584,
+      "program": "npm",
+      "previousHash": "f5e0f6b48288d66537a87e787be0e67b2400e3231ffd43934c1b3b1a4045e569",
+      "hash": "8e71f6c5516b3805cd8b2d7f7b410a40673c9b9883836ebdaf2c8cb3b077491d"
+    },
+    {
+      "id": "99acf599-2225-4512-88dc-3cc5f699564d",
+      "at": "2026-12-10T10:11:02.617Z",
+      "type": "files",
+      "taskId": "1210-CASH-QUANTITY",
+      "files": [
+        "tests/integration/cash-confirmed-quantities.test.ts"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "8e71f6c5516b3805cd8b2d7f7b410a40673c9b9883836ebdaf2c8cb3b077491d",
+      "hash": "c8d53f20b0252d83634778483372a72f1ccc7c2c376495ad0028611a962ae223"
+    },
+    {
+      "id": "f4affe5c-5a7b-44ad-afa9-5553834e6528",
+      "at": "2026-12-10T10:11:02.752Z",
+      "type": "command-end",
+      "taskId": "1210-CASH-QUANTITY",
+      "runId": "f1bfffb9-e85a-42aa-a07a-e568f90a52c8",
+      "program": "npm",
+      "durationMs": 603,
+      "exitCode": 0,
+      "previousHash": "c8d53f20b0252d83634778483372a72f1ccc7c2c376495ad0028611a962ae223",
+      "hash": "f99a99d9e5bbbafa8bd6e5be2600b5c2e9b5fa5b96e38469f28ac0747232dfbe"
+    },
+    {
+      "id": "02c6dad7-b3ea-49b7-ae91-0672fcfd896b",
+      "at": "2026-12-10T10:11:02.895Z",
+      "type": "command-start",
+      "taskId": "1210-CASH-QUANTITY",
+      "runId": "7ec8d4c4-6c26-4b16-9a19-afa7ee8905ce",
+      "pid": 6746,
+      "program": "npm",
+      "previousHash": "f99a99d9e5bbbafa8bd6e5be2600b5c2e9b5fa5b96e38469f28ac0747232dfbe",
+      "hash": "c9f5d45bb9c0f78691e9d8c7fad859804c21d3344e9f55f312c61a1c59a1a10d"
+    },
+    {
+      "id": "fe2c8a45-33af-480a-b336-79e56bf67077",
+      "at": "2026-12-10T10:11:08.698Z",
+      "type": "command-end",
+      "taskId": "1210-CASH-QUANTITY",
+      "runId": "7ec8d4c4-6c26-4b16-9a19-afa7ee8905ce",
+      "program": "npm",
+      "durationMs": 5805,
+      "exitCode": 2,
+      "previousHash": "c9f5d45bb9c0f78691e9d8c7fad859804c21d3344e9f55f312c61a1c59a1a10d",
+      "hash": "19999168d6b2feceaa10de1871bbc7af80a0efb9493afdcf2264ff5cda356a2d"
+    },
+    {
+      "id": "0a493865-8df6-440f-8b1c-22428ffd06a4",
+      "at": "2026-12-10T10:11:27.041Z",
+      "type": "files",
+      "taskId": "1210-CASH-QUANTITY",
+      "files": [
+        "tests/integration/cash-confirmed-quantities.test.ts"
+      ],
+      "previousHash": "19999168d6b2feceaa10de1871bbc7af80a0efb9493afdcf2264ff5cda356a2d",
+      "hash": "9ce22a5b3b690054aaca7b607ab0f115237312ef01312c83edfeb4ac8b2b6875"
+    },
+    {
+      "id": "361f765a-d573-4a15-83b1-f0896d4ce942",
+      "at": "2026-12-10T10:11:27.042Z",
+      "type": "command-start",
+      "taskId": "1210-CASH-QUANTITY",
+      "runId": "e6c42473-412b-4cc5-a521-74ce732bb8ca",
+      "pid": 7400,
+      "program": "npm",
+      "previousHash": "9ce22a5b3b690054aaca7b607ab0f115237312ef01312c83edfeb4ac8b2b6875",
+      "hash": "5ac27e2952f9e8b92984c0e2c5fc0c45925f3dc1f5385b9375faf99fdc7cca36"
+    },
+    {
+      "id": "e1832677-232a-4803-8d14-026dbdf788ba",
+      "at": "2026-12-10T10:11:27.494Z",
+      "type": "files",
+      "taskId": "1210-CASH-QUANTITY",
+      "files": [
+        "tests/integration/cash-confirmed-quantities.test.ts"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "5ac27e2952f9e8b92984c0e2c5fc0c45925f3dc1f5385b9375faf99fdc7cca36",
+      "hash": "f3fa333c4b95fca30b0cebbb499d89fa90cc3766819179ba27b564b14a053a26"
+    },
+    {
+      "id": "f9feac68-da39-451c-9bcb-2cba6688bbfa",
+      "at": "2026-12-10T10:11:32.894Z",
+      "type": "command-end",
+      "taskId": "1210-CASH-QUANTITY",
+      "runId": "e6c42473-412b-4cc5-a521-74ce732bb8ca",
+      "program": "npm",
+      "durationMs": 5855,
+      "exitCode": 0,
+      "previousHash": "f3fa333c4b95fca30b0cebbb499d89fa90cc3766819179ba27b564b14a053a26",
+      "hash": "9258e160b0e47268d816b413018da939ec96ab54f7f426527cbd1ad9d77f00bf"
+    },
+    {
+      "id": "79b57451-1148-43ff-b953-b6737e322644",
+      "at": "2026-12-10T10:11:33.083Z",
+      "type": "command-start",
+      "taskId": "1210-CASH-QUANTITY",
+      "runId": "221586be-b916-4b23-b2d1-3cb2b5fb0905",
+      "pid": 7655,
+      "program": "node",
+      "previousHash": "9258e160b0e47268d816b413018da939ec96ab54f7f426527cbd1ad9d77f00bf",
+      "hash": "d5e963721bbdedcabecea56ef7dd381c84a273997fdb384c1730e2c9a26dcb02"
+    },
+    {
+      "id": "ebea9b49-35a4-4837-9c72-d18522d66296",
+      "at": "2026-12-10T10:11:33.566Z",
+      "type": "command-end",
+      "taskId": "1210-CASH-QUANTITY",
+      "runId": "221586be-b916-4b23-b2d1-3cb2b5fb0905",
+      "program": "node",
+      "durationMs": 526,
+      "exitCode": 0,
+      "previousHash": "d5e963721bbdedcabecea56ef7dd381c84a273997fdb384c1730e2c9a26dcb02",
+      "hash": "5b7c79776d3ff279605942395531b58c09c033aa388a30f3ab6666bb906e948b"
+    },
+    {
+      "id": "5c08e232-376a-476f-910b-65e2096789c3",
+      "at": "2026-12-10T10:11:53.055Z",
+      "type": "command-start",
+      "taskId": "1210-CASH-QUANTITY",
+      "runId": "1dc99332-7705-45db-86fd-ccb1bf2679a3",
+      "pid": 8259,
+      "program": "npm",
+      "previousHash": "5b7c79776d3ff279605942395531b58c09c033aa388a30f3ab6666bb906e948b",
+      "hash": "a16e61c91c6a9e8dec81bcbabfcc69b320560c4b44b4cdfb96c0be249f7c1630"
+    },
+    {
+      "id": "cc2ae820-51cf-4b4b-9dbf-19f077fca703",
+      "at": "2026-12-10T10:11:53.133Z",
+      "type": "command-start",
+      "taskId": "1210-CASH-QUANTITY",
+      "runId": "060f3c4b-8b13-4ecc-b774-d8f21ffa235b",
+      "pid": 8267,
+      "program": "npm",
+      "previousHash": "a16e61c91c6a9e8dec81bcbabfcc69b320560c4b44b4cdfb96c0be249f7c1630",
+      "hash": "c5e2a696952ded5a85a1eb5bbd4860f1f4bf43487f353124e69c7dcb6416baf9"
+    },
+    {
+      "id": "d7591885-87c9-4e52-a62e-2102f3f07b74",
+      "at": "2026-12-10T10:11:53.215Z",
+      "type": "command-start",
+      "taskId": "1210-CASH-QUANTITY",
+      "runId": "a64ab982-d78c-4c19-834c-a965eabd19f2",
+      "pid": 8257,
+      "program": "npm",
+      "previousHash": "c5e2a696952ded5a85a1eb5bbd4860f1f4bf43487f353124e69c7dcb6416baf9",
+      "hash": "5a7e607497fa6ee82530dc64ec0129905cc8571d2f744aecbe86444481bab172"
+    },
+    {
+      "id": "ff4ec82d-261e-4f39-8c13-ac8fc02b29df",
+      "at": "2026-12-10T10:11:53.364Z",
+      "type": "command-end",
+      "taskId": "1210-CASH-QUANTITY",
+      "runId": "060f3c4b-8b13-4ecc-b774-d8f21ffa235b",
+      "program": "npm",
+      "durationMs": 296,
+      "exitCode": 0,
+      "previousHash": "5a7e607497fa6ee82530dc64ec0129905cc8571d2f744aecbe86444481bab172",
+      "hash": "7c4c458bcc28648d91e14f53be78b5da5dd0eb158a5f6acafbcb220be4d1b743"
+    },
+    {
+      "id": "32c31f44-1d89-421c-86b9-0a5d876b627a",
+      "at": "2026-12-10T10:11:53.816Z",
+      "type": "command-end",
+      "taskId": "1210-CASH-QUANTITY",
+      "runId": "a64ab982-d78c-4c19-834c-a965eabd19f2",
+      "program": "npm",
+      "durationMs": 758,
+      "exitCode": 0,
+      "previousHash": "7c4c458bcc28648d91e14f53be78b5da5dd0eb158a5f6acafbcb220be4d1b743",
+      "hash": "2cdbbe46b6c79830d26fd2b3a9ef412073caadb4711aa303668bf34e8988822a"
+    },
+    {
+      "id": "cd7fb4e0-31de-4bb4-8429-fa004a93ce8a",
+      "at": "2026-12-10T10:11:55.519Z",
+      "type": "command-end",
+      "taskId": "1210-CASH-QUANTITY",
+      "runId": "1dc99332-7705-45db-86fd-ccb1bf2679a3",
+      "program": "npm",
+      "durationMs": 2466,
+      "exitCode": 0,
+      "previousHash": "2cdbbe46b6c79830d26fd2b3a9ef412073caadb4711aa303668bf34e8988822a",
+      "hash": "dc38a6977a63927d0f2aba8a716a9b6261ff06a1608ab3f23df4a533a80ab725"
+    },
+    {
+      "id": "9012efec-2905-4e87-8192-8b6b531feb2c",
+      "at": "2026-12-10T10:13:55.935Z",
+      "type": "files",
+      "taskId": "1210-CASH-QUANTITY",
+      "files": [
+        "tests/integration/cash-confirmed-quantities.test.ts"
+      ],
+      "previousHash": "dc38a6977a63927d0f2aba8a716a9b6261ff06a1608ab3f23df4a533a80ab725",
+      "hash": "44d82164dc1013bd260a8e65a95e555b19a9261e1bd48c6adfae0120dcecfc6c"
+    },
+    {
+      "id": "ffffaf98-4c7a-428e-bf6b-118a87f0a766",
+      "at": "2026-12-10T10:13:55.936Z",
+      "type": "command-start",
+      "taskId": "1210-CASH-QUANTITY",
+      "runId": "84246b0a-26d6-4a6e-9e3a-6483f867328e",
+      "pid": 11271,
+      "program": "npm",
+      "previousHash": "44d82164dc1013bd260a8e65a95e555b19a9261e1bd48c6adfae0120dcecfc6c",
+      "hash": "6c8c6e3bb9ae44b463186a0b4049ea860f80d736296ac64288038a84b3b79d47"
+    },
+    {
+      "id": "365880ea-5053-45d2-8af3-64d2c835c37d",
+      "at": "2026-12-10T10:13:56.393Z",
+      "type": "files",
+      "taskId": "1210-CASH-QUANTITY",
+      "files": [
+        "tests/integration/cash-confirmed-quantities.test.ts"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "6c8c6e3bb9ae44b463186a0b4049ea860f80d736296ac64288038a84b3b79d47",
+      "hash": "bb3c706718134bcd167b9c99731ab6fa30cc8fc0337fc87c3f724eeb0e49b6f2"
+    },
+    {
+      "id": "8c55be1b-8040-4998-abf2-e321352e421b",
+      "at": "2026-12-10T10:14:01.802Z",
+      "type": "command-end",
+      "taskId": "1210-CASH-QUANTITY",
+      "runId": "84246b0a-26d6-4a6e-9e3a-6483f867328e",
+      "program": "npm",
+      "durationMs": 5865,
+      "exitCode": 0,
+      "previousHash": "bb3c706718134bcd167b9c99731ab6fa30cc8fc0337fc87c3f724eeb0e49b6f2",
+      "hash": "ef282c6ef190757d20caa94d33833cc9288aea5dea0e6137351b9f2e7d83d094"
+    },
+    {
+      "id": "bd170354-531c-41dc-9d32-a881c3dedb3a",
+      "at": "2026-12-10T10:14:01.957Z",
+      "type": "command-start",
+      "taskId": "1210-CASH-QUANTITY",
+      "runId": "1b706ab6-1069-4bde-ae1a-a1df14ea5a35",
+      "pid": 11556,
+      "program": "node",
+      "previousHash": "ef282c6ef190757d20caa94d33833cc9288aea5dea0e6137351b9f2e7d83d094",
+      "hash": "7f8a4c4d89b305608e3012805288855fd463ab23f3847e7f5e97031455c354f8"
+    },
+    {
+      "id": "76fabb37-4b30-4612-bdd7-54c148782008",
+      "at": "2026-12-10T10:14:02.395Z",
+      "type": "command-end",
+      "taskId": "1210-CASH-QUANTITY",
+      "runId": "1b706ab6-1069-4bde-ae1a-a1df14ea5a35",
+      "program": "node",
+      "durationMs": 440,
+      "exitCode": 1,
+      "previousHash": "7f8a4c4d89b305608e3012805288855fd463ab23f3847e7f5e97031455c354f8",
+      "hash": "9202fc9ef0243c450ba1e97bbed526bc991e90af4f8c64e0a919de3fc0e8c040"
+    },
+    {
+      "id": "c4d1ef5b-6238-4938-bf67-61b70cfed199",
+      "at": "2026-12-10T10:14:38.918Z",
+      "type": "files",
+      "taskId": "1210-CASH-QUANTITY",
+      "files": [
+        "tests/integration/cash-confirmed-quantities.test.ts"
+      ],
+      "previousHash": "9202fc9ef0243c450ba1e97bbed526bc991e90af4f8c64e0a919de3fc0e8c040",
+      "hash": "866afec215b1d549cf61ee461d400c97731c24d9efc15b223af1a47d7c72b5b8"
+    },
+    {
+      "id": "8a1f1512-a967-4c98-9799-9fcc9e3819f7",
+      "at": "2026-12-10T10:14:38.919Z",
+      "type": "command-start",
+      "taskId": "1210-CASH-QUANTITY",
+      "runId": "c78cb896-7657-4a25-b51d-8d2b146e2f74",
+      "pid": 12464,
+      "program": "npm",
+      "previousHash": "866afec215b1d549cf61ee461d400c97731c24d9efc15b223af1a47d7c72b5b8",
+      "hash": "dfe4232445e727dd3f1389f1a465ad1b738445035ad472b9884d1e0723c602de"
+    },
+    {
+      "id": "b19e4fbb-b359-43bc-81d3-0d304c8e7f17",
+      "at": "2026-12-10T10:14:39.378Z",
+      "type": "files",
+      "taskId": "1210-CASH-QUANTITY",
+      "files": [
+        "tests/integration/cash-confirmed-quantities.test.ts"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "dfe4232445e727dd3f1389f1a465ad1b738445035ad472b9884d1e0723c602de",
+      "hash": "b5488b623168eb3f726136d5d1c524398a7d465a8153825ad9253e10446c563c"
+    },
+    {
+      "id": "cf7c9da1-d760-4ecc-a5fb-e5844d9eda06",
+      "at": "2026-12-10T10:14:44.778Z",
+      "type": "command-end",
+      "taskId": "1210-CASH-QUANTITY",
+      "runId": "c78cb896-7657-4a25-b51d-8d2b146e2f74",
+      "program": "npm",
+      "durationMs": 5858,
+      "exitCode": 0,
+      "previousHash": "b5488b623168eb3f726136d5d1c524398a7d465a8153825ad9253e10446c563c",
+      "hash": "dbc1238cbb47662b03980761725652f08f7e657c184dbe08d68cebcdedf707bc"
+    },
+    {
+      "id": "c5a3a3d3-c4d5-4c08-bd7f-f33182ad2d18",
+      "at": "2026-12-10T10:14:44.930Z",
+      "type": "command-start",
+      "taskId": "1210-CASH-QUANTITY",
+      "runId": "80a0ed2d-2f34-493c-960d-02400e8c0da3",
+      "pid": 12729,
+      "program": "node",
+      "previousHash": "dbc1238cbb47662b03980761725652f08f7e657c184dbe08d68cebcdedf707bc",
+      "hash": "752b24352c7406cdff6330f7ef0661535cdec931fee0ea9d5a3b713907b8548d"
+    },
+    {
+      "id": "23f7afab-65ea-4149-b507-4dc715675db9",
+      "at": "2026-12-10T10:14:45.387Z",
+      "type": "command-end",
+      "taskId": "1210-CASH-QUANTITY",
+      "runId": "80a0ed2d-2f34-493c-960d-02400e8c0da3",
+      "program": "node",
+      "durationMs": 457,
+      "exitCode": 0,
+      "previousHash": "752b24352c7406cdff6330f7ef0661535cdec931fee0ea9d5a3b713907b8548d",
+      "hash": "3c5117179d5ecea8f7adbfedbeffefb97e8ca67e4318e105619018b0513f7fc7"
+    },
+    {
+      "id": "f972189d-268b-4de2-b11a-0cdaed1612d3",
+      "at": "2026-12-10T10:16:08.660Z",
+      "type": "files",
+      "taskId": "1210-CASH-QUANTITY",
+      "files": [
+        "apps/admin/src/components/OrderDelivery.tsx",
+        "apps/admin/src/lib/workflowTypes.ts",
+        "apps/admin/src/pages/ShipmentEditor.tsx",
+        "apps/api/src/supplier-orders/no-supply.ts",
+        "apps/miniprogram/pages/supplier/index.wxml",
+        "scripts/test-miniprogram-pages.mjs"
+      ],
+      "previousHash": "3c5117179d5ecea8f7adbfedbeffefb97e8ca67e4318e105619018b0513f7fc7",
+      "hash": "2b55025c61f023fc9e8ac868657a92cfa6dfeeeaa424ab4a555368d4f2210072"
+    },
+    {
+      "id": "04ab7804-a149-4126-8535-168d8f416df0",
+      "at": "2026-12-10T10:16:08.661Z",
+      "type": "command-start",
+      "taskId": "1210-CASH-QUANTITY",
+      "runId": "94f8e4ab-3ab2-445e-b338-bb21d241e48c",
+      "pid": 14624,
+      "program": "npm",
+      "previousHash": "2b55025c61f023fc9e8ac868657a92cfa6dfeeeaa424ab4a555368d4f2210072",
+      "hash": "5ad6d438b11ad40b7c379d7c3c716d73a62da7fc5f8769a307c5fd5f7a10586f"
+    },
+    {
+      "id": "bd0a53de-f30b-4ad7-8dcf-360ec5a805fc",
+      "at": "2026-12-10T10:16:11.009Z",
+      "type": "files",
+      "taskId": "1210-CASH-QUANTITY",
+      "files": [
+        "apps/admin/src/components/OrderDelivery.tsx",
+        "apps/admin/src/lib/workflowTypes.ts",
+        "apps/admin/src/pages/ShipmentEditor.tsx",
+        "apps/api/src/supplier-orders/no-supply.ts",
+        "apps/miniprogram/pages/supplier/index.wxml",
+        "scripts/test-miniprogram-pages.mjs"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "5ad6d438b11ad40b7c379d7c3c716d73a62da7fc5f8769a307c5fd5f7a10586f",
+      "hash": "d42db8ceac5c05291d87610fd53322e29714356e25b0867001e506b1c234ab08"
+    },
+    {
+      "id": "2bcd3c24-2592-4b06-b971-90b11b0d9561",
+      "at": "2026-12-10T10:16:11.320Z",
+      "type": "command-end",
+      "taskId": "1210-CASH-QUANTITY",
+      "runId": "94f8e4ab-3ab2-445e-b338-bb21d241e48c",
+      "program": "npm",
+      "durationMs": 2662,
+      "exitCode": 0,
+      "previousHash": "d42db8ceac5c05291d87610fd53322e29714356e25b0867001e506b1c234ab08",
+      "hash": "04c6696123c6e5389e18867e784beb52c9d590c50edf71a4f78cd3e7334107e4"
+    },
+    {
+      "id": "95cee4d3-e82b-4edc-9290-33c1b9d6a74a",
+      "at": "2026-12-10T10:17:34.565Z",
+      "type": "files",
+      "taskId": "1210-CASH-QUANTITY",
+      "files": [
+        "tests/integration/cash-confirmed-quantities.test.ts"
+      ],
+      "previousHash": "04c6696123c6e5389e18867e784beb52c9d590c50edf71a4f78cd3e7334107e4",
+      "hash": "ee499673b2f0d5c7d9c27e85e77c7e7230b88816fbbfdb3b55c4817c827a5592"
+    },
+    {
+      "id": "fed3a85b-2994-4cfd-8a54-a3cab8610c8c",
+      "at": "2026-12-10T10:17:34.566Z",
+      "type": "command-start",
+      "taskId": "1210-CASH-QUANTITY",
+      "runId": "2b0d4c27-658c-4ae2-8caf-8a8b5890db53",
+      "pid": 16669,
+      "program": "npm",
+      "previousHash": "ee499673b2f0d5c7d9c27e85e77c7e7230b88816fbbfdb3b55c4817c827a5592",
+      "hash": "ac14b041e3afbf959c90f9c5dbc37ad8791f44f482d91c0b94b2f6c81c57cc02"
+    },
+    {
+      "id": "58800005-64a5-4028-a193-100a2b41c1e2",
+      "at": "2026-12-10T10:17:35.017Z",
+      "type": "files",
+      "taskId": "1210-CASH-QUANTITY",
+      "files": [
+        "tests/integration/cash-confirmed-quantities.test.ts"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "ac14b041e3afbf959c90f9c5dbc37ad8791f44f482d91c0b94b2f6c81c57cc02",
+      "hash": "fcbd88e224a2bacf8fda9300c25a87f6000e0025c0f0255ddd77cf8bcd13fa0c"
+    },
+    {
+      "id": "93b82420-7869-4710-b62f-3ba6458e31ea",
+      "at": "2026-12-10T10:17:40.341Z",
+      "type": "command-end",
+      "taskId": "1210-CASH-QUANTITY",
+      "runId": "2b0d4c27-658c-4ae2-8caf-8a8b5890db53",
+      "program": "npm",
+      "durationMs": 5776,
+      "exitCode": 0,
+      "previousHash": "fcbd88e224a2bacf8fda9300c25a87f6000e0025c0f0255ddd77cf8bcd13fa0c",
+      "hash": "3db6d74587d0a812210cc0b549115e4e00e8699cd65bb9a5c7d37f7756982b11"
+    },
+    {
+      "id": "6cb2e9d6-986c-4fec-b72c-1457aba4ff99",
+      "at": "2026-12-10T10:18:04.669Z",
+      "type": "command-start",
+      "taskId": "1210-CASH-QUANTITY",
+      "runId": "19363332-7dd3-4b30-bc31-3303f49827be",
+      "pid": 17515,
+      "program": "npm",
+      "previousHash": "3db6d74587d0a812210cc0b549115e4e00e8699cd65bb9a5c7d37f7756982b11",
+      "hash": "038dc05c809aba0241458e48d8eb07d8d8e57af8f5a5661be6c735ee6f25b1c2"
+    },
+    {
+      "id": "19c6aef1-7a6c-4f42-a2e2-415268f4d98c",
+      "at": "2026-12-10T10:18:04.746Z",
+      "type": "command-start",
+      "taskId": "1210-CASH-QUANTITY",
+      "runId": "e99d141d-54b6-4cbe-a820-074754f9aa47",
+      "pid": 17525,
+      "program": "npm",
+      "previousHash": "038dc05c809aba0241458e48d8eb07d8d8e57af8f5a5661be6c735ee6f25b1c2",
+      "hash": "a9f0c2cfee4356e8165967da2409438ddd88ed24a250dc8b8158341a1bdb1e40"
+    },
+    {
+      "id": "ca45d8a2-a684-4f95-9b46-54550084029e",
+      "at": "2026-12-10T10:18:04.827Z",
+      "type": "command-start",
+      "taskId": "1210-CASH-QUANTITY",
+      "runId": "73b55378-6b22-42d0-b1ab-b3c28e0992db",
+      "pid": 17522,
+      "program": "node",
+      "previousHash": "a9f0c2cfee4356e8165967da2409438ddd88ed24a250dc8b8158341a1bdb1e40",
+      "hash": "e54c887d70a696d3b07bfd0ac5c28a8e09087cdcdf4d2a3684d2f07937520a26"
+    },
+    {
+      "id": "a924cb12-6132-42eb-bd51-ced2084f2e94",
+      "at": "2026-12-10T10:18:04.928Z",
+      "type": "command-start",
+      "taskId": "1210-CASH-QUANTITY",
+      "runId": "62694c3b-1838-4054-b4f2-48c7bcabebc1",
+      "pid": 17545,
+      "program": "npm",
+      "previousHash": "e54c887d70a696d3b07bfd0ac5c28a8e09087cdcdf4d2a3684d2f07937520a26",
+      "hash": "d803da4fb094dfb5b7b6fdff9a655d5cbd56d88dedd4d350b26d849cb26336c1"
+    },
+    {
+      "id": "ea5bb8b3-0669-45ab-b479-79032b543cc8",
+      "at": "2026-12-10T10:18:05.192Z",
+      "type": "command-end",
+      "taskId": "1210-CASH-QUANTITY",
+      "runId": "62694c3b-1838-4054-b4f2-48c7bcabebc1",
+      "program": "npm",
+      "durationMs": 515,
+      "exitCode": 0,
+      "previousHash": "d803da4fb094dfb5b7b6fdff9a655d5cbd56d88dedd4d350b26d849cb26336c1",
+      "hash": "ff929f585c4bb863101d177ead46170b1b49681414cbad45d3ecc15481f45de8"
+    },
+    {
+      "id": "fe84198f-a98e-44df-8f93-c8394b6d41d3",
+      "at": "2026-12-10T10:18:05.414Z",
+      "type": "command-end",
+      "taskId": "1210-CASH-QUANTITY",
+      "runId": "e99d141d-54b6-4cbe-a820-074754f9aa47",
+      "program": "npm",
+      "durationMs": 737,
+      "exitCode": 0,
+      "previousHash": "ff929f585c4bb863101d177ead46170b1b49681414cbad45d3ecc15481f45de8",
+      "hash": "36ec3556dd2be2c84cc97d8b337be7548364a017fc6b2e6baee3a9a721cab74b"
+    },
+    {
+      "id": "f0a8d222-1f7a-4481-9b75-d97d6e6ae309",
+      "at": "2026-12-10T10:18:07.014Z",
+      "type": "command-end",
+      "taskId": "1210-CASH-QUANTITY",
+      "runId": "73b55378-6b22-42d0-b1ab-b3c28e0992db",
+      "program": "node",
+      "durationMs": 2342,
+      "exitCode": 0,
+      "previousHash": "36ec3556dd2be2c84cc97d8b337be7548364a017fc6b2e6baee3a9a721cab74b",
+      "hash": "3e778638104793a4e2f6acb3d2df8e595bd3a080766d5524d1d51dff32f41e9d"
+    },
+    {
+      "id": "136f3a22-d4b3-4dd8-b546-562ea0d54d6d",
+      "at": "2026-12-10T10:18:07.393Z",
+      "type": "command-end",
+      "taskId": "1210-CASH-QUANTITY",
+      "runId": "19363332-7dd3-4b30-bc31-3303f49827be",
+      "program": "npm",
+      "durationMs": 2726,
+      "exitCode": 0,
+      "previousHash": "3e778638104793a4e2f6acb3d2df8e595bd3a080766d5524d1d51dff32f41e9d",
+      "hash": "6e30dea75ea750935bc8554c77b3f126bfa574bc98636846a2fc8b33efbb91ba"
+    },
+    {
+      "id": "e8ca0dab-6e5c-4198-9e77-6ffaee92c7f1",
+      "at": "2026-12-10T10:19:46.457Z",
+      "type": "files",
+      "taskId": "1210-CASH-QUANTITY",
+      "files": [
+        "scripts/test-miniprogram-pages.mjs"
+      ],
+      "previousHash": "6e30dea75ea750935bc8554c77b3f126bfa574bc98636846a2fc8b33efbb91ba",
+      "hash": "3d9bc268b1281c611aee74543be8374faa46adebaff39256e03712eed4e28257"
+    },
+    {
+      "id": "c41321cc-764e-47c6-8173-fc4c4756c743",
+      "at": "2026-12-10T10:19:46.458Z",
+      "type": "command-start",
+      "taskId": "1210-CASH-QUANTITY",
+      "runId": "4e51e957-a464-47d0-a09f-1c1b670d18cd",
+      "pid": 20183,
+      "program": "npm",
+      "previousHash": "3d9bc268b1281c611aee74543be8374faa46adebaff39256e03712eed4e28257",
+      "hash": "af9271ac82726ffb1aa1f48d7beeac1eb039e934f1181e0cf2cd350fddd0d3a7"
+    },
+    {
+      "id": "d3e793c3-e413-4146-b22b-cd28a2921133",
+      "at": "2026-12-10T10:19:46.880Z",
+      "type": "files",
+      "taskId": "1210-CASH-QUANTITY",
+      "files": [
+        "scripts/test-miniprogram-pages.mjs"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "af9271ac82726ffb1aa1f48d7beeac1eb039e934f1181e0cf2cd350fddd0d3a7",
+      "hash": "f9f01e9defe77e52dea0895935eb0cd89bec4aab2f17d2cc3273d10b9b2b6a00"
+    },
+    {
+      "id": "a15c5e03-bc49-46eb-9b22-8d36a23fec6d",
+      "at": "2026-12-10T10:19:46.953Z",
+      "type": "command-end",
+      "taskId": "1210-CASH-QUANTITY",
+      "runId": "4e51e957-a464-47d0-a09f-1c1b670d18cd",
+      "program": "npm",
+      "durationMs": 496,
+      "exitCode": 0,
+      "previousHash": "f9f01e9defe77e52dea0895935eb0cd89bec4aab2f17d2cc3273d10b9b2b6a00",
+      "hash": "0cb2b63e74104a5365c54b05155d443fab1d09037f8cf170ce3936ec3eedb309"
+    },
+    {
+      "id": "69c2f507-b513-4e54-b420-ef1cb97e1f62",
+      "at": "2026-12-10T10:20:52.071Z",
+      "type": "files",
+      "taskId": "1210-CASH-QUANTITY",
+      "files": [
+        "docs/2026-11-27-changelog.md",
+        "docs/planning/2026-12-10-billing-review-and-implementation-plan.md"
+      ],
+      "previousHash": "0cb2b63e74104a5365c54b05155d443fab1d09037f8cf170ce3936ec3eedb309",
+      "hash": "b09c1aba1f4cda185fa3a1522f5dde540111d3ea055b757f3b1e65194199c0e7"
+    },
+    {
+      "id": "7cc626ce-ee3d-42c5-b06c-0a19a7cf50c2",
+      "at": "2026-12-10T10:20:52.072Z",
+      "type": "files",
+      "taskId": "1210-CASH-QUANTITY",
+      "files": [
+        "docs/2026-11-27-changelog.md",
+        "docs/planning/2026-12-10-billing-review-and-implementation-plan.md"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "b09c1aba1f4cda185fa3a1522f5dde540111d3ea055b757f3b1e65194199c0e7",
+      "hash": "bbcbe5daff8d60481cf49813da4c657cd15821cc56a4b1ddffd0ece7b1f28f03"
+    },
+    {
+      "id": "e64c7bc7-4da7-4240-9615-cad24abcd06e",
+      "at": "2026-12-10T10:21:12.461Z",
+      "type": "files",
+      "taskId": "1210-CASH-QUANTITY",
+      "files": [
+        "docs/2026-11-27-changelog.md"
+      ],
+      "previousHash": "bbcbe5daff8d60481cf49813da4c657cd15821cc56a4b1ddffd0ece7b1f28f03",
+      "hash": "b5228a2d79fa53dab2d7603d638c71f7dbdc6919c9337cbdab35a4b17601d1dd"
+    },
+    {
+      "id": "c12d736d-6db1-4558-9df0-657c6f10b916",
+      "at": "2026-12-10T10:21:12.461Z",
+      "type": "files",
+      "taskId": "1210-CASH-QUANTITY",
+      "files": [
+        "docs/2026-11-27-changelog.md"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "b5228a2d79fa53dab2d7603d638c71f7dbdc6919c9337cbdab35a4b17601d1dd",
+      "hash": "6c6f6c414d8b04c9e38f0abc14a1f5f4fa649604397108bfbe22fd407fd69e7e"
+    },
+    {
+      "id": "e102ddc8-1430-4bcf-bf79-a568d68f369a",
+      "at": "2026-12-10T10:21:12.540Z",
+      "type": "stop",
+      "taskId": "1210-CASH-QUANTITY",
+      "previousHash": "6c6f6c414d8b04c9e38f0abc14a1f5f4fa649604397108bfbe22fd407fd69e7e",
+      "hash": "92f8b6a4e0175ba323ca7a722d9836424a699edd6039d815a81f93365fa063c7"
+    },
+    {
+      "id": "adcb080c-b6e4-4b93-bf48-5e41fb1d4f9f",
+      "at": "2026-12-10T13:04:01.489Z",
+      "type": "start",
+      "taskId": "1210-BILL-WORKFLOW",
+      "title": "账期审批、请款与付款核销",
+      "scheme": "版本化新审批链、双金额隔离、在途校验、逐步退回、资金分配及历史兼容",
+      "previousHash": "92f8b6a4e0175ba323ca7a722d9836424a699edd6039d815a81f93365fa063c7",
+      "hash": "7cc639e28dddc773ebace21d2cd003118c6b5ce27fcfbdc91a92f351925cbfe0"
+    },
+    {
+      "id": "e8e61459-1e88-4478-b610-17a5dc059a74",
+      "at": "2026-12-10T13:09:01.489Z",
+      "type": "pause",
+      "taskId": "1210-BILL-WORKFLOW",
+      "recordedAt": "2026-12-10T13:09:04.439Z",
+      "reason": "5分钟无文件活动且无运行中计时命令，自动暂停；不代表人工空闲鉴定",
+      "previousHash": "7cc639e28dddc773ebace21d2cd003118c6b5ce27fcfbdc91a92f351925cbfe0",
+      "hash": "7d1528f027be6f938b15c978d0ffafc537c4bedc5e4b028e5e037c6a62abe1af"
+    },
+    {
+      "id": "6e3820fa-ca36-4414-921a-77de8b9c4a13",
+      "at": "2026-12-10T13:10:32.684Z",
+      "type": "files",
+      "taskId": null,
+      "files": [
+        "apps/api/src/periodic-statements/periodic-policy.ts",
+        "database/migrations/202612100002_bill_workflow/migration.sql",
+        "database/schema.prisma"
+      ],
+      "previousHash": "7d1528f027be6f938b15c978d0ffafc537c4bedc5e4b028e5e037c6a62abe1af",
+      "hash": "c60b072cadea66f993298e348abb1e0705519b86a8c1aef5047000cf610c5827"
+    },
+    {
+      "id": "bb23a509-73bc-49cf-aa11-355d97f82699",
+      "at": "2026-12-10T13:10:32.686Z",
+      "type": "files",
+      "taskId": null,
+      "files": [
+        "apps/api/src/periodic-statements/periodic-policy.ts",
+        "database/migrations/202612100002_bill_workflow",
+        "database/migrations/202612100002_bill_workflow/migration.sql",
+        "database/schema.prisma"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "c60b072cadea66f993298e348abb1e0705519b86a8c1aef5047000cf610c5827",
+      "hash": "a1ac64ad29e0d8eb7e18fb0f50927f0944f4c77ab6216037b0b723b639fe7681"
+    },
+    {
+      "id": "818ef497-b44f-41c9-b219-e0b605dc52eb",
+      "at": "2026-12-10T13:10:58.976Z",
+      "type": "start",
+      "taskId": "1210-BILL-WORKFLOW",
+      "title": "账期审批、请款与付款核销",
+      "scheme": "版本化新审批链、双金额隔离、在途校验、逐步退回、资金分配及历史兼容",
+      "previousHash": "a1ac64ad29e0d8eb7e18fb0f50927f0944f4c77ab6216037b0b723b639fe7681",
+      "hash": "069a91d03df3e8fae0e20dfa9d05db1ee8c0128a500f2d35fd0e706b3c663909"
+    },
+    {
+      "id": "eea3ce21-974e-444b-a215-9202de08ffce",
+      "at": "2026-12-10T13:10:59.177Z",
+      "type": "command-start",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "fe6d3a21-edf2-43f7-acf3-e9badcd05005",
+      "pid": 82560,
+      "program": "npm",
+      "previousHash": "069a91d03df3e8fae0e20dfa9d05db1ee8c0128a500f2d35fd0e706b3c663909",
+      "hash": "e50c0247f7a03605aead7b0f0d8b022bf74b090e51604945ed7f3dbe8721fdc4"
+    },
+    {
+      "id": "201f65b9-5734-4020-a53a-f9bb3e258610",
+      "at": "2026-12-10T13:11:00.286Z",
+      "type": "command-end",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "fe6d3a21-edf2-43f7-acf3-e9badcd05005",
+      "program": "npm",
+      "durationMs": 1113,
+      "exitCode": 0,
+      "previousHash": "e50c0247f7a03605aead7b0f0d8b022bf74b090e51604945ed7f3dbe8721fdc4",
+      "hash": "c2834dbd2cc5e31f260a7917922b7dcadab40ecacb8d1e387a641786a60bfacb"
+    },
+    {
+      "id": "ead519ca-3186-4f3f-9379-a65b8a0c79e1",
+      "at": "2026-12-10T13:12:21.263Z",
+      "type": "files",
+      "taskId": "1210-BILL-WORKFLOW",
+      "files": [
+        "apps/api/src/periodic-statements/billing-generation.ts"
+      ],
+      "previousHash": "c2834dbd2cc5e31f260a7917922b7dcadab40ecacb8d1e387a641786a60bfacb",
+      "hash": "4cf7e0289bf2b31495e4b639b17ef38ae3518cc4ea896e0d4a7d9c730100955c"
+    },
+    {
+      "id": "2e429a96-b6da-4d59-a7fe-973152f93ebb",
+      "at": "2026-12-10T13:12:21.263Z",
+      "type": "files",
+      "taskId": "1210-BILL-WORKFLOW",
+      "files": [
+        "apps/api/src/periodic-statements/billing-generation.ts"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "4cf7e0289bf2b31495e4b639b17ef38ae3518cc4ea896e0d4a7d9c730100955c",
+      "hash": "1942046c9f09e47bfe30fe1a9cdb429bea2875fbdaf19dbcad86a30e87197796"
+    },
+    {
+      "id": "1f24a322-4efd-4bdf-9e52-f793781c667c",
+      "at": "2026-12-10T13:14:54.705Z",
+      "type": "files",
+      "taskId": "1210-BILL-WORKFLOW",
+      "files": [
+        "apps/api/src/files/files.service.ts",
+        "apps/api/src/payment-records/payment-records.service.ts",
+        "apps/api/src/periodic-statements/billing-actions.ts",
+        "apps/api/src/periodic-statements/periodic-statements.controller.ts",
+        "apps/api/src/periodic-statements/periodic-statements.service.ts",
+        "tests/integration/periodic-statements.test.ts"
+      ],
+      "previousHash": "1942046c9f09e47bfe30fe1a9cdb429bea2875fbdaf19dbcad86a30e87197796",
+      "hash": "1923e78ed14071a3188016990ed62bddaaa5e3397d44261c603dee0d3d914778"
+    },
+    {
+      "id": "d246afc4-3692-4276-8737-3104d76c62e0",
+      "at": "2026-12-10T13:14:54.706Z",
+      "type": "command-start",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "e31b67a9-1cfd-47e9-96c3-a720e2297243",
+      "pid": 89895,
+      "program": "npm",
+      "previousHash": "1923e78ed14071a3188016990ed62bddaaa5e3397d44261c603dee0d3d914778",
+      "hash": "f132b2d8b6f47060a0fdea8ca27ffc67622406fa8b666aad78ebcc6ea1bbad13"
+    },
+    {
+      "id": "4402576c-9dc6-4643-a045-6f6a985592a5",
+      "at": "2026-12-10T13:14:55.084Z",
+      "type": "files",
+      "taskId": "1210-BILL-WORKFLOW",
+      "files": [
+        "apps/api/src/files/files.service.ts",
+        "apps/api/src/payment-records/payment-records.service.ts",
+        "apps/api/src/periodic-statements/billing-actions.ts",
+        "apps/api/src/periodic-statements/periodic-statements.controller.ts",
+        "apps/api/src/periodic-statements/periodic-statements.service.ts",
+        "tests/integration/periodic-statements.test.ts"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "f132b2d8b6f47060a0fdea8ca27ffc67622406fa8b666aad78ebcc6ea1bbad13",
+      "hash": "9a4128a9e3456e18034a445caff06c853fd9c8d8f212aa713a07324e403a685b"
+    },
+    {
+      "id": "876affe2-ce6c-49a9-a732-a15ced20e80e",
+      "at": "2026-12-10T13:15:01.145Z",
+      "type": "command-end",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "e31b67a9-1cfd-47e9-96c3-a720e2297243",
+      "program": "npm",
+      "durationMs": 6441,
+      "exitCode": 2,
+      "previousHash": "9a4128a9e3456e18034a445caff06c853fd9c8d8f212aa713a07324e403a685b",
+      "hash": "e6225125ec40a6377258b3f58430f1785b50831290ac65516bf93b24fff19359"
+    },
+    {
+      "id": "e1d88121-4b2d-48ce-a930-5eb483539915",
+      "at": "2026-12-10T13:15:46.289Z",
+      "type": "files",
+      "taskId": "1210-BILL-WORKFLOW",
+      "files": [
+        "apps/api/src/periodic-statements/billing-actions.ts",
+        "apps/api/src/periodic-statements/periodic-statements.service.ts"
+      ],
+      "previousHash": "e6225125ec40a6377258b3f58430f1785b50831290ac65516bf93b24fff19359",
+      "hash": "d84bc4d4742a792b2d99eb58158c2bf2834a79f7d2adbd900a1f01617b6f5498"
+    },
+    {
+      "id": "4e4edd94-af77-44de-9b3c-cbd245a2d0f3",
+      "at": "2026-12-10T13:15:46.290Z",
+      "type": "command-start",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "aed0461b-be6c-49ec-b444-595e87f50db4",
+      "pid": 91442,
+      "program": "npm",
+      "previousHash": "d84bc4d4742a792b2d99eb58158c2bf2834a79f7d2adbd900a1f01617b6f5498",
+      "hash": "616ab47ea7c686f5f1cb4a7ad384919e1aacf161da6e20c82649846a2b9904ec"
+    },
+    {
+      "id": "448e99f3-8a31-4573-a49a-715a1ab25705",
+      "at": "2026-12-10T13:15:46.759Z",
+      "type": "files",
+      "taskId": "1210-BILL-WORKFLOW",
+      "files": [
+        "apps/api/src/periodic-statements/billing-actions.ts",
+        "apps/api/src/periodic-statements/periodic-statements.service.ts"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "616ab47ea7c686f5f1cb4a7ad384919e1aacf161da6e20c82649846a2b9904ec",
+      "hash": "7dbdcb13fd7f9ba5b9edc0079d3272bdb44a153e9c96b2f2b841c40ec71bdd9f"
+    },
+    {
+      "id": "705bc607-cbeb-47d7-9d30-1dc42c7617c7",
+      "at": "2026-12-10T13:15:52.591Z",
+      "type": "command-end",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "aed0461b-be6c-49ec-b444-595e87f50db4",
+      "program": "npm",
+      "durationMs": 6301,
+      "exitCode": 0,
+      "previousHash": "7dbdcb13fd7f9ba5b9edc0079d3272bdb44a153e9c96b2f2b841c40ec71bdd9f",
+      "hash": "8158ef79f8d48c7b028507f760c2c73b68469d03148bd85cbf3751869f518e66"
+    },
+    {
+      "id": "9c715fa2-e7f8-4515-9e24-ac4406738a0c",
+      "at": "2026-12-10T13:15:52.748Z",
+      "type": "command-start",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "c30ccb02-4d99-4005-9da2-345dc2e758c3",
+      "pid": 91709,
+      "program": "npm",
+      "previousHash": "8158ef79f8d48c7b028507f760c2c73b68469d03148bd85cbf3751869f518e66",
+      "hash": "9a4eadfe3923675ed475541bb667993b5dc608298ae4bf44c922e4d14c960f80"
+    },
+    {
+      "id": "7ca254e9-7a39-4660-a99c-3de42896b3de",
+      "at": "2026-12-10T13:15:53.415Z",
+      "type": "command-end",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "c30ccb02-4d99-4005-9da2-345dc2e758c3",
+      "program": "npm",
+      "durationMs": 668,
+      "exitCode": 0,
+      "previousHash": "9a4eadfe3923675ed475541bb667993b5dc608298ae4bf44c922e4d14c960f80",
+      "hash": "d39da524bb25f904a3e49848dd36163dba427eb9881984566d884e7617612613"
+    },
+    {
+      "id": "9cdcf42f-135e-418e-8028-2654d0d316f0",
+      "at": "2026-12-10T13:15:53.576Z",
+      "type": "command-start",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "fb952ef2-dd82-4c29-9171-ea71f2be70e0",
+      "pid": 91882,
+      "program": "npm",
+      "previousHash": "d39da524bb25f904a3e49848dd36163dba427eb9881984566d884e7617612613",
+      "hash": "1cf044d7b8e880cfab1dd4aba22491fba47fef20d19cc799b9dca566c8fd88a6"
+    },
+    {
+      "id": "e64dd61b-e68a-49a7-947d-2f12b9c6eb13",
+      "at": "2026-12-10T13:15:56.671Z",
+      "type": "command-end",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "fb952ef2-dd82-4c29-9171-ea71f2be70e0",
+      "program": "npm",
+      "durationMs": 3099,
+      "exitCode": 0,
+      "previousHash": "1cf044d7b8e880cfab1dd4aba22491fba47fef20d19cc799b9dca566c8fd88a6",
+      "hash": "d85a8dea6216fea40a0ebb6d52f0500d53d22cb9b8816f682c527a863d2d6d0c"
+    },
+    {
+      "id": "ff941fdc-203c-4b19-aff6-a657b6e98528",
+      "at": "2026-12-10T13:18:09.417Z",
+      "type": "files",
+      "taskId": "1210-BILL-WORKFLOW",
+      "files": [
+        "apps/admin/src/pages/PeriodicStatements.tsx",
+        "apps/api/src/files/files.service.ts",
+        "apps/api/src/periodic-statements/billing-actions.ts",
+        "apps/api/src/periodic-statements/periodic-statements.service.ts",
+        "apps/miniprogram/pages/statement-confirmations/index.js",
+        "apps/miniprogram/pages/statement-confirmations/index.wxml"
+      ],
+      "previousHash": "d85a8dea6216fea40a0ebb6d52f0500d53d22cb9b8816f682c527a863d2d6d0c",
+      "hash": "120a20782c15779bf43667a4a175854cde98c992465c542da65c67aaa0720320"
+    },
+    {
+      "id": "ae120feb-dd55-45fd-98e3-0dc5cc65964e",
+      "at": "2026-12-10T13:18:09.418Z",
+      "type": "command-start",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "448933f9-632f-4e99-831e-95f66ca3f598",
+      "pid": 95883,
+      "program": "npm",
+      "previousHash": "120a20782c15779bf43667a4a175854cde98c992465c542da65c67aaa0720320",
+      "hash": "534367214d4006320381dc780568fcf293a4b298f7b4843874be2ddde8278604"
+    },
+    {
+      "id": "9e04d3d5-a82e-4ae5-bdfe-af98346f0431",
+      "at": "2026-12-10T13:18:09.858Z",
+      "type": "files",
+      "taskId": "1210-BILL-WORKFLOW",
+      "files": [
+        "apps/admin/src/pages/PeriodicStatements.tsx",
+        "apps/api/src/files/files.service.ts",
+        "apps/api/src/periodic-statements/billing-actions.ts",
+        "apps/api/src/periodic-statements/periodic-statements.service.ts",
+        "apps/miniprogram/pages/statement-confirmations/index.js",
+        "apps/miniprogram/pages/statement-confirmations/index.wxml"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "534367214d4006320381dc780568fcf293a4b298f7b4843874be2ddde8278604",
+      "hash": "e020e92d83e0abd0a2d267295e14bf2d4fba61de3598f847982ef36e2fd2afca"
+    },
+    {
+      "id": "edf63ff5-55ab-42c8-a2c1-2e0201aa774f",
+      "at": "2026-12-10T13:18:16.036Z",
+      "type": "command-end",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "448933f9-632f-4e99-831e-95f66ca3f598",
+      "program": "npm",
+      "durationMs": 6619,
+      "exitCode": 0,
+      "previousHash": "e020e92d83e0abd0a2d267295e14bf2d4fba61de3598f847982ef36e2fd2afca",
+      "hash": "6ed3fd205084ad27bb9804ba08b436cf69725b3322b0fc34625ce8c01a2bd0a8"
+    },
+    {
+      "id": "dcb08b97-e35f-49d2-9cb9-db70a4a22cc7",
+      "at": "2026-12-10T13:18:16.195Z",
+      "type": "command-start",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "89971969-1f38-4b88-8bb3-cd27775272fa",
+      "pid": 96490,
+      "program": "npm",
+      "previousHash": "6ed3fd205084ad27bb9804ba08b436cf69725b3322b0fc34625ce8c01a2bd0a8",
+      "hash": "3283a670285f80c28c69607f300713766e334191205d8e4fa5bec947df9c8660"
+    },
+    {
+      "id": "ab13d7ae-3628-420b-94f7-ab33817eee7b",
+      "at": "2026-12-10T13:18:18.741Z",
+      "type": "command-end",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "89971969-1f38-4b88-8bb3-cd27775272fa",
+      "program": "npm",
+      "durationMs": 2547,
+      "exitCode": 0,
+      "previousHash": "3283a670285f80c28c69607f300713766e334191205d8e4fa5bec947df9c8660",
+      "hash": "254a59978b11ff0606dd74a7cf4095c13d03ef388256c066b12a86e92e96f88c"
+    },
+    {
+      "id": "9db2275d-6462-44cb-8298-86b3989c311e",
+      "at": "2026-12-10T13:18:18.894Z",
+      "type": "command-start",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "30223543-579f-4e20-a0a0-09529c8da014",
+      "pid": 96729,
+      "program": "npm",
+      "previousHash": "254a59978b11ff0606dd74a7cf4095c13d03ef388256c066b12a86e92e96f88c",
+      "hash": "7aca0af1d0008e90e32b3b52cb9e91b24dcaf95dab0583fe2de186b6da5acf1f"
+    },
+    {
+      "id": "0760cc39-14eb-4917-9c77-7ee329323fa5",
+      "at": "2026-12-10T13:18:19.089Z",
+      "type": "command-end",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "30223543-579f-4e20-a0a0-09529c8da014",
+      "program": "npm",
+      "durationMs": 197,
+      "exitCode": 0,
+      "previousHash": "7aca0af1d0008e90e32b3b52cb9e91b24dcaf95dab0583fe2de186b6da5acf1f",
+      "hash": "443ccb6f865f3da1f8374f8ceb537e446ddd5d179d25e83891e7c94982d4cfe4"
+    },
+    {
+      "id": "af72d25f-d8c1-4b44-9f8e-12fc2d42af0e",
+      "at": "2026-12-10T13:19:53.088Z",
+      "type": "files",
+      "taskId": "1210-BILL-WORKFLOW",
+      "files": [
+        "apps/api/src/periodic-statements/billing-actions.ts",
+        "tests/integration/billing-workflow-v2.test.ts"
+      ],
+      "previousHash": "443ccb6f865f3da1f8374f8ceb537e446ddd5d179d25e83891e7c94982d4cfe4",
+      "hash": "6c4cb365eed0b68c6fb5bd183b482e055a4bfaf8e25f58c9fcf9a11cd8d55a17"
+    },
+    {
+      "id": "f231d9af-fb78-4fa6-a936-6bbd8f307c77",
+      "at": "2026-12-10T13:19:53.089Z",
+      "type": "command-start",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "7d549118-1766-400c-bded-a91529343ac0",
+      "pid": 99042,
+      "program": "npm",
+      "previousHash": "6c4cb365eed0b68c6fb5bd183b482e055a4bfaf8e25f58c9fcf9a11cd8d55a17",
+      "hash": "1925f15e419d2d1f09d9c0e7d2773896980569ecf375efc2dc707cf36b54cfbe"
+    },
+    {
+      "id": "7444791d-f28c-4524-8619-832712aedce8",
+      "at": "2026-12-10T13:19:53.562Z",
+      "type": "files",
+      "taskId": "1210-BILL-WORKFLOW",
+      "files": [
+        "apps/api/src/periodic-statements/billing-actions.ts",
+        "tests/integration/billing-workflow-v2.test.ts"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "1925f15e419d2d1f09d9c0e7d2773896980569ecf375efc2dc707cf36b54cfbe",
+      "hash": "c417e6b27ac622f22a916f546ccbcaf02e0018bb6f7b2a6c9e72282873e9704b"
+    },
+    {
+      "id": "7abc1e96-d80e-41c0-88e5-cefccfbe5edc",
+      "at": "2026-12-10T13:19:59.512Z",
+      "type": "command-end",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "7d549118-1766-400c-bded-a91529343ac0",
+      "program": "npm",
+      "durationMs": 6426,
+      "exitCode": 0,
+      "previousHash": "c417e6b27ac622f22a916f546ccbcaf02e0018bb6f7b2a6c9e72282873e9704b",
+      "hash": "52f13b82774fe98293f034c385d66b518be7e45f6d32d81439dc801b7d7af35d"
+    },
+    {
+      "id": "49a3c413-75a7-4c1f-a0c5-a4d4e9c9135b",
+      "at": "2026-12-10T13:19:59.671Z",
+      "type": "command-start",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "2a8279ea-f385-47fd-995e-e5abbc51beb4",
+      "pid": 99319,
+      "program": "node",
+      "previousHash": "52f13b82774fe98293f034c385d66b518be7e45f6d32d81439dc801b7d7af35d",
+      "hash": "f22c25c5440b69307b32a23d834ea79951bc4cefb204ad7710b529e10fbaf457"
+    },
+    {
+      "id": "de311d88-b4b7-432c-9e7d-f751cb4e00d2",
+      "at": "2026-12-10T13:20:00.255Z",
+      "type": "command-end",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "2a8279ea-f385-47fd-995e-e5abbc51beb4",
+      "program": "node",
+      "durationMs": 587,
+      "exitCode": 1,
+      "previousHash": "f22c25c5440b69307b32a23d834ea79951bc4cefb204ad7710b529e10fbaf457",
+      "hash": "8a45ef267a2527ed76b4dc820f4128abc4f6cccbb2cbb032f0e1d0a0490a49bd"
+    },
+    {
+      "id": "4a14e08e-55ea-408a-8537-30e94c06b705",
+      "at": "2026-12-10T13:20:27.187Z",
+      "type": "files",
+      "taskId": "1210-BILL-WORKFLOW",
+      "files": [
+        "apps/api/src/periodic-statements/billing-actions.ts"
+      ],
+      "previousHash": "8a45ef267a2527ed76b4dc820f4128abc4f6cccbb2cbb032f0e1d0a0490a49bd",
+      "hash": "a5ff287e016dc7db668f88ddf23e3d231cf836ca7ed62e9c0144ca2a419024b9"
+    },
+    {
+      "id": "602e6117-4809-46d1-8cbe-a527c602b57f",
+      "at": "2026-12-10T13:20:27.188Z",
+      "type": "command-start",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "e861e746-2c99-4ed8-be2e-4c5a9e230360",
+      "pid": 99985,
+      "program": "npm",
+      "previousHash": "a5ff287e016dc7db668f88ddf23e3d231cf836ca7ed62e9c0144ca2a419024b9",
+      "hash": "b837b0a382bdddc1a15c2a14a444022c7f69692b76d70d70f670df6db075f81e"
+    },
+    {
+      "id": "e2d7cbad-34f6-40c9-af2a-01fa18bc9129",
+      "at": "2026-12-10T13:20:27.651Z",
+      "type": "files",
+      "taskId": "1210-BILL-WORKFLOW",
+      "files": [
+        "apps/api/src/periodic-statements/billing-actions.ts"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "b837b0a382bdddc1a15c2a14a444022c7f69692b76d70d70f670df6db075f81e",
+      "hash": "19a87ebebc3af52a795b5017ee3811206bec73e9c67dfb624ce1d2facf956d90"
+    },
+    {
+      "id": "0fd98512-b6f9-49e3-a874-9b311d8c025a",
+      "at": "2026-12-10T13:20:33.595Z",
+      "type": "command-end",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "e861e746-2c99-4ed8-be2e-4c5a9e230360",
+      "program": "npm",
+      "durationMs": 6406,
+      "exitCode": 0,
+      "previousHash": "19a87ebebc3af52a795b5017ee3811206bec73e9c67dfb624ce1d2facf956d90",
+      "hash": "a343128677cf0233fb492812eaa963d8eab6e6c26bc28f879302b55fad297b02"
+    },
+    {
+      "id": "2c5efa9a-26ce-4737-87b2-15b333314d03",
+      "at": "2026-12-10T13:20:33.753Z",
+      "type": "command-start",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "e798a228-7e36-41e6-b05b-5d05f2242fdf",
+      "pid": 412,
+      "program": "node",
+      "previousHash": "a343128677cf0233fb492812eaa963d8eab6e6c26bc28f879302b55fad297b02",
+      "hash": "eff90f9960ba194bbcb6c10f8dc22b15f014d0e33bf937455095b7d75b71bf80"
+    },
+    {
+      "id": "7bcff507-0a62-4532-a66f-372e265b75fa",
+      "at": "2026-12-10T13:20:34.808Z",
+      "type": "command-end",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "e798a228-7e36-41e6-b05b-5d05f2242fdf",
+      "program": "node",
+      "durationMs": 1057,
+      "exitCode": 1,
+      "previousHash": "eff90f9960ba194bbcb6c10f8dc22b15f014d0e33bf937455095b7d75b71bf80",
+      "hash": "613ab46f3b506329c00af51cda1090a7606fb17676432501fe1a99917b511d0c"
+    },
+    {
+      "id": "4ba2f0af-d1f4-431d-9cb9-82586b86c57a",
+      "at": "2026-12-10T13:21:20.738Z",
+      "type": "command-start",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "77fbf80c-56a6-4f70-89e9-72acb7db34a4",
+      "pid": 1942,
+      "program": "npm",
+      "previousHash": "613ab46f3b506329c00af51cda1090a7606fb17676432501fe1a99917b511d0c",
+      "hash": "fc9013187cd8629c9173304a2dd3a69214f355cf57ffa8b073b46f88cc74c596"
+    },
+    {
+      "id": "fdb11d2a-ffaa-488d-83c3-9de99e58c8f4",
+      "at": "2026-12-10T13:21:21.256Z",
+      "type": "command-end",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "77fbf80c-56a6-4f70-89e9-72acb7db34a4",
+      "program": "npm",
+      "durationMs": 521,
+      "exitCode": 0,
+      "previousHash": "fc9013187cd8629c9173304a2dd3a69214f355cf57ffa8b073b46f88cc74c596",
+      "hash": "76310af13b62090d21f693c7db9f19075fa815e004fffc336d21c5e79f7c3aee"
+    },
+    {
+      "id": "4aab3f6d-025a-49ea-a273-f0546a86d4b3",
+      "at": "2026-12-10T13:22:07.651Z",
+      "type": "files",
+      "taskId": "1210-BILL-WORKFLOW",
+      "files": [
+        "tests/integration/periodic-statements-http.test.ts",
+        "tests/unit/billing-policy-v2.test.ts"
+      ],
+      "previousHash": "76310af13b62090d21f693c7db9f19075fa815e004fffc336d21c5e79f7c3aee",
+      "hash": "4bde9c3d2e11895b908b8e720853d67c0161dbf56f4ab2d2ae704d47265689dc"
+    },
+    {
+      "id": "86cb437c-a707-4831-ad4b-50473255b37f",
+      "at": "2026-12-10T13:22:07.652Z",
+      "type": "command-start",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "2cc939ad-9a85-418d-8714-4abcea02217f",
+      "pid": 3020,
+      "program": "npm",
+      "previousHash": "4bde9c3d2e11895b908b8e720853d67c0161dbf56f4ab2d2ae704d47265689dc",
+      "hash": "5caac11a22313c3d05f081cce4e9be7f4b87350f7b31d68b0f9c8cc8cc649e5e"
+    },
+    {
+      "id": "66b692d5-1699-4dcd-b133-552495a7a41c",
+      "at": "2026-12-10T13:22:08.036Z",
+      "type": "files",
+      "taskId": "1210-BILL-WORKFLOW",
+      "files": [
+        "tests/integration/periodic-statements-http.test.ts",
+        "tests/unit/billing-policy-v2.test.ts"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "5caac11a22313c3d05f081cce4e9be7f4b87350f7b31d68b0f9c8cc8cc649e5e",
+      "hash": "501a9a579cbbe201b1c97ba3969dbdcb5f2cd8395c4bc54b09051e561ef3127d"
+    },
+    {
+      "id": "396fdbeb-cc3f-4c65-8892-17fac3204348",
+      "at": "2026-12-10T13:22:14.012Z",
+      "type": "command-end",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "2cc939ad-9a85-418d-8714-4abcea02217f",
+      "program": "npm",
+      "durationMs": 6361,
+      "exitCode": 0,
+      "previousHash": "501a9a579cbbe201b1c97ba3969dbdcb5f2cd8395c4bc54b09051e561ef3127d",
+      "hash": "91bb11117868aa5b778c9bf3ac2c7450ac29e5a0039f2bd0f2de98945f590198"
+    },
+    {
+      "id": "d54ad1ea-ae58-4c7e-bb27-1426021efe7c",
+      "at": "2026-12-10T13:22:14.173Z",
+      "type": "command-start",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "21fcdb66-7297-488d-8433-d54455c673a3",
+      "pid": 3299,
+      "program": "node",
+      "previousHash": "91bb11117868aa5b778c9bf3ac2c7450ac29e5a0039f2bd0f2de98945f590198",
+      "hash": "dea9228f91cdaec33f5b2fb7c0e797b6436d134bc153ff366b304ee27bc41dae"
+    },
+    {
+      "id": "eaedb48d-6413-4ae2-9651-e24b383d71a1",
+      "at": "2026-12-10T13:22:16.053Z",
+      "type": "command-end",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "21fcdb66-7297-488d-8433-d54455c673a3",
+      "program": "node",
+      "durationMs": 1881,
+      "exitCode": 0,
+      "previousHash": "dea9228f91cdaec33f5b2fb7c0e797b6436d134bc153ff366b304ee27bc41dae",
+      "hash": "4bec7a53830890c41143dfe43ced4412226ee177229aedf0342f5514fe2c8653"
+    },
+    {
+      "id": "547c12ee-1beb-4cf6-a725-dfb1cb5abfb9",
+      "at": "2026-12-10T13:27:04.058Z",
+      "type": "files",
+      "taskId": "1210-BILL-WORKFLOW",
+      "files": [
+        "apps/admin/src/components/BillingInbox.tsx",
+        "apps/admin/src/components/Notifications.tsx",
+        "apps/admin/src/main.tsx",
+        "apps/admin/src/pages/PeriodicStatements.tsx",
+        "apps/api/src/periodic-statements/billing-actions.ts",
+        "apps/api/src/periodic-statements/billing-generation.ts",
+        "apps/miniprogram/components/statement-inbox/index.js",
+        "apps/miniprogram/pages/statement-confirmations/index.wxml",
+        "apps/miniprogram/pages/supplier/index.wxml"
+      ],
+      "previousHash": "4bec7a53830890c41143dfe43ced4412226ee177229aedf0342f5514fe2c8653",
+      "hash": "4329f074a89f00070d578f04dd6ea5d7b8e095874be6f3b1fbb3b27a6311acb2"
+    },
+    {
+      "id": "dde701a4-ba1f-4cb9-aa7f-b4ff562c1502",
+      "at": "2026-12-10T13:27:04.060Z",
+      "type": "command-start",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "054cf905-3e7f-4368-ba83-667bb6d99078",
+      "pid": 9337,
+      "program": "npm",
+      "previousHash": "4329f074a89f00070d578f04dd6ea5d7b8e095874be6f3b1fbb3b27a6311acb2",
+      "hash": "a8917b80cef31f5d4572feabaa68b5c87800f0decc2b5dc56e0245ef8dc9e73c"
+    },
+    {
+      "id": "b4486e9c-ed80-491f-8493-009b8095c867",
+      "at": "2026-12-10T13:27:04.291Z",
+      "type": "files",
+      "taskId": "1210-BILL-WORKFLOW",
+      "files": [
+        "apps/admin/src/components/BillingInbox.tsx",
+        "apps/admin/src/components/Notifications.tsx",
+        "apps/admin/src/main.tsx",
+        "apps/admin/src/pages/PeriodicStatements.tsx",
+        "apps/api/src/periodic-statements/billing-actions.ts",
+        "apps/api/src/periodic-statements/billing-generation.ts",
+        "apps/miniprogram/components/statement-inbox/index.js",
+        "apps/miniprogram/pages/statement-confirmations/index.wxml",
+        "apps/miniprogram/pages/supplier/index.wxml"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "a8917b80cef31f5d4572feabaa68b5c87800f0decc2b5dc56e0245ef8dc9e73c",
+      "hash": "6b475a812830a173bfb7a813d2a713157e44be88ea80ff404edee5e538c6cbec"
+    },
+    {
+      "id": "379ff05f-f64b-4389-b971-bce9686c562d",
+      "at": "2026-12-10T13:27:10.449Z",
+      "type": "command-end",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "054cf905-3e7f-4368-ba83-667bb6d99078",
+      "program": "npm",
+      "durationMs": 6532,
+      "exitCode": 0,
+      "previousHash": "6b475a812830a173bfb7a813d2a713157e44be88ea80ff404edee5e538c6cbec",
+      "hash": "18ab24d06437c889f79e5a29b7605e56e8324b70aee70de386ea5dcc57001ae9"
+    },
+    {
+      "id": "95deee55-85ed-48bb-8d60-869afb05d8a9",
+      "at": "2026-12-10T13:27:10.605Z",
+      "type": "command-start",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "e3c1250b-0e49-47fe-b0e7-7330caad157e",
+      "pid": 9623,
+      "program": "npm",
+      "previousHash": "18ab24d06437c889f79e5a29b7605e56e8324b70aee70de386ea5dcc57001ae9",
+      "hash": "b289cbc414ce95df69d19c33df032d5a87d4dca6f1c62662346faef37935fa96"
+    },
+    {
+      "id": "5c74b49b-45eb-4531-b43c-a7bfe91e9632",
+      "at": "2026-12-10T13:27:13.065Z",
+      "type": "command-end",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "e3c1250b-0e49-47fe-b0e7-7330caad157e",
+      "program": "npm",
+      "durationMs": 2462,
+      "exitCode": 0,
+      "previousHash": "b289cbc414ce95df69d19c33df032d5a87d4dca6f1c62662346faef37935fa96",
+      "hash": "6fb6c44168779ea37d4aa53f0767a339a235a66b74310548a2e7cc4e2e32c2b8"
+    },
+    {
+      "id": "2efda790-caf7-4d68-9ba4-71ea35e35e92",
+      "at": "2026-12-10T13:27:37.879Z",
+      "type": "files",
+      "taskId": "1210-BILL-WORKFLOW",
+      "files": [
+        "apps/admin/src/pages/SettlementLedgers.tsx",
+        "apps/api/src/reports/settlement-ledgers.service.ts",
+        "apps/miniprogram/pages/settlement-ledgers/index.js",
+        "apps/miniprogram/pages/settlement-ledgers/index.wxml",
+        "packages/domain/src/settlement-ledger.ts",
+        "tests/unit/settlement-ledgers.test.ts"
+      ],
+      "previousHash": "6fb6c44168779ea37d4aa53f0767a339a235a66b74310548a2e7cc4e2e32c2b8",
+      "hash": "9c9df7f99474a153382039a6ff1aca1c492404f9278b1ebfc00288deb6d2944f"
+    },
+    {
+      "id": "9a701d55-0ef9-492c-aa71-3b3818c13164",
+      "at": "2026-12-10T13:27:37.881Z",
+      "type": "command-start",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "55914df8-c6f2-4803-bf77-9434c85b2e1d",
+      "pid": 10323,
+      "program": "npm",
+      "previousHash": "9c9df7f99474a153382039a6ff1aca1c492404f9278b1ebfc00288deb6d2944f",
+      "hash": "5e6172da17c9697013c8e8ca3635777e87d4c6c58fbb860edb30cc2b258c9863"
+    },
+    {
+      "id": "ab69f0f0-9b4c-4dc4-8444-d83db931ca20",
+      "at": "2026-12-10T13:27:38.346Z",
+      "type": "files",
+      "taskId": "1210-BILL-WORKFLOW",
+      "files": [
+        "apps/admin/src/pages/SettlementLedgers.tsx",
+        "apps/api/src/reports/settlement-ledgers.service.ts",
+        "apps/miniprogram/pages/settlement-ledgers/index.js",
+        "apps/miniprogram/pages/settlement-ledgers/index.wxml",
+        "packages/domain/src/settlement-ledger.ts",
+        "tests/unit/settlement-ledgers.test.ts"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "5e6172da17c9697013c8e8ca3635777e87d4c6c58fbb860edb30cc2b258c9863",
+      "hash": "953753d9a5f018a5d2fc7b1be020b401e0a1f74bd4fd2502c499319bb7132e5f"
+    },
+    {
+      "id": "59957692-48ef-4524-8af4-714ba12b4654",
+      "at": "2026-12-10T13:27:44.227Z",
+      "type": "command-end",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "55914df8-c6f2-4803-bf77-9434c85b2e1d",
+      "program": "npm",
+      "durationMs": 6348,
+      "exitCode": 0,
+      "previousHash": "953753d9a5f018a5d2fc7b1be020b401e0a1f74bd4fd2502c499319bb7132e5f",
+      "hash": "e0de8294f93b6052dd47ea8cdde6f65aea8c3710d35140acfe58da6775cf081c"
+    },
+    {
+      "id": "997e2f6b-ad36-4db3-a93d-274576b4fa43",
+      "at": "2026-12-10T13:27:44.381Z",
+      "type": "command-start",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "2caee3bd-d9d8-4612-812e-400160521429",
+      "pid": 10596,
+      "program": "npm",
+      "previousHash": "e0de8294f93b6052dd47ea8cdde6f65aea8c3710d35140acfe58da6775cf081c",
+      "hash": "45a40dcab9b9221007d5a5b3e37e5e07f2553b74aae69a5c1ff249c3f3fd15ed"
+    },
+    {
+      "id": "c6a74fbb-862e-4fce-a9ec-f5f7a7b5e329",
+      "at": "2026-12-10T13:27:46.829Z",
+      "type": "command-end",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "2caee3bd-d9d8-4612-812e-400160521429",
+      "program": "npm",
+      "durationMs": 2450,
+      "exitCode": 0,
+      "previousHash": "45a40dcab9b9221007d5a5b3e37e5e07f2553b74aae69a5c1ff249c3f3fd15ed",
+      "hash": "1c0f1d8a6a89a74d2e29ab9aefc362977dbe4f2512a5bc74c17a17881dc1d349"
+    },
+    {
+      "id": "fe69b719-3f1f-462e-89ce-16417bb90c33",
+      "at": "2026-12-10T13:27:46.977Z",
+      "type": "command-start",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "f2f411a9-826a-44fd-b6e8-7ad463a30354",
+      "pid": 10837,
+      "program": "npm",
+      "previousHash": "1c0f1d8a6a89a74d2e29ab9aefc362977dbe4f2512a5bc74c17a17881dc1d349",
+      "hash": "3bcb7c686464fd9d8f90bf46ab9090b79ee3601cdacabbcd60744368d36816aa"
+    },
+    {
+      "id": "264ec7bc-c53a-4d74-8feb-88d0540ea79a",
+      "at": "2026-12-10T13:27:47.168Z",
+      "type": "command-end",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "f2f411a9-826a-44fd-b6e8-7ad463a30354",
+      "program": "npm",
+      "durationMs": 193,
+      "exitCode": 0,
+      "previousHash": "3bcb7c686464fd9d8f90bf46ab9090b79ee3601cdacabbcd60744368d36816aa",
+      "hash": "ccd6228a55fcd9ab09720de122894393d1d80d6b7d71d71870a6b53f5270f96e"
+    },
+    {
+      "id": "83b0a76d-80a4-4904-9465-6b288a200f4a",
+      "at": "2026-12-10T13:28:22.209Z",
+      "type": "files",
+      "taskId": "1210-BILL-WORKFLOW",
+      "files": [
+        "apps/api/src/periodic-statements/billing-actions.ts",
+        "apps/api/src/periodic-statements/periodic-statements.service.ts",
+        "scripts/test-statement-confirmations.mjs"
+      ],
+      "previousHash": "ccd6228a55fcd9ab09720de122894393d1d80d6b7d71d71870a6b53f5270f96e",
+      "hash": "ff233637861d9cead1d3d08193c719f9a5ab6b2dd8e493a79259c0308c19bd06"
+    },
+    {
+      "id": "d412004a-fde5-4af0-a476-2c3220c507d6",
+      "at": "2026-12-10T13:28:22.210Z",
+      "type": "command-start",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "34b313a1-5d33-4206-a8a2-7d0bfaf35202",
+      "pid": 11642,
+      "program": "npm",
+      "previousHash": "ff233637861d9cead1d3d08193c719f9a5ab6b2dd8e493a79259c0308c19bd06",
+      "hash": "f13d0f6f00d3a2d10cd7f81665300207c522a9562bc1e61e2452c568701822f1"
+    },
+    {
+      "id": "d994e30d-4b5b-42f4-8715-43253aab2eba",
+      "at": "2026-12-10T13:28:22.671Z",
+      "type": "files",
+      "taskId": "1210-BILL-WORKFLOW",
+      "files": [
+        "apps/api/src/periodic-statements/billing-actions.ts",
+        "apps/api/src/periodic-statements/periodic-statements.service.ts",
+        "scripts/test-statement-confirmations.mjs"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "f13d0f6f00d3a2d10cd7f81665300207c522a9562bc1e61e2452c568701822f1",
+      "hash": "1c4489c02e1993512c5936e6793735244ba5adff020f75f2dc1d6ce1f225ffd4"
+    },
+    {
+      "id": "5929a605-f5c2-403b-b42c-ce9111095972",
+      "at": "2026-12-10T13:28:28.544Z",
+      "type": "command-end",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "34b313a1-5d33-4206-a8a2-7d0bfaf35202",
+      "program": "npm",
+      "durationMs": 6334,
+      "exitCode": 0,
+      "previousHash": "1c4489c02e1993512c5936e6793735244ba5adff020f75f2dc1d6ce1f225ffd4",
+      "hash": "4c78f2abdc2ee4124c88891fa72ec7ae4053cfea381dac0a89c6dc978f00aabc"
+    },
+    {
+      "id": "2518862f-7040-4179-a3b4-49cb54cc285c",
+      "at": "2026-12-10T13:28:28.705Z",
+      "type": "command-start",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "a0563ae6-6c9c-4a66-b45d-49ca2f72f0c0",
+      "pid": 11906,
+      "program": "npm",
+      "previousHash": "4c78f2abdc2ee4124c88891fa72ec7ae4053cfea381dac0a89c6dc978f00aabc",
+      "hash": "fec275a6c2c1d71f59d20ec4a9e091214c980c992391ba3cadcaf60a6311052d"
+    },
+    {
+      "id": "417b11ae-7db3-4d46-b4d3-bc231e8dbfbd",
+      "at": "2026-12-10T13:28:31.691Z",
+      "type": "command-end",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "a0563ae6-6c9c-4a66-b45d-49ca2f72f0c0",
+      "program": "npm",
+      "durationMs": 2985,
+      "exitCode": 0,
+      "previousHash": "fec275a6c2c1d71f59d20ec4a9e091214c980c992391ba3cadcaf60a6311052d",
+      "hash": "3df352725b8986e430310b61899832688bd91b17ba1f473921fa7898befef250"
+    },
+    {
+      "id": "df2327da-40fa-4567-b90d-7e1131ff4bde",
+      "at": "2026-12-10T13:28:31.851Z",
+      "type": "command-start",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "f25a701f-96d7-492f-a871-b495c7ed6321",
+      "pid": 12203,
+      "program": "npm",
+      "previousHash": "3df352725b8986e430310b61899832688bd91b17ba1f473921fa7898befef250",
+      "hash": "6b83da94403c555a5068ff7ba0c8ea601e48fdbf9180e62b0b3338f04023b064"
+    },
+    {
+      "id": "befab42b-20de-474a-9fb8-7b9506517de2",
+      "at": "2026-12-10T13:28:32.382Z",
+      "type": "command-end",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "f25a701f-96d7-492f-a871-b495c7ed6321",
+      "program": "npm",
+      "durationMs": 533,
+      "exitCode": 0,
+      "previousHash": "6b83da94403c555a5068ff7ba0c8ea601e48fdbf9180e62b0b3338f04023b064",
+      "hash": "a8426ae46e3061ca0a5514edc41675d8f2f5fb880f45b4ec43788385d39449c0"
+    },
+    {
+      "id": "a91bf961-1dba-42b8-ac85-03d035929e1f",
+      "at": "2026-12-10T13:30:15.639Z",
+      "type": "files",
+      "taskId": "1210-BILL-WORKFLOW",
+      "files": [
+        "tests/integration/billing-workflow-v2-http.test.ts"
+      ],
+      "previousHash": "a8426ae46e3061ca0a5514edc41675d8f2f5fb880f45b4ec43788385d39449c0",
+      "hash": "5f52495592301ef55795d3fd7d281559971aaec202ec4076b16e9c64b6fd715b"
+    },
+    {
+      "id": "8dd93c50-5179-4a13-9b26-a8c03c061acb",
+      "at": "2026-12-10T13:30:15.640Z",
+      "type": "command-start",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "15030ac8-bdac-408d-af38-3feac6da2e8b",
+      "pid": 14373,
+      "program": "npm",
+      "previousHash": "5f52495592301ef55795d3fd7d281559971aaec202ec4076b16e9c64b6fd715b",
+      "hash": "2ca42bb25e600f82465483d213477076406d83a584f5d3b0d27b2bb353472133"
+    },
+    {
+      "id": "ef4b7282-bb8d-49ff-bb1a-ae524e5d36cb",
+      "at": "2026-12-10T13:30:15.973Z",
+      "type": "files",
+      "taskId": "1210-BILL-WORKFLOW",
+      "files": [
+        "tests/integration/billing-workflow-v2-http.test.ts"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "2ca42bb25e600f82465483d213477076406d83a584f5d3b0d27b2bb353472133",
+      "hash": "a4f996a1617e99ccfecf0e45a6917a21ca3f3729fc53b5f19d0ec0dcfc36850b"
+    },
+    {
+      "id": "d8618192-e5e3-4c5e-a052-cd0f3fe4e540",
+      "at": "2026-12-10T13:30:30.397Z",
+      "type": "command-end",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "15030ac8-bdac-408d-af38-3feac6da2e8b",
+      "program": "npm",
+      "durationMs": 14791,
+      "exitCode": 0,
+      "previousHash": "a4f996a1617e99ccfecf0e45a6917a21ca3f3729fc53b5f19d0ec0dcfc36850b",
+      "hash": "4bcb4cd393b22933ebb436df6e490a75833aa5771767c31f6206d3a596f1c8c7"
+    },
+    {
+      "id": "8f81aa24-928c-421d-8eb1-f8a117415e9f",
+      "at": "2026-12-10T13:30:30.733Z",
+      "type": "command-start",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "267643b8-5838-4c89-9bcc-927dfe958897",
+      "pid": 14835,
+      "program": "node",
+      "previousHash": "4bcb4cd393b22933ebb436df6e490a75833aa5771767c31f6206d3a596f1c8c7",
+      "hash": "56ebb2701a6dbb4f44c7ae69190e83d283620a2c2aca20321c949097e425db97"
+    },
+    {
+      "id": "3f8e365b-f688-4433-9fa4-5d06c56a481d",
+      "at": "2026-12-10T13:30:33.391Z",
+      "type": "command-end",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "267643b8-5838-4c89-9bcc-927dfe958897",
+      "program": "node",
+      "durationMs": 2594,
+      "exitCode": 1,
+      "previousHash": "56ebb2701a6dbb4f44c7ae69190e83d283620a2c2aca20321c949097e425db97",
+      "hash": "40a1f19aa39ce206613ccec35e19754e28a6c47d7fa9d611233966dad306bf1d"
+    },
+    {
+      "id": "771fc184-4529-4b29-a58b-22526cccf430",
+      "at": "2026-12-10T13:33:10.164Z",
+      "type": "files",
+      "taskId": "1210-BILL-WORKFLOW",
+      "files": [
+        "scripts/check-1210-billing-admin.mjs",
+        "tests/integration/billing-workflow-v2-http.test.ts"
+      ],
+      "previousHash": "40a1f19aa39ce206613ccec35e19754e28a6c47d7fa9d611233966dad306bf1d",
+      "hash": "a812d2fb2058345279ed800438bdedf9096202d08d0b6c1a8fb4a09f93448e93"
+    },
+    {
+      "id": "ef26278a-a368-4e9c-874d-a44c300dc3f1",
+      "at": "2026-12-10T13:33:10.165Z",
+      "type": "command-start",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "29a5aa6f-676f-49d6-838f-6b23f0079171",
+      "pid": 18137,
+      "program": "node",
+      "previousHash": "a812d2fb2058345279ed800438bdedf9096202d08d0b6c1a8fb4a09f93448e93",
+      "hash": "5b167c00798701ccb8942293aca5bde645374df5793ecf4393220733a929fbf4"
+    },
+    {
+      "id": "bde0b2fa-3ebb-4493-a953-4aa470c10fb3",
+      "at": "2026-12-10T13:33:10.553Z",
+      "type": "files",
+      "taskId": "1210-BILL-WORKFLOW",
+      "files": [
+        "scripts/check-1210-billing-admin.mjs",
+        "tests/integration/billing-workflow-v2-http.test.ts"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "5b167c00798701ccb8942293aca5bde645374df5793ecf4393220733a929fbf4",
+      "hash": "c8045e917dd7dbe2e43247d8d7506b8c8e490246b5533f1da5401065267ce508"
+    },
+    {
+      "id": "a487537f-7159-4871-a246-f6f41eb1a6f1",
+      "at": "2026-12-10T13:33:13.467Z",
+      "type": "files",
+      "taskId": "1210-BILL-WORKFLOW",
+      "files": [
+        "var/1210-validation/billing-payout-desktop.png",
+        "var/1210-validation/billing-payout-mobile.png"
+      ],
+      "previousHash": "c8045e917dd7dbe2e43247d8d7506b8c8e490246b5533f1da5401065267ce508",
+      "hash": "d2480a5b19a40c792a17cb213d432f090238e5d86b6ff7fdbe00b9862276d7c8"
+    },
+    {
+      "id": "496cb2e1-8717-4e64-8fb9-fe4f7d7b7965",
+      "at": "2026-12-10T13:33:13.469Z",
+      "type": "command-end",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "29a5aa6f-676f-49d6-838f-6b23f0079171",
+      "program": "node",
+      "durationMs": 3302,
+      "exitCode": 1,
+      "previousHash": "d2480a5b19a40c792a17cb213d432f090238e5d86b6ff7fdbe00b9862276d7c8",
+      "hash": "346727c7393d57c1203ff967c1952763b283b5c60b137f103e70875181bf8b9d"
+    },
+    {
+      "id": "37ae120d-2cc3-49ca-b23c-c28162e0e3cc",
+      "at": "2026-12-10T13:35:27.228Z",
+      "type": "files",
+      "taskId": "1210-BILL-WORKFLOW",
+      "files": [
+        "apps/admin/src/components/BillingInbox.tsx",
+        "apps/admin/src/styles.css"
+      ],
+      "previousHash": "346727c7393d57c1203ff967c1952763b283b5c60b137f103e70875181bf8b9d",
+      "hash": "9790dce166d69a7d984626ed8b75d8f41089d4ae0e2529551812ef7e155e2044"
+    },
+    {
+      "id": "17c0c844-c639-4df4-9a59-bd2353159c73",
+      "at": "2026-12-10T13:35:27.229Z",
+      "type": "command-start",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "81dcb7dd-0ea7-438b-919a-2f334494a877",
+      "pid": 21459,
+      "program": "node",
+      "previousHash": "9790dce166d69a7d984626ed8b75d8f41089d4ae0e2529551812ef7e155e2044",
+      "hash": "c6611858546bf04e54457b19c991499223da4e1d43b6347f4570c0e2629f2394"
+    },
+    {
+      "id": "52080efe-d3ff-4793-afcd-fe491a87496b",
+      "at": "2026-12-10T13:35:27.552Z",
+      "type": "files",
+      "taskId": "1210-BILL-WORKFLOW",
+      "files": [
+        "apps/admin/src/components/BillingInbox.tsx",
+        "apps/admin/src/styles.css"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "c6611858546bf04e54457b19c991499223da4e1d43b6347f4570c0e2629f2394",
+      "hash": "53d18f95365e3d1ba8789043a90df155640608f5e4fe69d8805331a1aa6e2ec2"
+    },
+    {
+      "id": "78dda75c-41b8-46b7-9064-e188709b2b75",
+      "at": "2026-12-10T13:35:34.305Z",
+      "type": "files",
+      "taskId": "1210-BILL-WORKFLOW",
+      "files": [
+        "var/1210-validation/billing-payout-desktop.png",
+        "var/1210-validation/billing-payout-mobile.png"
+      ],
+      "previousHash": "53d18f95365e3d1ba8789043a90df155640608f5e4fe69d8805331a1aa6e2ec2",
+      "hash": "191b6cf6b0f3dabb7bdc95a3fe2578531ebb5656601120b28c212986d6cc475d"
+    },
+    {
+      "id": "afaaa15e-95b3-4db2-821f-56c44d10b7cc",
+      "at": "2026-12-10T13:35:59.852Z",
+      "type": "command-end",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "81dcb7dd-0ea7-438b-919a-2f334494a877",
+      "program": "node",
+      "durationMs": 32331,
+      "exitCode": 1,
+      "previousHash": "191b6cf6b0f3dabb7bdc95a3fe2578531ebb5656601120b28c212986d6cc475d",
+      "hash": "a300ec1dd903c0609eb7cc566f08eb81b847a1dac365ce1731ab3644f07ab1ba"
+    },
+    {
+      "id": "43be47fb-bb8e-4896-a708-a1e0413a2468",
+      "at": "2026-12-10T13:36:45.742Z",
+      "type": "command-start",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "7f4dcd75-3f81-42ab-8982-5ed6e5602287",
+      "pid": 24862,
+      "program": "npm",
+      "previousHash": "a300ec1dd903c0609eb7cc566f08eb81b847a1dac365ce1731ab3644f07ab1ba",
+      "hash": "b88e535043a122b559a28fb3d081829dc3e56deded504512c85fbd12a0cefb37"
+    },
+    {
+      "id": "dd7f53c8-efa5-4659-b0f2-9604764ded35",
+      "at": "2026-12-10T13:36:52.288Z",
+      "type": "command-end",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "7f4dcd75-3f81-42ab-8982-5ed6e5602287",
+      "program": "npm",
+      "durationMs": 6542,
+      "exitCode": 0,
+      "previousHash": "b88e535043a122b559a28fb3d081829dc3e56deded504512c85fbd12a0cefb37",
+      "hash": "44b1a06f46b0b98f38958a2025fe04f890097bc5d6adfd16e235bed0268d6f8e"
+    },
+    {
+      "id": "23386acb-ca57-4583-9cdd-9df6352470dc",
+      "at": "2026-12-10T13:36:52.466Z",
+      "type": "command-start",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "82fd6f8b-64b7-4550-bd0a-4f90c977a6c7",
+      "pid": 25198,
+      "program": "node",
+      "previousHash": "44b1a06f46b0b98f38958a2025fe04f890097bc5d6adfd16e235bed0268d6f8e",
+      "hash": "544ff7ab89c4297c2af0130d2053307617f4d2d923d0a7f1085d4569172a07e0"
+    },
+    {
+      "id": "5e429155-f9bc-4fbb-8d72-fa93d931b4d0",
+      "at": "2026-12-10T13:37:03.799Z",
+      "type": "command-end",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "82fd6f8b-64b7-4550-bd0a-4f90c977a6c7",
+      "program": "node",
+      "durationMs": 11336,
+      "exitCode": 0,
+      "previousHash": "544ff7ab89c4297c2af0130d2053307617f4d2d923d0a7f1085d4569172a07e0",
+      "hash": "a7a10acd9543458e3c04889bbf046629dd3ef56885cf369fe7d57ed7fcb32ea3"
+    },
+    {
+      "id": "318695ed-ffb6-4878-ac66-ecc0475c886d",
+      "at": "2026-12-10T13:38:14.928Z",
+      "type": "files",
+      "taskId": "1210-BILL-WORKFLOW",
+      "files": [
+        "scripts/check-1210-billing-admin.mjs"
+      ],
+      "previousHash": "a7a10acd9543458e3c04889bbf046629dd3ef56885cf369fe7d57ed7fcb32ea3",
+      "hash": "ae02b457d751b112a20c8b246644facce6b49625abc6f123d04e8f996b4d3328"
+    },
+    {
+      "id": "d2336277-d243-46e4-a281-898e2d73de40",
+      "at": "2026-12-10T13:38:14.929Z",
+      "type": "command-start",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "4c26e598-de73-44ec-9f52-a5586515d145",
+      "pid": 28088,
+      "program": "node",
+      "previousHash": "ae02b457d751b112a20c8b246644facce6b49625abc6f123d04e8f996b4d3328",
+      "hash": "546ccbe1c65179de70abc2c1acdf533b5d4d55ebfc141720c9f1ced718a29a53"
+    },
+    {
+      "id": "707ae94d-cc52-466e-becb-bad860aadaf9",
+      "at": "2026-12-10T13:38:15.467Z",
+      "type": "files",
+      "taskId": "1210-BILL-WORKFLOW",
+      "files": [
+        "scripts/check-1210-billing-admin.mjs"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "546ccbe1c65179de70abc2c1acdf533b5d4d55ebfc141720c9f1ced718a29a53",
+      "hash": "f45b325e081163915011dfd9ed6dfd12f629e47b404f5ced31f6d64e334027f0"
+    },
+    {
+      "id": "7ca473ed-7fa1-436f-b3d0-d95336ff4d98",
+      "at": "2026-12-10T13:38:19.297Z",
+      "type": "files",
+      "taskId": "1210-BILL-WORKFLOW",
+      "files": [
+        "var/1210-validation/billing-payout-desktop.png",
+        "var/1210-validation/billing-payout-mobile.png"
+      ],
+      "previousHash": "f45b325e081163915011dfd9ed6dfd12f629e47b404f5ced31f6d64e334027f0",
+      "hash": "2ad63cfc98e9c6fc6a5ebb55c0741712835de1632c75605dce22ffd8942da793"
+    },
+    {
+      "id": "fcb537bd-599d-4e47-9cbf-639eb38f9bac",
+      "at": "2026-12-10T13:38:22.044Z",
+      "type": "files",
+      "taskId": "1210-BILL-WORKFLOW",
+      "files": [
+        "var/1210-validation/payout-error.png"
+      ],
+      "previousHash": "2ad63cfc98e9c6fc6a5ebb55c0741712835de1632c75605dce22ffd8942da793",
+      "hash": "d13f618a673e22867cd08e394b28b1d06e295b1930db51e030c5a9ae8985920c"
+    },
+    {
+      "id": "fb1ec704-fb39-4dc7-8bb7-7e60858b9cca",
+      "at": "2026-12-10T13:38:22.044Z",
+      "type": "command-end",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "4c26e598-de73-44ec-9f52-a5586515d145",
+      "program": "node",
+      "durationMs": 7121,
+      "exitCode": 1,
+      "previousHash": "d13f618a673e22867cd08e394b28b1d06e295b1930db51e030c5a9ae8985920c",
+      "hash": "b0396bc6e51917edb5e037dab97ab5f8196c60deb8fccccaa42534d852007572"
+    },
+    {
+      "id": "c333a7d0-08ad-494b-81f3-a53d1552c326",
+      "at": "2026-12-10T13:39:14.840Z",
+      "type": "files",
+      "taskId": "1210-BILL-WORKFLOW",
+      "files": [
+        "scripts/check-1210-billing-admin.mjs"
+      ],
+      "previousHash": "b0396bc6e51917edb5e037dab97ab5f8196c60deb8fccccaa42534d852007572",
+      "hash": "83dee014bb61b06b157b5576cba4767000c65426affb6507bfea08dfff983aa5"
+    },
+    {
+      "id": "6633e975-1b99-4580-bee4-3d73b7ff200e",
+      "at": "2026-12-10T13:39:14.841Z",
+      "type": "command-start",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "5050ed45-8f94-410d-9def-65ac38888e2d",
+      "pid": 30546,
+      "program": "node",
+      "previousHash": "83dee014bb61b06b157b5576cba4767000c65426affb6507bfea08dfff983aa5",
+      "hash": "a2c2019eec791811de88e010e02d06d44fcfd0764c24048242260e0d56242a9c"
+    },
+    {
+      "id": "97b46509-642f-4b88-87d2-c48dc0bbb41a",
+      "at": "2026-12-10T13:39:15.369Z",
+      "type": "files",
+      "taskId": "1210-BILL-WORKFLOW",
+      "files": [
+        "scripts/check-1210-billing-admin.mjs"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "a2c2019eec791811de88e010e02d06d44fcfd0764c24048242260e0d56242a9c",
+      "hash": "fa3103a00185e1708274aa4831e3b5fb1cf4c45549a6773f4b9ce596a534d987"
+    },
+    {
+      "id": "2391ec91-0cc0-4ff2-8a5c-c84be75b9e23",
+      "at": "2026-12-10T13:39:19.295Z",
+      "type": "files",
+      "taskId": "1210-BILL-WORKFLOW",
+      "files": [
+        "var/1210-validation/billing-payout-desktop.png",
+        "var/1210-validation/billing-payout-mobile.png",
+        "var/1210-validation/billing-store.png",
+        "var/1210-validation/billing-supplier.png"
+      ],
+      "previousHash": "fa3103a00185e1708274aa4831e3b5fb1cf4c45549a6773f4b9ce596a534d987",
+      "hash": "67c9a3107febc702318e1d8ef745fbdd34fb7d97980a25f9d20f7bb9f632e2a0"
+    },
+    {
+      "id": "8f638c9c-5013-4419-9ab1-f39362cda5d3",
+      "at": "2026-12-10T13:39:19.448Z",
+      "type": "command-end",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "5050ed45-8f94-410d-9def-65ac38888e2d",
+      "program": "node",
+      "durationMs": 4605,
+      "exitCode": 0,
+      "previousHash": "67c9a3107febc702318e1d8ef745fbdd34fb7d97980a25f9d20f7bb9f632e2a0",
+      "hash": "aac53f8b5796394795aaf3febfcbe1f0603239f717b6e432f850a6eb370001b5"
+    },
+    {
+      "id": "7b8d4f38-2317-4dc7-9021-817e5033ef88",
+      "at": "2026-12-10T13:40:25.128Z",
+      "type": "command-start",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "5dff90dc-f0a6-46f2-ac31-db9d5c883a18",
+      "pid": 34164,
+      "program": "node",
+      "previousHash": "aac53f8b5796394795aaf3febfcbe1f0603239f717b6e432f850a6eb370001b5",
+      "hash": "e7e077685fd27d4dbef8a03de5400a0c999d4bcf9c795b449b8ccc88eaea6f81"
+    },
+    {
+      "id": "f19c914f-7ae2-4389-970e-b26446c5e8cc",
+      "at": "2026-12-10T13:40:33.362Z",
+      "type": "command-end",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "5dff90dc-f0a6-46f2-ac31-db9d5c883a18",
+      "program": "node",
+      "durationMs": 8214,
+      "exitCode": 0,
+      "previousHash": "e7e077685fd27d4dbef8a03de5400a0c999d4bcf9c795b449b8ccc88eaea6f81",
+      "hash": "b421ac530846bac5bfffe96e7d8a112c9fda5ef2f23d0504921384db20a1323b"
+    },
+    {
+      "id": "577ef112-2e5e-4b7a-a588-f4a133ea9155",
+      "at": "2026-12-10T13:42:01.056Z",
+      "type": "files",
+      "taskId": "1210-BILL-WORKFLOW",
+      "files": [
+        "tests/integration/billing-workflow-v2.test.ts",
+        "tests/integration/periodic-statements.test.ts"
+      ],
+      "previousHash": "b421ac530846bac5bfffe96e7d8a112c9fda5ef2f23d0504921384db20a1323b",
+      "hash": "750c85e8cdbbea100a5845bf88878f5fc0073be6ec20606bbda36d9ad1b51a13"
+    },
+    {
+      "id": "15bce915-5b02-423e-ae1d-ac4124057248",
+      "at": "2026-12-10T13:42:01.057Z",
+      "type": "command-start",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "abc3a2ed-ebf5-46ce-be45-cf150788ea0e",
+      "pid": 37375,
+      "program": "npm",
+      "previousHash": "750c85e8cdbbea100a5845bf88878f5fc0073be6ec20606bbda36d9ad1b51a13",
+      "hash": "5f78a6e3fd4248d1bdbdb9231fd8c7db0b72776ff0343982ba67aded72dff1ab"
+    },
+    {
+      "id": "62115228-9757-428d-b35e-439e2e3a4e6f",
+      "at": "2026-12-10T13:42:01.517Z",
+      "type": "files",
+      "taskId": "1210-BILL-WORKFLOW",
+      "files": [
+        "tests/integration/billing-workflow-v2.test.ts",
+        "tests/integration/periodic-statements.test.ts"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "5f78a6e3fd4248d1bdbdb9231fd8c7db0b72776ff0343982ba67aded72dff1ab",
+      "hash": "691a7b9a9d376170e6de8d08632aed43e1b5069d35a26caf7c7352a2200cc3bb"
+    },
+    {
+      "id": "e7494922-669a-4fbc-a7c7-a11b22556f89",
+      "at": "2026-12-10T13:42:09.479Z",
+      "type": "command-end",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "abc3a2ed-ebf5-46ce-be45-cf150788ea0e",
+      "program": "npm",
+      "durationMs": 8421,
+      "exitCode": 0,
+      "previousHash": "691a7b9a9d376170e6de8d08632aed43e1b5069d35a26caf7c7352a2200cc3bb",
+      "hash": "11d82d56ab57a4457e7b307bbf7c6adfb5e893d273d2adaed6e6f87808487582"
+    },
+    {
+      "id": "9fc23af6-f0e6-442f-b604-654f518025e0",
+      "at": "2026-12-10T13:42:09.692Z",
+      "type": "command-start",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "1ccfa0e8-33d4-4124-af01-c98474a781c6",
+      "pid": 37956,
+      "program": "node",
+      "previousHash": "11d82d56ab57a4457e7b307bbf7c6adfb5e893d273d2adaed6e6f87808487582",
+      "hash": "ef6483a75080859cd9f632435810324919ed906ea1c2e2f062852120ef1986f8"
+    },
+    {
+      "id": "a8762584-e460-4036-b4fc-f20f7e76904d",
+      "at": "2026-12-10T13:42:11.370Z",
+      "type": "command-end",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "1ccfa0e8-33d4-4124-af01-c98474a781c6",
+      "program": "node",
+      "durationMs": 1676,
+      "exitCode": 1,
+      "previousHash": "ef6483a75080859cd9f632435810324919ed906ea1c2e2f062852120ef1986f8",
+      "hash": "e4f73b3092b7b91b52e65e1f3f49bff71bbf49c9375879a845498d6ce9516917"
+    },
+    {
+      "id": "0fcf6227-295b-4f3d-ba96-23e074ba3d7c",
+      "at": "2026-12-10T13:43:03.110Z",
+      "type": "files",
+      "taskId": "1210-BILL-WORKFLOW",
+      "files": [
+        "tests/integration/billing-workflow-v2.test.ts"
+      ],
+      "previousHash": "e4f73b3092b7b91b52e65e1f3f49bff71bbf49c9375879a845498d6ce9516917",
+      "hash": "d7207fe960e18ba5e1d787a50aa7a1a3218e8e57e8c647e5b7ec7c3984c5f862"
+    },
+    {
+      "id": "b2099b91-7ce1-41ad-aff3-20598617e412",
+      "at": "2026-12-10T13:43:03.112Z",
+      "type": "command-start",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "d3dff861-6a3f-4d50-a42a-22c97091ef10",
+      "pid": 40082,
+      "program": "npm",
+      "previousHash": "d7207fe960e18ba5e1d787a50aa7a1a3218e8e57e8c647e5b7ec7c3984c5f862",
+      "hash": "b51e598d8a888f2d5d615373cb50779eae2be72341bc7684fc9be1a6b6c086f7"
+    },
+    {
+      "id": "3071994b-c30e-4f01-b9a8-f1dc90c608b6",
+      "at": "2026-12-10T13:43:03.590Z",
+      "type": "files",
+      "taskId": "1210-BILL-WORKFLOW",
+      "files": [
+        "tests/integration/billing-workflow-v2.test.ts"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "b51e598d8a888f2d5d615373cb50779eae2be72341bc7684fc9be1a6b6c086f7",
+      "hash": "ff1caf4957b8a1d593200ad7b7a26fd7a7c7476c56c8abdc678309acfe1c0307"
+    },
+    {
+      "id": "53bb9848-7767-490c-9ca1-d8c21f923402",
+      "at": "2026-12-10T13:43:11.218Z",
+      "type": "command-end",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "d3dff861-6a3f-4d50-a42a-22c97091ef10",
+      "program": "npm",
+      "durationMs": 8110,
+      "exitCode": 0,
+      "previousHash": "ff1caf4957b8a1d593200ad7b7a26fd7a7c7476c56c8abdc678309acfe1c0307",
+      "hash": "4097cf4d5be2612e23d796aa8c14cd8b873ccd89fa4ac07ac25fa5a26cb4a331"
+    },
+    {
+      "id": "b30b6954-6148-4bd4-a662-1abca6f68749",
+      "at": "2026-12-10T13:43:11.424Z",
+      "type": "command-start",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "fbcf73a8-4095-47cc-a9e1-23df996a5eaa",
+      "pid": 40446,
+      "program": "node",
+      "previousHash": "4097cf4d5be2612e23d796aa8c14cd8b873ccd89fa4ac07ac25fa5a26cb4a331",
+      "hash": "c217f231df954d1c126ae4814f0fa5f32b8c588c9d5fcd2bf8f40f22cfde7c92"
+    },
+    {
+      "id": "07089853-6796-4d66-b4e0-eeb501b3a386",
+      "at": "2026-12-10T13:43:12.949Z",
+      "type": "command-end",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "fbcf73a8-4095-47cc-a9e1-23df996a5eaa",
+      "program": "node",
+      "durationMs": 1534,
+      "exitCode": 0,
+      "previousHash": "c217f231df954d1c126ae4814f0fa5f32b8c588c9d5fcd2bf8f40f22cfde7c92",
+      "hash": "fdc9bed24abf898ee869a12b547f3d0d1f9aa2d999f914c0bbf8fbe0eeb7204e"
+    },
+    {
+      "id": "8bad930e-b971-4999-acdb-524b85848cc8",
+      "at": "2026-12-10T13:43:46.579Z",
+      "type": "files",
+      "taskId": "1210-BILL-WORKFLOW",
+      "files": [
+        "tests/integration/billing-workflow-v2.test.ts"
+      ],
+      "previousHash": "fdc9bed24abf898ee869a12b547f3d0d1f9aa2d999f914c0bbf8fbe0eeb7204e",
+      "hash": "d7a5ec6328ade39eae52cae09b63b28351943c83b1585cbd5432896c2ce356aa"
+    },
+    {
+      "id": "51fabaa8-d165-4e1e-bba3-af557d36eccb",
+      "at": "2026-12-10T13:43:46.581Z",
+      "type": "command-start",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "60228811-b155-4395-a3c0-00d9b41b7765",
+      "pid": 41632,
+      "program": "npm",
+      "previousHash": "d7a5ec6328ade39eae52cae09b63b28351943c83b1585cbd5432896c2ce356aa",
+      "hash": "fabab4647fcd3ab633c5dffe98edb1e7e801ee23a871cc997616f800832cda20"
+    },
+    {
+      "id": "358f374d-a4e3-4668-a051-1a5744e02ff7",
+      "at": "2026-12-10T13:43:47.024Z",
+      "type": "files",
+      "taskId": "1210-BILL-WORKFLOW",
+      "files": [
+        "tests/integration/billing-workflow-v2.test.ts"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "fabab4647fcd3ab633c5dffe98edb1e7e801ee23a871cc997616f800832cda20",
+      "hash": "b1375c4575e072d8c311f00478c21e4d0b2eba471c7ea9db32b54e0fa57029b1"
+    },
+    {
+      "id": "0fa6dc6a-0ae4-4fa4-9341-f9e7f459b047",
+      "at": "2026-12-10T13:43:54.591Z",
+      "type": "command-end",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "60228811-b155-4395-a3c0-00d9b41b7765",
+      "program": "npm",
+      "durationMs": 8012,
+      "exitCode": 2,
+      "previousHash": "b1375c4575e072d8c311f00478c21e4d0b2eba471c7ea9db32b54e0fa57029b1",
+      "hash": "69e0011cc07d62a32e09a980f52c447159a4aa8c2e19c595528b458984a123d3"
+    },
+    {
+      "id": "f264a9d6-9c6c-4f6b-a30b-d0ac7d90918d",
+      "at": "2026-12-10T13:43:54.790Z",
+      "type": "command-start",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "9a2ec55a-04aa-4bf0-82d7-67bccc61c25d",
+      "pid": 41937,
+      "program": "node",
+      "previousHash": "69e0011cc07d62a32e09a980f52c447159a4aa8c2e19c595528b458984a123d3",
+      "hash": "b57a706964629ecaf5d3edbc369c8990a1bfdccaa97a671c0b9d5ed3095d0d2c"
+    },
+    {
+      "id": "c936bf3f-0696-4ebd-9ba9-bed7308987eb",
+      "at": "2026-12-10T13:43:56.009Z",
+      "type": "command-end",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "9a2ec55a-04aa-4bf0-82d7-67bccc61c25d",
+      "program": "node",
+      "durationMs": 1217,
+      "exitCode": 0,
+      "previousHash": "b57a706964629ecaf5d3edbc369c8990a1bfdccaa97a671c0b9d5ed3095d0d2c",
+      "hash": "9a58690c798b9326f47149d044f654a47f2bb341d197752749adc8c7ae240c20"
+    },
+    {
+      "id": "4e1fd98b-1b97-46b2-8de9-e971103e40f7",
+      "at": "2026-12-10T13:46:41.398Z",
+      "type": "files",
+      "taskId": "1210-BILL-WORKFLOW",
+      "files": [
+        "docs/2026-11-27-changelog.md",
+        "docs/planning/2026-12-10-billing-review-and-implementation-plan.md",
+        "package.json",
+        "var/1210-validation/payout-error.png"
+      ],
+      "previousHash": "9a58690c798b9326f47149d044f654a47f2bb341d197752749adc8c7ae240c20",
+      "hash": "8fe8dbfa561a56c973ca4b164c0e51b09432948883cd7d2ba1f92a696019fc23"
+    },
+    {
+      "id": "acc978ad-1ac1-4b50-8751-9240d7ad15a5",
+      "at": "2026-12-10T13:46:41.399Z",
+      "type": "files",
+      "taskId": "1210-BILL-WORKFLOW",
+      "files": [
+        "docs/2026-11-27-changelog.md",
+        "docs/planning/2026-12-10-billing-review-and-implementation-plan.md",
+        "package.json"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "8fe8dbfa561a56c973ca4b164c0e51b09432948883cd7d2ba1f92a696019fc23",
+      "hash": "5cf78d490939223fb834f6c8a0b8f3c849ee21ab9dd4d9a85380c0f6c4847316"
+    },
+    {
+      "id": "7fdecc44-d99b-43b2-bf93-752d2ec2c032",
+      "at": "2026-12-10T13:47:30.886Z",
+      "type": "command-start",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "b97948f0-dd49-468c-a70e-a53edf1dac88",
+      "pid": 48777,
+      "program": "npm",
+      "previousHash": "5cf78d490939223fb834f6c8a0b8f3c849ee21ab9dd4d9a85380c0f6c4847316",
+      "hash": "06886def497dfa3f84450f79c2ace0f0a64513c6085ae583d0f13835eb6023b6"
+    },
+    {
+      "id": "d2a94383-72cd-4125-88df-7996e431ba54",
+      "at": "2026-12-10T13:47:30.963Z",
+      "type": "command-start",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "511195e5-fe3a-4cc2-931b-64d598be4479",
+      "pid": 48826,
+      "program": "npm",
+      "previousHash": "06886def497dfa3f84450f79c2ace0f0a64513c6085ae583d0f13835eb6023b6",
+      "hash": "e12f5d1b6a280251191dcab59f2d2214cc849515e84a968b4b4c089bbee8244d"
+    },
+    {
+      "id": "1601bc33-0246-473b-b240-f0a47f5eb67a",
+      "at": "2026-12-10T13:47:31.074Z",
+      "type": "command-start",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "0f7a39b9-713d-4bfd-a206-62fe5d6c8cd5",
+      "pid": 48799,
+      "program": "npm",
+      "previousHash": "e12f5d1b6a280251191dcab59f2d2214cc849515e84a968b4b4c089bbee8244d",
+      "hash": "b5f62c5ef26deccaa188a87fe98c4398210c2771bc0574ac132d76e4d073e27a"
+    },
+    {
+      "id": "b9797f2e-c650-419e-b1b0-dcb632a8a3d1",
+      "at": "2026-12-10T13:47:31.270Z",
+      "type": "command-end",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "b97948f0-dd49-468c-a70e-a53edf1dac88",
+      "program": "npm",
+      "durationMs": 369,
+      "exitCode": 0,
+      "previousHash": "b5f62c5ef26deccaa188a87fe98c4398210c2771bc0574ac132d76e4d073e27a",
+      "hash": "1275f0ddff12259d769c1ea7888c85d5d913d830a4e2c07be05020dc93d52b91"
+    },
+    {
+      "id": "2ec6a06c-0e3b-4c49-a8a6-973d757f030a",
+      "at": "2026-12-10T13:47:31.367Z",
+      "type": "command-start",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "30230e73-5320-4a35-a39d-55ca48555dbe",
+      "pid": 48817,
+      "program": "npm",
+      "previousHash": "1275f0ddff12259d769c1ea7888c85d5d913d830a4e2c07be05020dc93d52b91",
+      "hash": "43cc16fb10b8d35458524e0fdef3167111dfa7a538e765aa90afca5335bda7f1"
+    },
+    {
+      "id": "97455d70-c356-422b-b689-a6e7e2d9850c",
+      "at": "2026-12-10T13:47:34.263Z",
+      "type": "command-end",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "30230e73-5320-4a35-a39d-55ca48555dbe",
+      "program": "npm",
+      "durationMs": 3440,
+      "exitCode": 0,
+      "previousHash": "43cc16fb10b8d35458524e0fdef3167111dfa7a538e765aa90afca5335bda7f1",
+      "hash": "78987c6883daf019ba7b7247288c387ae9f28f2d78c201da264e2ba166a1dab8"
+    },
+    {
+      "id": "56914cd6-7692-4ca3-9322-0e5135dd66ac",
+      "at": "2026-12-10T13:47:35.973Z",
+      "type": "command-end",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "511195e5-fe3a-4cc2-931b-64d598be4479",
+      "program": "npm",
+      "durationMs": 5179,
+      "exitCode": 0,
+      "previousHash": "78987c6883daf019ba7b7247288c387ae9f28f2d78c201da264e2ba166a1dab8",
+      "hash": "8c911c76158f068ec29002b53d468931bc52fafc33586c64dba66626cca6cf78"
+    },
+    {
+      "id": "48fe679d-abe9-48bd-abb0-b0a218154844",
+      "at": "2026-12-10T13:47:37.820Z",
+      "type": "command-end",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "0f7a39b9-713d-4bfd-a206-62fe5d6c8cd5",
+      "program": "npm",
+      "durationMs": 7031,
+      "exitCode": 0,
+      "previousHash": "8c911c76158f068ec29002b53d468931bc52fafc33586c64dba66626cca6cf78",
+      "hash": "48f17f8e0f0f2df29ffe75712bb9ef05b4b1bfd25f6b41953528a85f1c556ea6"
+    },
+    {
+      "id": "205d7b9b-8d70-4cb2-b858-088c816d3477",
+      "at": "2026-12-10T13:48:56.364Z",
+      "type": "files",
+      "taskId": "1210-BILL-WORKFLOW",
+      "files": [
+        "apps/api/src/periodic-statements/billing-actions.ts",
+        "tests/integration/billing-workflow-v2.test.ts"
+      ],
+      "previousHash": "48f17f8e0f0f2df29ffe75712bb9ef05b4b1bfd25f6b41953528a85f1c556ea6",
+      "hash": "2c1da7c209554a91291b05442df4c2ed9d3759539cab556f0fd33d5fb60fa96e"
+    },
+    {
+      "id": "30758322-e7a4-4ca3-8d90-d497f49fd869",
+      "at": "2026-12-10T13:48:56.365Z",
+      "type": "command-start",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "a7a118a6-ed9e-4c73-908f-428eef2dc1a0",
+      "pid": 52664,
+      "program": "npm",
+      "previousHash": "2c1da7c209554a91291b05442df4c2ed9d3759539cab556f0fd33d5fb60fa96e",
+      "hash": "f7067f3d65fd763334eb80138ed16ed27048ac4728e232bc94cafa1af1820a78"
+    },
+    {
+      "id": "f9fbd363-f9af-4d80-b1c1-c22637e96cb8",
+      "at": "2026-12-10T13:48:56.817Z",
+      "type": "files",
+      "taskId": "1210-BILL-WORKFLOW",
+      "files": [
+        "apps/api/src/periodic-statements/billing-actions.ts",
+        "tests/integration/billing-workflow-v2.test.ts"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "f7067f3d65fd763334eb80138ed16ed27048ac4728e232bc94cafa1af1820a78",
+      "hash": "fa6da55d9e11afee65a49b0e8c3fb2e7e4463faf97ebb41a1bc5b19b8debabf3"
+    },
+    {
+      "id": "a7e688d9-88c9-43cb-94fc-37d6c32e3988",
+      "at": "2026-12-10T13:49:03.923Z",
+      "type": "command-end",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "a7a118a6-ed9e-4c73-908f-428eef2dc1a0",
+      "program": "npm",
+      "durationMs": 7562,
+      "exitCode": 2,
+      "previousHash": "fa6da55d9e11afee65a49b0e8c3fb2e7e4463faf97ebb41a1bc5b19b8debabf3",
+      "hash": "ea9fa6476a79a874084919c66aa19206f0e68f633bd99a0abea2ba5804e95587"
+    },
+    {
+      "id": "46185e36-1622-4330-a668-b8d658583691",
+      "at": "2026-12-10T13:49:04.113Z",
+      "type": "command-start",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "9f9f5b91-a48d-4130-ae29-248391b379d1",
+      "pid": 52973,
+      "program": "node",
+      "previousHash": "ea9fa6476a79a874084919c66aa19206f0e68f633bd99a0abea2ba5804e95587",
+      "hash": "f14f9ce6183e551d5af87b08cab84f0110886700498e5ceb3dc6b4479218f51d"
+    },
+    {
+      "id": "15907d01-ad60-4b52-95af-a9e9fc263537",
+      "at": "2026-12-10T13:49:05.110Z",
+      "type": "command-end",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "9f9f5b91-a48d-4130-ae29-248391b379d1",
+      "program": "node",
+      "durationMs": 998,
+      "exitCode": 0,
+      "previousHash": "f14f9ce6183e551d5af87b08cab84f0110886700498e5ceb3dc6b4479218f51d",
+      "hash": "c5ea06541306e286cd65d5854df85f9838a21c1eded8cc277c6b7eac6e0bd08c"
+    },
+    {
+      "id": "1b55cc09-2ae4-442e-8792-9f33d2fc110c",
+      "at": "2026-12-10T13:51:04.957Z",
+      "type": "files",
+      "taskId": "1210-BILL-WORKFLOW",
+      "files": [
+        "apps/admin/src/pages/SettlementLedgers.tsx",
+        "apps/miniprogram/pages/settlement-ledgers/index.wxml",
+        "docs/planning/2026-12-10-billing-review-and-implementation-plan.md"
+      ],
+      "previousHash": "c5ea06541306e286cd65d5854df85f9838a21c1eded8cc277c6b7eac6e0bd08c",
+      "hash": "127c8e21f08665966af7a51bef0c7e49e3b6e18573e072d4da9526852639e2da"
+    },
+    {
+      "id": "26d5e67e-3ac9-43f3-aefc-08c03314fa35",
+      "at": "2026-12-10T13:51:04.958Z",
+      "type": "command-start",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "e1b47bf0-8b24-44b3-9652-45b2d24f2690",
+      "pid": 58834,
+      "program": "npm",
+      "previousHash": "127c8e21f08665966af7a51bef0c7e49e3b6e18573e072d4da9526852639e2da",
+      "hash": "39d2a9d9b5db57a2fd36ca1319e95f88e6f7589ebd5cb38fdb926a436a631667"
+    },
+    {
+      "id": "548b50c6-f5d7-4bd9-9af5-b158a8c00637",
+      "at": "2026-12-10T13:51:05.443Z",
+      "type": "files",
+      "taskId": "1210-BILL-WORKFLOW",
+      "files": [
+        "apps/admin/src/pages/SettlementLedgers.tsx",
+        "apps/miniprogram/pages/settlement-ledgers/index.wxml",
+        "docs/planning/2026-12-10-billing-review-and-implementation-plan.md"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "39d2a9d9b5db57a2fd36ca1319e95f88e6f7589ebd5cb38fdb926a436a631667",
+      "hash": "2f08e3f77451ad099b2d09af502e1b93153aa3c58ab3709775d506347bb1da8d"
+    },
+    {
+      "id": "7b7b4dfa-3fff-4ec9-a09c-a52c9f5710a2",
+      "at": "2026-12-10T13:51:09.043Z",
+      "type": "command-end",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "e1b47bf0-8b24-44b3-9652-45b2d24f2690",
+      "program": "npm",
+      "durationMs": 4075,
+      "exitCode": 0,
+      "previousHash": "2f08e3f77451ad099b2d09af502e1b93153aa3c58ab3709775d506347bb1da8d",
+      "hash": "a2f88ce7dae420a40bba02e669155b81ca53bbb90a6c5b3117a1fce2e8262c02"
+    },
+    {
+      "id": "82e403b3-95c8-481c-aded-0acaf0b17648",
+      "at": "2026-12-10T13:51:09.283Z",
+      "type": "command-start",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "a5611dcb-47df-4e75-b539-caac1a24b8ef",
+      "pid": 59091,
+      "program": "npm",
+      "previousHash": "a2f88ce7dae420a40bba02e669155b81ca53bbb90a6c5b3117a1fce2e8262c02",
+      "hash": "113aca7fa3cce5eec1b401196765f477bd205545713013369ec4b7dc5b67aa76"
+    },
+    {
+      "id": "1f040f31-e806-44d5-b022-70177ec8a26c",
+      "at": "2026-12-10T13:51:09.583Z",
+      "type": "command-end",
+      "taskId": "1210-BILL-WORKFLOW",
+      "runId": "a5611dcb-47df-4e75-b539-caac1a24b8ef",
+      "program": "npm",
+      "durationMs": 305,
+      "exitCode": 0,
+      "previousHash": "113aca7fa3cce5eec1b401196765f477bd205545713013369ec4b7dc5b67aa76",
+      "hash": "c5b91caa05194c4c241353865761c5705c1f7c3c654ece7d7a881f4fab49881e"
+    },
+    {
+      "id": "a43c6028-c313-4a23-8760-9ecb568ef0f4",
+      "at": "2026-12-10T13:51:32.137Z",
+      "type": "stop",
+      "taskId": "1210-BILL-WORKFLOW",
+      "previousHash": "c5b91caa05194c4c241353865761c5705c1f7c3c654ece7d7a881f4fab49881e",
+      "hash": "b3b0c716d327c559e7ef0b0e6068b608af558cb503fd770d070e8f3e46d66d49"
+    },
+    {
+      "id": "790028a7-a261-4c75-a088-7107e47a9665",
+      "at": "2026-12-11T00:21:45.791Z",
+      "type": "start",
+      "taskId": "RELEASE-1211",
+      "title": "1210功能部署推送与小程序上传",
+      "scheme": "提交已验收改动，预编译镜像，停写备份异机校验，增量迁移与只读验收，上传语义版本",
+      "previousHash": "b3b0c716d327c559e7ef0b0e6068b608af558cb503fd770d070e8f3e46d66d49",
+      "hash": "8d283b3df30c3d9ab3de12e655bc987efa1fa55e17612d27c32f3dab9619ba82"
+    },
+    {
+      "id": "ac9a8881-0bdf-4cd7-a006-aab1f996aa7c",
+      "at": "2026-12-11T00:21:45.965Z",
+      "type": "command-start",
+      "taskId": "RELEASE-1211",
+      "runId": "58f77c10-48fa-4c00-8606-9e935588c6fc",
+      "pid": 7414,
+      "program": "npm",
+      "previousHash": "8d283b3df30c3d9ab3de12e655bc987efa1fa55e17612d27c32f3dab9619ba82",
+      "hash": "0a8909827ee48b22b38aa755d93bd46dfcec4a520f58cb147f8a727600fa97bc"
+    },
+    {
+      "id": "262bd823-d97f-4ea7-871a-27af2f07d00d",
+      "at": "2026-12-11T00:21:52.115Z",
+      "type": "command-end",
+      "taskId": "RELEASE-1211",
+      "runId": "58f77c10-48fa-4c00-8606-9e935588c6fc",
+      "program": "npm",
+      "durationMs": 6150,
+      "exitCode": 2,
+      "previousHash": "0a8909827ee48b22b38aa755d93bd46dfcec4a520f58cb147f8a727600fa97bc",
+      "hash": "905c3a979970e46fc91205dae27e505f8bc0acd047995aae9bdce74cdb6e6741"
+    },
+    {
+      "id": "4ea2cfee-62d0-41ae-b997-4538ea78334d",
+      "at": "2026-12-11T00:21:52.271Z",
+      "type": "command-start",
+      "taskId": "RELEASE-1211",
+      "runId": "f243118e-24dc-46e3-8b86-95153233ccbf",
+      "pid": 7707,
+      "program": "npm",
+      "previousHash": "905c3a979970e46fc91205dae27e505f8bc0acd047995aae9bdce74cdb6e6741",
+      "hash": "e39f0ca416ff7d7e4fb08eb32a2d2f0d6710705a537da508de40dbb24cc247c5"
+    },
+    {
+      "id": "c5572352-ef8a-4362-8322-c3d16db7972c",
+      "at": "2026-12-11T00:21:57.779Z",
+      "type": "command-end",
+      "taskId": "RELEASE-1211",
+      "runId": "f243118e-24dc-46e3-8b86-95153233ccbf",
+      "program": "npm",
+      "durationMs": 5502,
+      "exitCode": 0,
+      "previousHash": "e39f0ca416ff7d7e4fb08eb32a2d2f0d6710705a537da508de40dbb24cc247c5",
+      "hash": "7f18f497e088cc393f3c051083a3602b79066ba9f4d681997e66bae25933fcfb"
+    },
+    {
+      "id": "d9402b8b-92cc-4c9e-b8ff-9f922f1c0fc8",
+      "at": "2026-12-11T00:22:05.587Z",
+      "type": "files",
+      "taskId": "RELEASE-1211",
+      "files": [
+        "releases/miniprogram.json"
+      ],
+      "previousHash": "7f18f497e088cc393f3c051083a3602b79066ba9f4d681997e66bae25933fcfb",
+      "hash": "4380bff2b057540994b1a894de7d8add2df9086c2d5cfac98452be1df2eff8fe"
+    },
+    {
+      "id": "bf0024fc-5a09-47f7-8077-1ad1af455fb4",
+      "at": "2026-12-11T00:22:05.588Z",
+      "type": "command-start",
+      "taskId": "RELEASE-1211",
+      "runId": "b7081e29-d820-47a9-b76c-345c3495ceae",
+      "pid": 8202,
+      "program": "npm",
+      "previousHash": "4380bff2b057540994b1a894de7d8add2df9086c2d5cfac98452be1df2eff8fe",
+      "hash": "36a45733bb7cebd070bf8a816b5b420aa67f14c059da0eb38f0e030b93c4bd07"
+    },
+    {
+      "id": "2e64ccc0-ff00-452d-98ac-82d85751e46d",
+      "at": "2026-12-11T00:22:06.276Z",
+      "type": "files",
+      "taskId": "RELEASE-1211",
+      "files": [
+        "releases/miniprogram.json"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "36a45733bb7cebd070bf8a816b5b420aa67f14c059da0eb38f0e030b93c4bd07",
+      "hash": "46ce55d995b60e761bd804f2e586e98d037814ee57de924dddb41090e4a7e911"
+    },
+    {
+      "id": "3cbf4b86-0416-470d-93c4-d0df1f2d455f",
+      "at": "2026-12-11T00:22:08.207Z",
+      "type": "command-end",
+      "taskId": "RELEASE-1211",
+      "runId": "b7081e29-d820-47a9-b76c-345c3495ceae",
+      "program": "npm",
+      "durationMs": 2619,
+      "exitCode": 0,
+      "previousHash": "46ce55d995b60e761bd804f2e586e98d037814ee57de924dddb41090e4a7e911",
+      "hash": "c0fb4780a935bbb2a26638551982bcd2817242068901242bb34e869a5b6120e4"
+    },
+    {
+      "id": "3a23202a-ca12-4435-83d6-fc4e07b50cf8",
+      "at": "2026-12-11T00:22:08.353Z",
+      "type": "command-start",
+      "taskId": "RELEASE-1211",
+      "runId": "71594246-2dfc-48e4-8890-5eba2c584ef1",
+      "pid": 8493,
+      "program": "npm",
+      "previousHash": "c0fb4780a935bbb2a26638551982bcd2817242068901242bb34e869a5b6120e4",
+      "hash": "e4e73c2e39c5c2df8221b8d91e4aad8cec537d39b9f188a33592e649c058640a"
+    },
+    {
+      "id": "cb26456a-2cac-49cd-80af-6176882ee8f8",
+      "at": "2026-12-11T00:22:08.852Z",
+      "type": "command-end",
+      "taskId": "RELEASE-1211",
+      "runId": "71594246-2dfc-48e4-8890-5eba2c584ef1",
+      "program": "npm",
+      "durationMs": 498,
+      "exitCode": 0,
+      "previousHash": "e4e73c2e39c5c2df8221b8d91e4aad8cec537d39b9f188a33592e649c058640a",
+      "hash": "b402206873c0e96a421d3c2653017b346dfd16e69d2e3d32bc3476fb4b5c74c8"
+    },
+    {
+      "id": "a14fd08f-6d5b-405c-8c25-9e96f17fbbf1",
+      "at": "2026-12-11T00:22:08.999Z",
+      "type": "command-start",
+      "taskId": "RELEASE-1211",
+      "runId": "ff9446ee-b71f-455e-b1b5-3886d1a49d68",
+      "pid": 8652,
+      "program": "npm",
+      "previousHash": "b402206873c0e96a421d3c2653017b346dfd16e69d2e3d32bc3476fb4b5c74c8",
+      "hash": "6e898cf360e6f5dd14140fececfbcc26231f2b435adf04c040f0ad8239a7d0f5"
+    },
+    {
+      "id": "a3c45ec0-373e-47e4-ab50-834b36abe47d",
+      "at": "2026-12-11T00:22:09.165Z",
+      "type": "command-end",
+      "taskId": "RELEASE-1211",
+      "runId": "ff9446ee-b71f-455e-b1b5-3886d1a49d68",
+      "program": "npm",
+      "durationMs": 168,
+      "exitCode": 0,
+      "previousHash": "6e898cf360e6f5dd14140fececfbcc26231f2b435adf04c040f0ad8239a7d0f5",
+      "hash": "d6c30ff9ddc93f9ca8b3760567345a5051748895a2e3b34cd108e93b8431867d"
+    },
+    {
+      "id": "49d74277-7bbb-4863-bfbf-a194d453c5bf",
+      "at": "2026-12-11T00:22:22.904Z",
+      "type": "files",
+      "taskId": "RELEASE-1211",
+      "files": [
+        "tests/integration/billing-workflow-v2.test.ts"
+      ],
+      "previousHash": "d6c30ff9ddc93f9ca8b3760567345a5051748895a2e3b34cd108e93b8431867d",
+      "hash": "57d54a4e2e2786b4a639d61882416c931d3b0f280e87b62149ba54048cd79aa1"
+    },
+    {
+      "id": "ad1c2e7d-a1a2-408e-9b75-1a21de580f53",
+      "at": "2026-12-11T00:22:22.905Z",
+      "type": "command-start",
+      "taskId": "RELEASE-1211",
+      "runId": "e0198563-c7cf-4882-961f-52e8cbd6d9c8",
+      "pid": 9133,
+      "program": "npm",
+      "previousHash": "57d54a4e2e2786b4a639d61882416c931d3b0f280e87b62149ba54048cd79aa1",
+      "hash": "ff61b21511e77a07677ef79289ac76031604f0d22474fb23c5dcb41c828743f6"
+    },
+    {
+      "id": "3414bddc-c1a9-4a5b-9651-c06a6e63a6c0",
+      "at": "2026-12-11T00:22:23.356Z",
+      "type": "files",
+      "taskId": "RELEASE-1211",
+      "files": [
+        "tests/integration/billing-workflow-v2.test.ts"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "ff61b21511e77a07677ef79289ac76031604f0d22474fb23c5dcb41c828743f6",
+      "hash": "41ff4d476cf010a50c03101af672dd02affabf353c9fc7e893c773e48a767e49"
+    },
+    {
+      "id": "c18c1986-a107-4aad-bb5e-53698cd99ed6",
+      "at": "2026-12-11T00:22:28.734Z",
+      "type": "command-end",
+      "taskId": "RELEASE-1211",
+      "runId": "e0198563-c7cf-4882-961f-52e8cbd6d9c8",
+      "program": "npm",
+      "durationMs": 5827,
+      "exitCode": 0,
+      "previousHash": "41ff4d476cf010a50c03101af672dd02affabf353c9fc7e893c773e48a767e49",
+      "hash": "127f25f1cc5ac0c80063b313a8469ca24970e0dbccf70a0a1e727f81860c6650"
+    },
+    {
+      "id": "568b79f7-75d8-45cd-8c02-93a86fa7f5ed",
+      "at": "2026-12-11T00:22:28.893Z",
+      "type": "command-start",
+      "taskId": "RELEASE-1211",
+      "runId": "a51e3180-1eeb-4acf-aec5-c8388c3cd638",
+      "pid": 9412,
+      "program": "npm",
+      "previousHash": "127f25f1cc5ac0c80063b313a8469ca24970e0dbccf70a0a1e727f81860c6650",
+      "hash": "cc830c7a93d95637b54e42e390ded4f6f66ace0a4a61d8469da6ea961c5c7af5"
+    },
+    {
+      "id": "7a3c0cfe-30d4-4041-904c-2a2c4b0dc1ee",
+      "at": "2026-12-11T00:22:29.091Z",
+      "type": "command-end",
+      "taskId": "RELEASE-1211",
+      "runId": "a51e3180-1eeb-4acf-aec5-c8388c3cd638",
+      "program": "npm",
+      "durationMs": 201,
+      "exitCode": 0,
+      "previousHash": "cc830c7a93d95637b54e42e390ded4f6f66ace0a4a61d8469da6ea961c5c7af5",
+      "hash": "e376b78632f635c4068f76aa3043a977f8eebd50a39fd53b1456ce4442421a02"
+    }
+  ],
+  "verifiedEvents": 291,
+  "lastEventHash": "e376b78632f635c4068f76aa3043a977f8eebd50a39fd53b1456ce4442421a02",
+  "tasks": [
+    {
+      "id": "OPS-WORKLOG-1210",
+      "title": "自动任务及工时追踪",
+      "scheme": "追加式日志、文件观察器、提交关联、可核对结算台账",
+      "elapsedMs": 712308,
+      "commandMs": 11727,
+      "files": [
+        ".githooks/post-commit",
+        "scripts/install-worklog.mjs",
+        "scripts/worklog.mjs",
+        "AGENTS.md",
+        "package.json",
+        "scripts/test-worklog.mjs",
+        "docs/2026-11-27-changelog.md",
+        "docs/2026-12-01-index.md",
+        "docs/operations/2026-12-01-index.md",
+        "docs/operations/2026-12-10-automatic-worklog.md"
+      ],
+      "commits": [],
+      "sessions": [
+        {
+          "start": "2026-12-10T09:32:51.997Z",
+          "end": "2026-12-10T09:44:44.305Z",
+          "elapsedMs": 712308
+        }
+      ],
+      "approvedMinutes": null,
+      "approvalNote": "",
+      "reviewer": "",
+      "status": "已结束"
+    },
+    {
+      "id": "1210-REPORTS",
+      "title": "账期入口、分类与报表展示补齐",
+      "scheme": "统一原对账入口与实时账期投影，区分账期和其他结算记录，保留原付款流程",
+      "elapsedMs": 494761,
+      "commandMs": 26304,
+      "files": [
+        "apps/api/src/reports/settlement-ledgers.controller.ts",
+        "apps/api/src/reports/settlement-ledgers.service.ts",
+        "apps/miniprogram/pages/finance/index.wxml",
+        "apps/miniprogram/pages/purchaser/index.wxml",
+        "apps/miniprogram/pages/region/index.wxml",
+        "apps/miniprogram/pages/reports/index.json",
+        "apps/miniprogram/pages/settlement-ledgers/index.js",
+        "apps/miniprogram/pages/store/index.js",
+        "apps/miniprogram/pages/store/index.wxml",
+        "apps/miniprogram/pages/supplier/index.js",
+        "apps/miniprogram/pages/supplier/index.wxml",
+        "packages/domain/src/settlement-ledger.ts",
+        "apps/miniprogram/pages/settlement-ledgers/index.wxml",
+        "apps/miniprogram/pages/settlement-ledgers/index.wxss",
+        "apps/admin/src/pages/SettlementLedgers.tsx",
+        "apps/miniprogram/pages/settlement-ledgers/index.json",
+        "scripts/test-miniprogram-pages.mjs",
+        "tests/unit/settlement-ledgers.test.ts",
+        "scripts/test-report-page.mjs"
+      ],
+      "commits": [],
+      "sessions": [
+        {
+          "start": "2026-12-10T09:52:35.410Z",
+          "end": "2026-12-10T10:00:50.171Z",
+          "elapsedMs": 494761
+        }
+      ],
+      "approvedMinutes": null,
+      "approvalNote": "",
+      "reviewer": "",
+      "status": "已暂停"
+    },
+    {
+      "id": "1210-CASH-QUANTITY",
+      "title": "现结供应商确认数量",
+      "scheme": "保留原订购量，确认量快照与付款前重算，贯通发货收货",
+      "elapsedMs": 1110575,
+      "commandMs": 56889,
+      "files": [
+        "apps/admin/src/components/OrderPrepayment.tsx",
+        "apps/api/src/reports/reports.service.ts",
+        "apps/api/src/reports/settlement-ledgers.service.ts",
+        "apps/miniprogram/components/order-prepayment/index.js",
+        "apps/miniprogram/components/order-prepayment/index.wxml",
+        "apps/miniprogram/components/order-prepayment/index.wxss",
+        "tests/integration/cash-confirmed-quantities.test.ts",
+        "tests/unit/cash-confirmed-quantities.test.ts",
+        "apps/admin/src/components/OrderDelivery.tsx",
+        "apps/admin/src/lib/workflowTypes.ts",
+        "apps/admin/src/pages/ShipmentEditor.tsx",
+        "apps/api/src/supplier-orders/no-supply.ts",
+        "apps/miniprogram/pages/supplier/index.wxml",
+        "scripts/test-miniprogram-pages.mjs",
+        "docs/2026-11-27-changelog.md",
+        "docs/planning/2026-12-10-billing-review-and-implementation-plan.md"
+      ],
+      "commits": [],
+      "sessions": [
+        {
+          "start": "2026-12-10T10:00:50.356Z",
+          "end": "2026-12-10T10:05:50.356Z",
+          "elapsedMs": 300000
+        },
+        {
+          "start": "2026-12-10T10:07:41.965Z",
+          "end": "2026-12-10T10:21:12.540Z",
+          "elapsedMs": 810575
+        }
+      ],
+      "approvedMinutes": null,
+      "approvalNote": "",
+      "reviewer": "",
+      "status": "已结束"
+    },
+    {
+      "id": "UNASSIGNED",
+      "title": "未归类修改（不可直接结算）",
+      "scheme": "",
+      "elapsedMs": 0,
+      "commandMs": 0,
+      "files": [
+        "apps/api/src/supplier-orders/fulfillment-status.ts",
+        "apps/api/src/supplier-orders/supplier-orders.service.ts",
+        "apps/api/src/supplier-orders/withdraw-shipment.ts",
+        "apps/api/src/supplier-prepayments/confirmed-quantities.ts",
+        "apps/api/src/supplier-prepayments/supplier-confirmation.service.ts",
+        "apps/api/src/supplier-prepayments/supplier-prepayments.controller.ts",
+        "apps/miniprogram/utils/delivery.js",
+        "database/migrations/202612100001_cash_confirmed_quantity/migration.sql",
+        "database/schema.prisma",
+        "database/migrations/202612100001_cash_confirmed_quantity",
+        "apps/api/src/periodic-statements/periodic-policy.ts",
+        "database/migrations/202612100002_bill_workflow/migration.sql",
+        "database/migrations/202612100002_bill_workflow"
+      ],
+      "commits": [],
+      "sessions": [],
+      "approvedMinutes": null,
+      "approvalNote": "",
+      "reviewer": "",
+      "status": "未开始"
+    },
+    {
+      "id": "1210-BILL-WORKFLOW",
+      "title": "账期审批、请款与付款核销",
+      "scheme": "版本化新审批链、双金额隔离、在途校验、逐步退回、资金分配及历史兼容",
+      "elapsedMs": 2733161,
+      "commandMs": 226826,
+      "files": [
+        "apps/api/src/periodic-statements/billing-generation.ts",
+        "apps/api/src/files/files.service.ts",
+        "apps/api/src/payment-records/payment-records.service.ts",
+        "apps/api/src/periodic-statements/billing-actions.ts",
+        "apps/api/src/periodic-statements/periodic-statements.controller.ts",
+        "apps/api/src/periodic-statements/periodic-statements.service.ts",
+        "tests/integration/periodic-statements.test.ts",
+        "apps/admin/src/pages/PeriodicStatements.tsx",
+        "apps/miniprogram/pages/statement-confirmations/index.js",
+        "apps/miniprogram/pages/statement-confirmations/index.wxml",
+        "tests/integration/billing-workflow-v2.test.ts",
+        "tests/integration/periodic-statements-http.test.ts",
+        "tests/unit/billing-policy-v2.test.ts",
+        "apps/admin/src/components/BillingInbox.tsx",
+        "apps/admin/src/components/Notifications.tsx",
+        "apps/admin/src/main.tsx",
+        "apps/miniprogram/components/statement-inbox/index.js",
+        "apps/miniprogram/pages/supplier/index.wxml",
+        "apps/admin/src/pages/SettlementLedgers.tsx",
+        "apps/api/src/reports/settlement-ledgers.service.ts",
+        "apps/miniprogram/pages/settlement-ledgers/index.js",
+        "apps/miniprogram/pages/settlement-ledgers/index.wxml",
+        "packages/domain/src/settlement-ledger.ts",
+        "tests/unit/settlement-ledgers.test.ts",
+        "scripts/test-statement-confirmations.mjs",
+        "tests/integration/billing-workflow-v2-http.test.ts",
+        "scripts/check-1210-billing-admin.mjs",
+        "var/1210-validation/billing-payout-desktop.png",
+        "var/1210-validation/billing-payout-mobile.png",
+        "apps/admin/src/styles.css",
+        "var/1210-validation/payout-error.png",
+        "var/1210-validation/billing-store.png",
+        "var/1210-validation/billing-supplier.png",
+        "docs/2026-11-27-changelog.md",
+        "docs/planning/2026-12-10-billing-review-and-implementation-plan.md",
+        "package.json"
+      ],
+      "commits": [],
+      "sessions": [
+        {
+          "start": "2026-12-10T13:04:01.489Z",
+          "end": "2026-12-10T13:09:01.489Z",
+          "elapsedMs": 300000
+        },
+        {
+          "start": "2026-12-10T13:10:58.976Z",
+          "end": "2026-12-10T13:51:32.137Z",
+          "elapsedMs": 2433161
+        }
+      ],
+      "approvedMinutes": null,
+      "approvalNote": "",
+      "reviewer": "",
+      "status": "已结束"
+    },
+    {
+      "id": "RELEASE-1211",
+      "title": "1210功能部署推送与小程序上传",
+      "scheme": "提交已验收改动，预编译镜像，停写备份异机校验，增量迁移与只读验收，上传语义版本",
+      "elapsedMs": 68895,
+      "commandMs": 20965,
+      "files": [
+        "releases/miniprogram.json",
+        "tests/integration/billing-workflow-v2.test.ts"
+      ],
+      "commits": [],
+      "sessions": [
+        {
+          "start": "2026-12-11T00:21:45.791Z",
+          "end": null,
+          "elapsedMs": 68895
+        }
+      ],
+      "approvedMinutes": null,
+      "approvalNote": "",
+      "reviewer": "",
+      "status": "进行中"
+    }
+  ]
+}

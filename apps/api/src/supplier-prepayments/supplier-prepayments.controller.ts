@@ -24,7 +24,7 @@ export class SupplierPrepaymentsController {
     const stores = user.scope?.type === 'MULTI_STORE' && user.roles.some(r => ['PURCHASE_FOLLOWER', 'REGION_FINANCE'].includes(r)) ? assignedStoreIds(user.scope) : undefined;
     const supplierId = user.scope?.type === 'SUPPLIER' && user.roles.includes('SUPPLIER') ? user.scope.supplierId : undefined;
     if (!company && !stores && !supplierId) throw new ForbiddenException('当前身份不能查看内部付款信息');
-    const order = await this.database.client.supplierOrder.findFirst({ where: { id, ...(!company ? supplierId ? { supplierId } : { storeId: { in: stores! } } : {}) }, include: { shipments: { where: { withdrawnAt: null }, select: { freight: true } } } });
+    const order = await this.database.client.supplierOrder.findFirst({ where: { id, ...(!company ? supplierId ? { supplierId } : { storeId: { in: stores! } } : {}) }, include: { items: { include: { product: { select: { name: true } } } }, shipments: { where: { withdrawnAt: null }, select: { freight: true } } } });
     if (!order) throw new NotFoundException();
     if (!order.prepaymentRuleSnapshot) return { applicable: false };
     const payment = order.prepaymentPaymentId ? await this.database.client.paymentRecord.findUnique({ where: { id: order.prepaymentPaymentId }, include: { evidenceFiles: { select: { id: true, filename: true, mimeType: true, sizeBytes: true } } } }) : null;
@@ -36,7 +36,7 @@ export class SupplierPrepaymentsController {
     const final = closed||order.status === 'COMPLETED';
     const finalPayable = closed?'0.00':final ? order.supplyGoodsAmount.plus(order.shipments.reduce((sum, shipment) => sum.plus(shipment.freight), new Decimal(0))).toFixed(2) : null;
     const others = payment ? await this.database.client.paymentAllocation.aggregate({ where: { supplierOrderId: id, paymentId: { not: payment.id }, settlementItemId: Buffer.from(JSON.stringify({ kind: 'SUPPLIER_PAYABLE', supplierOrderId: id })).toString('base64url'), state: { in: ['RESERVED', 'CONFIRMED'] } }, _sum: { amount: true } }) : null;
-    return { applicable: true, closed, refundPendingAmount:closed?pendingRefund.toFixed(2):null,refundedAmount:closed?refunded.toFixed(2):null,id, version: order.version, confirmedAt: order.supplierConfirmedAt, goodsAmount: order.supplyGoodsAmount.toFixed(2), freight: order.confirmedFreight?.toFixed(2), amount: order.confirmedPaymentAmount?.toFixed(2), claimedBy: order.paymentClaimedBy, claimantName: claimant?.displayName, registeredAt: order.prepaymentRegisteredAt, receiptConfirmed: payment?.status === 'CONFIRMED', finalPayable, balance:closed&&payment?{remainingPayable:'0.00',overpaid:pendingRefund.toFixed(2)}:finalPayable && payment ? prepaymentBalance(finalPayable, payment.amount.toString(), others?._sum.amount?.toString() ?? '0') : null,
+    return { applicable: true, closed, refundPendingAmount:closed?pendingRefund.toFixed(2):null,refundedAmount:closed?refunded.toFixed(2):null,id, version: order.version, confirmedAt: order.supplierConfirmedAt, goodsAmount: order.supplyGoodsAmount.toFixed(2), items: order.items.map(item => ({ orderItemId: item.id, productName: item.product.name, orderedQuantity: item.quantity.toString(), confirmedQuantity: (item.confirmedQuantity ?? item.quantity).toString(), supplyUnitPrice: item.supplyUnitPrice.toString() })), freight: order.confirmedFreight?.toFixed(2), amount: order.confirmedPaymentAmount?.toFixed(2), claimedBy: order.paymentClaimedBy, claimantName: claimant?.displayName, registeredAt: order.prepaymentRegisteredAt, receiptConfirmed: payment?.status === 'CONFIRMED', finalPayable, balance:closed&&payment?{remainingPayable:'0.00',overpaid:pendingRefund.toFixed(2)}:finalPayable && payment ? prepaymentBalance(finalPayable, payment.amount.toString(), others?._sum.amount?.toString() ?? '0') : null,
       remark: payment?.remark ?? null, businessDate: payment?.businessDate.toISOString() ?? null,
       evidenceFiles: payment?.evidenceFiles.map(f => ({ ...f, sizeBytes: f.sizeBytes.toString() })) ?? [] };
   }
@@ -57,7 +57,7 @@ export class SupplierPrepaymentsController {
     const supplierId = user.scope?.type === 'SUPPLIER' && user.roles.includes('SUPPLIER') ? user.scope.supplierId : undefined;
     if (!supplierId && !(user.roles.includes('ADMIN') && (!user.scope || ['ADMIN', 'COMPANY'].includes(user.scope.type)))) throw new ForbiddenException('请使用供应商身份');
     if (typeof body.freight !== 'string') throw new BadRequestException('请明确填写运费');
-    return this.service.confirm(id, body.expectedVersion as number, body.freight, supplierId, masterDataAuditContext(request));
+    return this.service.confirm(id, body.expectedVersion as number, body.freight, supplierId, masterDataAuditContext(request), body.items);
   }
   @Post(':id/claim')
   @RequireRoles('ADMIN', 'PURCHASER', 'PURCHASE_FOLLOWER')

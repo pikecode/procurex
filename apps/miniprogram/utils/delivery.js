@@ -20,13 +20,13 @@ function supplierOrderState(order) {
 function shipmentLines(order) {
   const lines = order.items.map(item => {
     const gaps = (item.replenishmentGaps || []).filter(gap => ['PENDING', 'PARTIAL_FILLED'].includes(gap.status) && Number(gap.remainingQuantity) > 0);
-    const normal = item.remainingToShipQuantity || quantity.remaining(item.quantity, item.shippedQuantity);
+    const normal = item.remainingToShipQuantity || quantity.remaining(item.confirmedQuantity ?? item.quantity, item.shippedQuantity);
     let remaining = quantity.sum([normal, ...gaps.map(gap => gap.remainingQuantity)]);
     if (order.deliveryState === 'REPLENISHING') {
       const line = order.deliveryReview?.items.find(line => line.orderItemId === item.id);
       remaining = line ? quantity.remaining(line.quantity, quantity.remaining(item.shippedQuantity, line.shippedBefore)) : '0';
     }
-    const maxShipQuantity = gaps.length || order.deliveryState === 'REPLENISHING' || item.regularShipmentCapacity == null ? remaining : Math.max(0, Number(item.regularShipmentCapacity) + 0.999999).toFixed(6);
+    const maxShipQuantity = item.confirmedQuantity != null || gaps.length || order.deliveryState === 'REPLENISHING' || item.regularShipmentCapacity == null ? remaining : Math.max(0, Number(item.regularShipmentCapacity) + 0.999999).toFixed(6);
     const replacement = quantity.remaining(remaining, normal);
     const group = Number(replacement) > 0 ? (Number(normal) > 0 ? 'mixed' : 'replacement') : 'normal';
     return { ...item, shipmentGroup: group, replenishmentRemaining: replacement, normalRemaining: normal, remainingQuantity: remaining, maxShipQuantity, shipmentLimitExclusive:String(Number(item.quantity)+1), shipQuantity: remaining,
