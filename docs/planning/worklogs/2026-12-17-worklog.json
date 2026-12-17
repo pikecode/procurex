@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17T13:15:40.482Z",
+  "generatedAt": "2026-12-17T13:24:11.681Z",
   "timezone": "Asia/Shanghai",
   "scope": "全部本地已记录任务的当前快照，并非仅当日工时",
   "events": [
@@ -9607,10 +9607,407 @@
       "program": "ssh",
       "previousHash": "88bab3a78af6c234176934a00f0cd9c28e6d72c0f0704caa07a78909cc492642",
       "hash": "6d2a606f6796e9a388c92e15d268bbed4a3f9f8bd8304d1fc53f7f9b86c8e39e"
+    },
+    {
+      "id": "d20e832d-f439-42ab-8f42-0e5a6dfea68b",
+      "at": "2026-12-17T13:15:55.084Z",
+      "type": "command-end",
+      "taskId": "RELEASE-1212",
+      "runId": "e38c5ca5-af86-4f34-96aa-08828ae7061b",
+      "program": "ssh",
+      "durationMs": 16622,
+      "exitCode": 0,
+      "previousHash": "6d2a606f6796e9a388c92e15d268bbed4a3f9f8bd8304d1fc53f7f9b86c8e39e",
+      "hash": "821c99fb1f2979240f921be95be490308cd04ae7da1fd1c0aad5e1239555abbd"
+    },
+    {
+      "id": "b327f351-9f2e-45cb-a106-85fc40a0c474",
+      "at": "2026-12-17T13:16:04.290Z",
+      "type": "commit",
+      "taskId": "RELEASE-1212",
+      "taskIds": [
+        "1212-U05",
+        "1212-N03",
+        "1212-N08",
+        "1212-N14",
+        "1212-U13",
+        "1212-B15",
+        "1212-U12",
+        "1212-U06",
+        "1212-U07",
+        "1212-U09",
+        "1212-N04",
+        "1212-U02",
+        "1212-DOC",
+        "RELEASE-1212",
+        "1212-V16",
+        "1212-U01"
+      ],
+      "commit": "0c5d570071b4f5cb3821624ee10c523b1cf18294",
+      "subject": "feat: merge same-day orders, review store receipts and improve statement reconciliation",
+      "files": [
+        "apps/admin/index.html",
+        "apps/admin/src/components/CombinedPicking.tsx",
+        "apps/admin/src/components/ListPage.tsx",
+        "apps/admin/src/components/OrderDelivery.tsx",
+        "apps/admin/src/components/OrderProducts.tsx",
+        "apps/admin/src/components/StatementCopies.tsx",
+        "apps/admin/src/components/StatementDocument.css",
+        "apps/admin/src/components/StatementDocument.tsx",
+        "apps/admin/src/lib/access.ts",
+        "apps/admin/src/lib/ledgerExport.ts",
+        "apps/admin/src/lib/orderFilters.ts",
+        "apps/admin/src/lib/useWorkflowCommand.ts",
+        "apps/admin/src/lib/workflowTypes.ts",
+        "apps/admin/src/main.tsx",
+        "apps/admin/src/pages/Discrepancies.tsx",
+        "apps/admin/src/pages/PeriodicStatements.tsx",
+        "apps/admin/src/pages/PurchaseWorkspace.tsx",
+        "apps/admin/src/pages/ShipmentEditor.tsx",
+        "apps/admin/src/pages/StoreOrders.tsx",
+        "apps/admin/src/pages/SupplierOrders.tsx",
+        "apps/admin/src/pages/SupplierWorkspace.tsx",
+        "apps/admin/src/styles.css",
+        "apps/api/src/periodic-statements/billing-generation.ts",
+        "apps/api/src/periodic-statements/periodic-statements.service.ts",
+        "apps/api/src/purchase-requests/purchase-requests.service.ts",
+        "apps/api/src/shipments/receipt-progress.ts",
+        "apps/api/src/shipments/shipments.service.ts",
+        "apps/api/src/supplier-orders/delivery-workflow.ts",
+        "apps/api/src/supplier-orders/merge-orders.ts",
+        "apps/api/src/supplier-orders/receipt-review.ts",
+        "apps/api/src/supplier-orders/supplier-orders.controller.ts",
+        "apps/api/src/supplier-orders/supplier-orders.service.ts",
+        "apps/miniprogram/components/order-center/index.js",
+        "apps/miniprogram/components/order-center/index.wxml",
+        "apps/miniprogram/pages/purchaser/index.js",
+        "apps/miniprogram/pages/purchaser/index.wxml",
+        "apps/miniprogram/pages/settlement-ledgers/index.js",
+        "apps/miniprogram/pages/settlement-ledgers/index.wxml",
+        "apps/miniprogram/pages/settlement-ledgers/index.wxss",
+        "apps/miniprogram/pages/store/index.js",
+        "apps/miniprogram/pages/supplier/index.js",
+        "apps/miniprogram/pages/supplier/index.wxml",
+        "apps/miniprogram/utils/delivery.js",
+        "apps/miniprogram/utils/store-view.js",
+        "database/migrations/202612170001_combined_orders/migration.sql",
+        "database/migrations/202612170002_receipt_review/migration.sql",
+        "database/schema.prisma",
+        "docs/2026-11-27-changelog.md",
+        "docs/planning/2026-12-01-index.md",
+        "docs/planning/2026-12-17-1212-assessment.md",
+        "docs/planning/2026-12-17-1212-changes.md",
+        "docs/planning/2026-12-17-1212-product-confirmation.md",
+        "docs/planning/2026-12-17-1212-产品需求确认单.docx",
+        "packages/domain/src/combined-shipment.ts",
+        "packages/domain/src/order-display-state.ts",
+        "releases/miniprogram.json",
+        "scripts/check-1210-billing-admin.mjs",
+        "scripts/check-1212-admin.mjs",
+        "scripts/test-miniprogram-pages.mjs",
+        "scripts/test-order-center.mjs",
+        "scripts/test-report-page.mjs",
+        "tests/integration/1207-workflows-http.test.ts",
+        "tests/integration/batch-delivery.test.ts",
+        "tests/integration/billing-workflow-v2-http.test.ts",
+        "tests/integration/purchase-finance-review-http.test.ts",
+        "tests/integration/purchase-preview-http.test.ts",
+        "tests/integration/purchaser-workspace-http.test.ts",
+        "tests/integration/supplier-prepayment-http.test.ts",
+        "tests/unit/admin-access.test.ts",
+        "tests/unit/admin-order-filters.test.ts",
+        "tests/unit/combined-shipment.test.ts",
+        "tests/unit/receipt-review.test.ts"
+      ],
+      "previousHash": "821c99fb1f2979240f921be95be490308cd04ae7da1fd1c0aad5e1239555abbd",
+      "hash": "1d6f5050cfeeeb541e8d1c961aa40ceb165b381e9e0bdf575783c55758e4b2d6"
+    },
+    {
+      "id": "dd991af8-2c10-47ec-a5e9-4944b027470c",
+      "at": "2026-12-17T13:16:47.758Z",
+      "type": "command-start",
+      "taskId": "RELEASE-1212",
+      "runId": "87358206-a1fc-41b4-9bd1-9254df7b0fab",
+      "pid": 15834,
+      "program": "ssh",
+      "previousHash": "1d6f5050cfeeeb541e8d1c961aa40ceb165b381e9e0bdf575783c55758e4b2d6",
+      "hash": "60e68bf3deb638c7f5563b6036f9000a287eb64ed83fb5f7263a3ce074f4dd9c"
+    },
+    {
+      "id": "b1ebdd02-9cf2-4bca-8a8c-4e6861779675",
+      "at": "2026-12-17T13:16:49.120Z",
+      "type": "command-end",
+      "taskId": "RELEASE-1212",
+      "runId": "87358206-a1fc-41b4-9bd1-9254df7b0fab",
+      "program": "ssh",
+      "durationMs": 1319,
+      "exitCode": 1,
+      "previousHash": "60e68bf3deb638c7f5563b6036f9000a287eb64ed83fb5f7263a3ce074f4dd9c",
+      "hash": "84e700d3cf7fed50c2c4bfeee7f7af54c86ff22a3fdc859d9dc94ce96fc09504"
+    },
+    {
+      "id": "136f68f0-0b94-4f00-93c5-88f1ade93d90",
+      "at": "2026-12-17T13:17:04.755Z",
+      "type": "command-start",
+      "taskId": "RELEASE-1212",
+      "runId": "e0152cef-0e99-4b3a-9340-a27b3ff7c3dd",
+      "pid": 16094,
+      "program": "ssh",
+      "previousHash": "84e700d3cf7fed50c2c4bfeee7f7af54c86ff22a3fdc859d9dc94ce96fc09504",
+      "hash": "cfffbd6f241fd44512bc9ea7f85b8faaddca448e30241c95ed8967f1b7961772"
+    },
+    {
+      "id": "4b0e32e3-c857-445c-9e8b-1bd3f2e24d46",
+      "at": "2026-12-17T13:17:46.512Z",
+      "type": "command-start",
+      "taskId": "RELEASE-1212",
+      "runId": "9fa32187-ba96-4391-a303-c6cc2915cde8",
+      "pid": 16571,
+      "program": "npm",
+      "previousHash": "cfffbd6f241fd44512bc9ea7f85b8faaddca448e30241c95ed8967f1b7961772",
+      "hash": "0532dedf0dcfcc7e3792bf5e4f27ada54fa1cefd92bbe91cad424ff306ea4cbe"
+    },
+    {
+      "id": "9ffcb552-dc94-4199-acd2-30a59fb9f7fa",
+      "at": "2026-12-17T13:17:56.357Z",
+      "type": "command-end",
+      "taskId": "RELEASE-1212",
+      "runId": "9fa32187-ba96-4391-a303-c6cc2915cde8",
+      "program": "npm",
+      "durationMs": 9844,
+      "exitCode": 0,
+      "previousHash": "0532dedf0dcfcc7e3792bf5e4f27ada54fa1cefd92bbe91cad424ff306ea4cbe",
+      "hash": "262c78da45a97247cb249c18049dc20df35c882b6f2563785dfab9ab17f3bd91"
+    },
+    {
+      "id": "8cd9aa29-c844-473f-b6a0-4f0baac36442",
+      "at": "2026-12-17T13:18:17.071Z",
+      "type": "command-end",
+      "taskId": "RELEASE-1212",
+      "runId": "e0152cef-0e99-4b3a-9340-a27b3ff7c3dd",
+      "program": "ssh",
+      "durationMs": 72272,
+      "exitCode": 0,
+      "previousHash": "262c78da45a97247cb249c18049dc20df35c882b6f2563785dfab9ab17f3bd91",
+      "hash": "99814abe4bd674d43cf6ea00c9dc7dedb272447e09cc9fd2f92f085f9a4b7169"
+    },
+    {
+      "id": "707cba74-7393-49f5-b674-d51c56b4fd0d",
+      "at": "2026-12-17T13:18:17.840Z",
+      "type": "command-start",
+      "taskId": "RELEASE-1212",
+      "runId": "a0b43b84-3fb0-48b3-9cd6-c77265728a9f",
+      "pid": 17088,
+      "program": "ssh",
+      "previousHash": "99814abe4bd674d43cf6ea00c9dc7dedb272447e09cc9fd2f92f085f9a4b7169",
+      "hash": "fb308957380820ff34520298c17b7cf70b0fc35998f954fbc99da38bc4b6125b"
+    },
+    {
+      "id": "b3caad41-bc4d-4360-b776-5e23a210f128",
+      "at": "2026-12-17T13:18:29.747Z",
+      "type": "command-end",
+      "taskId": "RELEASE-1212",
+      "runId": "a0b43b84-3fb0-48b3-9cd6-c77265728a9f",
+      "program": "ssh",
+      "durationMs": 11867,
+      "exitCode": 0,
+      "previousHash": "fb308957380820ff34520298c17b7cf70b0fc35998f954fbc99da38bc4b6125b",
+      "hash": "e21503ac42c40542d0bf7405fc60e02e94deebb28ac4b718c4330ce422b88fff"
+    },
+    {
+      "id": "0d02ce50-b03f-476d-96aa-8a6d4e90243a",
+      "at": "2026-12-17T13:21:23.914Z",
+      "type": "command-start",
+      "taskId": "RELEASE-1212",
+      "runId": "eadb39bb-7fca-4c1b-b761-793dfab78efc",
+      "pid": 18948,
+      "program": "bash",
+      "previousHash": "e21503ac42c40542d0bf7405fc60e02e94deebb28ac4b718c4330ce422b88fff",
+      "hash": "b991c78915c61cf2bf67521bfb694d006da29129aa11354b71b424235684ab67"
+    },
+    {
+      "id": "cca5f242-eb13-411d-a2e1-c069cd3ec879",
+      "at": "2026-12-17T13:22:01.258Z",
+      "type": "command-end",
+      "taskId": "RELEASE-1212",
+      "runId": "eadb39bb-7fca-4c1b-b761-793dfab78efc",
+      "program": "bash",
+      "durationMs": 37317,
+      "exitCode": 2,
+      "previousHash": "b991c78915c61cf2bf67521bfb694d006da29129aa11354b71b424235684ab67",
+      "hash": "d039874b45dfc9f39d98f2e5308ccb2547a272c8d763b3e89a84926ec7ca22a2"
+    },
+    {
+      "id": "0b3c64e6-5030-4425-8070-2a5688348242",
+      "at": "2026-12-17T13:22:11.821Z",
+      "type": "command-start",
+      "taskId": "RELEASE-1212",
+      "runId": "746ff8ed-3c7c-4cfa-b0eb-2eddf57c7699",
+      "pid": 19562,
+      "program": "bash",
+      "previousHash": "d039874b45dfc9f39d98f2e5308ccb2547a272c8d763b3e89a84926ec7ca22a2",
+      "hash": "5a8b55513f53782795a8d70f75bc343519047383d98349b0f77a543b9c65cd10"
+    },
+    {
+      "id": "62d4afaf-751c-4980-8c45-fa0d917a6628",
+      "at": "2026-12-17T13:22:51.413Z",
+      "type": "command-end",
+      "taskId": "RELEASE-1212",
+      "runId": "746ff8ed-3c7c-4cfa-b0eb-2eddf57c7699",
+      "program": "bash",
+      "durationMs": 39575,
+      "exitCode": 0,
+      "previousHash": "5a8b55513f53782795a8d70f75bc343519047383d98349b0f77a543b9c65cd10",
+      "hash": "660f961aa7671bc85215ccbaf3cd7fc22753b65a6eff93c3dcdaf555b0311fe1"
+    },
+    {
+      "id": "3339f025-64be-415b-b7fc-8e7dc8db6864",
+      "at": "2026-12-17T13:22:57.668Z",
+      "type": "command-start",
+      "taskId": "RELEASE-1212",
+      "runId": "28e92759-7658-4dcf-9975-18276afe4eea",
+      "pid": 20105,
+      "program": "bash",
+      "previousHash": "660f961aa7671bc85215ccbaf3cd7fc22753b65a6eff93c3dcdaf555b0311fe1",
+      "hash": "c0b5c8b9e758b1677e217000f2f9df43312f06dd49409ebc746d89af443e98dd"
+    },
+    {
+      "id": "ec2d4ac6-7e78-44d6-9528-0e4f2443418e",
+      "at": "2026-12-17T13:22:58.065Z",
+      "type": "command-start",
+      "taskId": "RELEASE-1212",
+      "runId": "bc613c62-1fb3-4d78-95a1-8e37e202f77e",
+      "pid": 20217,
+      "program": "ssh",
+      "previousHash": "c0b5c8b9e758b1677e217000f2f9df43312f06dd49409ebc746d89af443e98dd",
+      "hash": "ec50d9047da465e76d1dd0cc08c285de252885a868999ff6ff46ad86fdb63b97"
+    },
+    {
+      "id": "439755f9-236b-4006-b44a-c15b240acd16",
+      "at": "2026-12-17T13:23:00.505Z",
+      "type": "command-end",
+      "taskId": "RELEASE-1212",
+      "runId": "28e92759-7658-4dcf-9975-18276afe4eea",
+      "program": "bash",
+      "durationMs": 2798,
+      "exitCode": 0,
+      "previousHash": "ec50d9047da465e76d1dd0cc08c285de252885a868999ff6ff46ad86fdb63b97",
+      "hash": "2139b4e245b935df68783f788af8b05f64eb1ad70b320ffb9877e56f067e93bc"
+    },
+    {
+      "id": "188d982a-bde8-4693-ada5-e3eef28a0f9c",
+      "at": "2026-12-17T13:23:01.094Z",
+      "type": "command-end",
+      "taskId": "RELEASE-1212",
+      "runId": "bc613c62-1fb3-4d78-95a1-8e37e202f77e",
+      "program": "ssh",
+      "durationMs": 2992,
+      "exitCode": 0,
+      "previousHash": "2139b4e245b935df68783f788af8b05f64eb1ad70b320ffb9877e56f067e93bc",
+      "hash": "0478e4c9793642978de44f632041210caf1ec9c7b1d04f8809d83726c2342ac4"
+    },
+    {
+      "id": "fd757c31-908c-4b2c-85fb-67441d622fba",
+      "at": "2026-12-17T13:23:02.501Z",
+      "type": "command-start",
+      "taskId": "RELEASE-1212",
+      "runId": "a46dde6f-9068-487f-8df6-a7c78df305a1",
+      "pid": 20409,
+      "program": "node",
+      "previousHash": "0478e4c9793642978de44f632041210caf1ec9c7b1d04f8809d83726c2342ac4",
+      "hash": "e00706b4901cad8d9862655661fcd086f226f169d8cb7cd7b869668ccd0f51db"
+    },
+    {
+      "id": "181e431f-20fc-4caf-ae4f-c436f6df6a39",
+      "at": "2026-12-17T13:23:06.056Z",
+      "type": "command-end",
+      "taskId": "RELEASE-1212",
+      "runId": "a46dde6f-9068-487f-8df6-a7c78df305a1",
+      "program": "node",
+      "durationMs": 3557,
+      "exitCode": 0,
+      "previousHash": "e00706b4901cad8d9862655661fcd086f226f169d8cb7cd7b869668ccd0f51db",
+      "hash": "010e99270aff0f70f0f59c357ff7a29d3a2614a609a9488ce30726ec8fae3ef8"
+    },
+    {
+      "id": "92668286-805c-41ab-9c60-7dab9f418654",
+      "at": "2026-12-17T13:24:00.713Z",
+      "type": "files",
+      "taskId": "RELEASE-1212",
+      "files": [
+        "docs/2026-11-27-changelog.md",
+        "docs/operations/2026-10-10-server-deployment.md",
+        "docs/planning/2026-12-17-1212-changes.md"
+      ],
+      "previousHash": "010e99270aff0f70f0f59c357ff7a29d3a2614a609a9488ce30726ec8fae3ef8",
+      "hash": "d8529b4b7cbf075643405ff31b8f786ca3325a457ef6f135c56e94d135de45cb"
+    },
+    {
+      "id": "e74ff224-0278-4782-894f-4777734aca6d",
+      "at": "2026-12-17T13:24:00.714Z",
+      "type": "command-start",
+      "taskId": "RELEASE-1212",
+      "runId": "2cfc823f-fd86-440e-b8bf-5870099bbb77",
+      "pid": 21118,
+      "program": "npm",
+      "previousHash": "d8529b4b7cbf075643405ff31b8f786ca3325a457ef6f135c56e94d135de45cb",
+      "hash": "628e33adc439621e19e381add1646ba12e45de8bc28f841265744ebe7cb5c224"
+    },
+    {
+      "id": "51c9bcc4-d088-474c-b7d3-d20beb20a75b",
+      "at": "2026-12-17T13:24:01.173Z",
+      "type": "files",
+      "taskId": "RELEASE-1212",
+      "files": [
+        "docs/2026-11-27-changelog.md",
+        "docs/operations/2026-10-10-server-deployment.md",
+        "docs/planning/2026-12-17-1212-changes.md"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "628e33adc439621e19e381add1646ba12e45de8bc28f841265744ebe7cb5c224",
+      "hash": "85661ac4a5ce5a3adaf208d535fa8962ce274932dd10ac597e7d51b794c721d0"
+    },
+    {
+      "id": "11b29c53-1c6c-44b2-9a44-59bdfba30dfd",
+      "at": "2026-12-17T13:24:01.221Z",
+      "type": "command-end",
+      "taskId": "RELEASE-1212",
+      "runId": "2cfc823f-fd86-440e-b8bf-5870099bbb77",
+      "program": "npm",
+      "durationMs": 475,
+      "exitCode": 0,
+      "previousHash": "85661ac4a5ce5a3adaf208d535fa8962ce274932dd10ac597e7d51b794c721d0",
+      "hash": "0335e6ca1af8cc9e1a80e78905cc52579b80bc6576ad5289a5fcc5eb49bc7747"
+    },
+    {
+      "id": "eff1fd4a-d8dd-47dd-b33c-b4ab58258bfb",
+      "at": "2026-12-17T13:24:11.349Z",
+      "type": "commit",
+      "taskId": "RELEASE-1212",
+      "taskIds": [
+        "RELEASE-1212"
+      ],
+      "commit": "29b71188f6653158e2f41f24e39edcadf702c234",
+      "subject": "docs: record 1212 production rollout and mini-program 1.8.0 upload",
+      "files": [
+        "docs/2026-11-27-changelog.md",
+        "docs/operations/2026-10-10-server-deployment.md",
+        "docs/planning/2026-12-17-1212-changes.md"
+      ],
+      "previousHash": "0335e6ca1af8cc9e1a80e78905cc52579b80bc6576ad5289a5fcc5eb49bc7747",
+      "hash": "61db85c712ff44e94030ccee7127063a0d78edee0e69564bc664d52e169df8b3"
+    },
+    {
+      "id": "09cf1a53-e4e9-45eb-b391-01d8edcca9df",
+      "at": "2026-12-17T13:24:11.511Z",
+      "type": "stop",
+      "taskId": "RELEASE-1212",
+      "previousHash": "61db85c712ff44e94030ccee7127063a0d78edee0e69564bc664d52e169df8b3",
+      "hash": "6c969d4e94cc8749fb5d218f2986db8bd197f41f74dea67ddcfbc3ec9d31d56a"
     }
   ],
-  "verifiedEvents": 810,
-  "lastEventHash": "6d2a606f6796e9a388c92e15d268bbed4a3f9f8bd8304d1fc53f7f9b86c8e39e",
+  "verifiedEvents": 836,
+  "lastEventHash": "6c969d4e94cc8749fb5d218f2986db8bd197f41f74dea67ddcfbc3ec9d31d56a",
   "tasks": [
     {
       "id": "OPS-WORKLOG-1210",
@@ -9894,7 +10291,9 @@
         "docs/planning/2026-12-17-1212-product-confirmation.md",
         "docs/planning/2026-12-17-1212-产品需求确认单.docx"
       ],
-      "commits": [],
+      "commits": [
+        "0c5d570071b4f5cb3821624ee10c523b1cf18294"
+      ],
       "sessions": [
         {
           "start": "2026-12-17T04:54:07.366Z",
@@ -9957,7 +10356,9 @@
         "apps/admin/src/lib/access.ts",
         "tests/unit/admin-access.test.ts"
       ],
-      "commits": [],
+      "commits": [
+        "0c5d570071b4f5cb3821624ee10c523b1cf18294"
+      ],
       "sessions": [
         {
           "start": "2026-12-17T04:55:04.146Z",
@@ -9981,7 +10382,9 @@
         "apps/admin/src/main.tsx",
         "apps/admin/src/styles.css"
       ],
-      "commits": [],
+      "commits": [
+        "0c5d570071b4f5cb3821624ee10c523b1cf18294"
+      ],
       "sessions": [
         {
           "start": "2026-12-17T04:55:20.685Z",
@@ -10003,7 +10406,9 @@
       "files": [
         "apps/admin/src/main.tsx"
       ],
-      "commits": [],
+      "commits": [
+        "0c5d570071b4f5cb3821624ee10c523b1cf18294"
+      ],
       "sessions": [
         {
           "start": "2026-12-17T04:55:44.019Z",
@@ -10055,7 +10460,9 @@
         "var/1210-validation/billing-store.png",
         "var/1210-validation/billing-supplier.png"
       ],
-      "commits": [],
+      "commits": [
+        "0c5d570071b4f5cb3821624ee10c523b1cf18294"
+      ],
       "sessions": [
         {
           "start": "2026-12-17T04:56:18.649Z",
@@ -10121,7 +10528,9 @@
         "apps/admin/src/pages/SupplierWorkspace.tsx",
         "tests/unit/admin-order-filters.test.ts"
       ],
-      "commits": [],
+      "commits": [
+        "0c5d570071b4f5cb3821624ee10c523b1cf18294"
+      ],
       "sessions": [
         {
           "start": "2026-12-17T04:57:14.512Z",
@@ -10149,7 +10558,9 @@
         "apps/admin/src/pages/SupplierOrders.tsx",
         "apps/admin/src/pages/SupplierWorkspace.tsx"
       ],
-      "commits": [],
+      "commits": [
+        "0c5d570071b4f5cb3821624ee10c523b1cf18294"
+      ],
       "sessions": [
         {
           "start": "2026-12-17T04:57:23.054Z",
@@ -10176,7 +10587,9 @@
         "apps/admin/src/pages/SupplierWorkspace.tsx",
         "apps/admin/src/styles.css"
       ],
-      "commits": [],
+      "commits": [
+        "0c5d570071b4f5cb3821624ee10c523b1cf18294"
+      ],
       "sessions": [
         {
           "start": "2026-12-17T04:57:55.147Z",
@@ -10201,7 +10614,9 @@
         "apps/miniprogram/pages/settlement-ledgers/index.wxss",
         "scripts/test-report-page.mjs"
       ],
-      "commits": [],
+      "commits": [
+        "0c5d570071b4f5cb3821624ee10c523b1cf18294"
+      ],
       "sessions": [
         {
           "start": "2026-12-17T04:58:41.192Z",
@@ -10225,7 +10640,9 @@
         "apps/miniprogram/pages/settlement-ledgers/index.wxml",
         "apps/miniprogram/pages/settlement-ledgers/index.wxss"
       ],
-      "commits": [],
+      "commits": [
+        "0c5d570071b4f5cb3821624ee10c523b1cf18294"
+      ],
       "sessions": [
         {
           "start": "2026-12-17T04:59:20.089Z",
@@ -10249,7 +10666,9 @@
         "apps/admin/src/components/StatementDocument.tsx",
         "apps/api/src/periodic-statements/billing-generation.ts"
       ],
-      "commits": [],
+      "commits": [
+        "0c5d570071b4f5cb3821624ee10c523b1cf18294"
+      ],
       "sessions": [
         {
           "start": "2026-12-17T04:59:29.342Z",
@@ -10276,7 +10695,9 @@
         "apps/api/src/periodic-statements/periodic-statements.service.ts",
         "tests/integration/billing-workflow-v2-http.test.ts"
       ],
-      "commits": [],
+      "commits": [
+        "0c5d570071b4f5cb3821624ee10c523b1cf18294"
+      ],
       "sessions": [
         {
           "start": "2026-12-17T05:00:43.971Z",
@@ -10311,7 +10732,9 @@
         "tests/integration/purchaser-workspace-http.test.ts",
         "tests/integration/supplier-prepayment-http.test.ts"
       ],
-      "commits": [],
+      "commits": [
+        "0c5d570071b4f5cb3821624ee10c523b1cf18294"
+      ],
       "sessions": [
         {
           "start": "2026-12-17T05:01:39.084Z",
@@ -10379,7 +10802,9 @@
         "apps/admin/src/pages/StoreOrders.tsx",
         "tests/integration/1207-workflows-http.test.ts"
       ],
-      "commits": [],
+      "commits": [
+        "0c5d570071b4f5cb3821624ee10c523b1cf18294"
+      ],
       "sessions": [
         {
           "start": "2026-12-17T05:05:38.280Z",
@@ -10443,7 +10868,9 @@
         "apps/miniprogram/pages/store/index.js",
         "tests/integration/supplier-prepayment-http.test.ts"
       ],
-      "commits": [],
+      "commits": [
+        "0c5d570071b4f5cb3821624ee10c523b1cf18294"
+      ],
       "sessions": [
         {
           "start": "2026-12-17T05:09:29.558Z",
@@ -10475,23 +10902,29 @@
       "id": "RELEASE-1212",
       "title": "1212 提交推送、部署和小程序上传",
       "scheme": "核对代码和版本，构建并验证备份、增量迁移、发布服务、核对微信上传回执",
-      "elapsedMs": 76559,
-      "commandMs": 19523,
+      "elapsedMs": 587588,
+      "commandMs": 218161,
       "files": [
-        "releases/miniprogram.json"
+        "releases/miniprogram.json",
+        "docs/2026-11-27-changelog.md",
+        "docs/operations/2026-10-10-server-deployment.md",
+        "docs/planning/2026-12-17-1212-changes.md"
       ],
-      "commits": [],
+      "commits": [
+        "0c5d570071b4f5cb3821624ee10c523b1cf18294",
+        "29b71188f6653158e2f41f24e39edcadf702c234"
+      ],
       "sessions": [
         {
           "start": "2026-12-17T13:14:23.923Z",
-          "end": null,
-          "elapsedMs": 76559
+          "end": "2026-12-17T13:24:11.511Z",
+          "elapsedMs": 587588
         }
       ],
       "approvedMinutes": null,
       "approvalNote": "",
       "reviewer": "",
-      "status": "进行中"
+      "status": "已结束"
     }
   ]
 }
