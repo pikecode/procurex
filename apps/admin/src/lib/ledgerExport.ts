@@ -25,12 +25,7 @@ export async function exportLedger(ledger: SettlementLedger, format: LedgerExpor
   const orders = ledger.orders.map(order => `<section><h2>${escape(order.supplierOrderNo)} · ${order.provisional ? '在途暂估' : '已完成'}</h2><p>下单 ${escape(date(order.createdAt))} · 首次发货 ${escape(date(order.firstShippedAt))}${order.completedAt ? ` · 完成 ${escape(date(order.completedAt))}` : ''}</p><p>货款 ¥${escape(order.goodsAmount)} · 运费 ¥${escape(order.freightAmount)} · 合计 ¥${escape(order.totalAmount)}${order.frozenAmount ? ` · 原冻结金额 ¥${escape(order.frozenAmount)}` : ''}</p><table><thead><tr><th>商品</th><th>单位</th><th>订购</th><th>已发</th><th>实收</th><th>损耗</th><th>${order.provisional ? '暂估量' : '结算量'}</th><th>单价</th><th>货款</th></tr></thead><tbody>${order.items.map(item => `<tr>${[item.productName, item.unitName, item.orderedQuantity, item.shippedQuantity, item.receivedQuantity, item.normalLossQuantity, item.quantity, item.unitPrice, item.amount].map(value => `<td>${escape(value)}</td>`).join('')}</tr>`).join('')}</tbody></table>${order.evidence.map(group => `<div><h3>${escape(group.label)}</h3><p>${escape(group.note)}</p>${group.files.map(file => images.has(file.id) ? `<img alt="${escape(file.filename)}" src="${images.get(file.id)}">` : `<p>附件：${escape(file.filename)}</p>`).join('')}</div>`).join('')}</section>`).join('');
   const html = `<!doctype html><html lang="zh-CN"><meta charset="UTF-8"><title>${escape(title)}</title><style>body{font:14px/1.6 sans-serif;color:#173c30;margin:24px}h1{font-size:22px}h2{font-size:18px;margin-top:28px}table{width:100%;border-collapse:collapse}td,th{border:1px solid #b8cbbf;padding:6px;text-align:left;overflow-wrap:anywhere}thead{display:table-header-group}tr,img{break-inside:avoid}img{max-width:100%;max-height:850px;display:block;margin:12px 0}p{white-space:pre-wrap;overflow-wrap:anywhere}@page{size:A4;margin:14mm}</style><h1>${escape(title)}</h1>${summary.map(line => `<p>${escape(line)}</p>`).join('')}<h2>商品汇总（数量降序）</h2><table><thead><tr><th>商品</th><th>单位</th><th>已完成</th><th>在途暂估</th><th>合计</th></tr></thead><tbody>${products}</tbody></table>${orders}</html>`;
   const filename = `${ledger.periodStart}-${ledger.storeName}-${ledger.supplierName}`.replace(/[\\/:*?"<>|]/g, '-');
-  if (format === 'html') { download(new Blob([html], { type: 'text/html;charset=utf-8' }), filename + '.html'); return; }
-  if (format === 'pdf') {
-    const frame = document.createElement('iframe'); frame.title = '对账单打印'; frame.style.cssText = 'position:fixed;width:0;height:0;border:0'; document.body.appendChild(frame);
-    try { await new Promise<void>((resolve, reject) => { frame.onload = () => resolve(); frame.onerror = reject; frame.srcdoc = html; }); await Promise.all(Array.from(frame.contentDocument!.images).map(image => image.complete ? Promise.resolve() : new Promise<void>((resolve, reject) => { image.onload = () => resolve(); image.onerror = reject; }))); frame.contentWindow!.focus(); frame.contentWindow!.print(); } finally { setTimeout(() => frame.remove(), 60000); }
-    return;
-  }
+  if (format !== 'png') return saveDocument(html, filename, format);
   // Explicitly paginate canvas output rather than silently clipping a tall screenshot.
   let canvas = document.createElement('canvas'); canvas.width = 1400; canvas.height = 1980;
   let ctx = canvas.getContext('2d')!, y = 55, page = 1;
@@ -50,4 +45,13 @@ export async function exportLedger(ledger: SettlementLedger, format: LedgerExpor
     for (const group of order.evidence) { await text(group.label); if (group.note) await text(group.note); for (const file of group.files) { const src = images.get(file.id); if (!src) { await text(`附件：${file.filename}`); continue; } const image = new Image(); image.src = src; await image.decode(); const scale = Math.min(1290 / image.width, 1700 / image.height, 1), height = image.height * scale; if (y + height > 1900) await flush(); ctx.drawImage(image, 55, y, image.width * scale, height); y += height + 30; } }
   }
   await flush();
+}
+
+export async function saveDocument(html: string, filename: string, format: 'html' | 'pdf') {
+  if (format === 'html') { download(new Blob([html], { type: 'text/html;charset=utf-8' }), filename + '.html'); return; }
+  if (format === 'pdf') {
+    const frame = document.createElement('iframe'); frame.title = '对账单打印'; frame.style.cssText = 'position:fixed;width:0;height:0;border:0'; document.body.appendChild(frame);
+    try { await new Promise<void>((resolve, reject) => { frame.onload = () => resolve(); frame.onerror = reject; frame.srcdoc = html; }); await Promise.all(Array.from(frame.contentDocument!.images).map(image => image.complete ? Promise.resolve() : new Promise<void>((resolve, reject) => { image.onload = () => resolve(); image.onerror = reject; }))); frame.contentWindow!.focus(); frame.contentWindow!.print(); } finally { setTimeout(() => frame.remove(), 60000); }
+    return;
+  }
 }

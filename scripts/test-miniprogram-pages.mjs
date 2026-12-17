@@ -1622,6 +1622,8 @@ test('supplier separates batch receipt from final confirmation and closed orders
     { id: 'received', status: 'SHIPPED', deliveryState: 'FINISHED', pendingReceiptCount: 0 },
     { id: 'replied', status: 'SHIPPED', deliveryState: 'FINISHED', pendingReceiptCount: 0, openReceiptExceptionCount: 1, pendingSupplierReceiptExceptionCount: 0 },
     { id: 'exception', status: 'SHIPPED', deliveryState: 'FINISHED', pendingReceiptCount: 0, pendingSupplierReceiptExceptionCount: 1 },
+    { id: 'review', status: 'SHIPPED', receiptReviewState: 'PENDING' },
+    { id: 'returned', status: 'SHIPPED', receiptReviewState: 'RETURNED' },
     { id: 'declined-transit', status: 'SHIPPED', deliveryState: 'DECLINED', pendingReceiptCount: 1 },
     { id: 'completed', status: 'COMPLETED', deliveryState: 'COMPLETED', pendingSupplierReceiptExceptionCount: 1 },
     { id: 'canceled', status: 'CANCELED', deliveryState: 'FINISHED', pendingReceiptCount: 0 },
@@ -1629,9 +1631,9 @@ test('supplier separates batch receipt from final confirmation and closed orders
   ]);
   await workspace.loadOrders();
   const states = Object.fromEntries(workspace.data.orders.map(item => [item.id, item.listState]));
-  assert.deepEqual(plain(states), { exception: 'DISPUTED', 'in-transit': 'SHIPPED', 'declined-transit': 'SHIPPED', received: 'WAITING_STORE_CONFIRM', replied: 'WAITING_STORE_CONFIRM', completed: 'COMPLETED', canceled: 'CANCELED', rejected: 'REJECTED' });
-  assert.equal(workspace.data.orderTabs.length, 11);
-  assert.equal(workspace.data.orderTabs.slice(1).reduce((sum, tab) => sum + tab.count, 0), 8);
+  assert.deepEqual(plain(states), { review: 'PENDING_REVIEW', returned: 'REVIEW_RETURNED', exception: 'DISPUTED', 'in-transit': 'SHIPPED', 'declined-transit': 'SHIPPED', received: 'WAITING_STORE_CONFIRM', replied: 'WAITING_STORE_CONFIRM', completed: 'COMPLETED', canceled: 'CANCELED', rejected: 'REJECTED' });
+  assert.equal(workspace.data.orderTabs.length, 13);
+  assert.equal(workspace.data.orderTabs.slice(1).reduce((sum, tab) => sum + tab.count, 0), 10);
   assert.equal(workspace.data.shippingTasks.length, 0);
   assert.deepEqual(plain(workspace.data.objectionTasks.map(item => item.id)), ['exception']);
   workspace.filterStatus(tap('', { filter: 'WAITING_STORE_CONFIRM' }));
@@ -4262,4 +4264,19 @@ test('cash shipping uses the confirmed quantity as its ceiling and does not offe
   assert.equal(m.exports.shipmentPayload(lines)[0].shipQuantity,'4.8');
   lines[0].shipQuantity='4.9';
   assert.throws(()=>m.exports.shipmentPayload(lines),/超过/);
+});
+
+test('supplier confirms same-day merge with both versions, reloads and opens new order', async () => {
+  const user = { id: 'supplier1' };
+  const rows = ['a','b'].map((id, index) => ({ id, version: index + 1, storeName: '门店', storeId: 's', supplierId: 'v', supplierOrderNo: id, combinedOrderIds: ['a','b'] }));
+  let opened, payload;
+  const supplier = page('supplier', async (path, options) => {
+    if (path === '/supplier-orders/a/combine') { payload = options.data; return { id:'new' }; }
+    return [];
+  }, { currentUser: () => user });
+  supplier.setData({ user, orders: rows });
+  supplier.loadOrder = id => { opened = id; };
+  await supplier.combineOrders(tap('a'));
+  assert.deepEqual(plain(payload), { orders: [{id:'a',version:1},{id:'b',version:2}] });
+  assert.equal(opened, 'new');
 });

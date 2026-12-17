@@ -6,7 +6,7 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../../packages/backend/generated/prisma/client.js';
 import { SupplierOrdersService } from '../../apps/api/src/supplier-orders/supplier-orders.service.js';
 import { ShipmentsService } from '../../apps/api/src/shipments/shipments.service.js';
-import { transitionDelivery, type DeliveryAction, type DeliveryInput } from '../../apps/api/src/supplier-orders/delivery-workflow.js';
+import { reviewDelivery, transitionDelivery, type DeliveryAction, type DeliveryInput } from '../../apps/api/src/supplier-orders/delivery-workflow.js';
 import { lockFundingRequest, synchronizeRequestFunding } from '../../apps/api/src/purchase-requests/request-funding.js';
 import { DirectStatementsService } from '../../apps/api/src/direct-statements/direct-statements.service.js';
 import { StoreStatementsService } from '../../apps/api/src/store-statements/store-statements.service.js';
@@ -44,7 +44,7 @@ async function fixture(mode: Mode, run: (f: Awaited<ReturnType<typeof setup>>) =
     await db.priceScope.deleteMany({ where: { supplier: { code } } });
     await db.orderTemplate.deleteMany({ where: { code } });
     await db.product.deleteMany({ where: { category: { code } } });
-    await db.supplier.deleteMany({ where: { code } });
+    await db.supplier.deleteMany({ where: { code: { in: [code, code + '-other'] } } });
     await db.storeAccount.deleteMany({ where: own });
     await db.store.deleteMany({ where: { code } });
     await db.category.deleteMany({ where: { code } });
@@ -711,4 +711,115 @@ for (const mode of ['STORED_VALUE', 'CREDIT'] as const) test(`net-zero batch rep
   assert.equal((await f.current()).salesGoodsAmount.toString(), '200');
   const account = await f.db.storeAccount.findUniqueOrThrow({ where: { storeId: f.store.id } });
   assert.equal(mode === 'CREDIT' ? account.creditUsed.toString() : account.balance.toString(), mode === 'CREDIT' ? '200' : '0');
+}));
+
+test('receipt review returns one batch, preserves revisions and completes once after approval', () => fixture('COMPANY_TERM', async f => {
+  const id = f.order.id;
+  await f.db.supplierOrder.update({ where: { id }, data: { receiptReviewState: 'REQUIRED' } });
+  const batch = await f.ship([0,1]);
+  const receipt = await f.receive(batch);
+  await f.act('confirm-receipt');
+  const pending = await f.current();
+  assert.equal(pending.receiptReviewState, 'PENDING');
+  assert.equal(pending.completedAt, null);
+  const review = (expectedVersion: number, decision: 'RETURNED' | 'APPROVED') => f.db.$transaction(tx =>
+    reviewDelivery(tx, id, { id: f.actor.id, roles: ['PURCHASER'], scope: { type: 'COMPANY' } },
+      { expectedVersion, decision, reason: '核对凭证', receiptId: receipt.id }));
+  await assert.rejects(f.act('confirm-receipt'));
+  await review(pending.version, 'RETURNED');
+  const returned = await f.receiving.get(batch.id);
+  assert.ok(returned.items.every(item => !item.receiptLocked));
+  await f.receiving.createReceipt(batch.id, { expectedOrderVersion: (await f.current()).version, expectedReceiptRevision: 1,
+    evidenceFileIds: [(await f.proof('RECEIPT')).id], items: batch.items.map(item => ({ shipmentItemId: item.id, receivedQuantity: '10' })) }, undefined, f.actor.id);
+  assert.equal(await f.db.receipt.count({ where: { shipmentId: batch.id } }), 2);
+  await f.act('confirm-receipt');
+  await assert.rejects(review(pending.version, 'APPROVED'));
+  const version = (await f.current()).version;
+  await review(version, 'APPROVED');
+  assert.equal((await f.current()).status, 'COMPLETED');
+  await assert.rejects(review(version, 'APPROVED'));
+}));
+
+for (const mode of ['COMPANY_TERM', 'SUPPLIER_TERM', 'STORED_VALUE', 'CREDIT'] as const) {
+  test('combine ' + mode + ' keeps one operational order, preserving funds and source numbers', () => fixture(mode, async f => {
+    const { mergeOrders } = await import('../../apps/api/src/supplier-orders/merge-orders.js');
+    const { db, order, request } = f;
+    const destinationSnapshot = { address: '同一地址', contactName: '收货人', contactPhone: '123' };
+    const first = await db.supplierOrder.update({ where: { id: order.id }, data: { destinationSnapshot } });
+    const { storeId, supplierId } = order;
+    const productId = order.items[0]!.productId;
+    const item = { productId, quantity: '2', salesUnitPrice: '10', supplyUnitPrice: '8', salesLineAmount: '20', supplyLineAmount: '16' };
+    const totals = { salesGoodsAmount: '20', supplyGoodsAmount: '16' };
+    const other = await db.purchaseRequest.create({ data: { requestNo: randomUUID(), storeId, templateId: request.templateId, submittedAt: request.submittedAt,
+      storedValueOnReceipt: true, status: 'CONFIRMED', ...totals, items: { create: [{ ...item, supplierId }] } } });
+    const second = await db.supplierOrder.create({ data: { supplierOrderNo: randomUUID(), storeId, supplierId, requestId: other.id, destinationSnapshot,
+      settlementMode: mode, status: 'PUSHED', ...totals, items: { create: [item] } }, include: { items: true } });
+    await db.$transaction(async tx => { await lockFundingRequest(tx, storeId, other.id); await synchronizeRequestFunding(tx, other.id, { initial: true }); });
+    if (mode === 'COMPANY_TERM') {
+      const otherSupplier = await db.supplier.create({ data: { code: f.supplier.code + '-other', name: '另一供应商', deliveryMode: 'SELF', defaultSettlementMode: mode, defaultSettlementCycle: 'MONTHLY' } });
+      const extra = { ...item, productId: order.items[1]!.productId };
+      await db.purchaseRequest.update({ where: { id: other.id }, data: { salesGoodsAmount: '40', supplyGoodsAmount: '32',
+        items: { create: { ...extra, supplierId: otherSupplier.id } } } });
+      await db.supplierOrder.create({ data: { supplierOrderNo: randomUUID(), storeId, supplierId: otherSupplier.id, requestId: other.id,
+        settlementMode: mode, status: 'PUSHED', ...totals, items: { create: [extra] } } });
+    }
+    const sources = [first, second].map(({ id, version }) => ({ id, version }));
+    const combine = (scope = supplierId) => db.$transaction(tx => mergeOrders(tx, scope, sources));
+    await assert.rejects(combine(randomUUID()));
+    await db.orderItem.update({ where: { id: second.items[0]!.id }, data: { supplyUnitPrice: '9' } });
+    await assert.rejects(combine(), /价格不一致/);
+    assert.equal((await f.shipping.list({ storeId, supplierId })).length, 2);
+    await db.orderItem.update({ where: { id: second.items[0]!.id }, data: { supplyUnitPrice: '8' } });
+    const totalsHeld = () => db.fundingAllocation.aggregate({ where: { storeId, active: true }, _sum: { targetAmount: true, netPaid: true, reservedAmount: true, creditOutstanding: true } });
+    const before = await totalsHeld();
+    const attempts = await Promise.allSettled([combine(), combine()]);
+    const success = attempts.filter(r => r.status === 'fulfilled');
+    if (!success.length) throw (attempts[0] as PromiseRejectedResult).reason;
+    assert.equal(success.length, 1);
+    const newId = success[0]!.value.id;
+    assert.deepEqual(await totalsHeld(), before);
+    assert.deepEqual((await f.shipping.list({ storeId, supplierId })).map(o => o.id), [newId]);
+    if (mode === 'COMPANY_TERM') {
+      const preserved = await db.purchaseRequest.findUniqueOrThrow({ where: { id: other.id }, include: { items: true } });
+      assert.equal(preserved.items.length, 1);
+      assert.equal(preserved.salesGoodsAmount.toNumber(), 20);
+      assert.equal(preserved.status, 'CONFIRMED');
+      assert.equal((await f.shipping.list({ storeId })).length, 2);
+    }
+    const detail = await f.shipping.get(first.id, { type: 'SUPPLIER', supplierId });
+    assert.equal(detail.id, newId);
+    assert.equal(detail.redirectedFromId, first.id);
+    const { PurchaseRequestsService } = await import('../../apps/api/src/purchase-requests/purchase-requests.service.js');
+    const requests = new PurchaseRequestsService({ client: db } as never, undefined as never, undefined as never);
+    const summaries = await requests.list({ storeId });
+    assert.equal(summaries.length, mode === 'COMPANY_TERM' ? 2 : 1);
+    assert.ok(summaries.some(row => row.sourceOrderNumbers?.includes(second.supplierOrderNo)));
+    assert.equal((await requests.get(first.requestId)).id, detail.requestId);
+    assert.ok(detail.sourceOrderNumbers?.includes(second.supplierOrderNo));
+    assert.equal(Number(detail.items.find(row => row.productId === productId)?.quantity), 12);
+    assert.equal(Number(detail.salesGoodsAmount), 220);
+    await assert.rejects(f.ship([0,1]));
+    await f.shipping.createShipment(newId, detail.version, { completeDelivery: true, freight: '0',
+      items: detail.items.map(row => ({ orderItemId: row.id, shipQuantity: row.quantity, permanentlyReduceQuantity: '0' })) }, undefined, undefined, f.actor.id);
+    assert.equal((await f.shipping.get(newId)).shipments.length, 1);
+    assert.deepEqual(await totalsHeld(), before);
+  }));
+}
+
+test('supplier acceptance of shortages still needs procurement approval before final settlement', () => fixture('STORED_VALUE', async f => {
+  const id = f.order.id;
+  await f.db.supplierOrder.update({ where: { id }, data: { receiptReviewState: 'REQUIRED' } });
+  const receipt = await f.receive(await f.ship([0, 1]), '9');
+  await f.act('respond-receipt-exception', { receiptId: receipt.id, decision: 'ACCEPT_SHORTAGE', reason: '同意按实收' });
+  const pending = await f.current();
+  assert.equal(pending.receiptReviewState, 'PENDING');
+  assert.equal(pending.salesGoodsAmount.toNumber(), 200);
+  assert.equal((await f.shipping.get(id)).receiptReviewState, 'PENDING');
+  const approve = (storeId: string) => f.db.$transaction(tx => reviewDelivery(tx, id, {
+    id: f.actor.id, roles: ['PURCHASE_FOLLOWER'], scope: { type: 'MULTI_STORE', storeIds: [storeId] }
+  }, { decision: 'APPROVED', expectedVersion: pending.version }));
+  await assert.rejects(approve(randomUUID()));
+  await approve(f.store.id);
+  assert.equal((await f.current()).salesGoodsAmount.toNumber(), 180);
+  assert.equal((await f.current()).status, 'COMPLETED');
 }));

@@ -1,3 +1,5 @@
+import { mergeOrders } from './merge-orders.js';
+import { reviewDelivery } from './delivery-workflow.js';
 import { changeCompletedOrderPrices, type ManualOrderPriceInput } from './manual-order-prices.js';
 import { Body, Controller, ForbiddenException, Get, Param, Post, Query, Req, UseGuards, UseInterceptors } from '@nestjs/common';
 import { BusinessScopeGuard } from '../auth/business-scope.guard.js';
@@ -254,6 +256,54 @@ export class SupplierOrdersController {
       const result = await this.supplierOrdersService.deliveryAction(id, action, body, tx, scope, auth.user.id);
       await this.commandsService.succeed({ commandId: command.command.id, resourceType: 'SupplierOrder', resourceId: id, responseBody: result }, tx);
       await this.audit.record({ actorUserId: auth.user.actorUserId ?? auth.user.id, activeScope: auditScope(auth), action: `supplier-order.${action}`, entityType: 'SupplierOrder', entityId: id, traceId, reason: body.reason, after: { ...result, ...body } as never }, tx);
+      return result;
+    });
+  }
+
+  @Post(':id/combine')
+  @RequireRoles('SUPPLIER')
+  async combine(@Req() request: AuthenticatedRequest, @Param('id') id: string, @Body() body: { orders: Parameters<typeof mergeOrders>[2] }) {
+    const auth = request.auth!;
+    const supplierId = auth.user.scope?.type === 'SUPPLIER' && auth.user.scope.supplierId;
+    if (!supplierId) throw new ForbiddenException('请切换至供应商身份');
+    const orders = body?.orders;
+    if (!Array.isArray(orders) || orders.length < 2 || !orders.some(row => row?.id === id)) {
+      throwIfInvalid([{ field: 'orders', code: 'INVALID_ORDERS', message: '请选择需要合并的订单' }]);
+    }
+    throwIfInvalid(orders.flatMap(row => [...validateUuid('id', row?.id), ...validateExpectedVersion('version', row?.version)]));
+    const actorUserId = auth.user.actorUserId ?? auth.user.id;
+    const traceId = getOrCreateTraceId(request);
+    const action = 'supplier-order.combine';
+    const command = await this.commandsService.begin({ actorUserId, action, idempotencyKey: requireIdempotencyKey(request.headers),
+      requestBody: { id, supplierId, orders }, traceId });
+    if (command.state === 'replay') { await this.get(request, id); return command.command.responseBody; }
+    return this.commandsService.performAtomic(command, async tx => {
+      const result = await mergeOrders(tx, supplierId, orders);
+      await this.commandsService.succeed({ commandId: command.command.id, resourceType: 'SupplierOrder', resourceId: result.id, responseBody: result }, tx);
+      await this.audit.record({ actorUserId, activeScope: auditScope(auth), action, entityType: 'SupplierOrder', entityId: result.id,
+        traceId, after: { ...result, sourceIds: orders.map(o => o.id) } }, tx);
+      return result;
+    });
+  }
+
+  @Post(':id/receipt-review')
+  @AllowAssignedStores()
+  @RequireRoles('PURCHASER', 'PURCHASE_FOLLOWER')
+  async receiptReview(@Req() request: AuthenticatedRequest, @Param('id') id: string, @Body() body: Parameters<typeof reviewDelivery>[3]) {
+    const issues = [...validateUuid('id', id), ...validateExpectedVersion('expectedVersion', body?.expectedVersion)];
+    if (body?.decision === 'RETURNED') issues.push(...validateUuid('receiptId', body.receiptId));
+    if (!['RETURNED', 'APPROVED'].includes(body?.decision) || (body.reason !== undefined && (typeof body.reason !== 'string' || body.reason.length > 500)))
+      issues.push({ field: 'decision', code: 'INVALID_DECISION', message: '审核结果或说明不合法' });
+    throwIfInvalid(issues);
+    const auth = request.auth!;
+    const traceId = getOrCreateTraceId(request);
+    const actorUserId = auth.user.actorUserId ?? auth.user.id;
+    const command = await this.commandsService.begin({ actorUserId, action: 'supplier-order.receipt-review', idempotencyKey: requireIdempotencyKey(request.headers), requestBody: { id, ...body }, traceId });
+    if (command.state === 'replay') { await this.supplierOrdersService.get(id, auth.user.scope); return command.command.responseBody; }
+    return this.commandsService.performAtomic(command, async tx => {
+      const result = await reviewDelivery(tx, id, auth.user, body);
+      await this.commandsService.succeed({ commandId: command.command.id, resourceType: 'SupplierOrder', resourceId: id, responseBody: result }, tx);
+      await this.audit.record({ actorUserId, activeScope: auditScope(auth), action: 'supplier-order.receipt-review', entityType: 'SupplierOrder', entityId: id, traceId, reason: body.reason, after: { ...result, receiptId: body.receiptId ?? null } }, tx);
       return result;
     });
   }

@@ -16,6 +16,7 @@ import { billingAccess } from './lib/billingAccess';
 import { tokenCssVars, tokens } from './lib/theme';
 import { avatarColor, identitySummary, initialOf } from './lib/identity';
 
+const platformName = '蘑说采购协同平台';
 const SettlementLedgers = lazy(() => import('./pages/SettlementLedgers'));
 const PeriodicStatements = lazy(() => import('./pages/PeriodicStatements'));
 const Announcements = lazy(() => import('./pages/Announcements'));
@@ -44,7 +45,7 @@ function Login({ authenticated }: { authenticated: (user: User) => void }) {
   const [loading, setLoading] = useState(false); const [error, setError] = useState('');
   const [diagnostic, setDiagnostic] = useState<LoginDiagnostic | null>(null); const submitting = useRef(false);
   return <main className="login-page"><section className="login-form">
-    <div className="login-brand"><span className="login-mark"><Building2 size={20} /></span><div><h1>ProcureX</h1><span>后台管理</span></div></div>
+    <div className="login-brand"><span className="login-mark"><Building2 size={20} /></span><div><h1>{platformName}</h1><span>后台管理</span></div></div>
     {error && <Alert type="error" showIcon title={error} />}
     {diagnostic && <details className="login-diagnostic"><summary>查看登录排查信息</summary><pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', fontSize: 12 }}>{JSON.stringify(diagnostic, null, 2)}</pre></details>}
     <Form layout="vertical" onFinish={async ({ username, password }) => {
@@ -126,8 +127,8 @@ function Shell({ user, signedOut }: { user: User; signedOut: () => void }) {
   const authorized = canAccessPage(user, location.pathname);
   return <><ChangePassword open={passwordOpen} onClose={() => setPasswordOpen(false)} signedOut={signedOut} />
   <div className={`admin-shell ${collapsed ? 'is-collapsed' : ''}`}>
-    <aside className="sidebar"><Link className="brand" to={home}><Building2 size={24} /><span>ProcureX<small>采购协同</small></span></Link>{navigation}</aside>
-    <Drawer title="ProcureX" placement="left" open={mobileOpen} onClose={() => setMobileOpen(false)} width={modalWidth.form}><Menu mode="inline" selectedKeys={[location.pathname]} openKeys={openKeys} onOpenChange={setOpenKeys} items={items} onClick={({ key }) => { navigate(key); setMobileOpen(false); }} /></Drawer>
+    <aside className="sidebar"><Link className="brand" to={home}><Building2 size={24} /><span>{platformName}</span></Link>{navigation}</aside>
+    <Drawer title={platformName} placement="left" open={mobileOpen} onClose={() => setMobileOpen(false)} width={modalWidth.form}><Menu mode="inline" selectedKeys={[location.pathname]} openKeys={openKeys} onOpenChange={setOpenKeys} items={items} onClick={({ key }) => { navigate(key); setMobileOpen(false); }} /></Drawer>
     <div className="main-column"><header className="topbar"><div className="actions">
       <Tooltip title={collapsed ? '展开菜单' : '收起菜单'}><Button className="desktop-menu" type="text" aria-label={collapsed ? '展开菜单' : '收起菜单'} icon={<ChevronLeft size={18} style={{ transform: collapsed ? 'rotate(180deg)' : undefined }} />} onClick={() => setCollapsed(!collapsed)} /></Tooltip>
       <Button className="mobile-menu" type="text" aria-label="打开菜单" icon={<MenuIcon size={18} />} onClick={() => setMobileOpen(true)} />
@@ -191,7 +192,7 @@ function Application() {
 createRoot(document.getElementById('root')!).render(<StrictMode>
   {/* 令牌由 theme.ts 单点定义，同时驱动 antd 主题和 :root 自定义属性 */}
   <style>{tokenCssVars}</style>
-  <ConfigProvider locale={zhCN} button={{ autoInsertSpace: false }} theme={{ token: {
+  <ConfigProvider locale={zhCN} select={{ showSearch: { optionFilterProp: 'label' } }} button={{ autoInsertSpace: false }} theme={{ token: {
   colorPrimary: tokens.brand, colorInfo: tokens.brand, colorText: tokens.ink1, colorTextSecondary: tokens.ink3,
   colorTextTertiary: tokens.ink4, colorBgLayout: tokens.canvas, colorBgContainer: tokens.surface,
   colorBorder: tokens.line, colorBorderSecondary: tokens.lineSoft, colorError: tokens.danger,

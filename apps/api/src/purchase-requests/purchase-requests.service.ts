@@ -43,6 +43,8 @@ export type PurchaseRequestView = PurchaseRequestPreview & {
 };
 
 export type PurchaseRequestSummaryView = {
+  sourceOrderNumbers?: string;
+  redirectedFromId?: string;
   orderEvidence?: OrderEvidence;
   returnedToStore?: boolean;
   rejectedReason?: string | null;
@@ -187,15 +189,18 @@ export class PurchaseRequestsService {
   async list(input: ListPurchaseRequestsInput): Promise<PurchaseRequestSummaryView[]> {
     const requests = await this.database.client.purchaseRequest.findMany({
       where: {
+        mergedRequestId: null,
         storeId: storeFilter(input.storeId, input.storeIds),
         status: input.status,
       },
       orderBy: [{ submittedAt: 'desc' }, { id: 'desc' }],
-      include: { store: true, items: { select: { productId: true, supplierId: true } }, supplierOrders: { where: { withdrawnAt: null }, select: { id: true, createdAt: true, status: true, supplierId: true, items: { select: { productId: true } } } } },
+      include: { store: true, items: { select: { productId: true, supplierId: true } }, supplierOrders: { where: { withdrawnAt: null }, select: { mergedSources: { select: { supplierOrderNo: true } }, supplierOrderNo: true, id: true, createdAt: true, status: true, supplierId: true, items: { select: { productId: true } } } } },
     });
 
     const evidenceRows=requests.length?await this.database.client.shipment.findMany({...orderEvidenceInclude,where:{withdrawnAt:null,supplierOrder:{requestId:{in:requests.map(request=>request.id)}}},include:{...orderEvidenceInclude.include,supplierOrder:{select:{requestId:true}}}}):[];
-    return requests.map(request => { const destination = storeDestination(request.store); return { ...toPurchaseRequestSummaryView(request), orderEvidence:orderEvidence(evidenceRows.filter(batch=>batch.supplierOrder.requestId===request.id)), ...requestProgress(request), storeName: request.store.name, receiptContactName: destination.contactName, receiptContactPhone: destination.contactPhone }; });
+    return requests.map(request => { const destination = storeDestination(request.store); return { ...toPurchaseRequestSummaryView(request),
+      sourceOrderNumbers: request.supplierOrders.flatMap(order => [order.supplierOrderNo, ...(order.mergedSources ?? []).map(source => source.supplierOrderNo)]).join('、'),
+      orderEvidence:orderEvidence(evidenceRows.filter(batch=>batch.supplierOrder.requestId===request.id)), ...requestProgress(request), storeName: request.store.name, receiptContactName: destination.contactName, receiptContactPhone: destination.contactPhone }; });
   }
 
   async get(id: string, scope?: BusinessScope, transaction?: Prisma.TransactionClient): Promise<PurchaseRequestDetailView> {
@@ -214,6 +219,7 @@ export class PurchaseRequestsService {
       });
     }
 
+    if (request.mergedRequestId) return { ...await this.get(request.mergedRequestId, scope, transaction), redirectedFromId: id };
     const proofGroups=orderEvidence(await (transaction??(this.database.client as Prisma.TransactionClient)).shipment.findMany({...orderEvidenceInclude,where:{withdrawnAt:null,supplierOrder:{requestId:id,withdrawnAt:null}}}));
     const names = await readUnitDisplayNames(transaction ?? (this.database.client as Prisma.TransactionClient), request.items.map(item => item.unitSnapshot));
     const reservations = await (transaction ?? (this.database.client as Prisma.TransactionClient)).fundingAllocation.aggregate({
@@ -223,7 +229,7 @@ export class PurchaseRequestsService {
     const destination = storeDestination(request.store);
     return { ...toPurchaseRequestDetailView(current), orderEvidence:proofGroups, nonDefaultSupplier: current.supplierOrders.some(order => order.nonDefaultSupplier), storeName: request.store.name, receiptContactName: destination.contactName, receiptContactPhone: destination.contactPhone,
       canWithdraw: request.status === 'CONFIRMED' && current.supplierOrders.length > 0 && current.supplierOrders.every(order => ['PUSHED', 'ACCEPTED', 'DRAFT'].includes(order.status) && !order.firstShippedAt && !order.shipments.length && !order._count.paymentAllocations && !order._count.settlementItemSnapshots && order.fundingAllocations.every(row => row.netPaid.isZero())),
-      withdrawnOrders: request.supplierOrders.filter(order => order.withdrawnAt).map(order => ({ id: order.id, supplierOrderNo: order.supplierOrderNo, withdrawnAt: order.withdrawnAt!.toISOString(), reason: order.withdrawnReason })),
+      withdrawnOrders: request.supplierOrders.filter(order => order.withdrawnAt && !order.mergedIntoId).map(order => ({ id: order.id, supplierOrderNo: order.supplierOrderNo, withdrawnAt: order.withdrawnAt!.toISOString(), reason: order.withdrawnReason })),
       storedReservedAmount: reservations._sum.reservedAmount?.toFixed(2) ?? '0.00', ...requestProgress(current), items: request.items.map(item => ({ ...toPurchaseRequestItemView(item), ...transactionUnitView(item.unitSnapshot, item.salesUnitPrice.toString(), item.supplyUnitPrice.toString(), names), productName: item.product.name, imageFile: item.product.imageFile, supplierName: item.supplier.name, deliveryContactPhone: item.supplier.deliveryContactPhone, supplierContactName: item.supplier.contactName, supplierContactPhone: item.supplier.contactPhone, supplierAddress: item.supplier.address })),
       supplierOrders: current.supplierOrders.map(order => ({ ...toSupplierOrderSummaryView(order), ...orderChargeTotals(order), supplierName: order.supplier.name, deliveryContactPhone: order.supplier.deliveryContactPhone, rejectionHandled: isHistoricalRejection(current, order),
         shipments: order.shipments.map(shipment => ({ id: shipment.id, shipmentNo: shipment.shipmentNo, kind: shipment.kind, shippedAt: shipment.shippedAt.toISOString(), trackingNo: shipment.trackingNo, carrierName: shipment.carrierName, deliveryModeSnapshot: shipment.deliveryModeSnapshot,
@@ -266,6 +272,7 @@ export class PurchaseRequestsService {
       const created = await tx.purchaseRequest.create({
         data: {
           requestNo: makeRequestNo(),
+          reviewRequired: true,
           storedValueOnReceipt: true,
           storeId: preview.storeId,
           templateId: preview.templateId,
@@ -866,6 +873,7 @@ export class PurchaseRequestsService {
           targetOrder = await tx.supplierOrder.create({
             data: {
               supplierOrderNo: makeSupplierOrderNo(),
+              receiptReviewState: request.reviewRequired ? 'REQUIRED' : null,
               requestId: request.id,
               storeId: request.storeId,
               destinationSnapshot: storeDestination(await tx.store.findUniqueOrThrow({where:{id:request.storeId}})),
@@ -1180,6 +1188,7 @@ export class PurchaseRequestsService {
         const supplierOrder = await tx.supplierOrder.create({
           data: {
             supplierOrderNo: makeSupplierOrderNo(),
+            receiptReviewState: request.reviewRequired ? 'REQUIRED' : null,
             requestId: request.id,
             storeId: request.storeId,
             destinationSnapshot: storeDestination(await tx.store.findUniqueOrThrow({where:{id:request.storeId}})),
@@ -1450,7 +1459,7 @@ function toIneligibleReassignment(
   };
 }
 
-function makeRequestNo(): string {
+export function makeRequestNo(): string {
   const now = new Date();
   const stamp = [
     now.getUTCFullYear(),
@@ -1463,7 +1472,7 @@ function makeRequestNo(): string {
   return `PR${stamp}${String(randomInt(0, 1_000_000)).padStart(6, '0')}`;
 }
 
-function makeSupplierOrderNo(): string {
+export function makeSupplierOrderNo(): string {
   const now = new Date();
   const stamp = [
     now.getUTCFullYear(),

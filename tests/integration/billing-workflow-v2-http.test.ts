@@ -34,6 +34,11 @@ test('v2 HTTP roles, native upload/download, price isolation and concurrent idem
   assert.equal((await decide('STORE',1)).status,403);
   const key=randomUUID(),results=await Promise.all([decide('PURCHASER',1,key),decide('PURCHASER',1,key)]);assert.deepEqual(results.map(row=>row.status),[201,201]);assert.deepEqual(results[0]!.body.data,results[1]!.body.data);
   const parallel=await Promise.all([decide('PURCHASER',2),decide('PURCHASER',2)]);assert.equal(parallel.filter(row=>row.status===201).length,1);assert.equal(parallel.filter(row=>row.status===409).length,1);
+  for (const role of ['SUPPLIER','STORE','PURCHASER']) {
+    const detail = (await call(role, '/periodic-statements/' + documentId)).body.data;
+    assert.equal(detail.storeDocument?.totalAmount, role === 'PURCHASER' ? '40.00' : undefined);
+    assert.equal(detail.content.storeView, undefined);
+  }
   const upload=await call('SUPPLIER','/files/upload-sessions',{purpose:'STATEMENT_CONFIRMATION',filename:'proof.png',mimeType:'image/png',sizeBytes:8});assert.equal(upload.status,201);const file=upload.body.data;
   const sent=await fetch(base+`/files/${file.id}/content`,{method:'POST',headers:{authorization:'Bearer '+tokens.SUPPLIER,'x-upload-token':file.uploadToken,'content-type':'application/octet-stream'},body:Buffer.from([137,80,78,71,13,10,26,10])});assert.equal(sent.status,201);assert.equal((await call('SUPPLIER',`/files/${file.id}/complete`,{})).status,201);objects.push((await db.fileObject.findUniqueOrThrow({where:{id:file.id}})).objectKey);
   assert.equal((await decide('SUPPLIER',3,randomUUID(),[file.id])).status,201);assert.equal((await call('PURCHASER',`/files/${file.id}/download`)).status,200);

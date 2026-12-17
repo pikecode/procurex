@@ -243,7 +243,7 @@ export class ShipmentsService {
         });
       }
 
-      const returnedException = currentReceipt?.exceptionStatus === 'RETURNED' && (currentReceipt.items.some(row=>row.shipmentItemId===shipmentItem.id && row.hasException) || (currentReceipt.hasException && !currentReceipt.items.some(row=>row.hasException)));
+      const returnedException = currentReceipt?.exceptionStatus === 'RETURNED' && (currentReceipt.exceptionDecision === 'REVIEW_RETURN' || currentReceipt.items.some(row=>row.shipmentItemId===shipmentItem.id && row.hasException) || (currentReceipt.hasException && !currentReceipt.items.some(row=>row.hasException)));
       const receiptLocked = Boolean(currentReceipt) && !returnedException && isReceiptItemLocked(shipmentItem.receiptItems);
       const previous = currentReceipt?.items.find(item => item.shipmentItemId === shipmentItem.id);
       const normalLossQuantity = receiptLocked && previous ? new Decimal(previous.normalLossQuantity)
@@ -270,7 +270,11 @@ export class ShipmentsService {
       await lockFundingRequest(tx, shipment.supplierOrder.storeId, shipment.supplierOrder.requestId);
       const lockedOrder = await tx.supplierOrder.findUniqueOrThrow({ where: { id: shipment.supplierOrderId } });
       const reviewDate = (lockedOrder.deliveryReview as { requestedAt?: string } | null)?.requestedAt;
-      if (reviewDate && shipment.shippedAt <= new Date(reviewDate)) throw new ConflictException({ code: 'RECEIPT_ALREADY_REVIEWED', message: '本批实收已用于整单异议，请在订单详情继续处理' });
+      const correcting = lockedOrder.receiptReviewState === 'RETURNED' && currentReceipt?.exceptionDecision === 'REVIEW_RETURN';
+      if (lockedOrder.receiptReviewState === 'PENDING' || (lockedOrder.receiptReviewState === 'RETURNED' && !correcting)) {
+        throw new ConflictException('只能修改采购退回的收货批次');
+      }
+      if (!correcting && reviewDate && shipment.shippedAt <= new Date(reviewDate)) throw new ConflictException({ code: 'RECEIPT_ALREADY_REVIEWED', message: '本批实收已用于整单异议，请在订单详情继续处理' });
       if (['DISPUTED', 'DECLINED', 'COMPLETED'].includes(lockedOrder.deliveryState ?? '')) throw new ConflictException({ code: 'RECEIPT_NOT_EDITABLE', message: '订单正在处理异议或已完成，请在订单详情继续处理' });
       if (lockedOrder.version !== input.expectedOrderVersion) throw new ConflictException({ code: 'VERSION_CONFLICT', message: 'Supplier order changed before receipt submission' });
       if (input.evidenceFileIds !== undefined) {
@@ -360,6 +364,7 @@ export class ShipmentsService {
       await tx.supplierOrder.update({
         where: { id: shipment.supplierOrderId },
         data: {
+          ...(correcting ? { receiptReviewState: 'REQUIRED', receiptReviewNote: null } : {}),
           fulfillmentStatus: nextFulfillmentStatus,
           ...(created.exceptionStatus === 'SUBMITTED' && !lockedOrder.deliveryState ? { deliveryState, deliveryCompletedAt: deliveryState === 'FINISHED' ? new Date() : null } : {}),
           status: nextFulfillmentStatus === FulfillmentStatus.COMPLETED ? SupplierOrderStatus.COMPLETED : nextFulfillmentStatus === FulfillmentStatus.SHIPPED ? SupplierOrderStatus.SHIPPED : SupplierOrderStatus.PARTIAL_SHIPPED,
@@ -446,7 +451,7 @@ function toShipmentDetailView(shipment: Shipment & {
       shippedQuantity: item.quantity.toString(),
       hasException: shipment.receipts[0]?.items.find(row=>row.shipmentItemId===item.id)?.hasException ?? false,
       currentReceivedQuantity: shipment.receipts[0]?.items.find(receiptItem => receiptItem.shipmentItemId === item.id)?.receivedQuantity.toString() ?? null,
-      receiptLocked: (Boolean(shipment.receipts[0]?.exceptionStatus) && shipment.receipts[0]?.exceptionStatus !== 'RETURNED') || Boolean((shipment.supplierOrder.deliveryReview as { requestedAt?: string } | null)?.requestedAt && shipment.shippedAt <= new Date((shipment.supplierOrder.deliveryReview as { requestedAt: string }).requestedAt)) || ['DISPUTED', 'DECLINED', 'COMPLETED'].includes(shipment.supplierOrder.deliveryState ?? '') || (Boolean(shipment.receipts[0]) && !(shipment.receipts[0]?.exceptionStatus === 'RETURNED' && (shipment.receipts[0]?.items.some(row=>row.shipmentItemId===item.id && row.hasException) || (shipment.receipts[0]?.hasException && !shipment.receipts[0]?.items.some(row=>row.hasException)))) && isReceiptItemLocked(item.receiptItems)),
+      receiptLocked: shipment.supplierOrder.receiptReviewState === 'RETURNED' && shipment.receipts[0]?.exceptionStatus === 'RETURNED' ? false : (Boolean(shipment.receipts[0]?.exceptionStatus) && shipment.receipts[0]?.exceptionStatus !== 'RETURNED') || Boolean((shipment.supplierOrder.deliveryReview as { requestedAt?: string } | null)?.requestedAt && shipment.shippedAt <= new Date((shipment.supplierOrder.deliveryReview as { requestedAt: string }).requestedAt)) || ['DISPUTED', 'DECLINED', 'COMPLETED'].includes(shipment.supplierOrder.deliveryState ?? '') || (Boolean(shipment.receipts[0]) && !(shipment.receipts[0]?.exceptionStatus === 'RETURNED' && (shipment.receipts[0]?.items.some(row=>row.shipmentItemId===item.id && row.hasException) || (shipment.receipts[0]?.hasException && !shipment.receipts[0]?.items.some(row=>row.hasException)))) && isReceiptItemLocked(item.receiptItems)),
       salesPriceSnapshot: item.salesPriceSnapshot.toString(),
       supplyPriceSnapshot: item.supplyPriceSnapshot.toString(),
     })),

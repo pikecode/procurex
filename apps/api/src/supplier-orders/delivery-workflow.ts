@@ -1,9 +1,11 @@
+import type { ScopeUser } from '../auth/store-scope.js';
+import { decideReceiptReview, notifyReceiptReview, pendingReview } from './receipt-review.js';
 import { withdrawShipment } from './withdraw-shipment.js';
 import { closeNoSupply } from './no-supply.js';
 import { synchronizePrepaymentSettlement } from '../supplier-prepayments/prepayment-settlement.js';
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
-import type { Prisma } from '../../../../packages/backend/generated/prisma/client.js';
+import { Prisma } from '../../../../packages/backend/generated/prisma/client.js';
 import { lineAmount } from '../../../../packages/domain/src/money.js';
 import { lockFundingRequest, synchronizeRequestFunding } from '../purchase-requests/request-funding.js';
 import { applyEffectiveOrderPrices, lockPricePublication } from '../pricing/price-checkpoint.js';
@@ -34,6 +36,10 @@ export async function transitionDelivery(tx: Prisma.TransactionClient, id: strin
   await lockFundingRequest(tx, initial.storeId, initial.requestId);
   for (const key of ['DIRECT', 'STORE_RECEIVABLE', 'SUPPLIER_PAYABLE'].map(kind => Buffer.from(JSON.stringify({ kind, supplierOrderId: id })).toString('base64url')).sort()) {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${key}::text, 0))`;
+  }
+  const locked = await tx.supplierOrder.findUniqueOrThrow({ where: { id } });
+  if (locked.receiptReviewState === 'PENDING' || locked.receiptReviewState === 'RETURNED') {
+    throw new ConflictException({ code: 'RECEIPT_REVIEW_LOCKED', message: '请先处理收货审核或退回的收货批次' });
   }
   if(action==='withdraw-shipment')return withdrawShipment(tx,id,input.shipmentId,input.expectedVersion,input.reason,actorUserId);
   if(action==='close-no-supply')return closeNoSupply(tx,id,input.expectedVersion,input.reason);
@@ -168,7 +174,7 @@ export async function transitionDelivery(tx: Prisma.TransactionClient, id: strin
     if (paidIds.length) {
       await tx.orderItem.updateMany({ where: { supplierOrderId: id, id: { in: paidIds } }, data: { paidOverdelivery: true } });
     }
-    data = { ...data, ...await completeAtReceived(tx, order, now) };
+    data = { ...data, ...(order.receiptReviewState ? pendingReview(order) : await completeAtReceived(tx, order, now)) };
   }
   if (acceptedShortage) {
     let current = await readDeliveryOrder(tx, id);
@@ -192,9 +198,13 @@ export async function transitionDelivery(tx: Prisma.TransactionClient, id: strin
       && current.shipments.every(batch => batch.receipts.length > 0 && batch.receipts.every(receipt => !receipt.exceptionStatus || receipt.exceptionStatus === 'RESOLVED'))
       && current.items.every(item => item.replenishmentGaps.every(gap => !['PENDING', 'PARTIAL_FILLED'].includes(gap.status) || gap.remainingQuantity.lte(0)))
       && !unagreedShortages(current.items, current.shipments, state, agreementReview).length;
-    if (complete) { data = { ...data, ...await completeAtReceived(tx, current, now) }; automaticallyCompleted = true; }
+    if (complete) { data = { ...data, ...(current.receiptReviewState ? pendingReview(current) : await completeAtReceived(tx, current, now)) }; automaticallyCompleted = true; }
   }
   const result = await tx.supplierOrder.update({ where: { id }, data });
+  if (result.receiptReviewState === 'PENDING') {
+    await notifyReceiptReview(tx, result);
+    return { id, version: result.version, status: result.status, deliveryState: result.deliveryState };
+  }
   await synchronizePrepaymentSettlement(tx, id);
   if (action === 'confirm-receipt' || automaticallyCompleted) await synchronizeRequestFunding(tx, order.requestId, { requireFull: true, sourceId: id, deferCreditShortfall: true });
   const supplierRecipient = action === 'raise-objection' || action === 'submit-receipt-exception' || action === 'confirm-receipt-exception';
@@ -235,4 +245,38 @@ async function completeAtReceived(tx: Prisma.TransactionClient, order: Awaited<R
     await tx.purchaseRequest.update({ where: { id: order.requestId }, data: { salesGoodsAmount: { increment: salesDelta }, supplyGoodsAmount: { increment: supplyDelta }, version: { increment: 1 } } });
     return { deliveryState: 'COMPLETED', status: 'COMPLETED', fulfillmentStatus: 'COMPLETED', completedAt: now,
       salesGoodsAmount: { increment: salesDelta }, supplyGoodsAmount: { increment: supplyDelta } };
+}
+
+export async function reviewDelivery(tx: Prisma.TransactionClient, id: string, actor: ScopeUser & { id: string },
+  input: { decision: 'APPROVED' | 'RETURNED'; expectedVersion: number; reason?: string; receiptId?: string }) {
+  const initial = await tx.supplierOrder.findUniqueOrThrow({ where: { id } });
+  await lockPricePublication(tx);
+  await lockFundingRequest(tx, initial.storeId, initial.requestId);
+  const order = await readDeliveryOrder(tx, id);
+  if (order.receiptReviewState !== 'PENDING') throw new ConflictException('当前订单不在待审核状态');
+  const ready = order.status === 'SHIPPED' && order.shipments.length > 0 &&
+    order.shipments.every(s => s.receipts.length === 1 && s.receipts.every(r => !r.exceptionStatus || r.exceptionStatus === 'RESOLVED'));
+  const decision = decideReceiptReview({ state: 'PENDING', storeId: order.storeId, receiptVersion: order.version },
+    { storeId: order.storeId, version: order.version, readyForCompletion: ready }, actor, input);
+  const data: Prisma.SupplierOrderUpdateInput = { receiptReviewState: decision.state, receiptReviewNote: decision.reason ?? null, version: { increment: 1 } };
+  if (decision.state === 'RETURNED') {
+    const receipt = order.shipments.flatMap(s => s.receipts).find(r => r.id === input.receiptId);
+    if (!receipt) throw new ConflictException('请选择需更正的收货批次');
+    await tx.receipt.update({ where: { id: receipt.id }, data: { exceptionStatus: 'RETURNED',
+      exceptionDecision: 'REVIEW_RETURN', exceptionResponse: decision.reason } });
+    await tx.orderItem.updateMany({ where: { supplierOrderId: id }, data: { paidOverdelivery: false } });
+    data.deliveryState = 'FINISHED';
+    data.deliveryReview = Prisma.DbNull;
+  } else {
+    Object.assign(data, await completeAtReceived(tx, order, new Date()));
+  }
+  const result = await tx.supplierOrder.update({ where: { id }, data });
+  if (decision.state === 'APPROVED') {
+    await synchronizePrepaymentSettlement(tx, id);
+    await synchronizeRequestFunding(tx, order.requestId, { requireFull: true, sourceId: id, deferCreditShortfall: true });
+  }
+  await tx.notification.updateMany({ where: { eventKey: 'RECEIPT_REVIEW:' + id + ':' + order.version, status: 'UNREAD' },
+    data: { status: 'READ', readAt: new Date() } });
+  await notifyReceiptReview(tx, result);
+  return { id, status: result.status, version: result.version, receiptReviewState: result.receiptReviewState };
 }

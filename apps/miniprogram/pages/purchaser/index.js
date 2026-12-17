@@ -30,7 +30,7 @@ Page({
     orderRevision: 0,
     taskType: 'requests',
     taskOrigin: false,
-    paymentTasks: [],
+    reviewTasks: [], paymentTasks: [],
     procurementTasks: [],
     pendingFreight: [],
     pendingCommand: null,
@@ -125,7 +125,7 @@ Page({
         reportStoreOptions: [{ id: '', name: '全部门店' }], reportSupplierOptions: [{ id: '', name: '全部供应商' }] });
       this.setData({ visibleRequests: [], search: '', statusFilter: 'all', statusExpanded: false, statusScrollTarget: 'request-status-all', activeView: 'tasks', taskType: 'requests', taskOrigin: false });
       this.setData({ requests: [], rejectionTodos: [], selectedRequest: null, requestId: '', rejectedOrderId: '', targetSupplierId: '',
-        suppliers: [], supplierIndex: -1, assignmentItems: [], assignmentGroups: [], editCatalog: null, editingRequest: false, editItems: [], addableProducts: [], editReason: '', savingRequest: false, rejectReason: '', rejectingRequest: false, showPriceDetails: false, detailError: '', result: null, freightConfirmations: [], selectedFreight: null, paymentTasks: [], procurementTasks: [], pendingFreight: [],
+        suppliers: [], supplierIndex: -1, assignmentItems: [], assignmentGroups: [], editCatalog: null, editingRequest: false, editItems: [], addableProducts: [], editReason: '', savingRequest: false, rejectReason: '', rejectingRequest: false, showPriceDetails: false, detailError: '', result: null, freightConfirmations: [], selectedFreight: null, reviewTasks: [], paymentTasks: [], procurementTasks: [], pendingFreight: [],
         reports: { orderAmount: null, productQuantity: null } });
     }
     this.setData({ user, roleText: (user.roles || []).includes('PURCHASE_FOLLOWER') && !(user.roles || []).includes('PURCHASER') ? '采购跟单' : '采购经理', canReallocate: (user.roles || []).some(role => ['ADMIN', 'PURCHASER'].includes(role)) });
@@ -335,10 +335,10 @@ Page({
 
   async loadPaymentTasks() {
     const actor=this.data.user.id;
-    this.setData({paymentTasks:[]});
+    this.setData({reviewTasks:[], paymentTasks:[]});
     try { const orders=await api.request('/supplier-orders'); if(this.data.user.id!==actor)return;
-      this.setData({paymentTasks:(Array.isArray(orders)?orders:[]).filter(order=>order.prepaymentStage==='PENDING_PURCHASE_PAYMENT').map(order=>({...order,createdText:view.dateText(order.createdAt)}))});
-    }catch(error){if(this.data.user.id===actor)this.setData({paymentTasks:[],error:error.message});}
+      this.setData({reviewTasks:(Array.isArray(orders)?orders:[]).filter(order=>order.receiptReviewState==='PENDING'),paymentTasks:(Array.isArray(orders)?orders:[]).filter(order=>order.prepaymentStage==='PENDING_PURCHASE_PAYMENT').map(order=>({...order,createdText:view.dateText(order.createdAt)}))});
+    }catch(error){if(this.data.user.id===actor)this.setData({reviewTasks:[], paymentTasks:[],error:error.message});}
   },
   async loadRequests(toggleLoading = true) {
     const actorId = this.data.user.id;

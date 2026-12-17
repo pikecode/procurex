@@ -16,13 +16,35 @@
     </view>
     <view class="card" wx:if="{{!loading && !visible.length}}">暂无符合条件的{{billingCategory === 'TERM' ? '账期账单' : '其他结算记录'}}</view>
   </block>
+  <block wx:elif="{{detailOrder}}">
+    <button bindtap="closeOrder">返回订单列表</button>
+    <view class="title">{{selected.storeName}} · {{selected.supplierName}}</view>
+      <view class="card" ><document-no value="{{detailOrder.supplierOrderNo}}" /><text>{{detailOrder.provisional ? '在途暂估' : '已完成'}} · 发货 {{detailOrder.shippedText}} · 下单 {{detailOrder.createdText}}</text><text>货款 ¥{{detailOrder.goodsAmount}} · 运费 ¥{{detailOrder.freightAmount}} · 合计 ¥{{detailOrder.totalAmount}}</text><view class="line" wx:for="{{detailOrder.items}}" wx:for-item="product" wx:key="id"><text>{{product.productName}} · {{product.unitName}}</text><text>订 {{product.orderedQuantity}} · 发 {{product.shippedQuantity}} · 收 {{product.receivedQuantity}} · 损耗 {{product.normalLossQuantity}}</text><text>结算／暂估量 {{product.quantity}} × ¥{{product.unitPrice}} = ¥{{product.amount}}</text></view><order-evidence groups="{{detailOrder.evidence}}" /></view>
+  </block>
   <block wx:else>
     <button bindtap="back">返回列表</button><view class="card"><view class="title">{{selected.storeName}} · {{selected.supplierName}}</view><text>{{selected.periodStart}} 至 {{selected.periodEnd}}</text><text>金额口径：{{selected.amountBasis === 'SUPPLY' ? '供应商供货价' : '门店结算价'}}</text><view class="amount-columns"><view><text>已完成金额</text><text class="amount">¥{{selected.confirmedAmount}}</text></view><view><text>在途暂估</text><text class="amount">¥{{selected.estimatedAmount}}</text></view></view><text>原付款记录已确认 ¥{{selected.confirmedPaidAmount}} · 待确认付款 ¥{{selected.pendingPaymentAmount}}</text><text wx:if="{{selected.confirmedProfit !== undefined}}">商品利润 ¥{{selected.confirmedProfit}} · 在途暂估利润 ¥{{selected.estimatedProfit}}（不含运费）</text></view>
     <button wx:if="{{selected.statementId}}" data-id="{{selected.statementId}}" bindtap="openProcessing">{{selected.approvalStageLabel}} · 查看账单流程 ›</button>
-    <view class="billing-tabs"><button class="{{detailTab === 'products' ? 'selected' : ''}}" data-tab="products" bindtap="chooseDetailTab">商品汇总</button><button class="{{detailTab === 'orders' ? 'selected' : ''}}" data-tab="orders" bindtap="chooseDetailTab">订单明细</button></view>
+    <view class="billing-tabs"><button class="{{detailTab === 'products' ? 'selected' : ''}}" data-tab="products" bindtap="chooseDetailTab">商品汇总</button><button class="{{detailTab === 'quantities' ? 'selected' : ''}}" data-tab="quantities" bindtap="chooseDetailTab">逐单核对</button><button class="{{detailTab === 'orders' ? 'selected' : ''}}" data-tab="orders" bindtap="chooseDetailTab">订单明细</button></view>
     <view class="card" wx:if="{{detailTab === 'products'}}"><view class="title">商品汇总（数量降序）</view><input placeholder="搜索商品" value="{{productSearch}}" bindinput="search" /><picker range="{{categories}}" value="{{categoryIndex}}" data-field="categoryIndex" bindchange="choose">{{categories[categoryIndex]}}</picker><view class="line" wx:for="{{products}}" wx:key="key"><text>{{item.productName}} · {{item.unitName}}</text><text>合计 {{item.quantity}} · 已完成 {{item.confirmedQuantity}} · 在途 {{item.estimatedQuantity}}</text></view></view>
-    <block wx:if="{{detailTab === 'orders'}}"><view class="filters"><button size="mini" data-filter="all" bindtap="orderFilter">全部</button><button size="mini" data-filter="completed" bindtap="orderFilter">已完成</button><button size="mini" data-filter="transit" bindtap="orderFilter">在途</button><button size="mini" data-filter="exception" bindtap="orderFilter">异常</button></view>
-      <view class="card" wx:for="{{orders}}" wx:key="id"><document-no value="{{item.supplierOrderNo}}" /><text>{{item.provisional ? '在途暂估' : '已完成'}} · 下单 {{item.createdText}}</text><text>货款 ¥{{item.goodsAmount}} · 运费 ¥{{item.freightAmount}} · 合计 ¥{{item.totalAmount}}</text><view class="line" wx:for="{{item.items}}" wx:for-item="product" wx:key="id"><text>{{product.productName}} · {{product.unitName}}</text><text>订 {{product.orderedQuantity}} · 发 {{product.shippedQuantity}} · 收 {{product.receivedQuantity}} · 损耗 {{product.normalLossQuantity}}</text><text>结算／暂估量 {{product.quantity}} × ¥{{product.unitPrice}} = ¥{{product.amount}}</text></view><order-evidence groups="{{item.evidence}}" /></view>
+    <block wx:if="{{detailTab === 'quantities'}}">
+      <view class="card" wx:for="{{selected.orders}}" wx:key="id">
+        <document-no value="{{item.supplierOrderNo}}" />
+        <text>发货 {{item.shippedText}} · {{item.provisional ? '在途暂估' : '已完成'}}</text>
+        <view class="line" wx:for="{{item.items}}" wx:for-item="product" wx:key="id">
+          <text>{{product.productName}} · {{product.unitName}}</text>
+          <text>发 {{product.shippedQuantity}} · 收 {{product.receivedQuantity}} · {{item.provisional ? '暂估' : '结算'}} {{product.quantity}}</text>
+        </view>
+        <text class="order-total">合计 ¥{{item.totalAmount}}</text>
+      </view>
+    </block>
+    <block wx:if="{{detailTab === 'orders'}}"><view class="filters"><button size="mini" class="{{orderFilter === 'all' ? 'selected' : ''}}" data-filter="all" bindtap="orderFilter">全部</button><button size="mini" class="{{orderFilter === 'completed' ? 'selected' : ''}}" data-filter="completed" bindtap="orderFilter">已完成</button><button size="mini" class="{{orderFilter === 'transit' ? 'selected' : ''}}" data-filter="transit" bindtap="orderFilter">在途</button><button size="mini" class="{{orderFilter === 'exception' ? 'selected' : ''}}" data-filter="exception" bindtap="orderFilter">异常</button></view>
+      <view class="card" wx:if="{{!orders.length}}">暂无符合条件的订单</view>
+      <view class="card" wx:else>
+        <view class="line" wx:for="{{orders}}" wx:key="id">
+          <button class="order-link" bindtap="openOrder" data-id="{{item.id}}">{{item.supplierOrderNo}} ›</button>
+          <text>发货 {{item.shippedText}} · {{item.provisional ? '在途暂估' : '已完成'}}{{item.hasException ? ' · 异常' : ''}}</text>
+        </view>
+      </view>
     </block>
   </block>
 </view>

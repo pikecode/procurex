@@ -1,3 +1,4 @@
+import { CombinedPicking } from '../components/CombinedPicking';
 import { OrderPriceHistory } from '../components/OrderPriceHistory';
 import { orderDisplayState, orderDisplayLabels } from '../../../../packages/domain/src/order-display-state';
 import { OrderDelivery } from '../components/OrderDelivery';
@@ -33,14 +34,14 @@ function Workspace({ user, supplierId }: { user: User; supplierId: string }) {
     if (!linkedOrder) return;
     const controller = new AbortController(); setReading(true); setOrder(undefined); setError('');
     request<ShippingOrder>(`/supplier-orders/${linkedOrder}`, { signal: controller.signal }).then(value => {
-      if (value.id !== linkedOrder || value.supplierId !== supplierId) throw new Error('订单不属于当前供应商。');
+      if ((value.id !== linkedOrder && value.redirectedFromId !== linkedOrder) || value.supplierId !== supplierId) throw new Error('订单不属于当前供应商。');
       if (!controller.signal.aborted) setOrder(value);
     }).catch(failure => { if (!controller.signal.aborted) setError(failure.message); }).finally(() => { if (!controller.signal.aborted) setReading(false); });
     return () => controller.abort();
   }, [linkedOrder, supplierId]);
   async function read(id: string) {
     const value = await request<ShippingOrder>(`/supplier-orders/${id}`);
-    if (value.id !== id || value.supplierId !== supplierId) throw new Error('订单不属于当前供应商。');
+    if ((value.id !== id && value.redirectedFromId !== id) || value.supplierId !== supplierId) throw new Error('订单不属于当前供应商。');
     return value;
   }
   async function open(id: string) {
@@ -58,9 +59,10 @@ function Workspace({ user, supplierId }: { user: User; supplierId: string }) {
     <Tabs activeKey={view} onChange={setView} items={[{ key: 'orders', label: '订单处理' }, { key: 'products', label: '供货商品' }]} />
     {(error || command.error) && <Alert type="error" showIcon title={error || command.error} />}
     {command.pending && <Alert type="warning" showIcon title={`待确认提交：${command.pending.label}`} action={<Button loading={command.busy} onClick={recover}>恢复原提交</Button>} />}
-    {view === 'orders' && <ListPage title="供应商工作台" rows={list.rows.filter(row => row.supplierId === supplierId).map(row => ({ ...row, name: row.supplierOrderNo, displayState: orderDisplayState(row) }))} loading={list.loading || reading} error={list.error} reload={list.reload}
+    {view === 'orders' && <ListPage productsFor={row => ({ source: 'supplier-orders', id: row.id, number: row.supplierOrderNo })} dateFilter={{ key: 'createdAt', label: '下单日期' }} title="供应商工作台" rows={list.rows.filter(row => row.supplierId === supplierId).map(row => ({ ...row, name: row.supplierOrderNo, displayState: orderDisplayState(row) === 'ACCEPTED' ? 'PUSHED' : orderDisplayState(row) }))} loading={list.loading || reading} error={list.error} reload={list.reload}
+      tools={<CombinedPicking rows={list.rows} supplierId={supplierId} command={command} onSaved={() => { saved(); message.success("合并成功，请按新订单发货"); }} />}
       searchPlaceholder="搜索订单号或门店"
-      filters={[{ key: 'storeId', label: '收货门店', options: [...new Map(list.rows.filter(row => row.supplierId === supplierId).map(row => [row.storeId, { value: row.storeId, label: row.storeName || row.storeId }])).values()] }, { key: 'displayState', label: '处理状态', options: Object.entries(orderDisplayLabels).map(([value, label]) => ({ value, label })) }]}
+      filters={[{ key: 'storeId', label: '收货门店', options: [...new Map(list.rows.filter(row => row.supplierId === supplierId).map(row => [row.storeId, { value: row.storeId, label: row.storeName || row.storeId }])).values()] }, { key: 'displayState', label: '处理状态', options: Object.entries(orderDisplayLabels).filter(([key]) => key !== 'ACCEPTED').map(([value, label]) => ({ value, label })) }]}
       columns={[{ title: '备注与凭证', width:260, render:(_,row)=><OrderEvidenceSummary groups={row.orderEvidence}/> }, { title: '订单编号', dataIndex: 'supplierOrderNo', width: 235 }, { title: '门店', dataIndex: 'storeName' }, { title: '处理状态', dataIndex: 'displayState', render: value => <Tag color={value === 'COMPLETED' ? 'success' : value === 'REJECTED' ? 'error' : value === 'CANCELED' ? 'default' : 'processing'}>{orderDisplayLabels[value] || value}</Tag> }, { title: '履约状态', dataIndex: 'fulfillmentStatus', render: workflowName }, { title: '供货金额（含运费）', render: (_, row) => money(row.supplyTotalAmount || row.supplyGoodsAmount) }, { title: '创建时间', dataIndex: 'createdAt', render: workflowTime }, { title: '操作', fixed: 'right', align: 'right' as const, width: 180, render: (_, row) => <RowActions ariaLabel={row.supplierOrderNo} actions={[{ key: 'view', label: '查看', icon: <Eye size={15} />, onClick: () => open(row.id) }, { key: 'print', label: '打印销售单', icon: <Printer size={15} />, onClick: () => setPrintId(row.id) }]} /> }]} />}
     {view === 'products' && <ManagedProducts supplierId={supplierId} />}
     <Modal open={Boolean(order)} title={order?.supplierOrderNo} width={modalWidth.wide} footer={null} maskClosable={false} closable={!command.busy && !editor} onCancel={() => setOrder(undefined)}>
@@ -73,7 +75,8 @@ function Workspace({ user, supplierId }: { user: User; supplierId: string }) {
           {rejectable(order) && <Button disabled={command.blocked} onClick={()=>{setReason('');setEditor('close');}}>整单缺货，结束供货</Button>}
           {rejectable(order) && <Button danger icon={<X size={16} />} disabled={command.blocked} onClick={() => { setReason(''); setEditor('reject'); }}>拒单</Button>}
         </div>
-        <Table rowKey="id" size="small" pagination={false} scroll={{ x: 650 }} dataSource={order.items} columns={[{ title: '商品', dataIndex: 'productName' }, { title: '订货数量', dataIndex: 'quantity' }, { title: '单位', render: (_, row) => row.unitName || row.unitSnapshot?.salesUnitName || '-' }, { title: '已发货', dataIndex: 'shippedQuantity' }, { title: '已收货', dataIndex: 'receivedQuantity' }, { title: '待发货', dataIndex: 'remainingToShipQuantity' }, { title: '供货金额', dataIndex: 'supplyLineAmount' }]} />
+        <div className="order-focus"><strong>{order.storeName || '未记录名称'}</strong> · 首次发货 {workflowTime(order.firstShippedAt)}</div>
+        <Table className="order-products" rowKey="id" size="small" pagination={false} scroll={{ x: 650 }} dataSource={order.items} columns={[{ title: '商品', dataIndex: 'productName' }, { title: '订货数量', dataIndex: 'quantity' }, { title: '单位', render: (_, row) => row.unitName || row.unitSnapshot?.salesUnitName || '-' }, { title: '已发货', dataIndex: 'shippedQuantity' }, { title: '已收货', dataIndex: 'receivedQuantity' }, { title: '待发货', dataIndex: 'remainingToShipQuantity' }, { title: '供货金额', dataIndex: 'supplyLineAmount' }]} />
         {Boolean(order.freightConfirmations?.length) && <><h2>历史运费申请</h2><Table rowKey="id" size="small" pagination={false} dataSource={order.freightConfirmations || []} columns={[{ title: '金额', dataIndex: 'amount' }, { title: '原因', dataIndex: 'reason' }, { title: '状态', dataIndex: 'status', render: workflowName }]} /></>}
       </>}
     </Modal>

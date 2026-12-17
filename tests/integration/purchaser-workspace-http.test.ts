@@ -54,8 +54,10 @@ test('purchaser draft preview, item edits and assignments guard approved prices 
     assert.equal(staleCreate.status, 409); assert.equal(await db.purchaseRequest.count({ where: { storeId: store.id } }), 0);
     const created = await call('/purchase-requests', 'POST', createBody, `${prefix}create`); assert.equal(created.status, 201);
     const request = created.body.data;
-    const overLimit = await call(`/purchase-requests/${request.id}/items-preview`, 'POST', { expectedVersion: request.version, reason: 'Invalid increase', items: [{ productId: products[0]!.id, supplierId: suppliers[0]!.id, quantity: '6', unitId: unit.id }] });
-    assert.equal(overLimit.status, 409); assert.equal(overLimit.body.code, 'PURCHASE_REQUEST_QUANTITY_EXCEEDS_ORIGINAL');
+    const increasePreview = await call(`/purchase-requests/${request.id}/items-preview`, 'POST', { expectedVersion: request.version, reason: 'Increase before confirmation', items: [{ productId: products[0]!.id, supplierId: suppliers[0]!.id, quantity: '6', unitId: unit.id }] });
+    assert.equal(increasePreview.status, 201);
+    assert.equal(increasePreview.body.data.totals.salesGoodsAmount, '60.00');
+    assert.equal(Number(increasePreview.body.data.items[0].quantity), 6);
     const edit = { expectedVersion: request.version, reason: 'Draft edit', items: products.map(product => ({ productId: product.id, supplierId: suppliers[0]!.id, quantity: '3', unitId: unit.id })) };
     const editPreview = await call(`/purchase-requests/${request.id}/items-preview`, 'POST', edit);
     assert.equal(editPreview.status, 201); assert.equal(editPreview.body.data.totals.salesGoodsAmount, '60.00');
@@ -69,27 +71,30 @@ test('purchaser draft preview, item edits and assignments guard approved prices 
     assert.equal(restoreWithinOriginal.status, 201, 'a reduced item can be restored up to the immutable store-request quantity');
     const increasePastOriginal = await call(`/purchase-requests/${request.id}/items-preview`, 'POST', { ...edit, expectedVersion: edited.body.data.version,
       items: [{ ...edit.items[0], quantity: '6' }, edit.items[1]!] });
-    assert.equal(increasePastOriginal.status, 409); assert.equal(increasePastOriginal.body.code, 'PURCHASE_REQUEST_QUANTITY_EXCEEDS_ORIGINAL');
+    assert.equal(increasePastOriginal.status, 201);
+    assert.equal(increasePastOriginal.body.data.totals.salesGoodsAmount, '90.00');
+    assert.equal(Number(increasePastOriginal.body.data.items[0].quantity), 6);
     const replayEdit = await call(`/purchase-requests/${request.id}/items`, 'PATCH', { ...edit, items: expectedItems }, `${prefix}edit`);
     assert.equal(replayEdit.status, 200); assert.deepEqual(replayEdit.body.data, edited.body.data);
     assert.equal(await db.auditLog.count({ where: { actorUserId: user.id, action: 'purchase-request.items.replace' } }), 1);
     assert.equal((await db.auditLog.findFirstOrThrow({ where: { actorUserId: user.id, action: 'purchase-request.items.replace' } })).reason, 'Draft edit');
-    const immutableRequest = (await call('/purchase-requests', 'POST', { storeId: store.id, items: [{ productId: products[0]!.id, quantity: '5' }] }, `${prefix}immutable-create`)).body.data;
-    const adjustedBody = { expectedVersion: immutableRequest.version, reason: 'Reduce generated order only',
+    const originalRequest = (await call('/purchase-requests', 'POST', { storeId: store.id, items: [{ productId: products[0]!.id, quantity: '5' }] }, `${prefix}immutable-create`)).body.data;
+    const adjustedBody = { expectedVersion: originalRequest.version, reason: 'Adjust quantity and supplier',
       items: [{ productId: products[0]!.id, supplierId: suppliers[1]!.id, quantity: '2', unitId: unit.id }] };
-    const adjustedPreview = (await call(`/purchase-requests/${immutableRequest.id}/items-preview`, 'POST', adjustedBody)).body.data;
-    const adjustedConfirm = await call(`/purchase-requests/${immutableRequest.id}/confirm-adjusted`, 'POST', { ...adjustedBody,
+    const adjustedPreview = (await call(`/purchase-requests/${originalRequest.id}/items-preview`, 'POST', adjustedBody)).body.data;
+    const adjustedConfirm = await call(`/purchase-requests/${originalRequest.id}/confirm-adjusted`, 'POST', { ...adjustedBody,
       items: [{ ...adjustedBody.items[0], expectedPriceVersionId: adjustedPreview.items[0].priceVersionId,
         expectedSupplyPriceVersionId: adjustedPreview.items[0].supplyPriceVersionId }] }, `${prefix}immutable-confirm`);
     assert.equal(adjustedConfirm.status, 201);
-    const immutableStored = await db.purchaseRequest.findUniqueOrThrow({ where: { id: immutableRequest.id }, include: { items: true, supplierOrders: { include: { items: true } } } });
-    assert.equal(immutableStored.salesGoodsAmount.toFixed(2), '50.00', 'the store request total remains immutable');
-    assert.equal(immutableStored.items[0]!.quantity.toString(), '5', 'the store request quantity remains immutable');
-    assert.equal(immutableStored.items[0]!.supplierId, suppliers[0]!.id, 'the store request supplier remains immutable');
-    assert.equal(immutableStored.supplierOrders[0]!.supplierId, suppliers[1]!.id, 'the generated order uses the adjusted supplier');
-    assert.equal(immutableStored.supplierOrders[0]!.salesGoodsAmount.toFixed(2), '24.00');
-    assert.equal(immutableStored.supplierOrders[0]!.items[0]!.quantity.toString(), '2', 'only the generated order uses the purchaser adjustment');
-    assert.equal(await db.auditLog.count({ where: { entityId: immutableRequest.id, action: 'purchase-request.confirm-adjusted' } }), 1);
+    const adjustedStored = await db.purchaseRequest.findUniqueOrThrow({ where: { id: originalRequest.id }, include: { items: true, supplierOrders: { include: { items: true } } } });
+    assert.equal(adjustedStored.salesGoodsAmount.toFixed(2), '24.00');
+    assert.equal(adjustedStored.items[0]!.quantity.toString(), '2');
+    assert.equal(adjustedStored.items[0]!.supplierId, suppliers[1]!.id);
+    assert.equal((adjustedStored.items[0]!.unitSnapshot as { originalRequestedQuantity: string }).originalRequestedQuantity, '5');
+    assert.equal(adjustedStored.supplierOrders[0]!.supplierId, suppliers[1]!.id, 'the generated order uses the adjusted supplier');
+    assert.equal(adjustedStored.supplierOrders[0]!.salesGoodsAmount.toFixed(2), '24.00');
+    assert.equal(adjustedStored.supplierOrders[0]!.items[0]!.quantity.toString(), '2', 'the generated order matches the adjusted request');
+    assert.equal(await db.auditLog.count({ where: { entityId: originalRequest.id, action: 'purchase-request.confirm-adjusted' } }), 1);
     const changed = edited.body.data;
     const assignment = { expectedVersion: changed.version, supplierId: suppliers[1]!.id, itemIds: changed.items.map((item: any) => item.id) };
     const ineligible = await call(`/purchase-requests/${request.id}/reassign-preview`, 'POST', { ...assignment, supplierId: suppliers[2]!.id });
@@ -131,7 +136,10 @@ test('purchaser draft preview, item edits and assignments guard approved prices 
     const editCatalog = await call(`/purchase-requests/${repair.id}/edit-catalog`);
     assert.equal(editCatalog.status, 200); assert.equal(editCatalog.body.data.templateId, template.id);
     assert.equal(editCatalog.body.data.items.length, 1);
-    assert.deepEqual(editCatalog.body.data.items[0].suppliers.map((supplier: any) => supplier.supplierId), [suppliers[1]!.id]);
+    assert.deepEqual(editCatalog.body.data.items[0].suppliers, [], 'a disabled primary blocks automatic fallback');
+    await db.templateItemSupplier.deleteMany({ where: { templateItem: { templateId: template.id, productId: products[0]!.id }, supplierId: suppliers[0]!.id } });
+    const reconfigured = await call(`/purchase-requests/${repair.id}/edit-catalog`);
+    assert.deepEqual(reconfigured.body.data.items[0].suppliers.map((supplier: any) => supplier.supplierId), [suppliers[1]!.id]);
     assert.equal((await call(`/stores/${store.id}/catalog`)).body.data.templateId, alternative.id);
     const repairedBody = { expectedVersion: repair.version, reason: 'Replace invalid original configuration', items: [{ productId: products[0]!.id, supplierId: suppliers[1]!.id, quantity: '2', unitId: unit.id }] };
     const repairQuote = await call(`/purchase-requests/${repair.id}/items-preview`, 'POST', repairedBody);

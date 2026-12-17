@@ -193,3 +193,17 @@ test('1210 ledger details default to product statistics and switch tabs without 
   instance.chooseDetailTab({ currentTarget: { dataset: { tab: 'orders' } } });
   assert.equal(instance.data.detailTab, 'orders'); assert.equal(instance.data.orders.length, 1);
 });
+
+test('1212 ledger drill-down respects filters and clears the open order on hide', async () => {
+  const instance = ledgerPage(async path => path === '/reports/options' ? { stores: [], suppliers: [] } :
+    [{ id: 'bill', products: [], orders: [{ id: 'a', provisional: false }, { id: 'b', provisional: true, hasException: true }] }]);
+  instance.onLoad(); await instance.onShow();
+  instance.open(tap('bill'));
+  instance.chooseDetailTab({ currentTarget: { dataset: { tab: 'orders' } } });
+  instance.orderFilter({ currentTarget: { dataset: { filter: 'exception' } } });
+  instance.openOrder(tap('a')); assert.equal(instance.data.detailOrder, null);
+  instance.openOrder(tap('b')); assert.equal(instance.data.detailOrder.id, 'b');
+  instance.closeOrder(); assert.equal(instance.data.orderFilter, 'exception');
+  instance.openOrder(tap('b')); instance.onHide();
+  assert.equal(instance.data.detailOrder, null);
+});

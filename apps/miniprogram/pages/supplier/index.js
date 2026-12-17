@@ -24,6 +24,7 @@ const orderTabs = [
   { value: 'all', label: '全部' }, { value: 'PENDING_SUPPLIER_CONFIRMATION', label: '待确认订单' }, { value: 'PENDING_PURCHASE_PAYMENT', label: '待采购付款' }, { value: 'pending', label: '待发货' },
   { value: 'PARTIAL_SHIPPED', label: '发货中' }, { value: 'SHIPPED', label: '待收货' },
   { value: 'WAITING_STORE_CONFIRM', label: '待门店确认' },
+  { value: 'PENDING_REVIEW', label: '待采购审核' }, { value: 'REVIEW_RETURNED', label: '采购退回' },
   { value: 'DISPUTED', label: '异常处理' }, { value: 'REPLENISHING', label: '待补发' },
   { value: 'COMPLETED', label: '已完成' }, { value: 'closed', label: '已关闭' }
 ];
@@ -389,7 +390,7 @@ Page({
     const search = this.data.search.trim().toLowerCase();
     const storeOptions = [{id:'',name:'全部门店'}, ...Array.from(new Map(this.data.orders.map(row=>[row.storeId,{id:row.storeId,name:row.storeName||'收货门店'}])).values()).filter(row=>row.id)];
     const searched = sortSupplierOrders(this.data.orders).filter(item =>
-      (!this.data.orderStoreId || item.storeId === this.data.orderStoreId) && [item.supplierOrderNo, item.requestNo, item.storeName, item.productSummary].some(value => String(value || '').toLowerCase().includes(search)));
+      (!this.data.orderStoreId || item.storeId === this.data.orderStoreId) && [item.supplierOrderNo, item.sourceOrderNumbers, item.requestNo, item.storeName, item.productSummary].some(value => String(value || '').toLowerCase().includes(search)));
     const matches = (item, filter) => filter === 'all' || (filter === 'closed' ? ['REJECTED', 'CANCELED'].includes(delivery.supplierOrderState(item)) : delivery.supplierOrderState(item) === filter);
     const filtered = searched.filter(item => matches(item, this.data.statusFilter));
     const tab = orderTabs.find(item => item.value === this.data.statusFilter);
@@ -510,6 +511,32 @@ Page({
     if (phone) wx.makePhoneCall({ phoneNumber: phone });
   },
 
+  async combineOrders(event) {
+    if (this.data.combining || this.data.pendingCommand) return;
+    const actor = this.data.user.id;
+    const id = event.currentTarget.dataset.id;
+    const group = this.data.orders.find(o => o.id === id);
+    const rows = (group?.combinedOrderIds || []).map(key => this.data.orders.find(o => o.id === key));
+    if (rows.length < 2 || rows.some(o => !o || o.storeId !== group.storeId || o.supplierId !== group.supplierId)) return;
+    this.setData({ combining: true, error: '' });
+    try {
+      const orders = rows.map(({ id, version }) => ({ id, version }));
+      const summary = rows.map(o => o.supplierOrderNo + ' · ' + o.productPreview).join('\n');
+      const confirmed = await new Promise(resolve => wx.showModal({
+        title: '合并 ' + rows.length + ' 张订单',
+        content: group.storeName + '\n' + summary + '\n合并后只处理新单，原单号保留供追溯。',
+        confirmText: '确认合并', success: result => resolve(result.confirm), fail: () => resolve(false)
+      }));
+      if (!confirmed || actor !== api.currentUser()?.id) return;
+      const result = await this.submitCommand('/supplier-orders/' + id + '/combine', {
+        method: 'POST', data: { orders }, header: { 'idempotency-key': 'mini-combine-' + Date.now() }
+      });
+      if (actor !== api.currentUser()?.id) return;
+      await this.loadOrders();
+      if (result?.id) await this.loadOrder(result.id);
+    } catch (error) { if (this.data.user.id === actor) this.setData({ error: error.message }); }
+    finally { this.setData({ combining: false }); }
+  },
   async loadOrder(id) {
     if (this.data.shipping || this.data.rejecting || this.data.freightRequesting || this.data.exceptionReplyUploading) return;
     this.setData({ exceptionReplyReceiptId: '', exceptionReplyNote: '', exceptionReplyEvidence: [] });
@@ -518,6 +545,7 @@ Page({
     try {
       const selectedOrder = await api.request(`/supplier-orders/${id}`);
       if (this.data.supplierOrderId !== id || this.data.user.id !== actorId) return;
+      if (selectedOrder.id !== id && selectedOrder.redirectedFromId === id) return this.loadOrder(selectedOrder.id);
       const exceptionIds=new Set((selectedOrder.shipments||[]).flatMap(batch=>(batch.receiptDifferences||[]).map(row=>row.orderItemId)).filter(Boolean));
       selectedOrder.items=[...selectedOrder.items].sort((a,b)=>Number(exceptionIds.has(b.id))-Number(exceptionIds.has(a.id)));
       const shipmentItems = delivery.shipmentLines(selectedOrder);

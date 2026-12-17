@@ -1,3 +1,4 @@
+import { combinedCandidates } from '../../../../packages/domain/src/combined-shipment.js';
 import {orderEvidence,orderEvidenceInclude,type OrderEvidence} from '../common/order-evidence.js';
 import { assertPrepaymentShipmentReleased, prepaymentShipmentFreight } from '../supplier-prepayments/payment-policy.js';
 import { randomInt } from 'node:crypto';
@@ -49,6 +50,10 @@ export type ListSupplierOrdersInput = {
 };
 
 export type SupplierOrderSummaryView = {
+  combinedOrderIds?: string[];
+  sourceOrderNumbers?: string;
+  receiptReviewState?: string | null;
+  receiptReviewNote?: string | null;
   completedAt?: string | null;
   orderEvidence?: OrderEvidence;
   prepaymentStage?: string | null;
@@ -96,6 +101,7 @@ export type SupplierOrderSummaryView = {
 };
 
 export type SupplierOrderDetailView = SupplierOrderSummaryView & {
+  redirectedFromId?: string;
   shortageAgreementRequired?: boolean;
   unagreedShortageItems?: Array<{ orderItemId: string; quantity: string }>;
   deliveryNote?: string | null;
@@ -292,19 +298,25 @@ export class SupplierOrdersService {
   async list(input: ListSupplierOrdersInput): Promise<SupplierOrderSummaryView[]> {
     const orders = await this.database.client.supplierOrder.findMany({
       where: {
+        mergedIntoId: null,
         storeId: storeFilter(input.storeId, input.storeIds),
         supplierId: input.supplierId,
         status: input.status,
       },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-      include: { _count: { select: { priceChangeRuns: { where: { skipReason: 'MANUAL_SETTLEMENT' } } } }, request: { select: { requestNo: true } }, supplier: { select: { name: true } }, store: { select: { name: true } },
+      include: { mergedSources: { select: { supplierOrderNo: true } }, _count: { select: { priceChangeRuns: { where: { skipReason: 'MANUAL_SETTLEMENT' } } } }, request: { select: { requestNo: true, submittedAt: true, status: true, templateId: true, storedValueOnReceipt: true, reviewRequired: true } }, supplier: { select: { name: true } }, store: { select: { name: true } },
         shipments: { where: { withdrawnAt: null }, select: { freight: true, shippedAt: true, receipts: { where: { isCurrent: true }, select: { exceptionStatus: true, items: { select: { discrepancy: { select: { status: true, returnRecord: { select: { id: true } } } } } } } } } }, items: {
         orderBy: { createdAt: 'asc' }, select: { product: { select: { name: true } }, replenishmentGaps: { where: { status: { in: ['PENDING', 'PARTIAL_FILLED'] }, remainingQuantity: { gt: 0 } }, select: { id: true } } },
       } },
     });
 
     const evidenceRows=orders.length?await this.database.client.shipment.findMany({...orderEvidenceInclude,where:{withdrawnAt:null,supplierOrderId:{in:orders.map(order=>order.id)}}}):[];
-    return orders.map(order => ({ ...toSupplierOrderSummaryView(order), manualPriceChangeCount: order._count.priceChangeRuns, orderEvidence:orderEvidence(evidenceRows.filter(batch=>batch.supplierOrderId===order.id)), ...orderChargeTotals(order), ...procurementChargeTotals(order), shipmentCount: order.shipments.length,
+    const candidates = input.supplierId ? combinedCandidates(orders
+      .filter(order => !order.shipments.length && !order.paymentClaimedAt && !order.deliveryState &&
+        order.request.status === 'CONFIRMED' && order.request.submittedAt)
+      .map(order => ({ ...order, templateId: order.request.templateId, storedValueOnReceipt: order.request.storedValueOnReceipt, submittedAt: order.request.submittedAt }))) : [];
+    const groups = new Map(candidates.map(ids => [ids[0], ids]));
+    return orders.map(order => ({ ...toSupplierOrderSummaryView(order), sourceOrderNumbers: order.mergedSources?.map(s => s.supplierOrderNo).join("、"), combinedOrderIds: groups.get(order.id), manualPriceChangeCount: order._count.priceChangeRuns, orderEvidence:orderEvidence(evidenceRows.filter(batch=>batch.supplierOrderId===order.id)), ...orderChargeTotals(order), ...procurementChargeTotals(order), shipmentCount: order.shipments.length,
       pendingReplenishmentCount: order.items.reduce((sum, item) => sum + item.replenishmentGaps.length, 0),
       pendingReceiptCount: order.shipments.filter(shipment => pendingReceiptKind(order, shipment)).length,
       returnedReceiptCount: order.shipments.filter(shipment => pendingReceiptKind(order, shipment) === 'RETURNED').length,
@@ -320,7 +332,7 @@ export class SupplierOrdersService {
       where: { id, supplierId: scope?.type === 'SUPPLIER' ? scope?.supplierId : undefined,
         ...(['STORE', 'STORE_FINANCE'].includes(scope?.type ?? '') ? { storeId: scope?.storeId ?? '' } : {}),
         ...(scope?.type === 'MULTI_STORE' ? { storeId: storeFilter(undefined, assignedStoreIds(scope)) } : {}) },
-      include: {
+      include: { mergedSources: { select: { supplierOrderNo: true } },
         request: { select: { requestNo: true } },
         supplier: { select: { deliveryMode: true, name: true, contactName: true, contactPhone: true, deliveryContactPhone: true, address: true } },
         store: { select: { name: true, address: true, contactName: true, contactPhone: true, receiptAddress: true, receiptContactName: true, receiptContactPhone: true } },
@@ -340,12 +352,13 @@ export class SupplierOrdersService {
       });
     }
 
+    if (order.mergedIntoId) return { ...await this.get(order.mergedIntoId, scope), redirectedFromId: id };
     const proofGroups=orderEvidence(await this.database.client.shipment.findMany({...orderEvidenceInclude,where:{withdrawnAt:null,supplierOrderId:id}}));
     const names = await readUnitDisplayNames(this.database.client as Prisma.TransactionClient, order.items.map(item => item.unitSnapshot));
     const withdrawalFinancialLock = await this.database.client.adjustmentDocument.count({where:{supplierOrderId:id}});
     const unagreed = unagreedShortages(order.items, order.shipments, order.deliveryState, readDeliveryReview(order.deliveryReview));
     return {
-      ...toSupplierOrderDetailView(order),
+      ...toSupplierOrderDetailView(order), sourceOrderNumbers: order.mergedSources?.map(s => s.supplierOrderNo).join("、"),
       withdrawnShipments: await this.database.client.shipment.findMany({where:{supplierOrderId:id,withdrawnAt:{not:null}},orderBy:{sequence:'asc'},select:{id:true,shipmentNo:true,withdrawnAt:true,withdrawalNote:true}}).then(rows=>rows.map(row=>({...row,withdrawnAt:row.withdrawnAt!.toISOString()}))),
       orderEvidence:proofGroups,
       ...orderChargeTotals(order), ...procurementChargeTotals(order),
@@ -611,6 +624,7 @@ export class SupplierOrdersService {
     const allocated = new Map(preview.items.flatMap(item => item.gapAllocations.map(gap => [gap.gapId, new Decimal(gap.quantity)] as const)));
     const hasRemainingAfter = order.items.some(item => new Decimal(refreshedRemaining.get(item.id) ?? remainingNormalShipmentQuantity(item)).gt(0)
       || item.replenishmentGaps.some(gap => ['PENDING', 'PARTIAL_FILLED'].includes(gap.status) && gap.remainingQuantity.minus(allocated.get(gap.id) ?? 0).gt(0)));
+    if (order.receiptReviewState && input.completeDelivery === undefined) input = { ...input, completeDelivery: !hasRemainingAfter };
     const batchWorkflow = Boolean(order.deliveryState) || input.completeDelivery !== undefined;
     const quantities = new Map(input.items.map(item => [item.orderItemId, new Decimal(item.shipQuantity)]));
     const review = readDeliveryReview(order.deliveryReview);
@@ -1084,6 +1098,7 @@ function toReconcileSupplierOrderFundingResult(
 
 function toSupplierOrderSummaryView(order: SupplierOrder): SupplierOrderSummaryView {
   return {
+    receiptReviewState: order.receiptReviewState, receiptReviewNote: order.receiptReviewNote,
     requiresPrepayment: !!order.prepaymentRuleSnapshot,
     confirmedFreight: order.confirmedFreight?.toFixed(2) ?? null,
     prepaymentStage: !['CANCELED','REJECTED','COMPLETED'].includes(order.status) && order.prepaymentRuleSnapshot && !order.prepaymentRegisteredAt ? order.supplierConfirmedAt ? 'PENDING_PURCHASE_PAYMENT' : 'PENDING_SUPPLIER_CONFIRMATION' : null,

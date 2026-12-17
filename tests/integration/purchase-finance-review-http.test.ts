@@ -10,7 +10,7 @@ import { ApiExceptionFilter } from '../../apps/api/src/common/api-exception.filt
 import { ResponseEnvelopeInterceptor } from '../../apps/api/src/common/response-envelope.interceptor.js';
 import { hashPassword } from '../../packages/domain/src/password.js';
 
-test('procurement confirmation gates funding and atomically generates orders without finance review', async () => {
+test('procurement confirmation funds each supplier once and resumes pending groups without finance review', async () => {
   const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }) });
   const prefix = `FRA${Date.now()}`;
   const app = await NestFactory.create(AppModule, { logger: false });
@@ -71,31 +71,44 @@ test('procurement confirmation gates funding and atomically generates orders wit
     assert.equal(adjustmentPreview.data.settlementGroups.length, 4);
     assert.equal(adjustmentPreview.data.settlementGroups.find((group: { mode: string }) => group.mode === 'CREDIT').amount, '20.00');
     assert.equal((await detail()).version, current.version);
-    const blocked = await call(`/purchase-requests/${id}/confirm`, tokens.PURCHASER!, body(current.version));
-    assert.equal(blocked.status, 409);
-    assert.equal(await db.supplierOrder.count({ where: { requestId: id } }), 0);
-    assert.equal((await detail()).version, current.version);
-    assert.equal((await detail()).procurementConfirmedAt, null);
-    const adjusted = await call(`/purchase-requests/${id}/confirm-adjusted`, tokens.PURCHASER!, { expectedVersion: current.version, reason: '移除最后一项商品', items: products.slice(0, 3) });
+    const adjusted = await call(`/purchase-requests/${id}/confirm-adjusted`, tokens.PURCHASER!, { expectedVersion: current.version, reason: '只保留资金不足的供应商', items: products.slice(0, 2) });
     assert.equal(adjusted.status, 409);
     assert.ok(['PURCHASE_REQUEST_FUNDING_SHORTFALL', 'CREDIT_LIMIT_EXCEEDED'].includes(adjusted.body.code), JSON.stringify(adjusted.body));
     assert.equal((await detail()).salesGoodsAmount, '100.00');
+    assert.equal(await db.supplierOrder.count({ where: { requestId: id } }), 0);
+    const terms = await call(`/purchase-requests/${id}/confirm`, tokens.PURCHASER!, body(current.version));
+    assert.equal(terms.status, 201);
+    assert.equal(terms.data.status, 'PARTIAL_PUSHED');
+    assert.equal(terms.data.supplierOrderIds.length, 2);
+    assert.deepEqual(terms.data.pendingSupplierIds.sort(), products.slice(0, 2).map(p => p.supplierId).sort());
+    current = await detail();
+    const blocked = await call(`/purchase-requests/${id}/confirm`, tokens.PURCHASER!, body(current.version));
+    assert.equal(blocked.status, 409);
+    assert.equal(await db.supplierOrder.count({ where: { requestId: id } }), 2);
+    assert.equal((await detail()).version, current.version);
+    assert.equal((await detail()).procurementConfirmedAt, null);
     for (const role of ['HQ_FINANCE', 'REGION_FINANCE', 'STORE', 'SUPPLIER']) {
       assert.equal((await call(`/purchase-requests/${id}/confirm`, tokens[role]!, body(current.version))).status, 403);
     }
     assert.equal((await call(`/purchase-requests/${id}/finance-approve`, tokens.HQ_FINANCE!, body(current.version))).status, 409);
     await db.storeAccount.update({ where: { id: account.id }, data: { balance: 100 } });
-    const creditBlocked = await call(`/purchase-requests/${id}/confirm`, tokens.PURCHASER!, body(current.version));
-    assert.equal(creditBlocked.status, 409);
-    assert.equal(await db.supplierOrder.count({ where: { requestId: id } }), 0);
-    assert.equal((await db.storeAccount.findUniqueOrThrow({ where: { id: account.id } })).reservedBalance.toFixed(2), '0.00');
+    const storedOnly = await call(`/purchase-requests/${id}/confirm`, tokens.PURCHASER!, body(current.version));
+    assert.equal(storedOnly.status, 201);
+    assert.equal(storedOnly.data.status, 'PARTIAL_PUSHED');
+    assert.equal(storedOnly.data.supplierOrderIds.length, 1);
+    assert.deepEqual(storedOnly.data.pendingSupplierIds, [products[1]!.supplierId]);
+    current = await detail();
+    assert.equal(await db.supplierOrder.count({ where: { requestId: id } }), 3);
+    assert.equal((await db.storeAccount.findUniqueOrThrow({ where: { id: account.id } })).reservedBalance.toFixed(2), '10.00');
     await db.storeAccount.update({ where: { id: account.id }, data: { creditLimit: 100 } });
     const ready = await call(`/purchase-requests/${id}/confirmation-preview`, tokens.PURCHASER!);
     assert.equal(ready.data.funding.canConfirm, true);
     const key = randomUUID();
     const approved = await call(`/purchase-requests/${id}/confirm`, tokens.PURCHASER!, body(current.version), key);
     assert.equal(approved.status, 201, JSON.stringify(approved.body));
-    assert.equal(approved.data.status, 'CONFIRMED'); assert.equal(approved.data.supplierOrderIds.length, 4);
+    assert.equal(approved.data.status, 'CONFIRMED'); assert.equal(approved.data.supplierOrderIds.length, 1);
+    const pushed = await db.supplierOrder.findMany({ where: { requestId: id } });
+    assert.deepEqual(pushed.map(o => o.supplierId).sort(), products.map(p => p.supplierId).sort());
     const replay = await call(`/purchase-requests/${id}/confirm`, tokens.PURCHASER!, body(current.version), key);
     assert.deepEqual(replay.data, approved.data);
     assert.equal((await call(`/purchase-requests/${id}/confirm`, tokens.ADMIN!, body(current.version))).status, 409);
@@ -104,7 +117,7 @@ test('procurement confirmation gates funding and atomically generates orders wit
     const after = await db.storeAccount.findUniqueOrThrow({ where: { id: account.id } });
     assert.equal(after.balance.toFixed(2), '100.00');
     assert.equal(after.reservedBalance.toFixed(2), '10.00'); assert.equal(after.creditUsed.toFixed(2), '20.00');
-    assert.equal(await db.auditLog.count({ where: { entityId: id, action: 'purchase-request.confirm' } }), 1);
+    assert.equal(await db.auditLog.count({ where: { entityId: id, action: 'purchase-request.confirm' } }), 3);
     const funded = await call('/purchase-requests', tokens.STORE!, { storeId: store.id, items: products.slice(0, 2).map(({ productId, quantity }) => ({ productId, quantity })) });
     assert.equal(funded.status, 201);
     const ownPreview = await call(`/purchase-requests/${funded.data.id}/confirmation-preview`, tokens.PURCHASER!);

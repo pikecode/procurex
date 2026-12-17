@@ -25,7 +25,8 @@ Page({
       if (sequence !== this.taskSequence || actor !== this.data.user.id || storeId !== this.data.storeId) return;
       const orders = (Array.isArray(rows) ? rows : []).map(order => ({ ...order, taskStage: storeView.storeOrderStage(order), createdText: storeView.dateText(order.createdAt) }))
         .sort((a, b) => (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0) || String(b.id).localeCompare(String(a.id)));
-      const groups = storeTaskGroups
+      const groups = (orders.some(order => order.taskStage === 'recheck')
+        ? [{ filter: 'recheck', title: '退回待核对' }, ...storeTaskGroups] : storeTaskGroups)
         .map(group => { const items = orders.filter(order => order.taskStage === group.filter); return { ...group, count: items.length, items: items.slice(0, 5) }; });
       this.setData({ taskOrders: orders, taskOrderGroups: groups, taskPendingCount: groups.reduce((total, group) => total + group.count, 0) });
     } catch (error) {
@@ -76,7 +77,7 @@ Page({
   openTaskList(event) {
     if (this.data.submitting || this.data.receiving || this.data.receiptUploading) return;
     const filter = event.currentTarget.dataset.filter;
-    if (!['receiving', 'confirm', 'exception'].includes(filter)) return;
+    if (!['receiving', 'confirm', 'exception', 'recheck'].includes(filter)) return;
     if (!this.data.taskOrderGroups.some(group => group.filter === filter && group.count > 0)) return;
     this.changeView({ currentTarget: { dataset: { view: 'orders' } } });
     const open = () => { if (this.data.activeView === 'orders') this.selectComponent?.('#formal-orders')?.chooseFilter({ currentTarget: { dataset: { filter } } }); };

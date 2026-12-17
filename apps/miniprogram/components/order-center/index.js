@@ -5,7 +5,7 @@ function stage(order) {
   return order.prepaymentStage === 'PENDING_PURCHASE_PAYMENT' ? 'payment' : order.prepaymentStage === 'PENDING_SUPPLIER_CONFIRMATION' ? 'supplierConfirm' : view.storeOrderStage(order);
 }
 
-const tabs = [{ value: 'all', label: '全部' }, { value: 'recheck', label: '待门店核对' }, { value: 'payment', label: '待采购付款' }, { value: 'supplierConfirm', label: '待供应商确认' }, { value: 'receiving', label: '待收货' }, { value: 'confirm', label: '待整单确认' },
+const tabs = [{ value: 'all', label: '全部' }, { value: 'recheck', label: '待门店核对' }, { value: 'payment', label: '待采购付款' }, { value: 'supplierConfirm', label: '待供应商确认' }, { value: 'receiving', label: '待收货' }, { value: 'confirm', label: '待整单确认' }, { value: 'review', label: '待采购审核' },
   { value: 'exception', label: '异常处理' }, { value: 'pending', label: '待发货' }, { value: 'shipping', label: '发货中' },
   { value: 'completed', label: '已完成' }, { value: 'rejected', label: '供应商拒单' }, { value: 'closed', label: '已关闭' }];
 function orderView(order) {
@@ -15,7 +15,7 @@ function orderView(order) {
       : order.deliveryState === 'DECLINED' ? '按实收处理 · 跟进剩余事项'
         : order.openReceiptExceptionCount > 0 && order.pendingSupplierReceiptExceptionCount === 0 ? '待门店确认异常'
           : order.openReceiptExceptionCount > 0 || order.receiptExceptionCount > 0 ? '收货差异待处理' : '';
-  const displayStatus = { recheck: '待门店核对', payment: '待采购付款', supplierConfirm: '待供应商确认', pending: '待发货', receiving: '待核对收货', confirm: '待整单确认', shipping: '发货中', completed: '已完成',
+  const displayStatus = { review: '待采购审核收货', recheck: '待门店核对', payment: '待采购付款', supplierConfirm: '待供应商确认', pending: '待发货', receiving: '待核对收货', confirm: '待整单确认', shipping: '发货中', completed: '已完成',
     exception: exceptionLabel || '收货差异待处理',
     rejected: '供应商拒单', closed: '已关闭' }[current];
   return { ...order, stage: current, displayStatus, exceptionLabel: ['rejected', 'closed', 'completed'].includes(current) ? '' : exceptionLabel, createdText: view.dateText(order.createdAt) };
@@ -102,7 +102,7 @@ Component({
       const searched = this.data.orders.filter(order => (!this.data.from || order.createdText.slice(0, 10) >= this.data.from) && (!this.data.to || order.createdText.slice(0, 10) <= this.data.to)
         && (!this.data.supplierId || order.supplierId === this.data.supplierId)
         && (!this.data.storeId || order.storeId === this.data.storeId)
-        && [order.supplierOrderNo, order.requestNo, order.storeName, order.supplierName, order.productSummary].some(value => String(value || '').toLowerCase().includes(search)));
+        && [order.supplierOrderNo, order.sourceOrderNumbers, order.requestNo, order.storeName, order.supplierName, order.productSummary].some(value => String(value || '').toLowerCase().includes(search)));
       const rows = searched.filter(order => this.data.filter === 'all' || order.stage === this.data.filter);
       this.setData({ visible: rows.slice(0, limit), total: rows.length, limit, more: rows.length > limit,
         tabs: tabs.map(tab => ({ ...tab, count: searched.filter(order => tab.value === 'all' || order.stage === tab.value).length })) });
@@ -149,7 +149,7 @@ Component({
         const exceptionIds=new Set((order.shipments||[]).flatMap(batch=>(batch.receiptDifferences||[]).map(row=>row.orderItemId)).filter(Boolean));
         order.items=[...order.items].sort((a,b)=>Number(exceptionIds.has(b.id))-Number(exceptionIds.has(a.id)));
         const pendingReceiptCount = order.pendingReceiptCount ?? order.shipments?.filter(batch => !batch.currentReceiptRevision).length;
-        const ready = !['COMPLETED', 'CANCELED', 'REJECTED'].includes(order.status) && ['FINISHED', 'DECLINED'].includes(order.deliveryState) && order.shipments?.length > 0 && pendingReceiptCount === 0 && !order.openReceiptExceptionCount;
+        const ready = !['PENDING','RETURNED'].includes(order.receiptReviewState) && !['COMPLETED', 'CANCELED', 'REJECTED'].includes(order.status) && ['FINISHED', 'DECLINED'].includes(order.deliveryState) && order.shipments?.length > 0 && pendingReceiptCount === 0 && !order.openReceiptExceptionCount;
         const shortageAgreementRequired = order.shortageAgreementRequired ?? order.items.some(item => Number(item.quantity) > Number(item.receivedQuantity));
         const canFinalize = ready && !shortageAgreementRequired;
         const unagreed = order.unagreedShortageItems ? new Map(order.unagreedShortageItems.map(item => [item.orderItemId, item.quantity])) : null;
@@ -161,8 +161,10 @@ Component({
           receiptHasException: Boolean(shipment.receiptHasException || shipment.receiptExceptionStatus || shipment.receiptDifferences?.length),
           receiptExceptionLabel: shipment.receiptExceptionDecision === 'REPLENISH' && shipment.canConfirmReceiptException === false ? '补发处理中' : ({ RETURNED:'已退回 · 请重新核对收货', REGISTERED: '已登记 · 未提交', SUBMITTED: '待供应商处理', RESPONDED: '待门店确认', RESOLVED: '已解决' })[shipment.receiptExceptionStatus] || (shipment.receiptDifferences?.length ? '数量差异已登记' : '异常已登记') }));
         const receiptExceptions = shipments.filter(shipment => shipment.receiptHasException);
-        this.setData({ detailTab: receiptExceptions.some(item => item.receiptExceptionStatus !== 'RESOLVED') && order.status !== 'COMPLETED' ? 'exceptions' : pendingReceiptCount > 0 ? 'shipments' : 'products',
+        this.setData({ selectedId: order.id, detailTab: receiptExceptions.some(item => item.receiptExceptionStatus !== 'RESOLVED') && order.status !== 'COMPLETED' ? 'exceptions' : pendingReceiptCount > 0 ? 'shipments' : 'products',
           selected: { ...orderView({ ...order, pendingReceiptCount }),hasFreeOverdelivery:order.items.some(item=>Number(item.freeOverdeliveryQuantity)>0),
+          canReview: this.data.mode === 'purchaser' && order.receiptReviewState === 'PENDING' &&
+            (api.currentUser()?.roles || []).some(role => ['PURCHASER','PURCHASE_FOLLOWER'].includes(role)),
           canFinalize, canRaiseObjection, shortageAgreementRequired,
           items: order.items.map(item => ({ ...item, paidOverdeliverySelected: false, canChoosePaidOverdelivery: Number(item.freeOverdeliveryQuantity) > 0 && Number(item.receivedQuantity) > Number(item.quantity), imageLoading: !!item.imageFile })),
           shipments,
@@ -210,14 +212,40 @@ Component({
     prices(event) { this.setData({ showPrices: event.detail.value }); },
     chooseDetailTab(event) { const tab = event.currentTarget.dataset.tab; if (['products', 'shipments', 'exceptions'].includes(tab) && !this.data.deliveryBusy) this.setData({ detailTab: tab }); },
     toggleOrderInfo() { this.setData({ orderInfoOpen: !this.data.orderInfoOpen }); },
+    async reviewReceipt(event) {
+      const order = this.data.selected;
+      if (!order?.canReview || this.data.deliveryBusy) return;
+      const actor = api.currentUser()?.id;
+      const receiptId = event.currentTarget.dataset.receipt;
+      this.setData({ deliveryBusy: true, deliveryError: '' });
+      try {
+        const choice = await new Promise(resolve => wx.showModal({
+          title: receiptId ? '退回该批收货' : '审核通过并完成订单',
+          editable: !!receiptId, placeholderText: '请填写退回原因',
+          content: receiptId ? '' : '已核对所有批次的收货数量和凭证，确认完成订单？',
+          success: resolve, fail: () => resolve({ confirm: false })
+        }));
+        if (!choice.confirm || !this.data.active || actor !== api.currentUser()?.id ||
+            this.data.selected?.id !== order.id || this.data.selected.version !== order.version) return;
+        const reason = (choice.content || '').trim();
+        if (receiptId && !reason) throw new Error('请填写退回原因');
+        await api.roleCommand('purchaser', '/supplier-orders/' + order.id + '/receipt-review', {
+          method: 'POST', data: { expectedVersion: order.version, ...(receiptId ? { receiptId, reason, decision: 'RETURNED' } : { decision: 'APPROVED' }) },
+          header: { 'idempotency-key': 'mini-receipt-review-' + Date.now() }
+        });
+        if (actor !== api.currentUser()?.id) return;
+        await this.prepaymentChanged();
+      } catch (error) { this.setData({ deliveryError: error.message }); this.top(); }
+      finally { this.setData({ deliveryBusy: false }); this.syncDeliveryCommand(); }
+    },
     syncDeliveryCommand() {
-      this.setData({ pendingDelivery: Boolean(this.data.canReceive && api.roleCommandState && api.roleCommandState('store').pending) });
+      this.setData({ pendingDelivery: Boolean(api.roleCommandState && (this.data.canReceive ? api.roleCommandState('store').pending : this.data.mode === 'purchaser' && api.roleCommandState('purchaser').pending?.path?.endsWith('/receipt-review'))) });
     },
     async recoverDelivery() {
-      if (!this.data.canReceive || this.data.deliveryBusy) return;
+      if (!this.data.pendingDelivery || this.data.deliveryBusy) return;
       this.setData({ deliveryBusy: true });
       try {
-        await api.retryRoleCommand('store');
+        await api.retryRoleCommand(this.data.canReceive ? 'store' : 'purchaser');
         await this.load();
         if (this.data.selectedId) await this.open({ currentTarget: { dataset: { id: this.data.selectedId } } });
       } catch (error) { this.setData({ error: error.message, deliveryError: error.message }); }
@@ -269,8 +297,8 @@ Component({
       this.finalizeModalOpen = true;
       let confirmed = false;
       try {
-        confirmed = await new Promise(resolve => wx.showModal({ title: objection ? '提交订单异议' : '请确认整单完成', confirmText: objection ? '提交异议' : '完成整单', cancelText: '稍后处理',
-          content: objection ? '将通知供应商处理所选商品的缺量；供应商接受按实收结算后，本项异议直接解决。' : `${order.supplierName || '供应商订单'}\n订单号：${order.supplierOrderNo || order.id}\n${order.shipments?.length || 0} 批收货均已核对，整单尚未完成。\n请核对实际收货及其他异常处理结果。\n确认后完成整单。\n${paidNames ? `付费超发：${paidNames}，按确认数量收费。` : "超发部分免费，结算数量不超过原订购量。"}`, success: value => resolve(value.confirm), fail: () => resolve(false) }));
+        confirmed = await new Promise(resolve => wx.showModal({ title: objection ? '提交订单异议' : order.receiptReviewState ? '提交采购审核' : '请确认整单完成', confirmText: objection ? '提交异议' : order.receiptReviewState ? '提交审核' : '完成整单', cancelText: '稍后处理',
+          content: objection ? '将通知供应商处理所选商品的缺量；供应商接受按实收结算后，本项异议直接解决。' : `${order.supplierName || '供应商订单'}\n订单号：${order.supplierOrderNo || order.id}\n${order.shipments?.length || 0} 批收货均已核对，整单尚未完成。\n请核对实际收货及其他异常处理结果。\n${order.receiptReviewState ? '采购审核通过后完成整单。' : '确认后完成整单。'}\n${paidNames ? `付费超发：${paidNames}，按确认数量收费。` : "超发部分免费，结算数量不超过原订购量。"}`, success: value => resolve(value.confirm), fail: () => resolve(false) }));
       } finally { this.finalizeModalOpen = false; }
       if (!confirmed || !this.data.active || !this.data.canReceive || actor !== api.currentUser()?.id || this.data.selected?.id !== order.id || this.data.selected?.version !== order.version
         || this.data.deliveryBusy || this.data.pendingDelivery || !(objection ? this.data.selected?.canRaiseObjection : this.data.selected?.canFinalize)) return;
@@ -281,7 +309,7 @@ Component({
           header: { 'idempotency-key': `mini-order-receipt-${Date.now()}` }
         });
         if (actor !== api.currentUser()?.id || this.data.selectedId !== order.id) return;
-        if (!objection && wx.showToast) wx.showToast({ title: '整单已完成', icon: 'success' });
+        if (!objection && wx.showToast) wx.showToast({ title: order.receiptReviewState ? '已提交采购审核' : '整单已完成', icon: 'success' });
         await this.open({ currentTarget: { dataset: { id: order.id } } });
         await this.load();
       } catch (error) { if (actor === api.currentUser()?.id && this.data.selected?.id === order.id) { this.setData({ deliveryError: error.message }); this.top(); } }

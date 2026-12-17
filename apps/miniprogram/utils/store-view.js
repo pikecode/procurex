@@ -178,6 +178,8 @@ function checkoutFunding(preview) {
 }
 
 function storeOrderStage(order) {
+  if (order.receiptReviewState === 'PENDING') return 'review';
+  if (order.receiptReviewState === 'RETURNED') return 'recheck';
   if (order.status === 'REJECTED') return 'rejected';
   if (order.status === 'CANCELED') return 'closed';
   if (order.deliveryState === 'COMPLETED' || order.status === 'COMPLETED' || (!order.deliveryState && order.fulfillmentStatus === 'COMPLETED')) return 'completed';

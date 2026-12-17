@@ -95,6 +95,37 @@ test('1207 real HTTP: scoped ledgers, atomic repricing and history, regional sto
     const regionalSubmit = await call('REGION_MANAGER', '/purchase-requests', { storeId: stores[0]!.id, items: [{ productId: product.id, quantity: '1' }] }, randomUUID(), { 'x-store-id': stores[0]!.id }); assert.equal(regionalSubmit.status, 201, JSON.stringify(regionalSubmit.body));
     const submitted = await call('STORE', '/purchase-requests', { storeId: stores[0]!.id, items: [{ productId: product.id, quantity: '1' }] }); assert.equal(submitted.status, 201, JSON.stringify(submitted.body));
     const inbox = await call('PURCHASE_FOLLOWER', '/notifications'); assert.ok(inbox.body.data.notifications.some((row: any) => row.payload.purchaseRequestId === submitted.body.data.id));
+    await db.store.update({ where: { id: stores[0]!.id }, data: { address: '同日补货测试地址' } });
+    const originals: Array<{ id: string; version: number }> = [];
+    for (const quantity of ['5', '2']) {
+      const created = await call('STORE', '/purchase-requests', { storeId: stores[0]!.id, items: [{ productId: product.id, quantity }] });
+      assert.equal(created.status, 201, JSON.stringify(created.body));
+      const { id, version } = created.body.data;
+      const confirmed = await call('PURCHASER', '/purchase-requests/' + id + '/confirm', { expectedVersion: version });
+      assert.equal(confirmed.status, 201, JSON.stringify(confirmed.body));
+      const source = await db.supplierOrder.findFirstOrThrow({ where: { requestId: id } });
+      assert.equal(source.receiptReviewState, 'REQUIRED');
+      originals.push({ id: source.id, version: source.version });
+    }
+    const candidates = (await call('SUPPLIER','/supplier-orders')).body.data;
+    assert.ok(candidates.some((o: any) => o.combinedOrderIds?.length === 2));
+    const combinePath = '/supplier-orders/' + originals[0]!.id + '/combine';
+    const mergeKey = randomUUID();
+    assert.equal((await call('STORE', combinePath, { orders: originals })).status, 403);
+    const combined = await call('SUPPLIER', combinePath, { orders: originals }, mergeKey);
+    assert.equal(combined.status, 201, JSON.stringify(combined.body));
+    const combinedId = combined.body.data.id;
+    assert.equal((await call('SUPPLIER', combinePath, { orders: originals }, mergeKey)).body.data.id, combinedId);
+    for (const role of ['STORE','PURCHASER','PURCHASE_FOLLOWER','SUPPLIER','HQ_FINANCE','GENERAL_MANAGER']) {
+      const list = await call(role, '/supplier-orders');
+      assert.equal(list.status, 200, role);
+      assert.equal(list.body.data.filter((o: any) => o.id === combinedId).length, 1, role);
+      assert.ok(!list.body.data.some((o: any) => originals.some(s => s.id === o.id)));
+      const old = await call(role, '/supplier-orders/' + originals[1]!.id);
+      assert.equal(old.body.data.id, combinedId, role);
+      assert.equal(Number(old.body.data.items[0].quantity), 7);
+      assert.equal(old.body.data.items[0].unitSnapshot.inputQuantity, '7');
+    }
   } finally {
     await app.close();
     const stores = await db.store.findMany({ where: { code: { startsWith: code } }, select: { id: true } }); const own = { storeId: { in: stores.map(row => row.id) } };

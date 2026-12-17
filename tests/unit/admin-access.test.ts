@@ -23,3 +23,15 @@ test('unknown or unbound business roles have no pages and scoped roles cannot us
   assert.equal(canAccessPage({ roles: ['ADMIN', 'STORE'], scope: { type: 'STORE' } }, '/users'), false);
   assert.equal(canAccessPage({ roles: ['ADMIN'], scope: { type: 'SUPPLIER' } }, '/users'), false);
 });
+
+test('completed order pricing requires purchaser rights even when roles are combined', () => {
+  for (const roles of [['ADMIN'], ['PURCHASER'], ['PURCHASE_FOLLOWER'], ['ADMIN', 'PURCHASER'], ['PURCHASER', 'ADMIN']]) {
+    const user = { roles, scope: { type: 'COMPANY' } };
+    assert.equal(canAccessPage(user, '/order-prices'), roles.includes('PURCHASER'));
+    assert.equal(canAccessPage(user, '/users'), roles.includes('ADMIN'));
+    assert.equal(new Set(allowedPages(user)).size, allowedPages(user).length);
+  }
+  for (const type of ['MULTI_STORE', 'STORE', 'SUPPLIER']) {
+    assert.equal(canAccessPage({ roles: ['PURCHASER', 'ADMIN', 'STORE', 'SUPPLIER', 'PURCHASE_FOLLOWER'], scope: { type, storeIds: ['a'] } }, '/order-prices'), false);
+  }
+});

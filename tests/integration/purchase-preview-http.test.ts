@@ -29,6 +29,32 @@ function createClient(): InstanceType<typeof PrismaClient> {
   });
 }
 
+// Historical discrepancy endpoints apply only to receipts from before order-level
+// exception handling. Assert today's lock first, then represent that old snapshot.
+async function legacyDiscrepancyFixture(prisma: PrismaClient, orderId: string, receiptId: string) {
+  const receipt = await prisma.receipt.findUniqueOrThrow({ where: { id: receiptId }, include: { shipment: true } });
+  assert.equal(receipt.shipment.supplierOrderId, orderId);
+  assert.equal(receipt.exceptionStatus, 'SUBMITTED');
+  await prisma.$transaction([
+    prisma.receipt.update({ where: { id: receiptId }, data: { exceptionStatus: null } }),
+    prisma.supplierOrder.update({ where: { id: orderId }, data: { deliveryState: null, deliveryCompletedAt: null } }),
+  ]);
+}
+
+async function uploadReceiptProof(baseUrl: string, token: string, bytes: Buffer) {
+  const headers = { authorization: `Bearer ${token}`, 'content-type': 'application/json' };
+  const session = await fetch(`${baseUrl}/files/upload-sessions`, { method: 'POST', headers,
+    body: JSON.stringify({ purpose: 'RECEIPT', filename: 'receipt.png', mimeType: 'image/png', sizeBytes: bytes.length }) });
+  assert.equal(session.status, 201);
+  const { data } = await session.json() as { data: { id: string; uploadToken: string } };
+  const url = `${baseUrl}/files/${data.id}`;
+  const uploaded = await fetch(url + '/content', { method: 'POST',
+    headers: { ...headers, 'content-type': 'application/octet-stream', 'x-upload-token': data.uploadToken }, body: new Uint8Array(bytes) });
+  assert.equal(uploaded.status, 201);
+  assert.equal((await fetch(url + '/complete', { method: 'POST', headers })).status, 201);
+  return data.id;
+}
+
 async function cleanupFunding(prisma: InstanceType<typeof PrismaClient>, storeCode: string) {
   await prisma.fundingAllocation.deleteMany({ where: { store: { store: { code: storeCode } } } });
   await prisma.accountLedger.deleteMany({ where: { account: { store: { code: storeCode } } } });
@@ -386,6 +412,7 @@ test('purchase request create persists request once per idempotency key', async 
     const supplierOrder = await prisma.supplierOrder.create({
       data: {
         supplierOrderNo: `CREQSO${runId}`,
+        settlementMode: 'STORED_VALUE',
         requestId: first.data.id,
         storeId: store.id,
         supplierId: supplier.id,
@@ -947,7 +974,7 @@ test('purchase request confirm splits supplier orders once per idempotency key',
       body: JSON.stringify({
         storeId: store.id,
         items: [
-          { productId: productA.id, quantity: '10.000000' },
+          { productId: productA.id, quantity: '9.000000' },
           { productId: productB.id, quantity: '2.000000' },
         ],
       }),
@@ -958,8 +985,10 @@ test('purchase request confirm splits supplier orders once per idempotency key',
     };
     assert.equal(created.data.status, 'PENDING_PROCUREMENT');
     assert.equal(created.data.paymentStatus, 'UNPAID');
-    assert.equal(created.data.totals.salesGoodsAmount, '130.00');
-    assert.equal(availableStored(await prisma.storeAccount.findUniqueOrThrow({ where: { storeId: store.id } })), '870.00');
+    // Existing requests keep the per-shipment receipt and discrepancy workflow.
+    await prisma.purchaseRequest.update({ where: { id: created.data.id }, data: { reviewRequired: false } });
+    assert.equal(created.data.totals.salesGoodsAmount, '118.00');
+    assert.equal(availableStored(await prisma.storeAccount.findUniqueOrThrow({ where: { storeId: store.id } })), '882.00');
     assert.equal(await prisma.accountLedger.count({ where: { requestId: created.data.id, direction: 'DEBIT' } }), 0);
     const draftAllocations = await prisma.fundingAllocation.findMany({ where: { requestId: created.data.id, active: true } });
     assert.equal(draftAllocations.length, 2);
@@ -989,7 +1018,7 @@ test('purchase request confirm splits supplier orders once per idempotency key',
     assert.equal(first.data.requestId, created.data.id);
     assert.equal(first.data.status, 'CONFIRMED');
     assert.equal(first.data.supplierOrderIds.length, 2);
-    assert.equal(availableStored(await prisma.storeAccount.findUniqueOrThrow({ where: { storeId: store.id } })), '870.00');
+    assert.equal(availableStored(await prisma.storeAccount.findUniqueOrThrow({ where: { storeId: store.id } })), '882.00');
     assert.equal(await prisma.accountLedger.count({ where: { requestId: created.data.id, direction: 'DEBIT' } }), 0);
     assert.ok((await prisma.fundingAllocation.findMany({ where: { requestId: created.data.id, active: true } })).every(allocation => first.data.supplierOrderIds.includes(allocation.supplierOrderId!)));
 
@@ -1036,8 +1065,8 @@ test('purchase request confirm splits supplier orders once per idempotency key',
     assert.equal(listedSupplierOrder?.supplierId, supplierA.id);
     assert.equal(listedSupplierOrder?.status, 'PUSHED');
     assert.equal(listedSupplierOrder?.fulfillmentStatus, 'PENDING');
-    assert.equal(listedSupplierOrder?.salesGoodsAmount, '120.00');
-    assert.equal(listedSupplierOrder?.supplyGoodsAmount, '90.00');
+    assert.equal(listedSupplierOrder?.salesGoodsAmount, '108.00');
+    assert.equal(listedSupplierOrder?.supplyGoodsAmount, '81.00');
 
     const supplierOrderDetailResponse = await fetch(`${baseUrl}/supplier-orders/${supplierOrderA.id}`, {
       headers: { authorization: `Bearer ${token}` },
@@ -1055,9 +1084,9 @@ test('purchase request confirm splits supplier orders once per idempotency key',
     assert.equal(supplierOrderDetail.data.items.length, 1);
     assert.equal(supplierOrderDetail.data.items[0]?.productId, productA.id);
     assert.equal(supplierOrderDetail.data.items[0]?.productName, productA.name);
-    assert.equal(supplierOrderDetail.data.items[0]?.quantity, '10');
-    assert.equal(supplierOrderDetail.data.items[0]?.salesLineAmount, '120.00');
-    assert.equal(supplierOrderDetail.data.items[0]?.supplyLineAmount, '90.00');
+    assert.equal(supplierOrderDetail.data.items[0]?.quantity, '9');
+    assert.equal(supplierOrderDetail.data.items[0]?.salesLineAmount, '108.00');
+    assert.equal(supplierOrderDetail.data.items[0]?.supplyLineAmount, '81.00');
 
     const rejectSupplierOrder = async () => {
       const response = await fetch(`${baseUrl}/supplier-orders/${supplierOrderA.id}/reject`, {
@@ -1156,8 +1185,8 @@ test('purchase request confirm splits supplier orders once per idempotency key',
     };
     assert.equal(reallocated.data.id, created.data.id);
     assert.equal(reallocated.data.status, 'CONFIRMED');
-    assert.equal(reallocated.data.salesGoodsAmount, '120.00');
-    assert.equal(reallocated.data.supplyGoodsAmount, '88.00');
+    assert.equal(reallocated.data.salesGoodsAmount, '109.00');
+    assert.equal(reallocated.data.supplyGoodsAmount, '80.00');
     assert.equal(reallocated.data.version, 4);
     const replayedReallocation = await fetch(`${baseUrl}/purchase-requests/${created.data.id}/reallocate`, {
       method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json', 'idempotency-key': 'reallocate-request' },
@@ -1174,46 +1203,36 @@ test('purchase request confirm splits supplier orders once per idempotency key',
     assert.equal((await prisma.supplierOrder.findUniqueOrThrow({ where: { id: supplierOrderA.id } })).status, 'REJECTED');
     const reallocatedProductA = reallocated.data.items.find((item) => item.productId === productA.id);
     assert.equal(reallocatedProductA?.supplierId, supplierB.id);
-    assert.equal(reallocatedProductA?.salesLineAmount, '110.00');
-    assert.equal(reallocatedProductA?.supplyLineAmount, '80.00');
+    assert.equal(reallocatedProductA?.salesLineAmount, '99.00');
+    assert.equal(reallocatedProductA?.supplyLineAmount, '72.00');
     const supplierBOrderAfterReallocate = await prisma.supplierOrder.findFirstOrThrow({
       where: { requestId: created.data.id, supplierId: supplierB.id, status: 'PUSHED' },
       include: { items: true },
     });
-    assert.equal(supplierBOrderAfterReallocate.salesGoodsAmount.toString(), '120');
-    assert.equal(supplierBOrderAfterReallocate.supplyGoodsAmount.toString(), '88');
-    assert.equal(availableStored(await prisma.storeAccount.findUniqueOrThrow({ where: { storeId: store.id } })), '880.00');
+    assert.equal(supplierBOrderAfterReallocate.salesGoodsAmount.toString(), '109');
+    assert.equal(supplierBOrderAfterReallocate.supplyGoodsAmount.toString(), '80');
+    assert.equal(availableStored(await prisma.storeAccount.findUniqueOrThrow({ where: { storeId: store.id } })), '891.00');
     const fundedReallocation = await prisma.fundingAllocation.findFirstOrThrow({ where: { supplierOrderId: supplierBOrderAfterReallocate.id, active: true } });
-    assert.equal(fundedReallocation.reservedAmount.toFixed(2), '120.00');
+    assert.equal(fundedReallocation.reservedAmount.toFixed(2), '109.00');
     assert.equal(supplierBOrderAfterReallocate.items.length, 2);
     const productAOrderItem = supplierBOrderAfterReallocate.items.find((item) => item.productId === productA.id);
     const productBOrderItem = supplierBOrderAfterReallocate.items.find((item) => item.productId === productB.id);
     assert.ok(productAOrderItem);
     assert.ok(productBOrderItem);
-    const shipmentPreviewResponse = await fetch(`${baseUrl}/supplier-orders/${supplierBOrderAfterReallocate.id}/shipment-preview`, {
-      method: 'POST',
-      headers: {
-        authorization: `Bearer ${token}`,
-        'content-type': 'application/json',
-        'x-trace-id': 'trace-shipment-preview',
-      },
+    const previewSplit = (reduction: string) => fetch(`${baseUrl}/supplier-orders/${supplierBOrderAfterReallocate.id}/shipment-preview`, {
+      method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
       body: JSON.stringify({
-        expectedVersion: supplierBOrderAfterReallocate.version,
-        freight: '0.00',
+        expectedVersion: supplierBOrderAfterReallocate.version, freight: '0.00',
         items: [
-          {
-            orderItemId: productAOrderItem.id,
-            shipQuantity: '6.000000',
-            permanentlyReduceQuantity: '1.000000',
-          },
-          {
-            orderItemId: productBOrderItem.id,
-            shipQuantity: '2.000000',
-            permanentlyReduceQuantity: '0.000000',
-          },
+          { orderItemId: productAOrderItem.id, shipQuantity: '6.000000', permanentlyReduceQuantity: reduction },
+          { orderItemId: productBOrderItem.id, shipQuantity: '2.000000', permanentlyReduceQuantity: '0.000000' },
         ],
       }),
     });
+    const reductionAttempt = await previewSplit('1');
+    assert.equal(reductionAttempt.status, 409);
+    assert.equal((await reductionAttempt.json()).code, 'ORDER_QUANTITY_IMMUTABLE');
+    const shipmentPreviewResponse = await previewSplit('0');
     assert.equal(shipmentPreviewResponse.status, 201);
     const shipmentPreview = (await shipmentPreviewResponse.json()) as {
       data: {
@@ -1240,14 +1259,14 @@ test('purchase request confirm splits supplier orders once per idempotency key',
     assert.equal(shipmentPreview.data.version, supplierBOrderAfterReallocate.version);
     assert.deepEqual(shipmentPreview.data.totals, {
       shipQuantity: '8',
-      permanentlyReduceQuantity: '1',
+      permanentlyReduceQuantity: '0',
       remainingQuantity: '3',
       salesGoodsAmount: '76.00',
       supplyGoodsAmount: '56.00',
       freight: '0.00',
     });
     const previewProductA = shipmentPreview.data.items.find((item) => item.orderItemId === productAOrderItem.id);
-    assert.equal(previewProductA?.remainingQuantityBefore, '10');
+    assert.equal(previewProductA?.remainingQuantityBefore, '9');
     assert.equal(previewProductA?.remainingQuantityAfter, '3');
     assert.equal(previewProductA?.salesLineAmount, '66.00');
     assert.equal(previewProductA?.supplyLineAmount, '48.00');
@@ -1262,11 +1281,12 @@ test('purchase request confirm splits supplier orders once per idempotency key',
       body: JSON.stringify({
         expectedVersion: supplierBOrderAfterReallocate.version,
         freight: '0.00',
+        note: '余量分批发货',
         items: [
           {
             orderItemId: productAOrderItem.id,
             shipQuantity: '6.000000',
-            permanentlyReduceQuantity: '1.000000',
+            permanentlyReduceQuantity: '0.000000',
           },
           {
             orderItemId: productBOrderItem.id,
@@ -1292,13 +1312,13 @@ test('purchase request confirm splits supplier orders once per idempotency key',
     assert.equal(createdShipment.data.kind, 'INITIAL');
     assert.equal(createdShipment.data.freight, '0.00');
     assert.equal(createdShipment.data.items.length, 2);
-    const reducedOrder = await prisma.supplierOrder.findUniqueOrThrow({ where: { id: supplierBOrderAfterReallocate.id } });
-    assert.equal(reducedOrder.salesGoodsAmount.toFixed(2), '109.00');
+    const partialOrder = await prisma.supplierOrder.findUniqueOrThrow({ where: { id: supplierBOrderAfterReallocate.id } });
+    assert.equal(partialOrder.salesGoodsAmount.toFixed(2), '109.00');
     assert.equal(availableStored(await prisma.storeAccount.findUniqueOrThrow({ where: { storeId: store.id } })), '891.00');
     assert.equal(await prisma.accountLedger.count({ where: { requestId: created.data.id, sourceId: createdShipment.data.id, direction: 'CREDIT', amount: '11.00' } }), 0);
     const shippedProductA = createdShipment.data.items.find((item) => item.orderItemId === productAOrderItem.id);
     assert.equal(shippedProductA?.quantity, '6');
-    assert.equal(shippedProductA?.permanentlyReduced, '1');
+    assert.equal(shippedProductA?.permanentlyReduced, '0');
     assert.equal(shippedProductA?.salesLineAmount, '66.00');
     const createShipmentReplayResponse = await fetch(`${baseUrl}/supplier-orders/${supplierBOrderAfterReallocate.id}/shipments`, {
       method: 'POST',
@@ -1311,11 +1331,12 @@ test('purchase request confirm splits supplier orders once per idempotency key',
       body: JSON.stringify({
         expectedVersion: supplierBOrderAfterReallocate.version,
         freight: '0.00',
+        note: '余量分批发货',
         items: [
           {
             orderItemId: productAOrderItem.id,
             shipQuantity: '6.000000',
-            permanentlyReduceQuantity: '1.000000',
+            permanentlyReduceQuantity: '0.000000',
           },
           {
             orderItemId: productBOrderItem.id,
@@ -1343,7 +1364,7 @@ test('purchase request confirm splits supplier orders once per idempotency key',
       body: JSON.stringify({ purpose: 'RECEIPT', filename: 'receipt.png', mimeType: 'image/png', sizeBytes: receiptBytes.length }) });
     assert.equal(receiptUploadResponse.status, 201);
     const receiptUpload = (await receiptUploadResponse.json() as { data: { id: string; uploadToken: string } }).data;
-    const evidenceReceiptBody = { expectedOrderVersion: shippedOrder.version, expectedReceiptRevision: 0,
+    const evidenceReceiptBody = { note: '实收少一件', expectedOrderVersion: shippedOrder.version, expectedReceiptRevision: 0,
       evidenceFileIds: [receiptUpload.id], items: createdShipment.data.items.map(item => ({ shipmentItemId: item.id, receivedQuantity: item.orderItemId === productAOrderItem.id ? '5.000000' : item.quantity })) };
     const incompleteReceipt = await fetch(`${baseUrl}/shipments/${createdShipment.data.id}/receipts`, { method: 'POST',
       headers: { ...evidenceHeaders, 'idempotency-key': 'incomplete-receipt-evidence' }, body: JSON.stringify(evidenceReceiptBody) });
@@ -1376,7 +1397,7 @@ test('purchase request confirm splits supplier orders once per idempotency key',
           'x-trace-id': 'trace-create-receipt',
         },
         body: JSON.stringify({
-          expectedOrderVersion: shippedOrder.version,
+          note: '实收少一件', expectedOrderVersion: shippedOrder.version,
           expectedReceiptRevision: 0,
           evidenceFileIds: [receiptUpload.id],
           items: createdShipment.data.items.map((item) => ({
@@ -1397,7 +1418,7 @@ test('purchase request confirm splits supplier orders once per idempotency key',
         };
       };
     };
-    const processingReceiptBody = { expectedOrderVersion: shippedOrder.version, expectedReceiptRevision: 0, evidenceFileIds: [receiptUpload.id],
+    const processingReceiptBody = { note: '实收少一件', expectedOrderVersion: shippedOrder.version, expectedReceiptRevision: 0, evidenceFileIds: [receiptUpload.id],
       items: createdShipment.data.items.map(item => ({ shipmentItemId: item.id, receivedQuantity: item.orderItemId === productAOrderItem.id ? '5.000000' : item.quantity })) };
     const processingReceipt = await new CommandsService({ client: prisma } as never).begin({
       actorUserId: (await prisma.user.findUniqueOrThrow({ where: { username: purchaserUsername } })).id,
@@ -1429,6 +1450,11 @@ test('purchase request confirm splits supplier orders once per idempotency key',
     assert.equal(receiptDetail.status, 200);
     assert.deepEqual((await receiptDetail.json() as { data: { evidenceFiles: unknown } }).data.evidenceFiles, receipt.data.evidenceFiles);
     const evidenceOrderVersion = (await prisma.supplierOrder.findUniqueOrThrow({ where: { id: shippedOrder.id } })).version;
+    await assert.rejects(receiptService.createReceipt(createdShipment.data.id, { ...evidenceReceiptBody,
+      expectedOrderVersion: evidenceOrderVersion, expectedReceiptRevision: 1,
+      items: evidenceReceiptBody.items.map(item => ({ ...item, receivedQuantity: item.shipmentItemId === shippedProductA?.id ? '4' : item.receivedQuantity }))
+    }, undefined, evidenceOwner), (error: unknown) => (error as { getResponse(): { code: string } }).getResponse().code === 'RECEIPT_EXCEPTION_OPEN');
+    await legacyDiscrepancyFixture(prisma, shippedOrder.id, receipt.data.id);
     await assert.rejects(receiptService.createReceipt(createdShipment.data.id, { ...evidenceReceiptBody,
       expectedOrderVersion: evidenceOrderVersion, expectedReceiptRevision: 1,
       items: evidenceReceiptBody.items.map(item => ({ ...item, receivedQuantity: item.shipmentItemId === shippedProductA?.id ? '4' : item.receivedQuantity }))
@@ -1608,12 +1634,13 @@ test('purchase request confirm splits supplier orders once per idempotency key',
         items: Array<{ id: string; orderItemId: string; quantity: string }>;
       };
     };
-    assert.equal(replenishmentShipment.data.kind, 'REPLENISHMENT');
+    assert.equal(replenishmentShipment.data.kind, 'INITIAL', 'the second planned batch has no replenishment gap');
     const replenishmentProductA = replenishmentShipment.data.items.find((item) => item.orderItemId === productAOrderItem.id);
     assert.equal(replenishmentProductA?.quantity, '3');
     const orderAfterReplenishmentShipment = await prisma.supplierOrder.findUniqueOrThrow({
       where: { id: supplierBOrderAfterReallocate.id },
     });
+    const replenishmentReceiptProof = await uploadReceiptProof(baseUrl, token, receiptBytes);
     const createReplenishmentReceipt = async () => {
       const response = await fetch(`${baseUrl}/shipments/${replenishmentShipment.data.id}/receipts`, {
         method: 'POST',
@@ -1624,6 +1651,7 @@ test('purchase request confirm splits supplier orders once per idempotency key',
           'x-trace-id': 'trace-create-replenishment-receipt',
         },
         body: JSON.stringify({
+          note: '到货数量有差异', evidenceFileIds: [replenishmentReceiptProof],
           expectedOrderVersion: orderAfterReplenishmentShipment.version,
           expectedReceiptRevision: 0,
           items: [
@@ -1640,6 +1668,7 @@ test('purchase request confirm splits supplier orders once per idempotency key',
     const replenishmentReceipt = await createReplenishmentReceipt();
     const replenishmentReceiptReplay = await createReplenishmentReceipt();
     assert.deepEqual(replenishmentReceiptReplay.data, replenishmentReceipt.data);
+    await legacyDiscrepancyFixture(prisma, shippedOrder.id, replenishmentReceipt.data.id);
     const replenishmentDiscrepancy = await prisma.discrepancy.findFirstOrThrow({
       where: {
         orderItemId: productAOrderItem.id,
@@ -1776,6 +1805,7 @@ test('purchase request confirm splits supplier orders once per idempotency key',
     const orderBeforeGapReceipt = await prisma.supplierOrder.findUniqueOrThrow({
       where: { id: supplierBOrderAfterReallocate.id },
     });
+    const gapReceiptProof = await uploadReceiptProof(baseUrl, token, receiptBytes);
     const createGapReceipt = async () => {
       const response = await fetch(`${baseUrl}/shipments/${gapShipment.data.id}/receipts`, {
         method: 'POST',
@@ -1786,6 +1816,7 @@ test('purchase request confirm splits supplier orders once per idempotency key',
           'x-trace-id': 'trace-create-gap-receipt',
         },
         body: JSON.stringify({
+          note: '到货数量有差异', evidenceFileIds: [gapReceiptProof],
           expectedOrderVersion: orderBeforeGapReceipt.version,
           expectedReceiptRevision: 0,
           items: [
@@ -1802,11 +1833,13 @@ test('purchase request confirm splits supplier orders once per idempotency key',
     const gapReceipt = await createGapReceipt();
     const gapReceiptReplay = await createGapReceipt();
     assert.deepEqual(gapReceiptReplay.data, gapReceipt.data);
+    await legacyDiscrepancyFixture(prisma, shippedOrder.id, gapReceipt.data.id);
     const orderWithOpenGap = await prisma.supplierOrder.findUniqueOrThrow({
       where: { id: supplierBOrderAfterReallocate.id },
     });
-    assert.equal(orderWithOpenGap.status, 'PARTIAL_SHIPPED');
-    assert.equal(orderWithOpenGap.fulfillmentStatus, 'PARTIAL_SHIPPED');
+    assert.equal(orderWithOpenGap.status, 'SHIPPED');
+    assert.equal(orderWithOpenGap.fulfillmentStatus, 'SHIPPED');
+    const replacementReceiptProof = await uploadReceiptProof(baseUrl, token, receiptBytes);
     const replaceGapReceipt = async () => {
       const response = await fetch(`${baseUrl}/shipments/${gapShipment.data.id}/receipts`, {
         method: 'POST',
@@ -1817,6 +1850,7 @@ test('purchase request confirm splits supplier orders once per idempotency key',
           'x-trace-id': 'trace-replace-gap-receipt',
         },
         body: JSON.stringify({
+          note: '到货数量有差异', evidenceFileIds: [replacementReceiptProof],
           expectedOrderVersion: orderWithOpenGap.version,
           expectedReceiptRevision: 1,
           items: [
@@ -1835,6 +1869,7 @@ test('purchase request confirm splits supplier orders once per idempotency key',
     const replacementReceipt = await replaceGapReceipt();
     const replacementReceiptReplay = await replaceGapReceipt();
     assert.deepEqual(replacementReceiptReplay.data, replacementReceipt.data);
+    await legacyDiscrepancyFixture(prisma, shippedOrder.id, replacementReceipt.data.id);
     assert.equal(replacementReceipt.data.shipmentId, gapShipment.data.id);
     assert.equal(replacementReceipt.data.revision, 2);
     assert.equal(replacementReceipt.data.isCurrent, true);
@@ -1857,8 +1892,8 @@ test('purchase request confirm splits supplier orders once per idempotency key',
     const orderAfterReplacement = await prisma.supplierOrder.findUniqueOrThrow({
       where: { id: supplierBOrderAfterReallocate.id },
     });
-    assert.equal(orderAfterReplacement.status, 'PARTIAL_SHIPPED');
-    assert.equal(orderAfterReplacement.fulfillmentStatus, 'PARTIAL_SHIPPED');
+    assert.equal(orderAfterReplacement.status, 'SHIPPED');
+    assert.equal(orderAfterReplacement.fulfillmentStatus, 'SHIPPED');
     const resolveReturnDiscrepancy = async () => {
       const response = await fetch(`${baseUrl}/discrepancies/${returnDiscrepancy.id}/resolve`, {
         method: 'POST',
@@ -1911,7 +1946,7 @@ test('purchase request confirm splits supplier orders once per idempotency key',
     assert.equal(orderAwaitingReturnReview.fulfillmentStatus, 'PARTIAL_SHIPPED');
     const correctedReturnReceipt = await fetch(`${baseUrl}/shipments/${gapShipment.data.id}/receipts`, {
       method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json', 'idempotency-key': 'correct-returned-receipt-once' },
-      body: JSON.stringify({ expectedOrderVersion: orderAwaitingReturnReview.version, expectedReceiptRevision: 2,
+      body: JSON.stringify({ evidenceFileIds: [await uploadReceiptProof(baseUrl, token, receiptBytes)], expectedOrderVersion: orderAwaitingReturnReview.version, expectedReceiptRevision: 2,
         items: [{ shipmentItemId: gapShipmentProductA!.id, receivedQuantity: '1' }] }),
     });
     assert.equal(correctedReturnReceipt.status, 201);
@@ -3319,7 +3354,7 @@ test('purchase request reject cancels request once per idempotency key', async (
       body: JSON.stringify({ expectedVersion: creditFailure.body.data.version }),
     });
     assert.equal(blockedCreditConfirm.status, 409);
-    assert.equal((await blockedCreditConfirm.json()).code, 'CREDIT_LIMIT_EXCEEDED');
+    assert.equal((await blockedCreditConfirm.json()).code, 'PURCHASE_REQUEST_FUNDING_SHORTFALL');
     assert.equal(await prisma.supplierOrder.count({ where: { requestId: creditFailure.body.data.id } }), 0);
     assert.equal((await prisma.storeAccount.findUniqueOrThrow({ where: { storeId: store.id } })).creditUsed.toFixed(2), '0.00');
     const mixedSupplier = await prisma.supplier.create({ data: {
@@ -3339,7 +3374,7 @@ test('purchase request reject cancels request once per idempotency key', async (
     } });
     await prisma.supplier.update({ where: { id: supplier.id }, data: { defaultSettlementMode: 'STORED_VALUE' } });
     const heldBeforeMixed = await prisma.storeAccount.findUniqueOrThrow({ where: { storeId: store.id } });
-    await prisma.storeAccount.update({ where: { storeId: store.id }, data: { balance: heldBeforeMixed.reservedBalance.plus('150.00') } });
+    await prisma.storeAccount.update({ where: { storeId: store.id }, data: { balance: heldBeforeMixed.reservedBalance } });
     const submitMixed = async (key: string) => {
       const response = await fetch(`${baseUrl}/purchase-requests`, {
         method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json', 'idempotency-key': key },
@@ -3362,6 +3397,8 @@ test('purchase request reject cancels request once per idempotency key', async (
       body: JSON.stringify({ expectedVersion: mixedFailure.body.data.version, reason: 'Cancel pending mixed request' }),
     });
     assert.equal(cancelPendingMixed.status, 201);
+    assert.equal(availableStored(await prisma.storeAccount.findUniqueOrThrow({ where: { storeId: store.id } })), '0.00');
+    await prisma.storeAccount.update({ where: { storeId: store.id }, data: { balance: heldBeforeMixed.reservedBalance.plus('150.00') } });
     assert.equal(availableStored(await prisma.storeAccount.findUniqueOrThrow({ where: { storeId: store.id } })), '150.00');
     await prisma.storeAccount.update({ where: { storeId: store.id }, data: { creditLimit: '300.00' } });
     const mixedSuccess = await submitMixed('mixed-funding-success');
@@ -3396,17 +3433,21 @@ test('purchase request reject cancels request once per idempotency key', async (
     assert.equal((await prisma.freightConfirmation.findUniqueOrThrow({ where: { id: approvedFreight.id } })).status, 'CONFIRMED');
     assert.equal(availableStored(await prisma.storeAccount.findUniqueOrThrow({ where: { storeId: store.id } })), '30.00');
     const reducedFreightInput = { ...freightInput, items: [{ ...freightInput.items[0]!, permanentlyReduceQuantity: '2' }] };
+    await assert.rejects(shipmentService.createShipment(freightOrder.id, freightOrder.version, reducedFreightInput),
+      (error: any) => error.getResponse?.().code === 'ORDER_QUANTITY_IMMUTABLE');
+    // Retain the entire 120 reservation plus 35 freight until delivery closes.
+    await prisma.storeAccount.update({ where: { storeId: store.id }, data: { balance: { increment: 24 } } });
     const concurrentShipments = await Promise.allSettled([
-      shipmentService.createShipment(freightOrder.id, freightOrder.version, reducedFreightInput),
-      shipmentService.createShipment(freightOrder.id, freightOrder.version, reducedFreightInput),
+      shipmentService.createShipment(freightOrder.id, freightOrder.version, freightInput),
+      shipmentService.createShipment(freightOrder.id, freightOrder.version, freightInput),
     ]);
     assert.equal(concurrentShipments.filter(result => result.status === 'fulfilled').length, 1);
     const failedShipment = concurrentShipments.find(result => result.status === 'rejected') as PromiseRejectedResult;
     assert.equal(failedShipment.reason.getResponse().code, 'VERSION_CONFLICT');
     const bookedFreight = await prisma.fundingAllocation.findFirstOrThrow({ where: { supplierOrderId: freightOrder.id, active: true } });
-    assert.deepEqual([bookedFreight.targetAmount.toFixed(2), bookedFreight.reservedAmount.toFixed(2)], ['131.00', '131.00']);
+    assert.deepEqual([bookedFreight.targetAmount.toFixed(2), bookedFreight.reservedAmount.toFixed(2)], ['155.00', '155.00']);
     const afterFreight = await prisma.purchaseRequest.findUniqueOrThrow({ where: { id: freightOrder.requestId } });
-    assert.deepEqual([afterFreight.salesGoodsAmount.toFixed(2), afterFreight.paidAmount.toFixed(2), afterFreight.shortfallAmount.toFixed(2)], ['96.00', '0.00', '0.00']);
+    assert.deepEqual([afterFreight.salesGoodsAmount.toFixed(2), afterFreight.paidAmount.toFixed(2), afterFreight.shortfallAmount.toFixed(2)], ['120.00', '0.00', '0.00']);
     assert.equal(availableStored(await prisma.storeAccount.findUniqueOrThrow({ where: { storeId: store.id } })), '19.00');
     assert.equal(await prisma.shipment.count({ where: { supplierOrderId: freightOrder.id } }), 1);
     assert.equal((await prisma.freightConfirmation.findUniqueOrThrow({ where: { id: approvedFreight.id } })).status, 'USED');
@@ -3419,21 +3460,21 @@ test('purchase request reject cancels request once per idempotency key', async (
       supplierOrderId: creditFreightOrder.id, amount: '35.00', reason: 'Approved credit freight fixture', status: 'CONFIRMED', confirmedAt: new Date(),
     } });
     const creditFreightInput = { freight: '35.00', freightConfirmationId: creditFreightApproval.id, note: '本次少发两件，验证挂账资金校验', items: [
-      { orderItemId: creditFreightItem.id, shipQuantity: '8', permanentlyReduceQuantity: '2' },
+      { orderItemId: creditFreightItem.id, shipQuantity: '8', permanentlyReduceQuantity: '0' },
     ] };
     await assert.rejects(shipmentService.createShipment(creditFreightOrder.id, creditFreightOrder.version, creditFreightInput),
       (error: any) => error.getResponse?.().code === 'CREDIT_LIMIT_EXCEEDED');
     assert.equal(await prisma.shipment.count({ where: { supplierOrderId: creditFreightOrder.id } }), 0);
     assert.equal((await prisma.storeAccount.findUniqueOrThrow({ where: { storeId: store.id } })).creditUsed.toFixed(2), '120.00');
-    await prisma.storeAccount.update({ where: { storeId: store.id }, data: { creditLimit: '132.00' } });
+    await prisma.storeAccount.update({ where: { storeId: store.id }, data: { creditLimit: '156.00' } });
     await shipmentService.createShipment(creditFreightOrder.id, creditFreightOrder.version, creditFreightInput);
     const creditFreightAccount = await prisma.storeAccount.findUniqueOrThrow({ where: { storeId: store.id } });
-    assert.deepEqual([availableStored(creditFreightAccount), creditFreightAccount.creditUsed.toFixed(2)], ['19.00', '131.00']);
+    assert.deepEqual([availableStored(creditFreightAccount), creditFreightAccount.creditUsed.toFixed(2)], ['19.00', '155.00']);
     assert.equal(await prisma.accountLedger.count({ where: { requestId: creditFreightOrder.requestId } }), 0);
     await prisma.storeAccount.update({ where: { storeId: store.id }, data: { creditLimit: '300.00' } });
     const recoveredCreditOrder = await confirmTerms(creditFailure, 'credit-funded-confirm');
     assert.equal(recoveredCreditOrder.requestId, creditFailure.body.data.id);
-    assert.equal((await prisma.storeAccount.findUniqueOrThrow({ where: { storeId: store.id } })).creditUsed.toFixed(2), '251.00');
+    assert.equal((await prisma.storeAccount.findUniqueOrThrow({ where: { storeId: store.id } })).creditUsed.toFixed(2), '275.00');
     const commands = await prisma.commandRecord.findMany({
       where: { actorUserId: user.id, action: 'purchase-request.reject', idempotencyKey: 'reject-request-once' },
     });

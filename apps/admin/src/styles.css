@@ -54,3 +54,18 @@
 .table-skeleton-row .ant-table-cell{padding:12px 12px}
 
 .billing-inbox-short{display:none}@media(max-width:480px){.billing-inbox-full{display:none}.billing-inbox-short{display:inline}.billing-inbox{padding-inline:8px}}
+.sidebar .brand span{font-size:16px;line-height:1.4;white-space:normal}
+.shipment-grid{overflow-x:auto;margin-top:12px;border:1px solid var(--brand);border-radius:8px}
+.shipment-grid table{width:100%;min-width:570px;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.shipment-grid :is(th,td){padding:8px;text-align:right;border-bottom:1px solid var(--line)}
+.shipment-grid th{background:var(--brandSoft);white-space:nowrap}
+.shipment-grid tr:last-child td{border-bottom:0}
+.shipment-grid :is(th,td):first-child{text-align:left;min-width:120px;overflow-wrap:anywhere}
+.shipment-grid td:last-child{width:135px}
+.shipment-grid .ant-form-item{margin-bottom:0}
+.shipment-grid .ant-input-number{width:100%}
+.order-date-filter{display:flex;align-items:center;gap:6px;flex-wrap:wrap;color:var(--ink3);font-size:13px}
+.filter-bar .order-date-filter input{width:145px}
+.order-products{border:1px solid var(--brand);border-radius:8px;margin-block:10px 16px;overflow:hidden}
+.order-products.ant-descriptions{padding:12px}
+.order-focus{background:var(--brandSoft);color:var(--brand);padding:8px 12px;line-height:1.6;overflow-wrap:anywhere}

@@ -387,3 +387,22 @@ test('paid surplus defaults free and sends only explicitly selected products aft
   assert.equal(JSON.stringify(commands[0][2].data.paidOverdeliveryItemIds), '["a"]');
   assert.equal(instance.data.paidOverdeliveryItemIds.length, 0);
 });
+
+test('pending review cannot be completed by store, follower can return a single batch', async () => {
+  const order = row(1, { status:'SHIPPED', deliveryState:'FINISHED', receiptReviewState:'PENDING',
+    version:8, items:[], shipments:[{id:'s1',receiptId:'r1',currentReceiptRevision:1}] });
+  let command;
+  const {instance} = center(async path => path === '/supplier-orders' ? [order] : order, {
+    currentUser: () => ({ id:'buyer', roles:['PURCHASE_FOLLOWER'] }),
+    roleCommand: async (role,path,options) => { command = [role,path,options.data]; }
+  }, { showModal: options => options.success({ confirm:true, content:'请补正收货凭证' }) });
+  await instance.open(tap(order.id));
+  assert.equal(instance.data.selected.canFinalize,false);
+  assert.equal(instance.data.selected.canReview,false);
+  instance.setData({ mode:'purchaser', canReceive:false });
+  await instance.open(tap(order.id));
+  assert.equal(instance.data.selected.canReview,true);
+  await instance.reviewReceipt({currentTarget:{dataset:{receipt:'r1'}}});
+  assert.deepEqual(JSON.parse(JSON.stringify(command)), ['purchaser','/supplier-orders/order1/receipt-review',
+    { expectedVersion:8, decision:'RETURNED', receiptId:'r1', reason:'请补正收货凭证' }]);
+});
