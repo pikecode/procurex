@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-19T05:29:30.901Z",
+  "generatedAt": "2026-12-19T05:33:42.344Z",
   "timezone": "Asia/Shanghai",
   "scope": "全部本地已记录任务的当前快照，并非仅当日工时",
   "events": [
@@ -11551,10 +11551,255 @@
       "exitCode": 0,
       "previousHash": "c9c191cf804ec1570a3c564877d273ef17c78827eb10174119d90b50cbc82b07",
       "hash": "5d15dcd60443047bb9856b809b05368d5730e2501ea1a701cffa499561f99c84"
+    },
+    {
+      "id": "906a00ee-bda9-4899-8e91-8478e1ca7fdc",
+      "at": "2026-12-19T05:29:39.961Z",
+      "type": "commit",
+      "taskId": "RELEASE-1219",
+      "taskIds": [
+        "VERIFY-1219",
+        "TEMPLATE-PRIMARY-1219",
+        "PRODUCT-BATCH-1219",
+        "PROD-DETAIL-1219",
+        "SHIP-REVIEW-1219",
+        "RELEASE-1219"
+      ],
+      "commit": "26f12d96763b8c196508db395667f9c1cb546260",
+      "subject": "feat: improve product details, shipment review and template configuration",
+      "files": [
+        ".gitignore",
+        "apps/admin/src/components/TemplateProducts.css",
+        "apps/admin/src/components/TemplateProducts.tsx",
+        "apps/admin/src/lib/api.ts",
+        "apps/admin/src/lib/useTemplateConfiguration.ts",
+        "apps/admin/src/main.tsx",
+        "apps/admin/src/pages/Products.tsx",
+        "apps/admin/src/styles.css",
+        "apps/miniprogram/app.json",
+        "apps/miniprogram/components/product-card/index.js",
+        "apps/miniprogram/components/product-card/index.wxml",
+        "apps/miniprogram/pages/product-detail/index.js",
+        "apps/miniprogram/pages/product-detail/index.json",
+        "apps/miniprogram/pages/product-detail/index.wxml",
+        "apps/miniprogram/pages/product-detail/index.wxss",
+        "apps/miniprogram/pages/store/index.js",
+        "apps/miniprogram/pages/store/index.wxml",
+        "apps/miniprogram/pages/store/index.wxss",
+        "apps/miniprogram/pages/supplier-products/index.js",
+        "apps/miniprogram/pages/supplier-products/index.wxml",
+        "apps/miniprogram/pages/supplier/index.js",
+        "apps/miniprogram/utils/delivery.js",
+        "apps/miniprogram/utils/product-detail.js",
+        "docs/2026-11-27-changelog.md",
+        "docs/planning/2026-12-01-index.md",
+        "docs/planning/2026-12-19-product-detail-and-supply-optimization.md",
+        "package.json",
+        "releases/miniprogram.json",
+        "scripts/check-1219-admin.mjs",
+        "scripts/check-miniprogram-surface.mjs",
+        "scripts/test-miniprogram-pages.mjs",
+        "scripts/test-product-detail.mjs",
+        "scripts/test-shipment-sources.mjs",
+        "tests/integration/template-primary-configuration.test.ts"
+      ],
+      "previousHash": "5d15dcd60443047bb9856b809b05368d5730e2501ea1a701cffa499561f99c84",
+      "hash": "d36cc4bda63d75adb8a932451d8e7ec4dc0570891e46c25e247783a9888c2054"
+    },
+    {
+      "id": "abaa7b72-5dd3-47d9-b003-0a0f60bf3341",
+      "at": "2026-12-19T05:29:49.586Z",
+      "type": "command-start",
+      "taskId": "RELEASE-1219",
+      "runId": "ccdf71c8-0944-42d7-8ddd-bb04990f9b7e",
+      "pid": 66770,
+      "program": "npm",
+      "previousHash": "d36cc4bda63d75adb8a932451d8e7ec4dc0570891e46c25e247783a9888c2054",
+      "hash": "e6e57d510117be1f0c0a7a2e7f073b6f821d1dbfb7cf46c32806cc6be46e2cf4"
+    },
+    {
+      "id": "ca413060-c1a4-4f24-a9dd-c99b769541e9",
+      "at": "2026-12-19T05:29:57.736Z",
+      "type": "command-end",
+      "taskId": "RELEASE-1219",
+      "runId": "ccdf71c8-0944-42d7-8ddd-bb04990f9b7e",
+      "program": "npm",
+      "durationMs": 8153,
+      "exitCode": 0,
+      "previousHash": "e6e57d510117be1f0c0a7a2e7f073b6f821d1dbfb7cf46c32806cc6be46e2cf4",
+      "hash": "68b952dd9929d8179975193ec183a62b869b68d88aa92ff8e8f0fad48f07d7a2"
+    },
+    {
+      "id": "bee74f04-a39b-43db-8ee3-fb8405d2301c",
+      "at": "2026-12-19T05:30:41.056Z",
+      "type": "command-start",
+      "taskId": "RELEASE-1219",
+      "runId": "186b6b45-7b07-4fec-8e22-c50c23bea8b2",
+      "pid": 67456,
+      "program": "ssh",
+      "previousHash": "68b952dd9929d8179975193ec183a62b869b68d88aa92ff8e8f0fad48f07d7a2",
+      "hash": "23a9efa0e33b05fb78cd6870fe332020160ebcf37b51f2cdfea16ae945d73a38"
+    },
+    {
+      "id": "3e43fa84-ac78-490e-80b8-51286b0ce05e",
+      "at": "2026-12-19T05:30:47.073Z",
+      "type": "command-end",
+      "taskId": "RELEASE-1219",
+      "runId": "186b6b45-7b07-4fec-8e22-c50c23bea8b2",
+      "program": "ssh",
+      "durationMs": 6004,
+      "exitCode": 1,
+      "previousHash": "23a9efa0e33b05fb78cd6870fe332020160ebcf37b51f2cdfea16ae945d73a38",
+      "hash": "96771d635de4d2a08840590e196b56ce1eead00b2e4e9e0879f084485ee11a6a"
+    },
+    {
+      "id": "17f1bc84-a9f4-44ef-97e7-0d64d8a54cb8",
+      "at": "2026-12-19T05:31:17.592Z",
+      "type": "command-start",
+      "taskId": "RELEASE-1219",
+      "runId": "1cc37e2b-c08e-4800-9289-6da0201d4505",
+      "pid": 67911,
+      "program": "ssh",
+      "previousHash": "96771d635de4d2a08840590e196b56ce1eead00b2e4e9e0879f084485ee11a6a",
+      "hash": "c70d60859aaa1c4260e75f3d00745e069a421760a45730ad407bae00c5ab65ac"
+    },
+    {
+      "id": "b8f0bf53-1fd9-44fb-99df-651dc065e28f",
+      "at": "2026-12-19T05:31:24.914Z",
+      "type": "command-end",
+      "taskId": "RELEASE-1219",
+      "runId": "1cc37e2b-c08e-4800-9289-6da0201d4505",
+      "program": "ssh",
+      "durationMs": 7307,
+      "exitCode": 0,
+      "previousHash": "c70d60859aaa1c4260e75f3d00745e069a421760a45730ad407bae00c5ab65ac",
+      "hash": "9c9c74e247f60c2df9f4fff7d3c95789a06c09414f3df8df972d424b80d698bd"
+    },
+    {
+      "id": "43506d54-3d75-492b-890a-1f318ab29d90",
+      "at": "2026-12-19T05:31:42.798Z",
+      "type": "command-start",
+      "taskId": "RELEASE-1219",
+      "runId": "9662150c-1627-431d-9795-bebbfcecacd8",
+      "pid": 68262,
+      "program": "node",
+      "previousHash": "9c9c74e247f60c2df9f4fff7d3c95789a06c09414f3df8df972d424b80d698bd",
+      "hash": "2ab47bbc499b11fd30bb19e5ed0edb6f069e4186c8f3eade175391a55f933b8d"
+    },
+    {
+      "id": "419f40c8-0a68-4aa1-9c52-1c22e55a00e2",
+      "at": "2026-12-19T05:31:44.768Z",
+      "type": "command-end",
+      "taskId": "RELEASE-1219",
+      "runId": "9662150c-1627-431d-9795-bebbfcecacd8",
+      "program": "node",
+      "durationMs": 1972,
+      "exitCode": 0,
+      "previousHash": "2ab47bbc499b11fd30bb19e5ed0edb6f069e4186c8f3eade175391a55f933b8d",
+      "hash": "637e3aafba355a975e204945d82665cf111a2f7dcf3541d9a7bcba2a76e256a5"
+    },
+    {
+      "id": "a5682f80-0d87-4ce3-bac4-71ad2f7303a3",
+      "at": "2026-12-19T05:32:16.266Z",
+      "type": "command-start",
+      "taskId": "RELEASE-1219",
+      "runId": "8e2d83cd-0a1f-4e8a-9042-27ef1f586d2e",
+      "pid": 68696,
+      "program": "node",
+      "previousHash": "637e3aafba355a975e204945d82665cf111a2f7dcf3541d9a7bcba2a76e256a5",
+      "hash": "d2c8b881b6ba538ef38fdc5c7a6de84dea8f012a4c0d92bb391205705c3fa506"
+    },
+    {
+      "id": "0f13f8bf-1fda-4688-84f2-7124bc52fc4c",
+      "at": "2026-12-19T05:32:20.685Z",
+      "type": "command-end",
+      "taskId": "RELEASE-1219",
+      "runId": "8e2d83cd-0a1f-4e8a-9042-27ef1f586d2e",
+      "program": "node",
+      "durationMs": 4421,
+      "exitCode": 0,
+      "previousHash": "d2c8b881b6ba538ef38fdc5c7a6de84dea8f012a4c0d92bb391205705c3fa506",
+      "hash": "c47f2a1abd7ec768c28931defdb49974286df0ebb3a987f6cb4449eb3fddf01c"
+    },
+    {
+      "id": "c733f77a-26cf-4f48-b52e-8ee22e84a754",
+      "at": "2026-12-19T05:33:24.031Z",
+      "type": "files",
+      "taskId": "RELEASE-1219",
+      "files": [
+        "docs/2026-11-27-changelog.md",
+        "docs/operations/2026-10-10-server-deployment.md",
+        "docs/planning/2026-12-19-product-detail-and-supply-optimization.md"
+      ],
+      "previousHash": "c47f2a1abd7ec768c28931defdb49974286df0ebb3a987f6cb4449eb3fddf01c",
+      "hash": "5a743821ac37f9bb6512ef485409589f577d959efe1e155c9aa77f300ab63b96"
+    },
+    {
+      "id": "f8ec9439-8ae7-43ab-a1ca-35f5cf8517a0",
+      "at": "2026-12-19T05:33:24.032Z",
+      "type": "command-start",
+      "taskId": "RELEASE-1219",
+      "runId": "e0e7c642-d573-4f35-8511-6da1e0dbb656",
+      "pid": 69453,
+      "program": "npm",
+      "previousHash": "5a743821ac37f9bb6512ef485409589f577d959efe1e155c9aa77f300ab63b96",
+      "hash": "275cec3ac04c5d16943f10ddadeed4b0184fda293fb0a525888417c577c643ea"
+    },
+    {
+      "id": "c095cc40-ac26-4a99-8934-74992d11b1c3",
+      "at": "2026-12-19T05:33:24.481Z",
+      "type": "files",
+      "taskId": "RELEASE-1219",
+      "files": [
+        "docs/2026-11-27-changelog.md",
+        "docs/operations/2026-10-10-server-deployment.md",
+        "docs/planning/2026-12-19-product-detail-and-supply-optimization.md"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "275cec3ac04c5d16943f10ddadeed4b0184fda293fb0a525888417c577c643ea",
+      "hash": "1d825db96c7dd1d329c28e4ce5f0eb6cf245797b7ca59adf5de44cc7e2e9547b"
+    },
+    {
+      "id": "117485eb-56e9-4ac4-ab3b-78726168e8c0",
+      "at": "2026-12-19T05:33:24.546Z",
+      "type": "command-end",
+      "taskId": "RELEASE-1219",
+      "runId": "e0e7c642-d573-4f35-8511-6da1e0dbb656",
+      "program": "npm",
+      "durationMs": 515,
+      "exitCode": 0,
+      "previousHash": "1d825db96c7dd1d329c28e4ce5f0eb6cf245797b7ca59adf5de44cc7e2e9547b",
+      "hash": "4c1feb752a7cdcba3aa9c8519c44930459a6fbd0d86fae0b62853a7c3cefb7bc"
+    },
+    {
+      "id": "226331b7-7da9-483d-8210-96df8a6dc762",
+      "at": "2026-12-19T05:33:41.967Z",
+      "type": "commit",
+      "taskId": "RELEASE-1219",
+      "taskIds": [
+        "RELEASE-1219"
+      ],
+      "commit": "9b1373dd8c8f0d2d0aba9b9db8a0d089e11edb5b",
+      "subject": "docs: record product optimization deployment and mini-program 1.9.0 upload",
+      "files": [
+        "docs/2026-11-27-changelog.md",
+        "docs/operations/2026-10-10-server-deployment.md",
+        "docs/planning/2026-12-19-product-detail-and-supply-optimization.md"
+      ],
+      "previousHash": "4c1feb752a7cdcba3aa9c8519c44930459a6fbd0d86fae0b62853a7c3cefb7bc",
+      "hash": "b807c6a614ea7fbf86bd9b4484e6c42ce079a46c915ca451a080358a97e99f93"
+    },
+    {
+      "id": "32ddf9bf-af1b-42f6-9fdd-a517baa0c820",
+      "at": "2026-12-19T05:33:42.166Z",
+      "type": "stop",
+      "taskId": "RELEASE-1219",
+      "previousHash": "b807c6a614ea7fbf86bd9b4484e6c42ce079a46c915ca451a080358a97e99f93",
+      "hash": "d258dfb3cea61056b8d39d7bc467af61173827dcbfd003b8778bb202ab6cf291"
     }
   ],
-  "verifiedEvents": 967,
-  "lastEventHash": "5d15dcd60443047bb9856b809b05368d5730e2501ea1a701cffa499561f99c84",
+  "verifiedEvents": 984,
+  "lastEventHash": "d258dfb3cea61056b8d39d7bc467af61173827dcbfd003b8778bb202ab6cf291",
   "tasks": [
     {
       "id": "OPS-WORKLOG-1210",
@@ -12500,7 +12745,9 @@
         "scripts/test-product-detail.mjs",
         "package.json"
       ],
-      "commits": [],
+      "commits": [
+        "26f12d96763b8c196508db395667f9c1cb546260"
+      ],
       "sessions": [
         {
           "start": "2026-12-19T04:58:02.518Z",
@@ -12525,7 +12772,9 @@
         "scripts/test-shipment-sources.mjs",
         "scripts/test-miniprogram-pages.mjs"
       ],
-      "commits": [],
+      "commits": [
+        "26f12d96763b8c196508db395667f9c1cb546260"
+      ],
       "sessions": [
         {
           "start": "2026-12-19T05:04:18.162Z",
@@ -12552,7 +12801,9 @@
         "apps/admin/src/main.tsx",
         "apps/admin/src/styles.css"
       ],
-      "commits": [],
+      "commits": [
+        "26f12d96763b8c196508db395667f9c1cb546260"
+      ],
       "sessions": [
         {
           "start": "2026-12-19T05:05:27.630Z",
@@ -12574,7 +12825,9 @@
       "files": [
         "apps/admin/src/pages/Products.tsx"
       ],
-      "commits": [],
+      "commits": [
+        "26f12d96763b8c196508db395667f9c1cb546260"
+      ],
       "sessions": [
         {
           "start": "2026-12-19T05:06:33.384Z",
@@ -12608,7 +12861,9 @@
         "docs/2026-11-27-changelog.md",
         "docs/planning/2026-12-19-product-detail-and-supply-optimization.md"
       ],
-      "commits": [],
+      "commits": [
+        "26f12d96763b8c196508db395667f9c1cb546260"
+      ],
       "sessions": [
         {
           "start": "2026-12-19T05:06:57.929Z",
@@ -12625,23 +12880,29 @@
       "id": "RELEASE-1219",
       "title": "商品及供货优化提交部署与小程序上传",
       "scheme": "提交并推送，复用原API镜像仅发布网页后台，上传小程序新版本，验证回执及更新发布追踪",
-      "elapsedMs": 34568,
-      "commandMs": 752,
+      "elapsedMs": 285833,
+      "commandMs": 29124,
       "files": [
-        "releases/miniprogram.json"
+        "releases/miniprogram.json",
+        "docs/2026-11-27-changelog.md",
+        "docs/operations/2026-10-10-server-deployment.md",
+        "docs/planning/2026-12-19-product-detail-and-supply-optimization.md"
       ],
-      "commits": [],
+      "commits": [
+        "26f12d96763b8c196508db395667f9c1cb546260",
+        "9b1373dd8c8f0d2d0aba9b9db8a0d089e11edb5b"
+      ],
       "sessions": [
         {
           "start": "2026-12-19T05:28:56.333Z",
-          "end": null,
-          "elapsedMs": 34568
+          "end": "2026-12-19T05:33:42.166Z",
+          "elapsedMs": 285833
         }
       ],
       "approvedMinutes": null,
       "approvalNote": "",
       "reviewer": "",
-      "status": "进行中"
+      "status": "已结束"
     }
   ]
 }
