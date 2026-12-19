@@ -65,3 +65,25 @@ test('direct entry cannot fetch arbitrary product ids or show another actor snap
   f.receive({context:'another-account',product:{id:'p',name:'Secret'}});
   assert.equal(f.page.data.product,null);
 });
+
+test('missing text is normalized and a failed image can be reloaded and previewed', async () => {
+  const f = fixture();
+  let attempts = 0;
+  f.api.imagePath = async () => {
+    if (++attempts === 1) throw new Error('下载失败');
+    return 'local-retry';
+  };
+  f.receive({ context: f.detail.contextKey(f.user()), product: {
+    id: 'p', categoryParentName: ' 菌类 ', categoryName: ' ', specification: 'null',
+    storageCondition: 'undefined', imageFileId: 'img'
+  } });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(f.page.data.product.categoryName, '菌类');
+  assert.equal(f.page.data.product.specification, '未设置');
+  assert.equal(f.page.data.product.storageCondition, '未设置');
+  assert.equal(f.page.data.imageFailed, true);
+  await f.page.loadImage();
+  f.page.previewImage();
+  assert.equal(f.preview().current, 'local-retry');
+  assert.equal(f.page.data.imageFailed, false);
+});

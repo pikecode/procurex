@@ -5,12 +5,14 @@ function contextKey(user) {
   return JSON.stringify([user.id, (user.roles || []).slice().sort(), user.scope || null, user.testIdentity || null]);
 }
 function detailProduct(product) {
-  const text = value => typeof value === 'string' && value.trim() ? value.trim() : '未设置';
+  const clean = value => typeof value === 'string' && !/^(null|undefined)$/i.test(value.trim()) ? value.trim() : '';
+  const text = value => clean(value) || '未设置';
+  const category = [product.categoryParentName, product.categoryName].map(clean).filter(Boolean).join(' / ');
   const storage = { AMBIENT: '常温', CHILLED: '冷藏', FROZEN: '冷冻', WARM: '保温' };
   return { id: product.id, name: text(product.name || product.productName),
-    categoryName: product.categoryParentName && product.categoryName ? `${product.categoryParentName} / ${product.categoryName}` : text(product.categoryName),
+    categoryName: text(category),
     unitName: text(product.unitName || product.salesUnitName), specification: text(product.specification),
-    storageCondition: storage[product.storageCondition] || text(product.storageCondition),
+    storageCondition: storage[clean(product.storageCondition)] || text(product.storageCondition),
     imageFile: product.imageFile?.id ? { id: product.imageFile.id } : product.imageFileId ? { id: product.imageFileId } : null,
     imageUrl: typeof product.imageUrl === 'string' ? product.imageUrl : '' };
 }

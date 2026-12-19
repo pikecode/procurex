@@ -91,7 +91,13 @@ Page({
     const sequence = this.sequence = (this.sequence || 0) + 1;
     const user = api.currentUser();
     const supplierId = user?.scope?.supplierId;
-    if(this.actor!==user?.id){this.actor=user?.id;this.setData({products:[],visibleProducts:[],priceDrafts:{},selectedIds:[],selectedCount:0,priceEditing:false});}
+    const context = productDetail.contextKey(user);
+    if (this.context !== context) {
+      this.context = context;
+      this.setData({ products: [], visibleProducts: [], supplierName: '', categories: [], childCategories: [], subcategories: [],
+        primaryCategoryId: '', categoryId: '', catalogScrollTop: 0, search: '', listingFilter: 'all',
+        priceDrafts: {}, selectedIds: [], selectedCount: 0, priceEditing: false, pricePreview: [], pricePreviewOpen: false });
+    }
     if (!user) { wx.redirectTo({ url: '/pages/login/index' }); return; }
     if (!user.roles.includes('SUPPLIER') || !supplierId) { this.setData({ products: [], categories: [], childCategories: [], subcategories: [], primaryCategoryId: '', categoryId: '', visibleProducts: [], loading: false, error: '账号尚未配置所属供应商' }); return; }
     this.setData({ loading: true, error: '' });
@@ -135,7 +141,11 @@ Page({
     this.setData({ products: this.data.products.map(item => item.id === product.id ? { ...item, imageUrl, imageFailed } : item) });
     this.filterProducts();
   },
-  openProductDetail(event) { productDetail.open(this, this.data.products.find(row => row.id === (event.detail?.productId || event.currentTarget.dataset.id))); },
+  openProductDetail(event) {
+    if (this.data.saving || this.data.submittingPrice || this.data.loading) return;
+    const id = event.detail?.productId || event.currentTarget.dataset.id;
+    productDetail.open(this, this.data.products.find(row => row.id === id));
+  },
   retryProductImage(event) {
     const item = this.data.products.find(row => row.id === event.detail.productId);
     if (item) this.loadImage(item);

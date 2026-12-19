@@ -250,7 +250,7 @@ Page({
       this.notificationSequence = (this.notificationSequence || 0) + 1;
       this.catalogRequestSequence = (this.catalogRequestSequence || 0) + 1;
       this.receiptUploadSequence = (this.receiptUploadSequence || 0) + 1;
-      this.setData({ cart: [], requests: [], account: null, ledgers: [], products: [], productId: '', productIndex: -1, primaryCategoryId: '', categoryId: '', categories: [], subcategories: [],
+      this.setData({ cart: [], cartOpen: false, requests: [], account: null, ledgers: [], products: [], visibleProducts: [], productId: '', productIndex: -1, primaryCategoryId: '', categoryId: '', categories: [], subcategories: [],
         created: null, preview: null, selectedRequest: null, selectedShipment: null, shipmentId: '', receiptItems: [], receiptEvidence: [], receiptEvidenceReady: false, receiptUploading: false, shipmentTodos: [], receiptTodoOrderCount: 0, exceptionTodoOrderCount: 0, discrepancies: [], receiptResult: null,
         reports: { orderAmount: null, productQuantity: null }, reconciliationStatements: [], visibleReconciliationStatements: [], selectedReconciliationStatement: null, reconciliationTotal: '0.00', orderStep: 'catalog', pendingOrder: null, pendingReceipt: null, store: {}, catalogLoaded: false, templateMissing: false });
       this.reconciliationSequence = (this.reconciliationSequence || 0) + 1;

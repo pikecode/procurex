@@ -10,7 +10,8 @@
   </view>
   <view class="loading-state" wx:if="{{loading}}">加载中</view>
   <view class="edit-row" wx:for="{{visibleRows}}" wx:key="id">
-    <product-card product="{{item}}" variant="compact"><view class="row-heading"><text>{{item.name}}</text><text>¥{{labels.money(item.salesPrice)}}</text></view>
+    <product-card product="{{item}}" variant="compact" detail-navigation="{{true}}" bind:detail="openProductDetail">
+      <view class="row-heading"><text data-id="{{item.id}}" bindtap="openProductDetail">{{item.name}}</text><text>¥{{labels.money(item.salesPrice)}}</text></view>
       <text class="secondary-text">{{item.unitName}}<text wx:if="{{!item.available}}"> · 已不可订</text></text>
       <view class="quantity-row" wx:if="{{listMode === 'selected'}}"><text>数量</text><input type="digit" value="{{item.quantity}}" data-id="{{item.id}}" bindinput="changeQuantity" disabled="{{!editable || submitting || pending || !item.available}}" /><button size="mini" data-id="{{item.id}}" bindtap="removeItem" disabled="{{!editable || submitting || pending}}">移除</button></view>
       <view class="quantity-row" wx:else><text>起订 {{item.minOrderQty}}{{item.unitName}}</text><button size="mini" class="add-button" data-id="{{item.id}}" bindtap="addItem" disabled="{{!editable || submitting || pending}}">加入</button></view>

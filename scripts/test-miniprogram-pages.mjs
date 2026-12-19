@@ -4318,3 +4318,97 @@ test('supplier product details return preserves selected price changes, filters 
   supplier.openProductDetail(tap('p'));navigation.success({eventChannel:{emit(){}}});navigation.complete();supplier.onHide();supplier.onShow();
   assert.equal(reloads,0);assert.equal(supplier.data.priceDrafts.p,'9.50');assert.equal(supplier.data.selectedIds[0],'p');assert.equal(supplier.data.listingFilter,'listed');assert.equal(supplier.data.catalogScrollTop,310);
 });
+
+function detailNavigation() {
+  const products = [];
+  return {
+    products,
+    navigateTo(options) {
+      assert.equal(options.url, '/pages/product-detail/index');
+      options.success({ eventChannel: { emit: (_name, payload) => products.push(payload.product) } });
+      options.complete();
+    }
+  };
+}
+
+test('store editor keeps unsaved quantities across selected and addable product detail visits', async () => {
+  let user = { id: 'u', roles: ['STORE'], scope: { storeId: 's' } };
+  const nav = detailNavigation();
+  const calls = [];
+  const editor = page('store-request-edit', async path => {
+    calls.push(path);
+    if (user.scope.storeId !== 's') throw new Error('无权限');
+    if (path.endsWith('/catalog')) return { templateId: 't', items: ['a', 'b'].map(id => ({
+      product: { id, name: '菌菇', isActive: true, specification: id === 'a' ? '200g' : '500g' },
+      suppliers: [{ salesPrice: '6' }]
+    })) };
+    return { templateId: 't', status: 'PENDING_PROCUREMENT', supplierOrders: [], items: [
+      { productId: 'a', quantity: '2' }, { productId: 'old', productName: '旧商品', unitName: '袋', quantity: '1' }
+    ] };
+  }, { currentUser: () => user }, { getStorageSync() {}, navigateTo: nav.navigateTo });
+  editor.onLoad({ id: 'r' });
+  await editor.onShow();
+  editor.changeQuantity({ ...tap('a'), detail: { value: '7' } });
+  editor.openProductDetail(tap('a'));
+  await editor.onShow();
+  editor.openProductDetail(tap('old'));
+  await editor.onShow();
+  editor.switchList(tap('', { mode: 'catalog' }));
+  editor.onSearch({ detail: { value: '菌' } });
+  editor.openProductDetail({ detail: { productId: 'b' } });
+  await editor.onShow();
+  assert.deepEqual(nav.products.map(p => p.specification), ['200g', '未设置', '500g']);
+  assert.equal(nav.products[1].unitName, '袋');
+  assert.equal(editor.data.rows.find(row => row.id === 'a').quantity, '7');
+  assert.equal(editor.data.visibleRows[0].id, 'b');
+  assert.equal(editor.data.search, '菌');
+  assert.equal(calls.length, 2);
+  editor.openProductDetail(tap('b'));
+  user = { ...user, scope: { storeId: 'other' } };
+  await editor.onShow();
+  assert.equal(editor.data.rows.length, 0);
+  assert.equal(editor.data.visibleRows.length, 0);
+  assert.equal(editor.data.editable, false);
+});
+
+test('purchaser opens catalog or removed line with sales units and keeps the adjustment draft', () => {
+  const user = { id: 'buyer', roles: ['PURCHASER'] };
+  const nav = detailNavigation();
+  const buyer = page('purchaser', undefined, { openWorkspace: () => user, currentUser: () => user }, nav);
+  Object.assign(buyer.data, {
+    user, editingRequest: true, editCartOpen: true, editReason: '补货',
+    editProducts: [{ id: 'p', name: '牛肉', unitName: '袋', displayUnitName: '箱', storageCondition: 'FROZEN',
+      suppliers: [{ supplierName: '供应商' }], displaySupplyPrice: '99' }],
+    selectedRequest: { items: [{ productId: 'old', productName: '旧品', unitName: '包', imageFile: { id: 'img' } }] },
+    editItems: [{ productId: 'p', quantity: '6', supplierId: 's' }, { productId: 'old', unitName: '箱' }]
+  });
+  const before = JSON.stringify(buyer.data);
+  buyer.openEditProductDetail(tap('p'));
+  buyer.onShow();
+  buyer.openEditProductDetail(tap('old'));
+  buyer.onShow();
+  assert.equal(nav.products[0].unitName, '袋');
+  assert.equal(nav.products[0].storageCondition, '冷冻');
+  assert.equal(nav.products[0].suppliers, undefined);
+  assert.equal(nav.products[0].displaySupplyPrice, undefined);
+  assert.equal(nav.products[1].unitName, '包');
+  assert.equal(nav.products[1].imageFile.id, 'img');
+  assert.equal(JSON.stringify(buyer.data), before);
+});
+
+test('changing supplier scope on return discards the previous catalog and draft even when reload fails', async () => {
+  let user = { id: 'u', roles: ['SUPPLIER'], scope: { supplierId: 'one' } };
+  const nav = detailNavigation();
+  const supplier = page('supplier-products', async () => {
+    if (user.scope.supplierId !== 'one') throw new Error('加载失败');
+    return { items: [{ id: 'p', name: '鲜菇' }] };
+  }, { currentUser: () => user }, nav);
+  await supplier.loadProducts();
+  supplier.data.priceDrafts = { p: '6.50' };
+  supplier.openProductDetail({ detail: { productId: 'p' } });
+  supplier.onHide();
+  user = { ...user, scope: { supplierId: 'two' } };
+  supplier.onShow();
+  assert.equal(supplier.data.visibleProducts.length, 0);
+  assert.equal(supplier.data.priceDrafts.p, undefined);
+});

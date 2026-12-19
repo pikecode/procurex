@@ -14,7 +14,6 @@ Component({
       if (url) wx.previewImage({ current: url, urls: [url] });
     },
     retryImage() {
-      if (this.data.detailNavigation) { this.openDetail(); return; }
       this.triggerEvent('retryimage', { productId: this.data.product.id });
     }
   }

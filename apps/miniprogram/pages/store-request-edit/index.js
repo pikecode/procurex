@@ -1,4 +1,5 @@
 const api = require('../../utils/api');
+const productDetail = require('../../utils/product-detail');
 const view = require('../../utils/store-view');
 
 Page({
@@ -7,35 +8,48 @@ Page({
   onShow() {
     const user = api.currentUser();
     if (!user || !user.roles.includes('STORE') || !user.scope?.storeId) { wx.navigateBack(); return; }
-    this.userId = user.id; this.storeId = user.scope.storeId;
+    if (productDetail.resume(this, user)) return;
+    const context = productDetail.contextKey(user);
+    if (this.context && this.context !== context) {
+      this.setData({ detail: null, rows: [], visibleRows: [], editable: false, pending: null, count: 0, total: '0.00', search: '', listMode: 'selected' });
+    }
+    this.context = context;
+    this.storeId = user.scope.storeId;
     this.storageKey = `procurex-request-edit-${user.id}-${this.storeId}-${this.id}`;
     this.setData({ pending: wx.getStorageSync(this.storageKey) || null });
     return this.load();
   },
   async load() {
     if (this.data.submitting) return;
+    const context = this.context;
+    const current = () => context === this.context && context === productDetail.contextKey(api.currentUser());
     this.setData({ loading: true, error: '' });
     try {
       const [detail, catalog] = await Promise.all([api.request(`/purchase-requests/${this.id}`), api.request(`/stores/${this.storeId}/catalog`)]);
-      if (api.currentUser()?.id !== this.userId) return;
+      if (!current()) return;
       const editable = !detail.procurementConfirmedAt && (detail.returnedToStore || ['PENDING_PROCUREMENT', 'PENDING_FUNDS'].includes(detail.status)) && !detail.supplierOrders.length && catalog.templateId === detail.templateId;
       const rows = catalog.items.map(item => {
         const old = detail.items.find(row => row.productId === item.product.id);
         return { ...item.product, quantity: old ? view.decimalText(old.quantity) : '0', salesPrice: item.suppliers[0]?.salesPrice,
           available: item.product.isActive && item.suppliers[0]?.salesPrice != null, imageUrl: '' };
       });
-      for (const old of detail.items) if (!rows.some(row => row.id === old.productId)) rows.unshift({ id: old.productId, name: old.productName, quantity: view.decimalText(old.quantity), unitName: old.unitName, salesPrice: old.salesUnitPrice, available: false });
+      for (const old of detail.items) if (!rows.some(row => row.id === old.productId)) rows.unshift({ id: old.productId, name: old.productName, imageFile: old.imageFile || null, quantity: view.decimalText(old.quantity), unitName: old.unitName, salesPrice: old.salesUnitPrice, available: false });
       this.setData({ detail, editable, rows, error: editable ? '' : '采购已确认或模板已变更，不能修改该下货单' });
       this.refresh();
       for (const row of rows.filter(item => item.imageFile?.id)) {
         try {
           const imageUrl = await api.imagePath(row.imageFile);
-          if (api.currentUser()?.id !== this.userId) return;
+          if (!current()) return;
           this.setData({ rows: this.data.rows.map(item => item.id === row.id ? { ...item, imageUrl } : item) }); this.refresh();
         } catch (_) { /* Image failure does not block editing. */ }
       }
-    } catch (error) { this.setData({ error: error.message, editable: false }); }
-    finally { this.setData({ loading: false }); }
+    } catch (error) { if (current()) this.setData({ error: error.message, editable: false }); }
+    finally { if (current()) this.setData({ loading: false }); }
+  },
+  openProductDetail(event) {
+    if (this.data.submitting) return;
+    const id = event.detail?.productId || event.currentTarget.dataset.id;
+    productDetail.open(this, this.data.rows.find(row => row.id === id));
   },
   onSearch(event) { this.setData({ search: event.detail.value }); this.refresh(); },
   switchList(event) { this.setData({ listMode: event.currentTarget.dataset.mode }); this.refresh(); },

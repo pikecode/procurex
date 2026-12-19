@@ -1,4 +1,5 @@
 const api = require('../../utils/api');
+const productDetail = require('../../utils/product-detail');
 const view = require('../../utils/store-view');
 const quantity = require('../../utils/quantity');
 const settlementLabels = { STORED_VALUE: '储值支付', CREDIT: '挂账支付', SUPPLIER_TERM: '供应商账期', COMPANY_TERM: '公司账期' };
@@ -117,7 +118,9 @@ Page({
   onShow() {
     const user = api.openWorkspace('purchaser');
     if (!user) return;
-    if (this.data.user.id !== user.id) {
+    if (productDetail.resume(this, user)) return;
+    if (productDetail.contextKey(this.data.user) !== productDetail.contextKey(user)) {
+      this.setData({ editProducts: [], visibleEditProducts: [], editCartOpen: false });
       this.sourceOrderId = '';
       this.setData({ recordType: 'orders', sourceOrderReturn: false });
       this.setData({ reportRange: view.reportPreset('month'), reportDraft: view.reportPreset('month'), reportPreset: 'month', reportSummary: null, reportsError: '',
@@ -864,13 +867,15 @@ Page({
       visibleEditProducts: this.data.visibleEditProducts.map(item => item.id === productId ? { ...item, ...state } : item) });
   },
 
-  async retryEditProductImage(event) {
-    const product = this.data.editProducts.find(item => item.id === event.currentTarget.dataset.id);
-    const file = product?.imageFile || (product?.imageFileId ? { id: product.imageFileId } : null);
-    if (!file) return;
-    this.updateEditProductImage(product.id, { imageLoading: true, imageFailed: false });
-    try { this.updateEditProductImage(product.id, { imageUrl: await api.imagePath(file), imageLoading: false, imageFailed: false }); }
-    catch { this.updateEditProductImage(product.id, { imageLoading: false, imageFailed: true }); }
+  openEditProductDetail(event) {
+    if (!this.data.editingRequest || this.data.savingRequest) return;
+    const id = event.currentTarget.dataset.id;
+    const product = this.data.editProducts.find(row => row.id === id)
+      || this.data.editCatalog?.items.find(row => row.product.id === id)?.product;
+    if (product) return productDetail.open(this, product);
+    // Use the original sales unit, not the unit selected for ordering.
+    const original = this.data.selectedRequest?.items.find(row => row.productId === id);
+    if (original) productDetail.open(this, { ...original, id });
   },
 
   requestEditLine(item) {
