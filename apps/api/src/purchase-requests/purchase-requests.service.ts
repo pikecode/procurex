@@ -1,3 +1,4 @@
+import { autoMergeConfirmedOrders } from '../supplier-orders/auto-merge-orders.js';
 import { notifyProcurementRequest } from './request-todos.js';
 import { assertProductsOnSale } from '../catalog/product-sale-schedule.js';
 import {orderEvidence,orderEvidenceInclude,type OrderEvidence} from '../common/order-evidence.js';
@@ -1241,7 +1242,12 @@ export class PurchaseRequestsService {
         },
       });
 
-      return { supplierOrderIds: createdOrderIds.sort(), status, pendingSupplierIds };
+      // A request that was previously only partly funded may already have
+      // supplier orders. Revisit them when its last supplier group is confirmed.
+      const readyIds = status === PurchaseRequestStatus.CONFIRMED
+        ? (await tx.supplierOrder.findMany({ where: { requestId: request.id, mergedIntoId: null, withdrawnAt: null }, select: { id: true } })).map(order => order.id)
+        : createdOrderIds;
+      return { supplierOrderIds: await autoMergeConfirmedOrders(tx, readyIds), status, pendingSupplierIds };
     };
     const result = transaction ? await execute(transaction) : await this.database.client.$transaction(execute);
 

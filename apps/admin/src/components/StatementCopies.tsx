@@ -51,7 +51,7 @@ export function StatementCopies({ statement, view, storeDocument }: Props) {
   const { message } = App.useApp();
   const alternate = store ? storeDocument : undefined;
   const basis = alternate ? '门店结算价' : statement.priceLabel || '结算价';
-  async function exportCopy(format: 'html' | 'pdf') {
+  async function exportCopy(format: 'html' | 'pdf' | 'print') {
     if (busy || !ref.current) return;
     setBusy(true);
     try {
@@ -75,7 +75,9 @@ export function StatementCopies({ statement, view, storeDocument }: Props) {
         <Radio.Button value={false}>供应商对账单</Radio.Button><Radio.Button value={true}>门店对账单</Radio.Button>
       </Radio.Group>}
       <Button disabled={busy} onClick={() => void exportCopy('html')}>导出HTML</Button>
-      <Button disabled={busy} onClick={() => void exportCopy('pdf')}>打印／另存PDF</Button>
+      <Button title="图片版PDF保留中文及凭证；复制文字请导出HTML" disabled={busy} onClick={() => void exportCopy('pdf')}>下载PDF</Button>
+      <Button disabled={busy} onClick={() => void exportCopy('print')}>打印／另存PDF</Button>
+      {busy && <span role="status">正在准备导出，请稍候…</span>}
     </Space>
     <div ref={ref}><StatementDocument statement={statement} view={alternate ?? view} basis={basis} totals={alternate ?? statement} /></div>
   </>;

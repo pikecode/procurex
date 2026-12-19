@@ -36,6 +36,7 @@ test('HTTP confirmations are atomic under retries, support multi-store finance, 
     const login = async (username: string) => { const response = await fetch(base + '/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username, password, client: 'MINIPROGRAM' }) }); assert.equal(response.status, 201); return ((await response.json()) as any).data.accessToken as string; };
     const call = (token: string, path: string, method = 'GET', body?: object, key?: string) => fetch(base + path, { method, headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json', ...(key ? { 'idempotency-key': key } : {}) }, body: body ? JSON.stringify(body) : undefined });
     const tokens = { admin: await login(admin.username), buyer: await login(buyer.username), chef: await login(chef.username), regional: await login(regional.username), director: await login(director.username), vendor: await login(vendor.username) };
+    await db.role.upsert({where:{code:'STORE_FINANCE'},create:{code:'STORE_FINANCE',name:'门店财务'},update:{}});
     const financeName = code + '-STORE_FINANCE';
     const created = await call(tokens.admin, '/users', 'POST', { username: financeName, displayName: '多门店财务', password, role: 'STORE_FINANCE', storeIds: [store.id, other.id] });
     assert.equal(created.status, 201, await created.clone().text()); const finance = ((await created.json()) as any).data; userIds.push(finance.id); const financeToken = await login(financeName);

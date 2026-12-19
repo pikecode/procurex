@@ -8,7 +8,7 @@ Page({
     const user = api.currentUser();
     if (!user) { wx.redirectTo({ url: '/pages/login/index' }); return; }
     const current = identity();
-    if (this.actor !== current) { this.initialId = this.actor ? '' : this.initialId; this.setData({ selected: null, rows: [], visibleRows: [], note: '', evidence: [], uploading: false, saving: false, filter: user.roles?.includes('SUPPLIER') ? 'all' : 'todo' }); }
+    if (this.actor !== current) { this.initialId = this.actor ? '' : this.initialId; this.setData({ selected: null, rows: [], visibleRows: [], note: '', evidence: [], uploading: false, saving: false, filter: user.roles?.some(role => ['ADMIN','PURCHASER','PURCHASE_FOLLOWER','HQ_FINANCE'].includes(role)) ? 'todo' : 'all' }); }
     this.actor = current;
     this.setData({ canGenerate: user.roles?.some(role => ['ADMIN', 'PURCHASER', 'PURCHASE_FOLLOWER'].includes(role)) });
     this.syncPending();
@@ -41,6 +41,11 @@ Page({
     try {
       const doc = await api.request('/periodic-statements/' + encodeURIComponent(id));
       if (!this.active(sequence, actor)) return;
+      doc.content.lines = doc.content.lines.map(order => ({ ...order,
+        shippedText: order.firstShippedAt ? view.dateText(order.firstShippedAt) : '历史未记录',
+        lastShippedText: order.lastShippedAt ? view.dateText(order.lastShippedAt) : '',
+        receiptLabel: order.receiptReviewState === 'PENDING' ? '待采购收货审核' : order.receiptReviewState === 'RETURNED' ? '退回待更正' : ({COMPLETED:'已完成收货',SHIPPED:'待收货',PARTIAL_SHIPPED:'分批发货中',PENDING:'未发货',CANCELED:'已关闭'}[order.fulfillmentStatus] || '历史未记录')
+      }));
       const products = new Map();
       for (const order of doc.content.lines) for (const item of order.items) {
         const key = item.productId + ':' + (item.unitId || item.id);

@@ -111,6 +111,7 @@ export default function PurchaseWorkspace({ user }: { user: User }) {
     } catch (failure) { if (!('errorFields' in (failure as object))) setError((failure as Error).message); }
   }
   const itemColumns = [
+    { title: '预选供应商', dataIndex: 'supplierName', width: 170, render: (name: string | undefined, item: WorkflowItem) => name || catalog?.items.find(row => row.product.id === item.productId)?.suppliers.find(row => row.supplierId === item.supplierId)?.supplierName || '未配置供应商' },
     { title: '商品', dataIndex: 'productName', width: 180, render: (_: unknown, item: WorkflowItem) => item.productName || catalog?.items.find(row => row.product.id === item.productId)?.product.name || item.productId },
     { title: '数量', dataIndex: 'quantity', width: 110 }, { title: '销售单位', width: 110, render: (_: unknown, item: WorkflowItem) => item.unitName || item.unitSnapshot?.salesUnitName || '历史未核定' },
     { title: '销售单价', dataIndex: 'salesUnitPrice', width: 110, render: money }, { title: '供货单价', dataIndex: 'supplyUnitPrice', width: 110, render: money },

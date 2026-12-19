@@ -101,21 +101,21 @@ test('1207 real HTTP: scoped ledgers, atomic repricing and history, regional sto
       const created = await call('STORE', '/purchase-requests', { storeId: stores[0]!.id, items: [{ productId: product.id, quantity }] });
       assert.equal(created.status, 201, JSON.stringify(created.body));
       const { id, version } = created.body.data;
-      const confirmed = await call('PURCHASER', '/purchase-requests/' + id + '/confirm', { expectedVersion: version });
+      const confirmKey = randomUUID();
+      const confirmed = await call('PURCHASER', '/purchase-requests/' + id + '/confirm', { expectedVersion: version }, confirmKey);
+      const replay = await call('PURCHASER', '/purchase-requests/' + id + '/confirm', { expectedVersion: version }, confirmKey);
+      assert.deepEqual(replay.body.data, confirmed.body.data);
       assert.equal(confirmed.status, 201, JSON.stringify(confirmed.body));
       const source = await db.supplierOrder.findFirstOrThrow({ where: { requestId: id } });
       assert.equal(source.receiptReviewState, 'REQUIRED');
       originals.push({ id: source.id, version: source.version });
     }
     const candidates = (await call('SUPPLIER','/supplier-orders')).body.data;
-    assert.ok(candidates.some((o: any) => o.combinedOrderIds?.length === 2));
-    const combinePath = '/supplier-orders/' + originals[0]!.id + '/combine';
-    const mergeKey = randomUUID();
-    assert.equal((await call('STORE', combinePath, { orders: originals })).status, 403);
-    const combined = await call('SUPPLIER', combinePath, { orders: originals }, mergeKey);
-    assert.equal(combined.status, 201, JSON.stringify(combined.body));
-    const combinedId = combined.body.data.id;
-    assert.equal((await call('SUPPLIER', combinePath, { orders: originals }, mergeKey)).body.data.id, combinedId);
+    const source = await db.supplierOrder.findUniqueOrThrow({where:{id:originals[0]!.id}});
+    assert.ok(source.mergedIntoId, '第二笔采购确认后应自动合单');
+    const combinedId = source.mergedIntoId!;
+    assert.equal(candidates.filter((o:any)=>o.id===combinedId).length,1);
+    assert.equal((await db.supplierOrder.findUniqueOrThrow({where:{id:originals[1]!.id}})).mergedIntoId,combinedId);
     for (const role of ['STORE','PURCHASER','PURCHASE_FOLLOWER','SUPPLIER','HQ_FINANCE','GENERAL_MANAGER']) {
       const list = await call(role, '/supplier-orders');
       assert.equal(list.status, 200, role);

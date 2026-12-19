@@ -1,0 +1,1477 @@
+{
+  "generatedAt": "2026-12-19T13:29:23.512Z",
+  "timezone": "Asia/Shanghai",
+  "scope": "全部本地已记录任务的当前快照，并非仅当日工时",
+  "events": [
+    {
+      "id": "27488354-bba1-43be-833d-5265e01a3a68",
+      "at": "2026-12-19T13:08:43.781Z",
+      "type": "start",
+      "taskId": "ORDER-1219-DOC",
+      "title": "订单与账单需求分类和实施跟踪",
+      "scheme": "划分三个缺陷、两个新增能力及五项优化，定义合单边界、角色价格和账单快照规则",
+      "previousHash": "",
+      "hash": "8689578b628d865c55430619a5a4b0952b5e699cf878e3e09a1b9939a434ccd6"
+    },
+    {
+      "id": "1b41edc1-ad8b-4182-a6d2-eedb35191f68",
+      "at": "2026-12-19T13:09:49.053Z",
+      "type": "files",
+      "taskId": "ORDER-1219-DOC",
+      "files": [
+        "docs/planning/2026-12-01-index.md",
+        "docs/planning/2026-12-19-order-and-statement-optimization.md"
+      ],
+      "previousHash": "8689578b628d865c55430619a5a4b0952b5e699cf878e3e09a1b9939a434ccd6",
+      "hash": "1fd7a9de949824549324fb226c2826cb22f6f509425d8e4a21e6363af963006d"
+    },
+    {
+      "id": "7369a0d6-b3d3-4bea-8184-68fce761dca4",
+      "at": "2026-12-19T13:09:49.054Z",
+      "type": "pause",
+      "taskId": "ORDER-1219-DOC",
+      "previousHash": "1fd7a9de949824549324fb226c2826cb22f6f509425d8e4a21e6363af963006d",
+      "hash": "8d20d7c558bf8293ed8a35599b10545f8cf1251cd8d2a59db40401af6e6c0a24"
+    },
+    {
+      "id": "454048df-bb16-4422-b15c-5f75e27cf3ec",
+      "at": "2026-12-19T13:09:49.217Z",
+      "type": "start",
+      "taskId": "ORDER-1219-UI",
+      "title": "订单列表与账单界面缺陷优化",
+      "scheme": "图片详情按需加载、供应商列、授权价侧和账单元数据、表格分区",
+      "previousHash": "8d20d7c558bf8293ed8a35599b10545f8cf1251cd8d2a59db40401af6e6c0a24",
+      "hash": "fc92d37c846e74642a6cba0e3596de843f4e30c9780b5dc8f512dcb7bc327cfe"
+    },
+    {
+      "id": "0019b549-68c8-4a54-a3cf-418d41a49774",
+      "at": "2026-12-19T13:10:59.942Z",
+      "type": "files",
+      "taskId": "ORDER-1219-UI",
+      "files": [
+        "apps/admin/src/components/OrderEvidence.tsx",
+        "apps/admin/src/components/OrderProducts.tsx",
+        "apps/admin/src/pages/PurchaseWorkspace.tsx",
+        "docs/planning/2026-12-19-order-and-statement-optimization.md"
+      ],
+      "previousHash": "fc92d37c846e74642a6cba0e3596de843f4e30c9780b5dc8f512dcb7bc327cfe",
+      "hash": "488d167b0504aab56733ab0a9928d8a3dba8b5e39e9d9a6839c1968c86adea68"
+    },
+    {
+      "id": "f2806318-65ca-42a0-aa0b-e6ae807bb646",
+      "at": "2026-12-19T13:10:59.943Z",
+      "type": "command-start",
+      "taskId": "ORDER-1219-UI",
+      "runId": "211b3190-6990-4a87-8d19-8c61c17593ab",
+      "pid": 5804,
+      "program": "npm",
+      "previousHash": "488d167b0504aab56733ab0a9928d8a3dba8b5e39e9d9a6839c1968c86adea68",
+      "hash": "108a3a107b388f14dcb1695a8489ac67ec91db210a329f70a6847868c2bcee56"
+    },
+    {
+      "id": "8e45777f-a359-476b-b01c-f77f218415d5",
+      "at": "2026-12-19T13:11:02.709Z",
+      "type": "command-end",
+      "taskId": "ORDER-1219-UI",
+      "runId": "211b3190-6990-4a87-8d19-8c61c17593ab",
+      "program": "npm",
+      "durationMs": 2827,
+      "exitCode": 2,
+      "previousHash": "108a3a107b388f14dcb1695a8489ac67ec91db210a329f70a6847868c2bcee56",
+      "hash": "3add13b74f5510541616997b84aa15f7c398ffbdd08915b45e4c65da76cacfb5"
+    },
+    {
+      "id": "ecb848ba-e25b-4206-bcd6-63c1a7203dfc",
+      "at": "2026-12-19T13:11:59.562Z",
+      "type": "files",
+      "taskId": "ORDER-1219-UI",
+      "files": [
+        "apps/admin/src/components/StatementDocument.css",
+        "apps/admin/src/components/StatementDocument.tsx",
+        "apps/admin/src/pages/PurchaseWorkspace.tsx",
+        "apps/api/src/periodic-statements/periodic-statements.service.ts"
+      ],
+      "previousHash": "3add13b74f5510541616997b84aa15f7c398ffbdd08915b45e4c65da76cacfb5",
+      "hash": "10d51c827853270b1a9069e0a18b5ef15363fe2d3f3dba7f6d4bc2d2bd2c4b52"
+    },
+    {
+      "id": "e1f1de01-9958-4961-b4dd-7fc0a759e5d9",
+      "at": "2026-12-19T13:11:59.563Z",
+      "type": "command-start",
+      "taskId": "ORDER-1219-UI",
+      "runId": "9572de5a-a3c3-41ee-9a8d-2100695f4acc",
+      "pid": 13908,
+      "program": "npm",
+      "previousHash": "10d51c827853270b1a9069e0a18b5ef15363fe2d3f3dba7f6d4bc2d2bd2c4b52",
+      "hash": "b530665e34ca76adeb6b5ef9cbeb16b800bec85d23e916416376099cf359843c"
+    },
+    {
+      "id": "fc0aa5aa-8cc0-44b2-9779-3cd061b5dfcf",
+      "at": "2026-12-19T13:12:06.076Z",
+      "type": "command-end",
+      "taskId": "ORDER-1219-UI",
+      "runId": "9572de5a-a3c3-41ee-9a8d-2100695f4acc",
+      "program": "npm",
+      "durationMs": 6513,
+      "exitCode": 0,
+      "previousHash": "b530665e34ca76adeb6b5ef9cbeb16b800bec85d23e916416376099cf359843c",
+      "hash": "95e869cdc8e9bd23e8c64daf5dec8fdfead9ad414d655694c4a41f675e59dda2"
+    },
+    {
+      "id": "7a9968bf-584b-4f44-bb73-15cdafe80186",
+      "at": "2026-12-19T13:12:06.241Z",
+      "type": "command-start",
+      "taskId": "ORDER-1219-UI",
+      "runId": "45bee1bf-af67-48e1-821a-d01481aa8635",
+      "pid": 14065,
+      "program": "npm",
+      "previousHash": "95e869cdc8e9bd23e8c64daf5dec8fdfead9ad414d655694c4a41f675e59dda2",
+      "hash": "f749e070eb5f4dfc19cc58787555535beff13b5e938387ff4d0813a0bf2def80"
+    },
+    {
+      "id": "27fb2904-4e05-4589-8aff-c48d5fc2961f",
+      "at": "2026-12-19T13:12:08.899Z",
+      "type": "command-end",
+      "taskId": "ORDER-1219-UI",
+      "runId": "45bee1bf-af67-48e1-821a-d01481aa8635",
+      "program": "npm",
+      "durationMs": 2664,
+      "exitCode": 0,
+      "previousHash": "f749e070eb5f4dfc19cc58787555535beff13b5e938387ff4d0813a0bf2def80",
+      "hash": "102b5998e986fdb543dfe6cd74df32744a57ec2c68b3107b4789fca176cfb9ef"
+    },
+    {
+      "id": "55bfcc69-b78c-43a1-910f-107b0b60bec6",
+      "at": "2026-12-19T13:13:15.179Z",
+      "type": "pause",
+      "taskId": "ORDER-1219-UI",
+      "previousHash": "102b5998e986fdb543dfe6cd74df32744a57ec2c68b3107b4789fca176cfb9ef",
+      "hash": "e5938c3e29a4c21802abad26413ef7750b71ee996e027339cc4af6a232cae7fd"
+    },
+    {
+      "id": "41cce86f-ab6f-4e7a-8ada-694c9a46d7fa",
+      "at": "2026-12-19T13:13:15.346Z",
+      "type": "start",
+      "taskId": "ORDER-1219-AUTO",
+      "title": "采购确认自动合并同日订单",
+      "scheme": "复用已验证合并事务和门店资金锁，兼容检查失败保留原单，返回唯一新单并保留来源审计",
+      "previousHash": "e5938c3e29a4c21802abad26413ef7750b71ee996e027339cc4af6a232cae7fd",
+      "hash": "b8aad12cb6ce293bb531860d22cd8b32f9e68f6c9935292a61e4ae29ed7ec57a"
+    },
+    {
+      "id": "f9034da1-095e-4ed8-88dd-eef55c68e7a2",
+      "at": "2026-12-19T13:13:15.539Z",
+      "type": "files",
+      "taskId": "ORDER-1219-AUTO",
+      "files": [
+        "apps/api/src/purchase-requests/purchase-requests.service.ts",
+        "apps/api/src/supplier-orders/auto-merge-orders.ts"
+      ],
+      "previousHash": "b8aad12cb6ce293bb531860d22cd8b32f9e68f6c9935292a61e4ae29ed7ec57a",
+      "hash": "685c486ddc2fb7a957967ce2ef60d9cd3c3292c99470a82ff751527d7541e9e3"
+    },
+    {
+      "id": "356817ff-903f-44d2-880e-ac9e02c3e8ed",
+      "at": "2026-12-19T13:13:15.540Z",
+      "type": "command-start",
+      "taskId": "ORDER-1219-AUTO",
+      "runId": "355ee02c-56a2-4e2d-a9c4-b05f836a96cc",
+      "pid": 16404,
+      "program": "npm",
+      "previousHash": "685c486ddc2fb7a957967ce2ef60d9cd3c3292c99470a82ff751527d7541e9e3",
+      "hash": "89d114d00241dc35133d7f9a764abfca72fd8fd90b897b56801dc7bb65c34137"
+    },
+    {
+      "id": "400def68-b6ec-4e2d-b9bd-d1b91426b389",
+      "at": "2026-12-19T13:13:22.113Z",
+      "type": "command-end",
+      "taskId": "ORDER-1219-AUTO",
+      "runId": "355ee02c-56a2-4e2d-a9c4-b05f836a96cc",
+      "program": "npm",
+      "durationMs": 6571,
+      "exitCode": 2,
+      "previousHash": "89d114d00241dc35133d7f9a764abfca72fd8fd90b897b56801dc7bb65c34137",
+      "hash": "75d71fc6a1129efaf165fb51fc060cb061587fda971a7941fea06a70bb6cbf86"
+    },
+    {
+      "id": "b97a7ecd-20ac-4395-8339-e3db7462ed19",
+      "at": "2026-12-19T13:16:27.028Z",
+      "type": "files",
+      "taskId": "ORDER-1219-AUTO",
+      "files": [
+        "apps/api/src/supplier-orders/auto-merge-orders.ts",
+        "apps/api/src/supplier-orders/merge-orders.ts"
+      ],
+      "previousHash": "75d71fc6a1129efaf165fb51fc060cb061587fda971a7941fea06a70bb6cbf86",
+      "hash": "1c8b6e452f2e5a1fec6529cf9e072d4c54f6cda5a82f095c010a141b61593a77"
+    },
+    {
+      "id": "602b8fc2-8138-4853-ad0a-fa7d7dd3ba38",
+      "at": "2026-12-19T13:16:27.029Z",
+      "type": "pause",
+      "taskId": "ORDER-1219-AUTO",
+      "previousHash": "1c8b6e452f2e5a1fec6529cf9e072d4c54f6cda5a82f095c010a141b61593a77",
+      "hash": "db0eecb31fa229b57fa3762af538019189cd37e4a2bf65cb3120138e298495e7"
+    },
+    {
+      "id": "a01bf435-2a5f-45bd-bb6e-c112ef674c14",
+      "at": "2026-12-19T13:16:27.195Z",
+      "type": "start",
+      "taskId": "ORDER-1219-MINI",
+      "title": "小程序账单入口和紧凑明细",
+      "scheme": "入口不依赖待办数量、只读角色默认全部、发货收货元数据显示和横向表格",
+      "previousHash": "db0eecb31fa229b57fa3762af538019189cd37e4a2bf65cb3120138e298495e7",
+      "hash": "4b0fa8c1027a2ae344ba2ef4b6fa2b78cc56f5848fc2221639673615b83ebc28"
+    },
+    {
+      "id": "52577395-60f1-4fd6-bd1c-1782f6e693c1",
+      "at": "2026-12-19T13:16:27.382Z",
+      "type": "files",
+      "taskId": "ORDER-1219-MINI",
+      "files": [
+        "apps/miniprogram/components/statement-inbox/index.js",
+        "apps/miniprogram/components/statement-inbox/index.wxml",
+        "apps/miniprogram/pages/statement-confirmations/index.js",
+        "apps/miniprogram/pages/statement-confirmations/index.wxml",
+        "apps/miniprogram/pages/statement-confirmations/index.wxss"
+      ],
+      "previousHash": "4b0fa8c1027a2ae344ba2ef4b6fa2b78cc56f5848fc2221639673615b83ebc28",
+      "hash": "b72911de9450a9ab70f9beac784ab8067456de565cb9945c6e59767df57ce21e"
+    },
+    {
+      "id": "2087d088-d204-4db2-ae7b-4b4e22da4029",
+      "at": "2026-12-19T13:16:27.383Z",
+      "type": "command-start",
+      "taskId": "ORDER-1219-MINI",
+      "runId": "91f6e8d4-1b30-4ae6-a0f2-d41ae59cdabc",
+      "pid": 19489,
+      "program": "npm",
+      "previousHash": "b72911de9450a9ab70f9beac784ab8067456de565cb9945c6e59767df57ce21e",
+      "hash": "7fdb37e6b64ef0b47d07bace6a1efcc0989896ac5df5aa189faafbe8cb031996"
+    },
+    {
+      "id": "09a3c542-a73d-4e6a-90d7-56499cdb1c96",
+      "at": "2026-12-19T13:16:33.816Z",
+      "type": "command-end",
+      "taskId": "ORDER-1219-MINI",
+      "runId": "91f6e8d4-1b30-4ae6-a0f2-d41ae59cdabc",
+      "program": "npm",
+      "durationMs": 6433,
+      "exitCode": 0,
+      "previousHash": "7fdb37e6b64ef0b47d07bace6a1efcc0989896ac5df5aa189faafbe8cb031996",
+      "hash": "ba2496495e40b51e581c585deccccbec874c4ff16fb4dc1a590443262ce12f7b"
+    },
+    {
+      "id": "47390377-266d-4dcf-8a4b-c7c487094cf4",
+      "at": "2026-12-19T13:16:33.978Z",
+      "type": "command-start",
+      "taskId": "ORDER-1219-MINI",
+      "runId": "d785a2bc-3348-43f2-a8f4-95c59fca09ed",
+      "pid": 19648,
+      "program": "npm",
+      "previousHash": "ba2496495e40b51e581c585deccccbec874c4ff16fb4dc1a590443262ce12f7b",
+      "hash": "4247aaa3b55272403c48f4f303997bbf52082733fac7f29950ccbe5e97b83bf8"
+    },
+    {
+      "id": "622ce948-b6cd-4e31-bf7e-006d71ac6e03",
+      "at": "2026-12-19T13:16:36.579Z",
+      "type": "command-end",
+      "taskId": "ORDER-1219-MINI",
+      "runId": "d785a2bc-3348-43f2-a8f4-95c59fca09ed",
+      "program": "npm",
+      "durationMs": 2605,
+      "exitCode": 0,
+      "previousHash": "4247aaa3b55272403c48f4f303997bbf52082733fac7f29950ccbe5e97b83bf8",
+      "hash": "08fae0619eca1c3fc909db83de5b16af1a99074ad946034deab61c4ad4591916"
+    },
+    {
+      "id": "da85b643-99e7-4a84-be97-a42daec7fc0b",
+      "at": "2026-12-19T13:16:36.736Z",
+      "type": "command-start",
+      "taskId": "ORDER-1219-MINI",
+      "runId": "cc545b65-13b6-43fe-96e1-6b8ef916821b",
+      "pid": 19828,
+      "program": "npm",
+      "previousHash": "08fae0619eca1c3fc909db83de5b16af1a99074ad946034deab61c4ad4591916",
+      "hash": "3912dafd3c04c2980b58ce8c70e938ada88ef48973bbfebfaf63ba8977cdd1c4"
+    },
+    {
+      "id": "7d4caffb-969d-4438-9426-f702d6241353",
+      "at": "2026-12-19T13:16:37.353Z",
+      "type": "command-end",
+      "taskId": "ORDER-1219-MINI",
+      "runId": "cc545b65-13b6-43fe-96e1-6b8ef916821b",
+      "program": "npm",
+      "durationMs": 617,
+      "exitCode": 0,
+      "previousHash": "3912dafd3c04c2980b58ce8c70e938ada88ef48973bbfebfaf63ba8977cdd1c4",
+      "hash": "fb0c6109cdabef68021a51ba60fe5e1b2bf970d16d720088904993f6e3bf5dd2"
+    },
+    {
+      "id": "7380c141-6bba-4d11-bd81-6cfd59a6e75e",
+      "at": "2026-12-19T13:16:47.158Z",
+      "type": "pause",
+      "taskId": "ORDER-1219-MINI",
+      "previousHash": "fb0c6109cdabef68021a51ba60fe5e1b2bf970d16d720088904993f6e3bf5dd2",
+      "hash": "5d428d25ea5c0fdf67bb99e976e37848fa449efba82b26c094411bad91595449"
+    },
+    {
+      "id": "ee1419a3-106f-46fa-83bc-d63d6e0c0df8",
+      "at": "2026-12-19T13:16:47.326Z",
+      "type": "start",
+      "taskId": "ORDER-1219-PDF",
+      "title": "账单直接下载PDF",
+      "scheme": "按需加载jsPDF与html2canvas，使用已授权价侧和内嵌凭证进行分页导出，保留原打印入口",
+      "previousHash": "5d428d25ea5c0fdf67bb99e976e37848fa449efba82b26c094411bad91595449",
+      "hash": "696854e7ad665f03a38af26e4008bfb3f012255a66cb39a0bf87c72b6d4147b9"
+    },
+    {
+      "id": "ceeea092-b1df-436c-98f8-ca5317acb1e1",
+      "at": "2026-12-19T13:17:17.052Z",
+      "type": "files",
+      "taskId": "ORDER-1219-PDF",
+      "files": [
+        "apps/admin/package-lock.json",
+        "apps/admin/package.json",
+        "tests/integration/1207-workflows-http.test.ts"
+      ],
+      "previousHash": "696854e7ad665f03a38af26e4008bfb3f012255a66cb39a0bf87c72b6d4147b9",
+      "hash": "c904da045f07f1cffba536c9cf687d68f7e3d01df298b352d8dac817e7e8c116"
+    },
+    {
+      "id": "92be04b6-639d-4984-ac56-08a77d215c37",
+      "at": "2026-12-19T13:17:17.053Z",
+      "type": "command-start",
+      "taskId": "ORDER-1219-PDF",
+      "runId": "1a156536-1205-471f-ab39-0498aa0cdf45",
+      "pid": 22223,
+      "program": "npm",
+      "previousHash": "c904da045f07f1cffba536c9cf687d68f7e3d01df298b352d8dac817e7e8c116",
+      "hash": "1faa0d0a2aff9a37ca5e7bbc70d6fbc6b0da533a537d16a03844a311adfcc450"
+    },
+    {
+      "id": "a542ce1d-b1dc-489a-ab4e-f775c33d240f",
+      "at": "2026-12-19T13:17:23.884Z",
+      "type": "command-end",
+      "taskId": "ORDER-1219-PDF",
+      "runId": "1a156536-1205-471f-ab39-0498aa0cdf45",
+      "program": "npm",
+      "durationMs": 6831,
+      "exitCode": 0,
+      "previousHash": "1faa0d0a2aff9a37ca5e7bbc70d6fbc6b0da533a537d16a03844a311adfcc450",
+      "hash": "12b6336331c0b7493f72238c5e405521d51fbf0b485fb44496db12e81e7d5d0a"
+    },
+    {
+      "id": "a234ea1f-2f81-4636-8edd-23ca2c486544",
+      "at": "2026-12-19T13:17:24.052Z",
+      "type": "command-start",
+      "taskId": "ORDER-1219-PDF",
+      "runId": "fd8af2d2-1db8-4152-a587-534eb86554d5",
+      "pid": 22773,
+      "program": "node",
+      "previousHash": "12b6336331c0b7493f72238c5e405521d51fbf0b485fb44496db12e81e7d5d0a",
+      "hash": "c8102838768fd0234463c8fc9c65ebb03e01dce0546f2e2de2a76519329b0486"
+    },
+    {
+      "id": "b8b0fb32-8161-4a4d-94db-5be99c325e50",
+      "at": "2026-12-19T13:17:38.858Z",
+      "type": "command-end",
+      "taskId": "ORDER-1219-PDF",
+      "runId": "fd8af2d2-1db8-4152-a587-534eb86554d5",
+      "program": "node",
+      "durationMs": 14741,
+      "exitCode": 1,
+      "previousHash": "c8102838768fd0234463c8fc9c65ebb03e01dce0546f2e2de2a76519329b0486",
+      "hash": "1f76ba6fbdf609d46b6cc7aea21a55fc91c34b24e8fc32f757a2c9e9bb823c92"
+    },
+    {
+      "id": "02dcc616-5c1d-426c-9c1f-64be6e6e121d",
+      "at": "2026-12-19T13:17:54.879Z",
+      "type": "files",
+      "taskId": "ORDER-1219-PDF",
+      "files": [
+        "apps/admin/src/components/StatementCopies.tsx",
+        "apps/admin/src/lib/ledgerExport.ts",
+        "apps/admin/src/lib/pdfExport.ts"
+      ],
+      "previousHash": "1f76ba6fbdf609d46b6cc7aea21a55fc91c34b24e8fc32f757a2c9e9bb823c92",
+      "hash": "120d12f2d23e922627c94fdd2ca0d2e4b4568edcc631d6916c8c718ef89366e0"
+    },
+    {
+      "id": "d8e87231-bb6d-49ac-bb98-3c24521fc360",
+      "at": "2026-12-19T13:17:54.881Z",
+      "type": "command-start",
+      "taskId": "ORDER-1219-PDF",
+      "runId": "44fc87bb-3bf4-4faf-9a95-a2e08b8ec4ed",
+      "pid": 24493,
+      "program": "npm",
+      "previousHash": "120d12f2d23e922627c94fdd2ca0d2e4b4568edcc631d6916c8c718ef89366e0",
+      "hash": "9c66ee38d92d220647976a17a9841778c43ae511d4be902811377d0da7475c5b"
+    },
+    {
+      "id": "3d2aad74-473d-43eb-ae9e-443aca38722e",
+      "at": "2026-12-19T13:18:02.555Z",
+      "type": "command-end",
+      "taskId": "ORDER-1219-PDF",
+      "runId": "44fc87bb-3bf4-4faf-9a95-a2e08b8ec4ed",
+      "program": "npm",
+      "durationMs": 7713,
+      "exitCode": 0,
+      "previousHash": "9c66ee38d92d220647976a17a9841778c43ae511d4be902811377d0da7475c5b",
+      "hash": "37e3ecbcd25376fcaddf4f7f6eb6c37a932bf7b137128cf308f57eb479d01135"
+    },
+    {
+      "id": "4a3a61c6-1bf0-48ba-a666-6fc897e0a2b9",
+      "at": "2026-12-19T13:18:40.934Z",
+      "type": "pause",
+      "taskId": "ORDER-1219-PDF",
+      "previousHash": "37e3ecbcd25376fcaddf4f7f6eb6c37a932bf7b137128cf308f57eb479d01135",
+      "hash": "b3833a6331a25facb3fb0604f8a081c123956626b121159778e55b3822f840f3"
+    },
+    {
+      "id": "89e90666-c031-4aab-a9f2-cc44e60e827d",
+      "at": "2026-12-19T13:18:41.106Z",
+      "type": "start",
+      "taskId": "ORDER-1219-VERIFY",
+      "title": "合单与账单回归验收",
+      "scheme": "集成测试覆盖采购确认自动合单与旧手工合单并发付款边界，浏览器验证PDF真实下载及角色价侧",
+      "previousHash": "b3833a6331a25facb3fb0604f8a081c123956626b121159778e55b3822f840f3",
+      "hash": "3188705b79cc0f2ee2a21c8c1ef44e5e4196b48ec930a9bdace7c78678da2d25"
+    },
+    {
+      "id": "4c26e0cf-6416-413c-a58c-ec29f9bae7b4",
+      "at": "2026-12-19T13:18:41.324Z",
+      "type": "files",
+      "taskId": "ORDER-1219-VERIFY",
+      "files": [
+        "tests/integration/1207-workflows-http.test.ts",
+        "tests/integration/supplier-prepayment-http.test.ts"
+      ],
+      "previousHash": "3188705b79cc0f2ee2a21c8c1ef44e5e4196b48ec930a9bdace7c78678da2d25",
+      "hash": "115d01a180315365bcd0534db121f704a8b79a809ac35e454d587dc61a336f2e"
+    },
+    {
+      "id": "495bf7d0-c43e-4819-8df4-e4126f3e0ab2",
+      "at": "2026-12-19T13:18:41.325Z",
+      "type": "command-start",
+      "taskId": "ORDER-1219-VERIFY",
+      "runId": "7fb29ace-e9fd-47d6-b8ec-bd63984e57ef",
+      "pid": 26813,
+      "program": "npm",
+      "previousHash": "115d01a180315365bcd0534db121f704a8b79a809ac35e454d587dc61a336f2e",
+      "hash": "e00b49d1715552bb723d9be594f40a57bac9c267f39d30c39372f9c880623c9a"
+    },
+    {
+      "id": "6243b604-3a4e-440d-839a-ad619a305bc5",
+      "at": "2026-12-19T13:18:47.826Z",
+      "type": "command-end",
+      "taskId": "ORDER-1219-VERIFY",
+      "runId": "7fb29ace-e9fd-47d6-b8ec-bd63984e57ef",
+      "program": "npm",
+      "durationMs": 6501,
+      "exitCode": 0,
+      "previousHash": "e00b49d1715552bb723d9be594f40a57bac9c267f39d30c39372f9c880623c9a",
+      "hash": "5eb7f8dc586ee80a8898686cea78edd74b5ff45455be2f36099bf9a1b74845cf"
+    },
+    {
+      "id": "3c753c9e-bb48-4b39-acf6-f4750fbcb71f",
+      "at": "2026-12-19T13:18:47.996Z",
+      "type": "command-start",
+      "taskId": "ORDER-1219-VERIFY",
+      "runId": "3ff75d8f-e369-4a96-96e8-66076b3a1952",
+      "pid": 26957,
+      "program": "node",
+      "previousHash": "5eb7f8dc586ee80a8898686cea78edd74b5ff45455be2f36099bf9a1b74845cf",
+      "hash": "07ceaad9343a6fe2999db24334d2c7bf3b7c3a31d457af3ee3ecaffcd865178a"
+    },
+    {
+      "id": "4fa6a1b2-07b6-4065-a4fe-d07e6d0b0533",
+      "at": "2026-12-19T13:19:01.802Z",
+      "type": "command-end",
+      "taskId": "ORDER-1219-VERIFY",
+      "runId": "3ff75d8f-e369-4a96-96e8-66076b3a1952",
+      "program": "node",
+      "durationMs": 13810,
+      "exitCode": 1,
+      "previousHash": "07ceaad9343a6fe2999db24334d2c7bf3b7c3a31d457af3ee3ecaffcd865178a",
+      "hash": "e875c11a37d4bd7c13f04c87dcb2de29ba911f1a44003b4784dd3fdc8124b6f6"
+    },
+    {
+      "id": "e6fdc435-1380-408a-b966-b5470ec12b5c",
+      "at": "2026-12-19T13:19:06.760Z",
+      "type": "files",
+      "taskId": "ORDER-1219-VERIFY",
+      "files": [
+        "apps/admin/src/components/StatementCopies.tsx",
+        "scripts/check-1210-billing-admin.mjs"
+      ],
+      "previousHash": "e875c11a37d4bd7c13f04c87dcb2de29ba911f1a44003b4784dd3fdc8124b6f6",
+      "hash": "f6aff4492649631d8994d343eb05211a39ea58050d4ce3ff8e8c84820380da63"
+    },
+    {
+      "id": "7bfb6c41-f87a-40e0-ae55-b0f526037277",
+      "at": "2026-12-19T13:19:06.761Z",
+      "type": "command-start",
+      "taskId": "ORDER-1219-VERIFY",
+      "runId": "75a4d1bb-2eea-4dc4-80d4-435706f79fb8",
+      "pid": 28350,
+      "program": "node",
+      "previousHash": "f6aff4492649631d8994d343eb05211a39ea58050d4ce3ff8e8c84820380da63",
+      "hash": "fee67281713f57e39edb67379cce86962c8949dc89b441890764b5a4b0a871e9"
+    },
+    {
+      "id": "763508df-f667-4f77-91fe-955fa20a3c8e",
+      "at": "2026-12-19T13:19:16.859Z",
+      "type": "command-end",
+      "taskId": "ORDER-1219-VERIFY",
+      "runId": "75a4d1bb-2eea-4dc4-80d4-435706f79fb8",
+      "program": "node",
+      "durationMs": 10098,
+      "exitCode": 0,
+      "previousHash": "fee67281713f57e39edb67379cce86962c8949dc89b441890764b5a4b0a871e9",
+      "hash": "ead6c0f641486aeaedaef60e2083b7d0b5a8fdf5907674394bd18e6ebabc49cd"
+    },
+    {
+      "id": "0d7fb256-2deb-492c-b605-528c20f6d6fe",
+      "at": "2026-12-19T13:19:35.374Z",
+      "type": "files",
+      "taskId": "ORDER-1219-VERIFY",
+      "files": [
+        "apps/api/src/purchase-requests/purchase-requests.service.ts",
+        "tests/integration/1207-workflows-http.test.ts"
+      ],
+      "previousHash": "ead6c0f641486aeaedaef60e2083b7d0b5a8fdf5907674394bd18e6ebabc49cd",
+      "hash": "6bb9de92fda35d5b7e9fcd7bcf63e1e8abfb346caf3824200aa6f9cdd039de5e"
+    },
+    {
+      "id": "30ca59ed-377e-40e6-85f4-e1752789e932",
+      "at": "2026-12-19T13:19:35.375Z",
+      "type": "command-start",
+      "taskId": "ORDER-1219-VERIFY",
+      "runId": "033b6697-b8ed-4024-9402-1c119e6bd5af",
+      "pid": 29590,
+      "program": "npm",
+      "previousHash": "6bb9de92fda35d5b7e9fcd7bcf63e1e8abfb346caf3824200aa6f9cdd039de5e",
+      "hash": "031299da08a9886c60f8849e72d31eca7bf8be314285c190c28ee112598e2639"
+    },
+    {
+      "id": "ab33aeac-f38a-4292-b5ce-681f7fbd3c72",
+      "at": "2026-12-19T13:19:41.878Z",
+      "type": "command-end",
+      "taskId": "ORDER-1219-VERIFY",
+      "runId": "033b6697-b8ed-4024-9402-1c119e6bd5af",
+      "program": "npm",
+      "durationMs": 6500,
+      "exitCode": 0,
+      "previousHash": "031299da08a9886c60f8849e72d31eca7bf8be314285c190c28ee112598e2639",
+      "hash": "71ac0a022c6ed5f914d5fc048a4e88a6d0a585bf2da976fc0a68d2ba29d09a0d"
+    },
+    {
+      "id": "6190ea8e-b93e-44ca-9965-b791a0f25d57",
+      "at": "2026-12-19T13:19:42.044Z",
+      "type": "command-start",
+      "taskId": "ORDER-1219-VERIFY",
+      "runId": "607bd0ac-01e7-441b-aed0-5bcef8068903",
+      "pid": 29746,
+      "program": "node",
+      "previousHash": "71ac0a022c6ed5f914d5fc048a4e88a6d0a585bf2da976fc0a68d2ba29d09a0d",
+      "hash": "6afddb8179dcee7d28ab8a033859555c04adaaea04db0bc5ebab7f19f4ee9baa"
+    },
+    {
+      "id": "c48eb6c7-5f4e-4114-acd4-8e39cbd01b10",
+      "at": "2026-12-19T13:19:57.288Z",
+      "type": "command-end",
+      "taskId": "ORDER-1219-VERIFY",
+      "runId": "607bd0ac-01e7-441b-aed0-5bcef8068903",
+      "program": "node",
+      "durationMs": 15246,
+      "exitCode": 1,
+      "previousHash": "6afddb8179dcee7d28ab8a033859555c04adaaea04db0bc5ebab7f19f4ee9baa",
+      "hash": "ed62c18cd6e56872bb74dd2499d8edf3b67f46b86537d3591a038c08a7cdfc7c"
+    },
+    {
+      "id": "7e8085a0-d9a4-49ca-9821-2807793dbb3b",
+      "at": "2026-12-19T13:19:57.447Z",
+      "type": "command-start",
+      "taskId": "ORDER-1219-VERIFY",
+      "runId": "75ad3c72-d26c-4b87-be7a-23e352a0ed5c",
+      "pid": 31097,
+      "program": "npm",
+      "previousHash": "ed62c18cd6e56872bb74dd2499d8edf3b67f46b86537d3591a038c08a7cdfc7c",
+      "hash": "bcc06eb89936c7d8fc0cead3634142262fb5c50199eefafc97aaeb586cc324a3"
+    },
+    {
+      "id": "9f24f3df-603d-4a54-a681-9e1ccb32378b",
+      "at": "2026-12-19T13:20:00.199Z",
+      "type": "command-end",
+      "taskId": "ORDER-1219-VERIFY",
+      "runId": "75ad3c72-d26c-4b87-be7a-23e352a0ed5c",
+      "program": "npm",
+      "durationMs": 2753,
+      "exitCode": 0,
+      "previousHash": "bcc06eb89936c7d8fc0cead3634142262fb5c50199eefafc97aaeb586cc324a3",
+      "hash": "5775008d6649db9fb245ee51432308d025b0766f15dd91832d1fef88f9241ade"
+    },
+    {
+      "id": "1ad9555c-cba0-4d81-94a4-c194177d4d22",
+      "at": "2026-12-19T13:20:21.595Z",
+      "type": "files",
+      "taskId": "ORDER-1219-VERIFY",
+      "files": [
+        "scripts/test-statement-confirmations.mjs",
+        "tests/integration/batch-delivery.test.ts"
+      ],
+      "previousHash": "5775008d6649db9fb245ee51432308d025b0766f15dd91832d1fef88f9241ade",
+      "hash": "320d1f17251a13422dd9a6ca0d0c6c25db66d3c24d11d7247e0b3580f3584f5a"
+    },
+    {
+      "id": "e249018a-a5f1-414c-a988-3bc37b29b3d7",
+      "at": "2026-12-19T13:20:21.596Z",
+      "type": "command-start",
+      "taskId": "ORDER-1219-VERIFY",
+      "runId": "38866ba3-92d5-41b5-9235-371285af3627",
+      "pid": 31721,
+      "program": "npm",
+      "previousHash": "320d1f17251a13422dd9a6ca0d0c6c25db66d3c24d11d7247e0b3580f3584f5a",
+      "hash": "9e2af60536448c98b13ddb7c2a37e93c7afe371837f6adeaefed8c5e65e2a457"
+    },
+    {
+      "id": "5d424bf8-48e1-4759-99ef-8bb83a4afb61",
+      "at": "2026-12-19T13:20:28.090Z",
+      "type": "command-end",
+      "taskId": "ORDER-1219-VERIFY",
+      "runId": "38866ba3-92d5-41b5-9235-371285af3627",
+      "program": "npm",
+      "durationMs": 6497,
+      "exitCode": 0,
+      "previousHash": "9e2af60536448c98b13ddb7c2a37e93c7afe371837f6adeaefed8c5e65e2a457",
+      "hash": "5d50378511ee465dec85159d7fcc337a462957118faf289dde879b36cc36b112"
+    },
+    {
+      "id": "eec98f31-4e32-4b8e-9cc8-5f7aa7fc5f50",
+      "at": "2026-12-19T13:20:28.261Z",
+      "type": "command-start",
+      "taskId": "ORDER-1219-VERIFY",
+      "runId": "69a0e977-8f31-448b-9dc9-bb33050089e2",
+      "pid": 31967,
+      "program": "node",
+      "previousHash": "5d50378511ee465dec85159d7fcc337a462957118faf289dde879b36cc36b112",
+      "hash": "f9073884ca9a84bcd882243367ba3d3eee2c9e4aefa2a5b129c4e9fda9d81a92"
+    },
+    {
+      "id": "d768f555-e9ee-4ce1-be0d-878e601cfb2e",
+      "at": "2026-12-19T13:20:36.993Z",
+      "type": "command-end",
+      "taskId": "ORDER-1219-VERIFY",
+      "runId": "69a0e977-8f31-448b-9dc9-bb33050089e2",
+      "program": "node",
+      "durationMs": 8734,
+      "exitCode": 0,
+      "previousHash": "f9073884ca9a84bcd882243367ba3d3eee2c9e4aefa2a5b129c4e9fda9d81a92",
+      "hash": "3f9c17e73e57d12be6473fb3f0ed86f49fa7543f9653a8808a0f956164a63fa1"
+    },
+    {
+      "id": "4b14234c-368a-4b0d-b1b5-c89f88a841d6",
+      "at": "2026-12-19T13:20:37.156Z",
+      "type": "command-start",
+      "taskId": "ORDER-1219-VERIFY",
+      "runId": "a64a293d-e504-4923-8794-39f553b72d58",
+      "pid": 32830,
+      "program": "npm",
+      "previousHash": "3f9c17e73e57d12be6473fb3f0ed86f49fa7543f9653a8808a0f956164a63fa1",
+      "hash": "619eb9e26da97937a24933201369d32e92c67b0072d109fb8061fcab233e4f8a"
+    },
+    {
+      "id": "58126c99-62b9-4463-aefc-a05d55a27f82",
+      "at": "2026-12-19T13:20:37.780Z",
+      "type": "command-end",
+      "taskId": "ORDER-1219-VERIFY",
+      "runId": "a64a293d-e504-4923-8794-39f553b72d58",
+      "program": "npm",
+      "durationMs": 628,
+      "exitCode": 0,
+      "previousHash": "619eb9e26da97937a24933201369d32e92c67b0072d109fb8061fcab233e4f8a",
+      "hash": "b1df5be8341dc24a1e07c4c693e722d1265f29dbf6a4ec30a20ae96ee1038787"
+    },
+    {
+      "id": "940bfde5-0aa1-4ad5-bff5-f9a73c63221c",
+      "at": "2026-12-19T13:21:36.141Z",
+      "type": "pause",
+      "taskId": "ORDER-1219-VERIFY",
+      "previousHash": "b1df5be8341dc24a1e07c4c693e722d1265f29dbf6a4ec30a20ae96ee1038787",
+      "hash": "fbde31347c733b6d8a39ab19e7e5bbfc7d88f115f5187b595520cbc9eccb929d"
+    },
+    {
+      "id": "bd49373a-3399-472c-81dc-2b039c481c13",
+      "at": "2026-12-19T13:21:36.358Z",
+      "type": "start",
+      "taskId": "ORDER-1219-UI",
+      "title": "订单列表与账单界面缺陷优化",
+      "scheme": "补齐收货差异详情门店供应商和发货时间，统一突出重点信息",
+      "previousHash": "fbde31347c733b6d8a39ab19e7e5bbfc7d88f115f5187b595520cbc9eccb929d",
+      "hash": "54900ade229c52eeb9be5887417344c1735fb4229f9703f78a63b945c164ca09"
+    },
+    {
+      "id": "9722c5c8-0f39-44e5-893f-b95ef02b1508",
+      "at": "2026-12-19T13:21:36.606Z",
+      "type": "files",
+      "taskId": "ORDER-1219-UI",
+      "files": [
+        "apps/admin/src/pages/Discrepancies.tsx",
+        "apps/api/src/discrepancies/discrepancies.service.ts",
+        "scripts/check-1210-billing-admin.mjs",
+        "tests/integration/periodic-statements-http.test.ts"
+      ],
+      "previousHash": "54900ade229c52eeb9be5887417344c1735fb4229f9703f78a63b945c164ca09",
+      "hash": "7aefb86766fe4892dbac47f2adae665d20b7a9908f30e439a88cf5f8091a5ce7"
+    },
+    {
+      "id": "cb8ba0d6-cba3-4e8e-aac2-da528f89eb6f",
+      "at": "2026-12-19T13:21:36.608Z",
+      "type": "command-start",
+      "taskId": "ORDER-1219-UI",
+      "runId": "0cf8445b-17d3-42b8-a3c5-3da180bb5e19",
+      "pid": 35630,
+      "program": "npm",
+      "previousHash": "7aefb86766fe4892dbac47f2adae665d20b7a9908f30e439a88cf5f8091a5ce7",
+      "hash": "9c604a69843e059282ddbd1e60146daf4bb16ce42e5f9ed8ca073f681e9b0e79"
+    },
+    {
+      "id": "647ed14b-e873-4817-bbb1-176509c7830f",
+      "at": "2026-12-19T13:21:47.698Z",
+      "type": "command-end",
+      "taskId": "ORDER-1219-UI",
+      "runId": "0cf8445b-17d3-42b8-a3c5-3da180bb5e19",
+      "program": "npm",
+      "durationMs": 11040,
+      "exitCode": 2,
+      "previousHash": "9c604a69843e059282ddbd1e60146daf4bb16ce42e5f9ed8ca073f681e9b0e79",
+      "hash": "5b2215629c72f86b300b94354ed248f6c0b662e7baeb3b27cd24f4a59b9d3974"
+    },
+    {
+      "id": "7b3c2186-09ab-4037-a58e-e7fb03fd2510",
+      "at": "2026-12-19T13:21:47.903Z",
+      "type": "command-start",
+      "taskId": "ORDER-1219-UI",
+      "runId": "814cb1a6-161d-4360-8a03-1b48ee7ccff2",
+      "pid": 36136,
+      "program": "npm",
+      "previousHash": "5b2215629c72f86b300b94354ed248f6c0b662e7baeb3b27cd24f4a59b9d3974",
+      "hash": "35216812756f15b6a398de21a92114a826a479f87b82a6b8fd2140c98157c21b"
+    },
+    {
+      "id": "0c609f05-8e7a-49a1-a243-92a0429f7417",
+      "at": "2026-12-19T13:21:55.552Z",
+      "type": "command-end",
+      "taskId": "ORDER-1219-UI",
+      "runId": "814cb1a6-161d-4360-8a03-1b48ee7ccff2",
+      "program": "npm",
+      "durationMs": 7650,
+      "exitCode": 0,
+      "previousHash": "35216812756f15b6a398de21a92114a826a479f87b82a6b8fd2140c98157c21b",
+      "hash": "febc8053b8130d90193b70041f85483fbb35d347e8e911e66d0125491cad2e2a"
+    },
+    {
+      "id": "4fde4787-5c09-40f9-85f0-4adffd000c20",
+      "at": "2026-12-19T13:22:17.749Z",
+      "type": "files",
+      "taskId": "ORDER-1219-UI",
+      "files": [
+        "apps/admin/src/components/OrderProducts.tsx",
+        "apps/api/src/discrepancies/discrepancies.service.ts"
+      ],
+      "previousHash": "febc8053b8130d90193b70041f85483fbb35d347e8e911e66d0125491cad2e2a",
+      "hash": "3d54756690e01eee0e7c1189f724b45abca9f6ce62d252bdad4c51b65fa63ee5"
+    },
+    {
+      "id": "f9d64594-8efc-4454-a86c-d652f98beba0",
+      "at": "2026-12-19T13:22:17.750Z",
+      "type": "pause",
+      "taskId": "ORDER-1219-UI",
+      "previousHash": "3d54756690e01eee0e7c1189f724b45abca9f6ce62d252bdad4c51b65fa63ee5",
+      "hash": "e24919d51ef7e85443734dc0a324f67a46ba55fda9c8b8e8eb67c61df5112133"
+    },
+    {
+      "id": "6b4098e3-8ca0-49f7-8ba4-a0783d9e0290",
+      "at": "2026-12-19T13:22:17.985Z",
+      "type": "start",
+      "taskId": "ORDER-1219-VERIFY",
+      "title": "合单与账单回归验收",
+      "scheme": "全量单测、四结算方式自动合单并发资金、原生编译和32订单长账单PDF",
+      "previousHash": "e24919d51ef7e85443734dc0a324f67a46ba55fda9c8b8e8eb67c61df5112133",
+      "hash": "418b2cc79ff4d6674c7793b40939da17290584b6bce23f3662f87ced1b3145c8"
+    },
+    {
+      "id": "7320fc0b-d375-4b65-aea8-cba3d00e6d67",
+      "at": "2026-12-19T13:22:18.218Z",
+      "type": "command-start",
+      "taskId": "ORDER-1219-VERIFY",
+      "runId": "e4c3544c-c7ba-4eef-9d79-d661bf345fb8",
+      "pid": 37643,
+      "program": "npm",
+      "previousHash": "418b2cc79ff4d6674c7793b40939da17290584b6bce23f3662f87ced1b3145c8",
+      "hash": "083c7db768e5c7021d3837f1d2cabb633977ec1da483405cff190f72d923f761"
+    },
+    {
+      "id": "26cc7ca5-6471-4e6f-b378-07349a5bcf3a",
+      "at": "2026-12-19T13:22:25.991Z",
+      "type": "command-end",
+      "taskId": "ORDER-1219-VERIFY",
+      "runId": "e4c3544c-c7ba-4eef-9d79-d661bf345fb8",
+      "program": "npm",
+      "durationMs": 7784,
+      "exitCode": 0,
+      "previousHash": "083c7db768e5c7021d3837f1d2cabb633977ec1da483405cff190f72d923f761",
+      "hash": "10fa2bf77d7e918293830bba45547d4fb1dc04d382f4ed770026e42c372bf2e5"
+    },
+    {
+      "id": "fcb20c29-e655-4d0f-a67c-facf326d3470",
+      "at": "2026-12-19T13:22:26.158Z",
+      "type": "command-start",
+      "taskId": "ORDER-1219-VERIFY",
+      "runId": "b387e9bb-8cb1-4570-bbc6-a382b7d6929d",
+      "pid": 37808,
+      "program": "node",
+      "previousHash": "10fa2bf77d7e918293830bba45547d4fb1dc04d382f4ed770026e42c372bf2e5",
+      "hash": "112a0d6f09ac585237e4d8517d529f8412eac624c06a2840b98685b4c3d13104"
+    },
+    {
+      "id": "21a81fe8-627a-4807-a79d-9e866d88ba85",
+      "at": "2026-12-19T13:22:42.815Z",
+      "type": "command-end",
+      "taskId": "ORDER-1219-VERIFY",
+      "runId": "b387e9bb-8cb1-4570-bbc6-a382b7d6929d",
+      "program": "node",
+      "durationMs": 16659,
+      "exitCode": 0,
+      "previousHash": "112a0d6f09ac585237e4d8517d529f8412eac624c06a2840b98685b4c3d13104",
+      "hash": "29b140e22f46f9cfbf74de5b8e3a91e1851305a959756d562005f72f4eb4c879"
+    },
+    {
+      "id": "6216939b-0940-48ba-80e2-e7c4c7e67c5e",
+      "at": "2026-12-19T13:22:42.976Z",
+      "type": "command-start",
+      "taskId": "ORDER-1219-VERIFY",
+      "runId": "7b585af9-53ed-46ef-9b7a-ebb1e9ce8a1c",
+      "pid": 38558,
+      "program": "npm",
+      "previousHash": "29b140e22f46f9cfbf74de5b8e3a91e1851305a959756d562005f72f4eb4c879",
+      "hash": "b4b17f351b6ff392573a37e5e34f6fae75bf0207b89bedc9dd222cdfba288fa3"
+    },
+    {
+      "id": "fedc58ba-7d9c-4d1b-83db-a8e11ad3ee23",
+      "at": "2026-12-19T13:22:43.186Z",
+      "type": "command-end",
+      "taskId": "ORDER-1219-VERIFY",
+      "runId": "7b585af9-53ed-46ef-9b7a-ebb1e9ce8a1c",
+      "program": "npm",
+      "durationMs": 213,
+      "exitCode": 0,
+      "previousHash": "b4b17f351b6ff392573a37e5e34f6fae75bf0207b89bedc9dd222cdfba288fa3",
+      "hash": "29cda02854552fa44974484985daa0b509a43c4c8e250fff833911e4bd76f821"
+    },
+    {
+      "id": "b6f10a3e-f09c-45b4-815e-a0eaa746bc0b",
+      "at": "2026-12-19T13:22:52.446Z",
+      "type": "files",
+      "taskId": "ORDER-1219-VERIFY",
+      "files": [
+        "scripts/check-1219-order-products.mjs"
+      ],
+      "previousHash": "29cda02854552fa44974484985daa0b509a43c4c8e250fff833911e4bd76f821",
+      "hash": "560226e42544b37b68a9cdb8bcf3afcf7ea845af3037f6a76f3caf6d87df1e6a"
+    },
+    {
+      "id": "b9c5d001-883d-4705-ada5-3609ef6ff9a1",
+      "at": "2026-12-19T13:22:52.447Z",
+      "type": "command-start",
+      "taskId": "ORDER-1219-VERIFY",
+      "runId": "4bb45dcb-f9b6-42e4-8308-ab151f8ab5dc",
+      "pid": 39057,
+      "program": "npm",
+      "previousHash": "560226e42544b37b68a9cdb8bcf3afcf7ea845af3037f6a76f3caf6d87df1e6a",
+      "hash": "1212e0bb686b9e8333acde5959800cdc3e390dd4a6939748d3109c9d8f9284f2"
+    },
+    {
+      "id": "9e5ffc4b-3b83-4d1a-ac99-ff37eff01ee3",
+      "at": "2026-12-19T13:22:58.963Z",
+      "type": "command-end",
+      "taskId": "ORDER-1219-VERIFY",
+      "runId": "4bb45dcb-f9b6-42e4-8308-ab151f8ab5dc",
+      "program": "npm",
+      "durationMs": 6516,
+      "exitCode": 0,
+      "previousHash": "1212e0bb686b9e8333acde5959800cdc3e390dd4a6939748d3109c9d8f9284f2",
+      "hash": "145303d3d3e1bb1f466852f0a7572739334c6a2e4b962370661b6bb85e7b9ff7"
+    },
+    {
+      "id": "b746284b-075b-4f58-8f5c-e520de344b53",
+      "at": "2026-12-19T13:22:59.126Z",
+      "type": "command-start",
+      "taskId": "ORDER-1219-VERIFY",
+      "runId": "8b2df6ba-8a67-490f-8aa8-a248d2eef18d",
+      "pid": 39250,
+      "program": "node",
+      "previousHash": "145303d3d3e1bb1f466852f0a7572739334c6a2e4b962370661b6bb85e7b9ff7",
+      "hash": "dd029f4a7cbd5d77c0daf09f08a8daaa30285eeef2f7b497a5a4345992528da4"
+    },
+    {
+      "id": "40711d17-5177-4720-99bb-6660ef212098",
+      "at": "2026-12-19T13:23:06.253Z",
+      "type": "command-end",
+      "taskId": "ORDER-1219-VERIFY",
+      "runId": "8b2df6ba-8a67-490f-8aa8-a248d2eef18d",
+      "program": "node",
+      "durationMs": 7127,
+      "exitCode": 1,
+      "previousHash": "dd029f4a7cbd5d77c0daf09f08a8daaa30285eeef2f7b497a5a4345992528da4",
+      "hash": "bc13340c4212c4e87713dbd6c096b5507625350c7c76711d3f78c6b8464d2138"
+    },
+    {
+      "id": "8447549d-bb24-4b67-8e07-952ad96f12f6",
+      "at": "2026-12-19T13:23:28.442Z",
+      "type": "files",
+      "taskId": "ORDER-1219-VERIFY",
+      "files": [
+        "scripts/check-1210-billing-admin.mjs"
+      ],
+      "previousHash": "bc13340c4212c4e87713dbd6c096b5507625350c7c76711d3f78c6b8464d2138",
+      "hash": "893326fd2e8cdc7c616ab5c9574f0bbd6ba32185e7bd01131e993297764f9f57"
+    },
+    {
+      "id": "91be9044-ff13-42e3-90d2-aef6101990f2",
+      "at": "2026-12-19T13:23:28.443Z",
+      "type": "command-start",
+      "taskId": "ORDER-1219-VERIFY",
+      "runId": "61a275cf-a5c3-4da5-a2bd-0d7777dddb59",
+      "pid": 40519,
+      "program": "node",
+      "previousHash": "893326fd2e8cdc7c616ab5c9574f0bbd6ba32185e7bd01131e993297764f9f57",
+      "hash": "5f4981d2ec327b8ea7042603520b266690b547c81be80f058118459a926e11e8"
+    },
+    {
+      "id": "5e98cbee-d51f-4831-a808-a3ead5d16b88",
+      "at": "2026-12-19T13:23:42.708Z",
+      "type": "command-end",
+      "taskId": "ORDER-1219-VERIFY",
+      "runId": "61a275cf-a5c3-4da5-a2bd-0d7777dddb59",
+      "program": "node",
+      "durationMs": 14200,
+      "exitCode": 0,
+      "previousHash": "5f4981d2ec327b8ea7042603520b266690b547c81be80f058118459a926e11e8",
+      "hash": "36af10c10fd87e631e8ec2a8ce46ca05b008fd8aafa4db077b7bd35befd656ac"
+    },
+    {
+      "id": "a3cdad11-70f2-4bf5-a8d4-f4140596a88d",
+      "at": "2026-12-19T13:24:06.689Z",
+      "type": "command-start",
+      "taskId": "ORDER-1219-VERIFY",
+      "runId": "967b05a5-b647-4eb5-a870-7b57af86ee3a",
+      "pid": 41548,
+      "program": "npm",
+      "previousHash": "36af10c10fd87e631e8ec2a8ce46ca05b008fd8aafa4db077b7bd35befd656ac",
+      "hash": "9735490dd79540841fba2cf89ea582f00c72de5de8cb6a38cec70642fe7bb61c"
+    },
+    {
+      "id": "abb2e6b7-d478-4f82-9716-ae55492daf4a",
+      "at": "2026-12-19T13:24:07.191Z",
+      "type": "command-end",
+      "taskId": "ORDER-1219-VERIFY",
+      "runId": "967b05a5-b647-4eb5-a870-7b57af86ee3a",
+      "program": "npm",
+      "durationMs": 508,
+      "exitCode": 0,
+      "previousHash": "9735490dd79540841fba2cf89ea582f00c72de5de8cb6a38cec70642fe7bb61c",
+      "hash": "cdae0eac658ec770d5980f6f7d70f249873ed724e64dd12ab23e9be962b8f68c"
+    },
+    {
+      "id": "ea694f26-fd6e-4ce8-b5ed-df5cdb97da6f",
+      "at": "2026-12-19T13:25:27.892Z",
+      "type": "files",
+      "taskId": "ORDER-1219-VERIFY",
+      "files": [
+        "apps/admin/src/lib/pdfExport.ts",
+        "scripts/check-1210-billing-admin.mjs"
+      ],
+      "previousHash": "cdae0eac658ec770d5980f6f7d70f249873ed724e64dd12ab23e9be962b8f68c",
+      "hash": "35ba8b93ca0b48569bfa384361dc3fae754756ff0fd86a4cd784d762487e3516"
+    },
+    {
+      "id": "d0086eb9-12da-4483-add9-96ef0fcbf252",
+      "at": "2026-12-19T13:25:27.893Z",
+      "type": "command-start",
+      "taskId": "ORDER-1219-VERIFY",
+      "runId": "d37af955-c6a8-4c38-9969-ba523a12aea9",
+      "pid": 43537,
+      "program": "npm",
+      "previousHash": "35ba8b93ca0b48569bfa384361dc3fae754756ff0fd86a4cd784d762487e3516",
+      "hash": "87bbd946e3f4b0fc7375d4b17ecb00e35ade4874efc54dac37447e1ae33c47aa"
+    },
+    {
+      "id": "87a39d0d-a2c3-40e3-8e72-72c0a0207109",
+      "at": "2026-12-19T13:25:34.351Z",
+      "type": "command-end",
+      "taskId": "ORDER-1219-VERIFY",
+      "runId": "d37af955-c6a8-4c38-9969-ba523a12aea9",
+      "program": "npm",
+      "durationMs": 6463,
+      "exitCode": 0,
+      "previousHash": "87bbd946e3f4b0fc7375d4b17ecb00e35ade4874efc54dac37447e1ae33c47aa",
+      "hash": "b47ca27ac438739d1cb7c073f5d761e031b97aebc6870de8130768da3e5df542"
+    },
+    {
+      "id": "5b556b49-1a0a-4e63-a2eb-cc2ccd9b4c47",
+      "at": "2026-12-19T13:25:34.514Z",
+      "type": "command-start",
+      "taskId": "ORDER-1219-VERIFY",
+      "runId": "95c26682-d353-431b-b7ea-92c0abad59eb",
+      "pid": 43725,
+      "program": "node",
+      "previousHash": "b47ca27ac438739d1cb7c073f5d761e031b97aebc6870de8130768da3e5df542",
+      "hash": "9c660c54c61b45f75e03472671d60d333b44713a6f5ba2ae3b837788e5eac6c4"
+    },
+    {
+      "id": "0f6ab9d7-1d14-4d3b-9ae9-acefb7f06eb3",
+      "at": "2026-12-19T13:26:05.771Z",
+      "type": "command-end",
+      "taskId": "ORDER-1219-VERIFY",
+      "runId": "95c26682-d353-431b-b7ea-92c0abad59eb",
+      "program": "node",
+      "durationMs": 31258,
+      "exitCode": 1,
+      "previousHash": "9c660c54c61b45f75e03472671d60d333b44713a6f5ba2ae3b837788e5eac6c4",
+      "hash": "d896714245192244d6088cdf7f1e5e4efe5da525eeaf6cc5586fb180770001a2"
+    },
+    {
+      "id": "b7db4b14-a60b-4aef-95e2-0b3f8802ce91",
+      "at": "2026-12-19T13:26:21.962Z",
+      "type": "pause",
+      "taskId": "ORDER-1219-VERIFY",
+      "previousHash": "d896714245192244d6088cdf7f1e5e4efe5da525eeaf6cc5586fb180770001a2",
+      "hash": "e0c7ffe0520f9099bd42c2cd8679adf3d59f8b6226358aa475fbfefb46ffea2d"
+    },
+    {
+      "id": "ccb8913c-3fbd-46f5-bad5-f4297bd5b409",
+      "at": "2026-12-19T13:26:22.130Z",
+      "type": "start",
+      "taskId": "ORDER-1219-DOC",
+      "title": "订单与账单需求分类和实施跟踪",
+      "scheme": "总结分类工时评估、逐项改动与验收、独立副本和未发布边界，保存本轮独立台账",
+      "previousHash": "e0c7ffe0520f9099bd42c2cd8679adf3d59f8b6226358aa475fbfefb46ffea2d",
+      "hash": "65f2abac1e16e4f1f674775665116ddec9b2396cba477cebfc70f730cf66ff96"
+    },
+    {
+      "id": "5b683b6e-e1ed-4479-830e-50e5b4cbe735",
+      "at": "2026-12-19T13:26:44.041Z",
+      "type": "files",
+      "taskId": "ORDER-1219-DOC",
+      "files": [
+        "docs/2026-11-27-changelog.md",
+        "docs/planning/2026-12-19-order-and-statement-changes.md",
+        "docs/planning/2026-12-19-order-and-statement-optimization.md"
+      ],
+      "previousHash": "65f2abac1e16e4f1f674775665116ddec9b2396cba477cebfc70f730cf66ff96",
+      "hash": "fa728c33d475c1fb7c46f83b840f3c6706632c4ad03b76e488e7dc6bdb5c7a71"
+    },
+    {
+      "id": "a93debf3-b660-455f-914d-d981245019ca",
+      "at": "2026-12-19T13:26:44.042Z",
+      "type": "pause",
+      "taskId": "ORDER-1219-DOC",
+      "previousHash": "fa728c33d475c1fb7c46f83b840f3c6706632c4ad03b76e488e7dc6bdb5c7a71",
+      "hash": "ee1343a83dc59d5d7e2fe1f8dea765fdd09bc0425025031e146c465118cca5db"
+    },
+    {
+      "id": "52077595-39e2-4a8a-9593-d72f44111681",
+      "at": "2026-12-19T13:26:44.209Z",
+      "type": "start",
+      "taskId": "ORDER-1219-PDF",
+      "title": "账单直接下载PDF",
+      "scheme": "修复带内嵌图片的导出错误并验证长账单分页",
+      "previousHash": "ee1343a83dc59d5d7e2fe1f8dea765fdd09bc0425025031e146c465118cca5db",
+      "hash": "f8add8f3c0924f37dbced621c52e6bed361ee607ae28c31eeb9266a46fafaec7"
+    },
+    {
+      "id": "f6e38697-2dc2-423a-8913-67da23a8a8ee",
+      "at": "2026-12-19T13:26:44.400Z",
+      "type": "files",
+      "taskId": "ORDER-1219-PDF",
+      "files": [
+        "scripts/check-1210-billing-admin.mjs"
+      ],
+      "previousHash": "f8add8f3c0924f37dbced621c52e6bed361ee607ae28c31eeb9266a46fafaec7",
+      "hash": "45617f1c93ecf85e84443b20d6569477f9c048ae1fd3d1345ee7c910a66dbbbc"
+    },
+    {
+      "id": "e4fc5f60-eff1-4292-945e-62d8fc6eaf09",
+      "at": "2026-12-19T13:26:44.401Z",
+      "type": "command-start",
+      "taskId": "ORDER-1219-PDF",
+      "runId": "afca391e-b28f-41ea-9aff-8b0f1f8f3034",
+      "pid": 45366,
+      "program": "node",
+      "previousHash": "45617f1c93ecf85e84443b20d6569477f9c048ae1fd3d1345ee7c910a66dbbbc",
+      "hash": "a1218957b8d5d7aae6f8c3616252d111ac0668a24f8ce6ad207b74694d9eaa04"
+    },
+    {
+      "id": "0fff54ce-520b-4fa8-9235-d64676673b6c",
+      "at": "2026-12-19T13:26:57.369Z",
+      "type": "command-end",
+      "taskId": "ORDER-1219-PDF",
+      "runId": "afca391e-b28f-41ea-9aff-8b0f1f8f3034",
+      "program": "node",
+      "durationMs": 12970,
+      "exitCode": 1,
+      "previousHash": "a1218957b8d5d7aae6f8c3616252d111ac0668a24f8ce6ad207b74694d9eaa04",
+      "hash": "6f83257c415b8076a20adf34e263045c56c2804191f662e101d311c75f9775a1"
+    },
+    {
+      "id": "62306ee8-704d-4183-9434-726035ed3d5c",
+      "at": "2026-12-19T13:27:17.744Z",
+      "type": "files",
+      "taskId": "ORDER-1219-PDF",
+      "files": [
+        "scripts/check-1210-billing-admin.mjs"
+      ],
+      "previousHash": "6f83257c415b8076a20adf34e263045c56c2804191f662e101d311c75f9775a1",
+      "hash": "85ad4520fee022114ac61e4d057c058aff0c11ec8c790c33469dc30aa7d48561"
+    },
+    {
+      "id": "42648cba-7ae6-49cd-ae14-ec96c2097bbf",
+      "at": "2026-12-19T13:27:17.745Z",
+      "type": "command-start",
+      "taskId": "ORDER-1219-PDF",
+      "runId": "834237b9-ab47-4d11-bc7f-904afc4c75f4",
+      "pid": 46274,
+      "program": "node",
+      "previousHash": "85ad4520fee022114ac61e4d057c058aff0c11ec8c790c33469dc30aa7d48561",
+      "hash": "5280be09abcaa0a84f467eeb64f35c322faeea7a154e75fb0a776d2fd51d4b2d"
+    },
+    {
+      "id": "317cba20-5a6a-4811-9f5d-b09583aeba7c",
+      "at": "2026-12-19T13:27:31.627Z",
+      "type": "command-end",
+      "taskId": "ORDER-1219-PDF",
+      "runId": "834237b9-ab47-4d11-bc7f-904afc4c75f4",
+      "program": "node",
+      "durationMs": 13878,
+      "exitCode": 1,
+      "previousHash": "5280be09abcaa0a84f467eeb64f35c322faeea7a154e75fb0a776d2fd51d4b2d",
+      "hash": "05cb6d82b7ecb27c93fb2097bef833258d74d23ecd6627e2ebaa3a2423333757"
+    },
+    {
+      "id": "04151c1a-17c4-4e86-8cf7-aee19fb48d3a",
+      "at": "2026-12-19T13:27:57.238Z",
+      "type": "files",
+      "taskId": "ORDER-1219-PDF",
+      "files": [
+        "apps/admin/src/components/StatementCopies.tsx",
+        "scripts/check-1210-billing-admin.mjs"
+      ],
+      "previousHash": "05cb6d82b7ecb27c93fb2097bef833258d74d23ecd6627e2ebaa3a2423333757",
+      "hash": "71dc666f879e29e33237a361b32e3a490c2e8aa7665c03e8200fcdd8e31fa2e5"
+    },
+    {
+      "id": "107d7cdb-0cea-4ad9-8129-13d121be28ad",
+      "at": "2026-12-19T13:27:57.239Z",
+      "type": "command-start",
+      "taskId": "ORDER-1219-PDF",
+      "runId": "4519dd38-f026-4924-bfb1-5c1db73d69da",
+      "pid": 47605,
+      "program": "npm",
+      "previousHash": "71dc666f879e29e33237a361b32e3a490c2e8aa7665c03e8200fcdd8e31fa2e5",
+      "hash": "23ee3ce24897002156baaeff094048595d7c2126871c38b3a82c2f081d1466a8"
+    },
+    {
+      "id": "646a3d17-e893-4990-92f9-983a1d13805a",
+      "at": "2026-12-19T13:28:04.152Z",
+      "type": "command-end",
+      "taskId": "ORDER-1219-PDF",
+      "runId": "4519dd38-f026-4924-bfb1-5c1db73d69da",
+      "program": "npm",
+      "durationMs": 6911,
+      "exitCode": 0,
+      "previousHash": "23ee3ce24897002156baaeff094048595d7c2126871c38b3a82c2f081d1466a8",
+      "hash": "41087a5b7efbf9bcb558e443d356cedc09526b64ac763d8011eac760ae2af08a"
+    },
+    {
+      "id": "c9fb8a1f-a401-4b05-aa2c-41620231de84",
+      "at": "2026-12-19T13:28:04.327Z",
+      "type": "command-start",
+      "taskId": "ORDER-1219-PDF",
+      "runId": "3eaaaade-b06e-4f26-a0ef-e2f5bdb164ec",
+      "pid": 47795,
+      "program": "node",
+      "previousHash": "41087a5b7efbf9bcb558e443d356cedc09526b64ac763d8011eac760ae2af08a",
+      "hash": "d811bc5ab11964f5d7e6eaec97857803326e3c5b0ec01367d6e44b36a8bc9a59"
+    },
+    {
+      "id": "99c2c691-780d-45a4-af1a-785b00102589",
+      "at": "2026-12-19T13:28:19.421Z",
+      "type": "command-end",
+      "taskId": "ORDER-1219-PDF",
+      "runId": "3eaaaade-b06e-4f26-a0ef-e2f5bdb164ec",
+      "program": "node",
+      "durationMs": 15032,
+      "exitCode": 0,
+      "previousHash": "d811bc5ab11964f5d7e6eaec97857803326e3c5b0ec01367d6e44b36a8bc9a59",
+      "hash": "936179c851086c1adc520b34b4bc1c6641579649b594e3df3ddacb8936e6d993"
+    },
+    {
+      "id": "58a94ddb-14ae-40dc-b920-bc7f3d02ce27",
+      "at": "2026-12-19T13:29:01.106Z",
+      "type": "pause",
+      "taskId": "ORDER-1219-PDF",
+      "previousHash": "936179c851086c1adc520b34b4bc1c6641579649b594e3df3ddacb8936e6d993",
+      "hash": "582685eb0ac8151769ef7e8fad545b8c36f98c6aaabb59712407fa0a768bd2cb"
+    },
+    {
+      "id": "930d9f85-ca25-4053-a57d-b09ff2d0b0f1",
+      "at": "2026-12-19T13:29:01.275Z",
+      "type": "start",
+      "taskId": "ORDER-1219-DOC",
+      "title": "订单与账单需求分类和实施跟踪",
+      "scheme": "归档全部验收结果和独立台账，保留原历史工时快照，记录未提交未发布状态",
+      "previousHash": "582685eb0ac8151769ef7e8fad545b8c36f98c6aaabb59712407fa0a768bd2cb",
+      "hash": "b47a131c3bd1615354029e2660d2be58aa283280760f93fc735d92209cc050a8"
+    },
+    {
+      "id": "3d7e67f0-2f4b-4daa-b209-8b572b517d16",
+      "at": "2026-12-19T13:29:01.474Z",
+      "type": "files",
+      "taskId": "ORDER-1219-DOC",
+      "files": [
+        "docs/2026-11-27-changelog.md",
+        "docs/planning/2026-12-01-index.md",
+        "docs/planning/2026-12-19-order-and-statement-changes.md"
+      ],
+      "previousHash": "b47a131c3bd1615354029e2660d2be58aa283280760f93fc735d92209cc050a8",
+      "hash": "19b598b1205326d3e52254807fcf0aca1926bbd06e23103cce597aa5e3e83b95"
+    },
+    {
+      "id": "742c1992-5179-495f-b672-bef09a85fade",
+      "at": "2026-12-19T13:29:01.475Z",
+      "type": "command-start",
+      "taskId": "ORDER-1219-DOC",
+      "runId": "096814f9-2d74-4616-9f4b-1296401c8ff1",
+      "pid": 49405,
+      "program": "npm",
+      "previousHash": "19b598b1205326d3e52254807fcf0aca1926bbd06e23103cce597aa5e3e83b95",
+      "hash": "3ead4d5bf74137a4eca9b27b5b23d025b1e2a7c82598401852ebc6b28e183625"
+    },
+    {
+      "id": "8b70d230-f1a9-4ac2-8d4f-42c82612389c",
+      "at": "2026-12-19T13:29:01.979Z",
+      "type": "command-end",
+      "taskId": "ORDER-1219-DOC",
+      "runId": "096814f9-2d74-4616-9f4b-1296401c8ff1",
+      "program": "npm",
+      "durationMs": 510,
+      "exitCode": 0,
+      "previousHash": "3ead4d5bf74137a4eca9b27b5b23d025b1e2a7c82598401852ebc6b28e183625",
+      "hash": "bb621496f53b3b049e4158fd6855fe4f6978262cdc4746d557226f9ddb9b35ec"
+    },
+    {
+      "id": "76934194-5fd8-4464-a923-baf5fdb35383",
+      "at": "2026-12-19T13:29:23.336Z",
+      "type": "stop",
+      "taskId": "ORDER-1219-DOC",
+      "previousHash": "bb621496f53b3b049e4158fd6855fe4f6978262cdc4746d557226f9ddb9b35ec",
+      "hash": "f03fbfd6009db91fc385bd6b54c597fd92d927da03ed5a456ef8712fa9d42ead"
+    }
+  ],
+  "verifiedEvents": 114,
+  "lastEventHash": "f03fbfd6009db91fc385bd6b54c597fd92d927da03ed5a456ef8712fa9d42ead",
+  "tasks": [
+    {
+      "id": "ORDER-1219-DOC",
+      "title": "订单与账单需求分类和实施跟踪",
+      "scheme": "归档全部验收结果和独立台账，保留原历史工时快照，记录未提交未发布状态",
+      "elapsedMs": 109246,
+      "commandMs": 510,
+      "files": [
+        "docs/planning/2026-12-01-index.md",
+        "docs/planning/2026-12-19-order-and-statement-optimization.md",
+        "docs/2026-11-27-changelog.md",
+        "docs/planning/2026-12-19-order-and-statement-changes.md"
+      ],
+      "commits": [],
+      "sessions": [
+        {
+          "start": "2026-12-19T13:08:43.781Z",
+          "end": "2026-12-19T13:09:49.054Z",
+          "elapsedMs": 65273
+        },
+        {
+          "start": "2026-12-19T13:26:22.130Z",
+          "end": "2026-12-19T13:26:44.042Z",
+          "elapsedMs": 21912
+        },
+        {
+          "start": "2026-12-19T13:29:01.275Z",
+          "end": "2026-12-19T13:29:23.336Z",
+          "elapsedMs": 22061
+        }
+      ],
+      "approvedMinutes": null,
+      "approvalNote": "",
+      "reviewer": "",
+      "status": "已结束"
+    },
+    {
+      "id": "ORDER-1219-UI",
+      "title": "订单列表与账单界面缺陷优化",
+      "scheme": "补齐收货差异详情门店供应商和发货时间，统一突出重点信息",
+      "elapsedMs": 247354,
+      "commandMs": 30694,
+      "files": [
+        "apps/admin/src/components/OrderEvidence.tsx",
+        "apps/admin/src/components/OrderProducts.tsx",
+        "apps/admin/src/pages/PurchaseWorkspace.tsx",
+        "docs/planning/2026-12-19-order-and-statement-optimization.md",
+        "apps/admin/src/components/StatementDocument.css",
+        "apps/admin/src/components/StatementDocument.tsx",
+        "apps/api/src/periodic-statements/periodic-statements.service.ts",
+        "apps/admin/src/pages/Discrepancies.tsx",
+        "apps/api/src/discrepancies/discrepancies.service.ts",
+        "scripts/check-1210-billing-admin.mjs",
+        "tests/integration/periodic-statements-http.test.ts"
+      ],
+      "commits": [],
+      "sessions": [
+        {
+          "start": "2026-12-19T13:09:49.217Z",
+          "end": "2026-12-19T13:13:15.179Z",
+          "elapsedMs": 205962
+        },
+        {
+          "start": "2026-12-19T13:21:36.358Z",
+          "end": "2026-12-19T13:22:17.750Z",
+          "elapsedMs": 41392
+        }
+      ],
+      "approvedMinutes": null,
+      "approvalNote": "",
+      "reviewer": "",
+      "status": "已暂停"
+    },
+    {
+      "id": "ORDER-1219-AUTO",
+      "title": "采购确认自动合并同日订单",
+      "scheme": "复用已验证合并事务和门店资金锁，兼容检查失败保留原单，返回唯一新单并保留来源审计",
+      "elapsedMs": 191683,
+      "commandMs": 6571,
+      "files": [
+        "apps/api/src/purchase-requests/purchase-requests.service.ts",
+        "apps/api/src/supplier-orders/auto-merge-orders.ts",
+        "apps/api/src/supplier-orders/merge-orders.ts"
+      ],
+      "commits": [],
+      "sessions": [
+        {
+          "start": "2026-12-19T13:13:15.346Z",
+          "end": "2026-12-19T13:16:27.029Z",
+          "elapsedMs": 191683
+        }
+      ],
+      "approvedMinutes": null,
+      "approvalNote": "",
+      "reviewer": "",
+      "status": "已暂停"
+    },
+    {
+      "id": "ORDER-1219-MINI",
+      "title": "小程序账单入口和紧凑明细",
+      "scheme": "入口不依赖待办数量、只读角色默认全部、发货收货元数据显示和横向表格",
+      "elapsedMs": 19963,
+      "commandMs": 9655,
+      "files": [
+        "apps/miniprogram/components/statement-inbox/index.js",
+        "apps/miniprogram/components/statement-inbox/index.wxml",
+        "apps/miniprogram/pages/statement-confirmations/index.js",
+        "apps/miniprogram/pages/statement-confirmations/index.wxml",
+        "apps/miniprogram/pages/statement-confirmations/index.wxss"
+      ],
+      "commits": [],
+      "sessions": [
+        {
+          "start": "2026-12-19T13:16:27.195Z",
+          "end": "2026-12-19T13:16:47.158Z",
+          "elapsedMs": 19963
+        }
+      ],
+      "approvedMinutes": null,
+      "approvalNote": "",
+      "reviewer": "",
+      "status": "已暂停"
+    },
+    {
+      "id": "ORDER-1219-PDF",
+      "title": "账单直接下载PDF",
+      "scheme": "修复带内嵌图片的导出错误并验证长账单分页",
+      "elapsedMs": 250505,
+      "commandMs": 78076,
+      "files": [
+        "apps/admin/package-lock.json",
+        "apps/admin/package.json",
+        "tests/integration/1207-workflows-http.test.ts",
+        "apps/admin/src/components/StatementCopies.tsx",
+        "apps/admin/src/lib/ledgerExport.ts",
+        "apps/admin/src/lib/pdfExport.ts",
+        "scripts/check-1210-billing-admin.mjs"
+      ],
+      "commits": [],
+      "sessions": [
+        {
+          "start": "2026-12-19T13:16:47.326Z",
+          "end": "2026-12-19T13:18:40.934Z",
+          "elapsedMs": 113608
+        },
+        {
+          "start": "2026-12-19T13:26:44.209Z",
+          "end": "2026-12-19T13:29:01.106Z",
+          "elapsedMs": 136897
+        }
+      ],
+      "approvedMinutes": null,
+      "approvalNote": "",
+      "reviewer": "",
+      "status": "已暂停"
+    },
+    {
+      "id": "ORDER-1219-VERIFY",
+      "title": "合单与账单回归验收",
+      "scheme": "全量单测、四结算方式自动合单并发资金、原生编译和32订单长账单PDF",
+      "elapsedMs": 419012,
+      "commandMs": 161495,
+      "files": [
+        "tests/integration/1207-workflows-http.test.ts",
+        "tests/integration/supplier-prepayment-http.test.ts",
+        "apps/admin/src/components/StatementCopies.tsx",
+        "scripts/check-1210-billing-admin.mjs",
+        "apps/api/src/purchase-requests/purchase-requests.service.ts",
+        "scripts/test-statement-confirmations.mjs",
+        "tests/integration/batch-delivery.test.ts",
+        "scripts/check-1219-order-products.mjs",
+        "apps/admin/src/lib/pdfExport.ts"
+      ],
+      "commits": [],
+      "sessions": [
+        {
+          "start": "2026-12-19T13:18:41.106Z",
+          "end": "2026-12-19T13:21:36.141Z",
+          "elapsedMs": 175035
+        },
+        {
+          "start": "2026-12-19T13:22:17.985Z",
+          "end": "2026-12-19T13:26:21.962Z",
+          "elapsedMs": 243977
+        }
+      ],
+      "approvedMinutes": null,
+      "approvalNote": "",
+      "reviewer": "",
+      "status": "已暂停"
+    }
+  ]
+}

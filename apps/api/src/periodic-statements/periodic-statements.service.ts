@@ -133,6 +133,27 @@ export class PeriodicStatementsService implements OnModuleInit, OnModuleDestroy 
   async get(actor: StatementActor, id: string) {
     const row = await this.database.client.periodicStatement.findFirst({ where: { AND: [{ id }, this.where(actor)] }, include: { confirmations: { include: { evidenceFiles: { select: { id: true, filename: true, mimeType: true } } }, orderBy: { createdAt: 'asc' } }, lines: { select: { settlementItemId: true } } } });
     if (!row) throw new NotFoundException();
+    // Display metadata is read live; immutable prices, quantities and totals are untouched.
+    const source = row.content as unknown as { lines?: { supplierOrderId: string }[]; storeView?: { lines?: { supplierOrderId: string }[] } };
+    const orderIds = [...new Set([...(source.lines || []), ...(source.storeView?.lines || [])].map(line => line.supplierOrderId))];
+    const displayOrders = orderIds.length ? await this.database.client.supplierOrder.findMany({
+      where: { id: { in: orderIds }, storeId: row.storeId, supplierId: row.supplierId },
+      select: { id: true, createdAt: true, firstShippedAt: true, fulfillmentStatus: true, status: true, receiptReviewState: true,
+        shipments: { where: { withdrawnAt: null }, select: { shippedAt: true, receipts: { where: { isCurrent: true }, select: { createdAt: true } } } } }
+    }) : [];
+    const metadata = new Map(displayOrders.map(order => [order.id, {
+      createdAt: order.createdAt.toISOString(), firstShippedAt: order.firstShippedAt?.toISOString(),
+      lastShippedAt: order.shipments.map(batch => batch.shippedAt.toISOString()).sort().at(-1),
+      receivedAt: order.shipments.flatMap(batch => batch.receipts.map(receipt => receipt.createdAt.toISOString())).sort().at(-1),
+      fulfillmentStatus: order.fulfillmentStatus, status: order.status, receiptReviewState: order.receiptReviewState
+    }]));
+    const enrich = <T>(value: T): T => {
+      if (!value || typeof value !== 'object') return value;
+      const content = value as T & { lines?: { supplierOrderId: string }[]; storeView?: unknown };
+      return { ...content, ...(Array.isArray(content.lines) ? { lines: content.lines.map(line => ({ ...line, ...metadata.get(line.supplierOrderId) })) } : {}),
+        ...(content.storeView ? { storeView: enrich(content.storeView) } : {}) };
+    };
+    row.content = enrich(row.content);
     const visibleContent = row.workflowVersion===2 ? (isStoreStatementView(actor)?(row.content as unknown as BillingContent).storeView:row.content as unknown as BillingContent):null;
     const visibleIds = visibleContent ? [...visibleContent.lines.map(line=>line.settlementItemId),...visibleContent.adjustments.map(line=>line.settlementItemId)] : row.lines.map(line=>line.settlementItemId);
     const allocations = await this.database.client.paymentAllocation.findMany({ where: { settlementItemId: { in: visibleIds }, state: { in: ['RESERVED', 'CONFIRMED'] } }, select: { amount: true, state: true } });

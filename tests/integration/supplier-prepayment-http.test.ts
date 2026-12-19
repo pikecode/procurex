@@ -27,18 +27,21 @@ for (const scenario of ['merge-confirm', 'merge-payment', 'merge-cash', 'review'
   await db.supplierProduct.create({data:{productId:product.id,supplierId:supplier.id}});
   await db.priceScope.create({data:{productId:product.id,supplierId:supplier.id,templateKey:'',versions:{create:{salesPrice:'12',supplyPrice:'10',effectiveAt:new Date('2020-01-01'),reason:'cash acceptance'}}}});
   const submittedAt = new Date();
-  const createOrder = async (requestNo: string) => {
+  const createOrder = async (requestNo: string, historical = false) => {
     const request = await db.purchaseRequest.create({ data: {
-      requestNo, submittedAt, reviewRequired: scenario === 'review' || scenario.startsWith('merge-'),
+      requestNo, submittedAt: historical ? new Date(submittedAt.getTime() - 86400000) : submittedAt, reviewRequired: scenario === 'review' || scenario.startsWith('merge-'),
       storeId: store.id, templateId: template.id, status: 'PENDING_PROCUREMENT', salesGoodsAmount: '120', supplyGoodsAmount: '100',
       items: { create: { productId: product.id, supplierId: supplier.id, quantity: '10', salesUnitPrice: '12',
         supplyUnitPrice: '10', salesLineAmount: '120', supplyLineAmount: '100' } },
     } });
     const generated = await app.get(PurchaseRequestsService).confirm(request.id, request.version);
+    // Legacy manual-merge concurrency fixture: create on a different day, then
+    // restore its original same-day timestamp after procurement confirmation.
+    if (historical) await db.purchaseRequest.update({where:{id:request.id},data:{submittedAt}});
     return db.supplierOrder.findUniqueOrThrow({ where: { id: generated.supplierOrderIds[0]! }, include: { items: true } });
   };
   const order = await createOrder(code);
-  const other = scenario.startsWith('merge-') ? await createOrder(randomUUID()) : null;
+  const other = scenario.startsWith('merge-') ? await createOrder(randomUUID(), true) : null;
   assert.equal(order.prepaymentRuleSnapshot,PURCHASE_PREPAYMENT_RULE);
   assert.equal((order.destinationSnapshot as any).address,'原收货地址');
   await db.store.update({where:{id:store.id},data:{address:'审核后新地址'}});

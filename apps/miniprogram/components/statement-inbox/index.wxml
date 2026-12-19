@@ -1,1 +1,1 @@
-<view wx:if="{{count > 0}}" class="statement-inbox" bindtap="open"><view><text class="title">账期结算待确认</text><text>{{count}} 张结算单需要您核对</text></view><text>查看 ›</text></view>
+<view wx:if="{{visible}}" class="statement-inbox" bindtap="open"><view><text class="title">账期账单与流程</text><text>{{count > 0 ? count + ' 张结算单待您确认' : '查看账单、流转状态和确认记录'}}</text></view><text>查看 ›</text></view>

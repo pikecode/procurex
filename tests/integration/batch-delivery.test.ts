@@ -741,7 +741,7 @@ test('receipt review returns one batch, preserves revisions and completes once a
 }));
 
 for (const mode of ['COMPANY_TERM', 'SUPPLIER_TERM', 'STORED_VALUE', 'CREDIT'] as const) {
-  test('combine ' + mode + ' keeps one operational order, preserving funds and source numbers', () => fixture(mode, async f => {
+  for (const automatic of [false, true]) test((automatic ? 'automatic combine ' : 'combine ') + mode + ' keeps one operational order, preserving funds and source numbers', () => fixture(mode, async f => {
     const { mergeOrders } = await import('../../apps/api/src/supplier-orders/merge-orders.js');
     const { db, order, request } = f;
     const destinationSnapshot = { address: '同一地址', contactName: '收货人', contactPhone: '123' };
@@ -764,10 +764,21 @@ for (const mode of ['COMPANY_TERM', 'SUPPLIER_TERM', 'STORED_VALUE', 'CREDIT'] a
         settlementMode: mode, status: 'PUSHED', ...totals, items: { create: [extra] } } });
     }
     const sources = [first, second].map(({ id, version }) => ({ id, version }));
-    const combine = (scope = supplierId) => db.$transaction(tx => mergeOrders(tx, scope, sources));
-    await assert.rejects(combine(randomUUID()));
+    const manual = (scope = supplierId) => db.$transaction(tx => mergeOrders(tx, scope, sources));
+    const combine = automatic ? () => db.$transaction(async tx => {
+      await lockFundingRequest(tx, storeId, other.id);
+      const { autoMergeConfirmedOrders } = await import('../../apps/api/src/supplier-orders/auto-merge-orders.js');
+      return { id: (await autoMergeConfirmedOrders(tx, [second.id]))[0]! };
+    }) : manual;
+    await assert.rejects(manual(randomUUID()));
     await db.orderItem.update({ where: { id: second.items[0]!.id }, data: { supplyUnitPrice: '9' } });
-    await assert.rejects(combine(), /价格不一致/);
+    await assert.rejects(manual(), /价格不一致/);
+    if (automatic) {
+      const count = await db.purchaseRequest.count({where:{storeId}});
+      assert.equal((await combine()).id, second.id, '不兼容订单跳过自动合单');
+      assert.equal(await db.purchaseRequest.count({where:{storeId}}),count,'跳过不得留下部分新单');
+      assert.equal((await db.supplierOrder.findUniqueOrThrow({where:{id:first.id}})).mergedIntoId,null);
+    }
     assert.equal((await f.shipping.list({ storeId, supplierId })).length, 2);
     await db.orderItem.update({ where: { id: second.items[0]!.id }, data: { supplyUnitPrice: '8' } });
     const totalsHeld = () => db.fundingAllocation.aggregate({ where: { storeId, active: true }, _sum: { targetAmount: true, netPaid: true, reservedAmount: true, creditOutstanding: true } });
@@ -775,8 +786,9 @@ for (const mode of ['COMPANY_TERM', 'SUPPLIER_TERM', 'STORED_VALUE', 'CREDIT'] a
     const attempts = await Promise.allSettled([combine(), combine()]);
     const success = attempts.filter(r => r.status === 'fulfilled');
     if (!success.length) throw (attempts[0] as PromiseRejectedResult).reason;
-    assert.equal(success.length, 1);
+    assert.equal(success.length, automatic ? 2 : 1);
     const newId = success[0]!.value.id;
+    if (automatic) assert.equal(success[1]!.value.id, newId);
     assert.deepEqual(await totalsHeld(), before);
     assert.deepEqual((await f.shipping.list({ storeId, supplierId })).map(o => o.id), [newId]);
     if (mode === 'COMPANY_TERM') {

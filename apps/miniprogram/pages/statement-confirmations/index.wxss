@@ -29,3 +29,11 @@ document-no { display: block; font-size: 23rpx; margin-top: 10rpx; }
 .back { color: var(--brand); }
 .empty { text-align: center; padding: 50rpx 20rpx; color: var(--ink-3); font-size: 26rpx; }
 .notice text { display: block; }
+
+.period-highlight { margin-top: 16rpx; padding: 18rpx; background: var(--brand-soft); color: var(--brand); font-weight: 600; font-size: 28rpx; }
+.shipment-meta { display: flex; flex-wrap: wrap; gap: 14rpx; margin: 18rpx 0; font-size: 24rpx; color: var(--ink-3); }
+.product-table { min-width: 1000rpx; font-size: 24rpx; }
+.product-row { display: flex; border-bottom: 1rpx solid var(--line-soft); align-items: center; }
+.product-row text { width: 130rpx; padding: 14rpx 10rpx; box-sizing: border-box; flex-shrink: 0; }
+.product-row text:first-child { width: 300rpx; white-space: normal; }
+.product-head { background: var(--brand-soft); color: var(--brand); font-weight: 600; }

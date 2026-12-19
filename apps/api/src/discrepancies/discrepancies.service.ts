@@ -37,6 +37,9 @@ export type DiscrepancyView = {
   supplierOrderNo?: string;
   deliveryState?: string | null;
   shipmentNo?: string;
+  storeName?: string;
+  supplierName?: string;
+  shippedAt?: string;
   shippedQuantity?: string;
   receivedQuantity?: string;
   evidenceFiles?: Array<{ id: string; filename: string; mimeType: string; sizeBytes: string }>;
@@ -90,8 +93,8 @@ export class DiscrepanciesService {
       },
       include: {
         replenishmentGap: true, returnRecord: true,
-        orderItem: { include: { product: { select: { name: true } }, supplierOrder: { select: { id: true, supplierOrderNo: true, deliveryState: true } } } },
-        receiptItem: { include: { receipt: { include: { evidenceFiles: true } }, shipmentItem: { include: { shipment: { select: { shipmentNo: true } } } } } },
+        orderItem: { include: { product: { select: { name: true } }, supplierOrder: { select: { id: true, supplierOrderNo: true, deliveryState: true, store: { select: { name: true } }, supplier: { select: { name: true } } } } } },
+        receiptItem: { include: { receipt: { include: { evidenceFiles: true } }, shipmentItem: { include: { shipment: { select: { shipmentNo: true, shippedAt: true } } } } } },
       },
     });
     if (!discrepancy) {
@@ -104,6 +107,8 @@ export class DiscrepanciesService {
     return { ...toDiscrepancyView(discrepancy), productName: discrepancy.orderItem.product.name,
       deliveryState: discrepancy.orderItem.supplierOrder.deliveryState,
       supplierOrderId: discrepancy.orderItem.supplierOrder.id, supplierOrderNo: discrepancy.orderItem.supplierOrder.supplierOrderNo,
+      storeName: discrepancy.orderItem.supplierOrder.store.name, supplierName: discrepancy.orderItem.supplierOrder.supplier.name,
+      shippedAt: discrepancy.receiptItem.shipmentItem.shipment.shippedAt.toISOString(),
       shipmentNo: discrepancy.receiptItem.shipmentItem.shipment.shipmentNo,
       evidenceFiles: discrepancy.receiptItem.receipt.evidenceFiles.map(file => ({ id: file.id, filename: file.filename, mimeType: file.mimeType, sizeBytes: file.sizeBytes.toString() })),
       shippedQuantity: discrepancy.receiptItem.shipmentItem.quantity.toString(), receivedQuantity: discrepancy.receiptItem.receivedQuantity.toString() };

@@ -3,7 +3,8 @@ import type { ShipmentSummary } from '../lib/workflowTypes';
 export type ProofGroup={id:string;label:string;note:string|null;files:import('./PrivateEvidence').EvidenceFile[]} ;
 export function OrderEvidenceSummary({groups}:{groups?:ProofGroup[]}) {
  if(!groups?.length)return null;
- return <div style={{maxWidth:300,overflowWrap:'anywhere'}}><span>{groups.map(row=>row.note).filter(Boolean).join('；').slice(0,80)}</span><PrivateEvidence files={groups.flatMap(row=>row.files).slice(0,3)}/><details><summary>查看全部资料（{groups.length}条）</summary><OrderEvidence groups={groups}/></details></div>;
+ const count=groups.reduce((total,row)=>total+row.files.length,0);
+ return <div style={{maxWidth:300,overflowWrap:'anywhere'}}><span>{groups.map(row=>row.note).filter(Boolean).join('；').slice(0,80)}</span>{count>0&&<small style={{display:'block',color:'#526960'}}>凭证 {count} 个 · 进入详情查看</small>}</div>;
 }
 export function OrderEvidence({shipments,groups}:{shipments?:ShipmentSummary[];groups?:ProofGroup[]}) {
  if(groups?.length)return <section className="price-band"><h2>订单备注与图片凭证</h2>{groups.map(group=><div key={group.id}><strong>{group.label}</strong><p style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{group.note}</p><PrivateEvidence files={group.files}/></div>)}</section>;

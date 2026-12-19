@@ -87,6 +87,9 @@ export async function mergeOrders(tx: Prisma.TransactionClient, supplierId: stri
   if (!rows.reduce((v,r) => v.minus(r.salesGoodsAmount), salesGoodsAmount).isZero()
     || !rows.reduce((v,r) => v.minus(r.supplyGoodsAmount), supplyGoodsAmount).isZero()) conflict('订单合计与明细不符');
   const now = new Date();
+  if (allocations.length && !allocations.reduce((total, a) => total.plus(a.targetAmount), salesGoodsAmount.mul(0)).eq(salesGoodsAmount)) {
+    conflict('资金占用与订单金额不符');
+  }
   const request = await tx.purchaseRequest.create({ data: { requestNo: makeRequestNo(), storeId, templateId, storedValueOnReceipt,
     reviewRequired, submittedAt, procurementConfirmedAt, financeReviewedAt, confirmedAt: now, status: 'CONFIRMED', salesGoodsAmount, supplyGoodsAmount,
     items: { create: items.map(({ salesPriceVersionId, ...item }) => ({ ...item, priceVersionId: salesPriceVersionId, supplierId,
@@ -100,7 +103,6 @@ export async function mergeOrders(tx: Prisma.TransactionClient, supplierId: stri
   if (allocations.length) {
     const sum = (key: 'targetAmount' | 'netPaid' | 'reservedAmount' | 'creditOutstanding') =>
       allocations.reduce((total, a) => total.plus(a[key]), salesGoodsAmount.mul(0));
-    if (!sum('targetAmount').eq(salesGoodsAmount)) conflict('资金占用与订单金额不符');
     await tx.fundingAllocation.updateMany({ where: { id: { in: allocations.map(a => a.id) } },
       data: { active: false, netPaid: 0, reservedAmount: 0, creditOutstanding: 0, version: { increment: 1 } } });
     await tx.fundingAllocation.create({ data: { method: allocations[0]!.method, storeId, requestId: request.id, supplierId,

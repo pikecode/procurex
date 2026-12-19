@@ -9,7 +9,7 @@ import { hasRole, request, type User } from '../lib/api';
 import { useRows } from '../lib/useRows';
 import { canRecoverWorkflow, useWorkflowCommand } from '../lib/useWorkflowCommand';
 
-type Discrepancy = { createdAt?: string; id: string; status: string; missingQuantity: string; productName?: string; supplierOrderNo?: string; supplierOrderId?: string; shipmentNo?: string; shippedQuantity?: string; receivedQuantity?: string; version: number; evidenceFiles?: EvidenceFile[]; replenishmentGap?: { remainingQuantity: string; status: string } | null; returnRecord?: { reason: string | null } | null };
+type Discrepancy = { storeName?: string; supplierName?: string; shippedAt?: string; createdAt?: string; id: string; status: string; missingQuantity: string; productName?: string; supplierOrderNo?: string; supplierOrderId?: string; shipmentNo?: string; shippedQuantity?: string; receivedQuantity?: string; version: number; evidenceFiles?: EvidenceFile[]; replenishmentGap?: { remainingQuantity: string; status: string } | null; returnRecord?: { reason: string | null } | null };
 const statusName = (status: string) => ({ OPEN: '待处理', REPLENISH_PENDING: '待补发', RESOLVED: '已处理', SUPERSEDED: '已被修订替代' }[status] || status);
 const actions = [{ value: 'ACCEPT', label: '接受短缺' }, { value: 'REPLENISH', label: '安排补发' }, { value: 'RETURN', label: '退回收货修订' }];
 export default function Discrepancies({ user }: { user: User }) {
@@ -49,6 +49,7 @@ function Workspace({ user }: { user: User }) {
     <Modal title="收货差异" width={modalWidth.standard} open={Boolean(id)} footer={null} maskClosable={!command.busy} closable={!command.busy} onCancel={() => { if (!command.busy) setParams({}); }}>
       {recovery}{(error || command.error) && <Alert type="error" showIcon title={error || command.error} />}
       {loading ? <Spin /> : detail && <>
+        <div className="order-focus"><strong>{supplier ? detail.storeName || '门店名称未记录' : detail.supplierName || '供应商名称未记录'}</strong> · 发货 {detail.shippedAt ? new Date(detail.shippedAt).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false }) : '历史未记录'}</div>
         <Descriptions className="order-products" size="small" column={{ xs: 1, sm: 2 }} items={[{ key: 'product', label: '商品', children: detail.productName }, { key: 'status', label: '状态', children: statusName(detail.status) }, { key: 'shipment', label: '发货单', children: detail.shipmentNo }, { key: 'shipped', label: '发货数量', children: detail.shippedQuantity }, { key: 'received', label: '收货数量', children: detail.receivedQuantity }, { key: 'missing', label: '短缺数量', children: detail.missingQuantity }, ...(detail.replenishmentGap ? [{ key: 'gap', label: '待补发数量', children: detail.replenishmentGap.remainingQuantity }] : [])]} />
         {!!detail.evidenceFiles?.length && <section className="price-band"><h2>收货凭证</h2><PrivateEvidence files={detail.evidenceFiles} /></section>}
         {writable && detail.status === 'OPEN' && <Form form={form} layout="vertical" className="compact-form" disabled={command.blocked}>

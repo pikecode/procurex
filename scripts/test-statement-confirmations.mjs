@@ -79,3 +79,21 @@ test('v2 supplier evidence remains a statement attachment and return uses its ow
  const {page:p,commands}=page({request:async()=>current,chooseEvidence:async()=>[{path:'photo'}],uploadEvidence:async(path,purpose)=>{purposes.push(purpose);return{id:'proof'};}});
  await p.onShow();await p.addEvidence();assert.equal(purposes[0],'STATEMENT_CONFIRMATION');p.onNote({detail:{value:'请重新核对'}});await p.decide(tap('RETURN'));assert.equal(commands[0][2].data.action,'RETURN');assert.equal(commands[0][2].data.businessDate,undefined);
 });
+
+for (const role of ['STORE','REGION_MANAGER','STORE_FINANCE','REGION_FINANCE','GENERAL_MANAGER']) test(role + ' opens all bills even without an actionable task', async () => {
+  const {page:p,paths}=page({currentUser:()=>({id:'reader',roles:[role]})});
+  p.initialId=''; await p.onShow();
+  assert.equal(p.data.filter,'all');
+  assert.ok(paths.includes('/periodic-statements'));
+  assert.ok(!paths.includes('/periodic-statements?todo=true'));
+});
+test('statement detail shows shipment metadata and receipt review separately from bill stage', async()=>{
+  const value=JSON.parse(JSON.stringify(doc));
+  value.content.lines[0].firstShippedAt='2026-12-18T10:00:00Z';
+  value.content.lines[0].fulfillmentStatus='COMPLETED';
+  value.content.lines[0].receiptReviewState='PENDING';
+  const {page:p}=page({request:async()=>value});await p.onShow();
+  assert.match(p.data.selected.content.lines[0].shippedText,/2026/);
+  assert.equal(p.data.selected.content.lines[0].receiptLabel,'待采购收货审核');
+  assert.equal(p.data.selected.stage,'CHEF');
+});
