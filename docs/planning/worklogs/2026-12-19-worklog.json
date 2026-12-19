@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-19T05:33:42.344Z",
+  "generatedAt": "2026-12-19T13:11:15.692Z",
   "timezone": "Asia/Shanghai",
   "scope": "全部本地已记录任务的当前快照，并非仅当日工时",
   "events": [
@@ -11796,10 +11796,317 @@
       "taskId": "RELEASE-1219",
       "previousHash": "b807c6a614ea7fbf86bd9b4484e6c42ce079a46c915ca451a080358a97e99f93",
       "hash": "d258dfb3cea61056b8d39d7bc467af61173827dcbfd003b8778bb202ab6cf291"
+    },
+    {
+      "id": "a404f515-a627-4cfc-9f71-0d1526bca421",
+      "at": "2026-12-19T13:07:33.438Z",
+      "type": "start",
+      "taskId": "PROD-DETAIL-ENTRY-1219",
+      "title": "商品展示优化与订货详情入口补齐",
+      "scheme": "梳理截图与现有能力，复用商品详情页，覆盖订货清单及下货单调整，验证图片、返回草稿和身份切换",
+      "previousHash": "d258dfb3cea61056b8d39d7bc467af61173827dcbfd003b8778bb202ab6cf291",
+      "hash": "6aad75e9ff83d43d9dd517f06155dc24021caf6c0c6488e61e8a0cd0c35e6378"
+    },
+    {
+      "id": "7e3411a3-a408-4fae-8fe0-621c35c0b72f",
+      "at": "2026-12-19T13:08:01.988Z",
+      "type": "files",
+      "taskId": "PROD-DETAIL-ENTRY-1219",
+      "files": [
+        "docs/2026-11-27-changelog.md",
+        "docs/planning/2026-12-01-index.md",
+        "docs/planning/2026-12-19-product-detail-entries.md"
+      ],
+      "previousHash": "6aad75e9ff83d43d9dd517f06155dc24021caf6c0c6488e61e8a0cd0c35e6378",
+      "hash": "38f34b04ba39a024ea8501d14858893942643695adc5433d73e9cd234f0cc8bf"
+    },
+    {
+      "id": "f43793ce-6cce-406d-8ed7-85800365750f",
+      "at": "2026-12-19T13:08:01.989Z",
+      "type": "files",
+      "taskId": "PROD-DETAIL-ENTRY-1219",
+      "files": [
+        "docs/2026-11-27-changelog.md",
+        "docs/planning/2026-12-01-index.md",
+        "docs/planning/2026-12-19-product-detail-entries.md"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "38f34b04ba39a024ea8501d14858893942643695adc5433d73e9cd234f0cc8bf",
+      "hash": "4704857b42af7c6e206e38a229dcddf560abcf7e657e903801f62166ae7728f7"
+    },
+    {
+      "id": "84a95eb8-f475-4d38-bc94-0b1723d2686f",
+      "at": "2026-12-19T13:08:48.050Z",
+      "type": "files",
+      "taskId": "PROD-DETAIL-ENTRY-1219",
+      "files": [
+        "apps/miniprogram/pages/purchaser/index.js",
+        "apps/miniprogram/pages/purchaser/index.wxml",
+        "apps/miniprogram/pages/store-request-edit/index.js",
+        "apps/miniprogram/pages/store-request-edit/index.wxml",
+        "apps/miniprogram/pages/store/index.wxml"
+      ],
+      "previousHash": "4704857b42af7c6e206e38a229dcddf560abcf7e657e903801f62166ae7728f7",
+      "hash": "600617006c2b47312620e4f6e1a56d89961be02f6795e38a0207c339e3083d39"
+    },
+    {
+      "id": "9200ad88-347b-4d2d-af3d-8d6836d44bd0",
+      "at": "2026-12-19T13:08:48.051Z",
+      "type": "files",
+      "taskId": "PROD-DETAIL-ENTRY-1219",
+      "files": [
+        "apps/miniprogram/pages/purchaser/index.js",
+        "apps/miniprogram/pages/purchaser/index.wxml",
+        "apps/miniprogram/pages/store-request-edit/index.js",
+        "apps/miniprogram/pages/store-request-edit/index.wxml",
+        "apps/miniprogram/pages/store/index.wxml"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "600617006c2b47312620e4f6e1a56d89961be02f6795e38a0207c339e3083d39",
+      "hash": "2c308e2b0327e3dc5b5c7406e7be66f40dc349cfacd4f4e201ea5d241d3f7905"
+    },
+    {
+      "id": "f28849e9-6ce4-44e3-ae90-a50e42207fb1",
+      "at": "2026-12-19T13:09:09.767Z",
+      "type": "files",
+      "taskId": "PROD-DETAIL-ENTRY-1219",
+      "files": [
+        "apps/miniprogram/components/product-card/index.js",
+        "apps/miniprogram/components/product-card/index.wxml",
+        "apps/miniprogram/pages/store/index.js",
+        "apps/miniprogram/pages/supplier-products/index.js",
+        "apps/miniprogram/utils/product-detail.js"
+      ],
+      "previousHash": "2c308e2b0327e3dc5b5c7406e7be66f40dc349cfacd4f4e201ea5d241d3f7905",
+      "hash": "c7848933d0fdcc359c1d67e2eee4607d809a6bc9dfbe8e3825b0a225a2fea205"
+    },
+    {
+      "id": "6025522b-918b-4e52-ac10-04874fb5c96b",
+      "at": "2026-12-19T13:09:09.768Z",
+      "type": "files",
+      "taskId": "PROD-DETAIL-ENTRY-1219",
+      "files": [
+        "apps/miniprogram/components/product-card/index.js",
+        "apps/miniprogram/components/product-card/index.wxml",
+        "apps/miniprogram/pages/store/index.js",
+        "apps/miniprogram/pages/supplier-products/index.js",
+        "apps/miniprogram/utils/product-detail.js"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "c7848933d0fdcc359c1d67e2eee4607d809a6bc9dfbe8e3825b0a225a2fea205",
+      "hash": "256d1646cdd2a4564605975f8e4c33b0c4a7568052262f5b20d8bdc99e724bbf"
+    },
+    {
+      "id": "ec32f47c-ea44-48fd-9267-f9488ed4cddb",
+      "at": "2026-12-19T13:09:25.269Z",
+      "type": "files",
+      "taskId": "PROD-DETAIL-ENTRY-1219",
+      "files": [
+        "apps/miniprogram/components/product-card/index.wxml",
+        "apps/miniprogram/pages/purchaser/index.js",
+        "apps/miniprogram/pages/store-request-edit/index.js"
+      ],
+      "previousHash": "256d1646cdd2a4564605975f8e4c33b0c4a7568052262f5b20d8bdc99e724bbf",
+      "hash": "26d4fe0d1d6d12eb468c0baa660683d9fba64146d2bc17351237449a13d1716b"
+    },
+    {
+      "id": "0818212c-b2fd-46e1-87ba-7f158aff33a0",
+      "at": "2026-12-19T13:09:25.270Z",
+      "type": "files",
+      "taskId": "PROD-DETAIL-ENTRY-1219",
+      "files": [
+        "apps/miniprogram/components/product-card/index.wxml",
+        "apps/miniprogram/pages/purchaser/index.js",
+        "apps/miniprogram/pages/store-request-edit/index.js",
+        "apps/miniprogram/pages/supplier-products/index.js"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "26d4fe0d1d6d12eb468c0baa660683d9fba64146d2bc17351237449a13d1716b",
+      "hash": "3242835700f7459513386c4e0b633f8752d6250977c5c974c1bdcfb8e71b1d81"
+    },
+    {
+      "id": "f148cb1e-1f84-4614-ab71-e8529d073738",
+      "at": "2026-12-19T13:10:00.108Z",
+      "type": "files",
+      "taskId": "PROD-DETAIL-ENTRY-1219",
+      "files": [
+        "scripts/test-miniprogram-pages.mjs",
+        "scripts/test-product-detail.mjs"
+      ],
+      "previousHash": "3242835700f7459513386c4e0b633f8752d6250977c5c974c1bdcfb8e71b1d81",
+      "hash": "1325023e1fe0e780982da9beb83c5f0384cd57a165d6bc9ce37be6e74892da67"
+    },
+    {
+      "id": "8270f165-0353-463f-9e07-4d9d23030155",
+      "at": "2026-12-19T13:10:00.108Z",
+      "type": "files",
+      "taskId": "PROD-DETAIL-ENTRY-1219",
+      "files": [
+        "scripts/test-miniprogram-pages.mjs",
+        "scripts/test-product-detail.mjs"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "1325023e1fe0e780982da9beb83c5f0384cd57a165d6bc9ce37be6e74892da67",
+      "hash": "550cd297714931ce9ac986db7b5b5362f68bb2966b8744f8ca2b8f681c4f0598"
+    },
+    {
+      "id": "9b9513d7-d2b1-4af2-9fab-ccc865989246",
+      "at": "2026-12-19T13:10:03.265Z",
+      "type": "command-start",
+      "taskId": "PROD-DETAIL-ENTRY-1219",
+      "runId": "4e8ad8d4-36c3-4a4d-a3f6-5e217fb19c9e",
+      "pid": 95335,
+      "program": "npm",
+      "previousHash": "550cd297714931ce9ac986db7b5b5362f68bb2966b8744f8ca2b8f681c4f0598",
+      "hash": "6b72d02864569ab10ec090ba23ec190984266f1041d45edb64352a7c051fed45"
+    },
+    {
+      "id": "b30e2433-3547-4503-b7e7-057df88bb41c",
+      "at": "2026-12-19T13:10:03.896Z",
+      "type": "command-end",
+      "taskId": "PROD-DETAIL-ENTRY-1219",
+      "runId": "4e8ad8d4-36c3-4a4d-a3f6-5e217fb19c9e",
+      "program": "npm",
+      "durationMs": 633,
+      "exitCode": 0,
+      "previousHash": "6b72d02864569ab10ec090ba23ec190984266f1041d45edb64352a7c051fed45",
+      "hash": "652a5481560cbb982da8657e4fa2000c73e8027ec19878da5bb2cb552fb2fee4"
+    },
+    {
+      "id": "7fb56902-7452-4bee-8fa4-143b6223cf99",
+      "at": "2026-12-19T13:10:14.219Z",
+      "type": "command-start",
+      "taskId": "PROD-DETAIL-ENTRY-1219",
+      "runId": "74b2a428-cb6f-4de8-b0c3-6677f623c688",
+      "pid": 97807,
+      "program": "npm",
+      "previousHash": "652a5481560cbb982da8657e4fa2000c73e8027ec19878da5bb2cb552fb2fee4",
+      "hash": "5ab25a7929f356b7da069631b920b6b507da2f0842dc0a9701b59acea1d619e4"
+    },
+    {
+      "id": "0ff826ca-0893-498f-91d6-9c458d728336",
+      "at": "2026-12-19T13:10:14.889Z",
+      "type": "command-end",
+      "taskId": "PROD-DETAIL-ENTRY-1219",
+      "runId": "74b2a428-cb6f-4de8-b0c3-6677f623c688",
+      "program": "npm",
+      "durationMs": 673,
+      "exitCode": 0,
+      "previousHash": "5ab25a7929f356b7da069631b920b6b507da2f0842dc0a9701b59acea1d619e4",
+      "hash": "99f2643f54e7f0cb2f38cb3523369c3e2a39f3ea7e1fc5bb3052b6e9b4189857"
+    },
+    {
+      "id": "75a38876-6f65-49d7-8a9a-32a97761f9ed",
+      "at": "2026-12-19T13:10:17.685Z",
+      "type": "command-start",
+      "taskId": "PROD-DETAIL-ENTRY-1219",
+      "runId": "4cf447f4-5d7a-4b14-975b-c4fb5c4f16a5",
+      "pid": 98638,
+      "program": "npm",
+      "previousHash": "99f2643f54e7f0cb2f38cb3523369c3e2a39f3ea7e1fc5bb3052b6e9b4189857",
+      "hash": "f60d4f9ce1150f3015ffda89f24b2775c2c128aaa78c64208addc2368b9d7199"
+    },
+    {
+      "id": "9ca8681b-139c-47cb-875f-a66fcf018c83",
+      "at": "2026-12-19T13:10:17.901Z",
+      "type": "command-end",
+      "taskId": "PROD-DETAIL-ENTRY-1219",
+      "runId": "4cf447f4-5d7a-4b14-975b-c4fb5c4f16a5",
+      "program": "npm",
+      "durationMs": 217,
+      "exitCode": 0,
+      "previousHash": "f60d4f9ce1150f3015ffda89f24b2775c2c128aaa78c64208addc2368b9d7199",
+      "hash": "e23f92d3432bfd24fcc1d1e1ad4783f7176d596131d0fca63e90025f21c54228"
+    },
+    {
+      "id": "23aa1af6-55b7-4d31-87e7-728aaf436848",
+      "at": "2026-12-19T13:10:53.717Z",
+      "type": "files",
+      "taskId": "PROD-DETAIL-ENTRY-1219",
+      "files": [
+        "docs/2026-11-27-changelog.md",
+        "docs/planning/2026-12-19-product-detail-entries.md"
+      ],
+      "previousHash": "e23f92d3432bfd24fcc1d1e1ad4783f7176d596131d0fca63e90025f21c54228",
+      "hash": "53e49ea0fb96efc42fdb0be52048c7142225314af261472aa988812d0e9b2023"
+    },
+    {
+      "id": "7804756a-50d6-475e-9808-818271106d48",
+      "at": "2026-12-19T13:10:53.718Z",
+      "type": "files",
+      "taskId": "PROD-DETAIL-ENTRY-1219",
+      "files": [
+        "docs/2026-11-27-changelog.md",
+        "docs/planning/2026-12-19-product-detail-entries.md"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "53e49ea0fb96efc42fdb0be52048c7142225314af261472aa988812d0e9b2023",
+      "hash": "713605270a4097c75196a0036530a7ad879ae79fe28f8450202da38fd9a041b6"
+    },
+    {
+      "id": "adf3a2e0-1049-4dbd-a83a-c66fb0cdde82",
+      "at": "2026-12-19T13:11:06.087Z",
+      "type": "commit",
+      "taskId": "PROD-DETAIL-ENTRY-1219",
+      "taskIds": [
+        "PROD-DETAIL-ENTRY-1219"
+      ],
+      "commit": "14f4439f2d1eed6e92d70fd531c526c3ebe91e04",
+      "subject": "feat: open product details from order carts and request editors without losing drafts",
+      "files": [
+        "apps/miniprogram/components/product-card/index.js",
+        "apps/miniprogram/components/product-card/index.wxml",
+        "apps/miniprogram/pages/purchaser/index.js",
+        "apps/miniprogram/pages/purchaser/index.wxml",
+        "apps/miniprogram/pages/store-request-edit/index.js",
+        "apps/miniprogram/pages/store-request-edit/index.wxml",
+        "apps/miniprogram/pages/store/index.js",
+        "apps/miniprogram/pages/store/index.wxml",
+        "apps/miniprogram/pages/supplier-products/index.js",
+        "apps/miniprogram/utils/product-detail.js",
+        "docs/2026-11-27-changelog.md",
+        "docs/planning/2026-12-01-index.md",
+        "docs/planning/2026-12-19-product-detail-entries.md",
+        "scripts/test-miniprogram-pages.mjs",
+        "scripts/test-product-detail.mjs"
+      ],
+      "previousHash": "713605270a4097c75196a0036530a7ad879ae79fe28f8450202da38fd9a041b6",
+      "hash": "684b6fbc4b4bf69d370f25a61f40b0a4f39b8edaa3523c6abccb0d6a05b0166a"
+    },
+    {
+      "id": "b88ab126-d559-4078-8d5a-5c00fb148de4",
+      "at": "2026-12-19T13:11:10.693Z",
+      "type": "files",
+      "taskId": "PROD-DETAIL-ENTRY-1219",
+      "files": [
+        "docs/2026-11-27-changelog.md"
+      ],
+      "previousHash": "684b6fbc4b4bf69d370f25a61f40b0a4f39b8edaa3523c6abccb0d6a05b0166a",
+      "hash": "af168f43a7a5f8e093bc217368455ec6d1261e307cf56dee18d759d8efb16f6c"
+    },
+    {
+      "id": "9f2f146e-2719-4766-b0ba-69292875bd3d",
+      "at": "2026-12-19T13:11:10.694Z",
+      "type": "files",
+      "taskId": "PROD-DETAIL-ENTRY-1219",
+      "files": [
+        "docs/2026-11-27-changelog.md"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "af168f43a7a5f8e093bc217368455ec6d1261e307cf56dee18d759d8efb16f6c",
+      "hash": "001773325aa74d3414530d1df0cab73a8de83d8261812f9bae7df3e685656825"
+    },
+    {
+      "id": "5751cb6b-e6c8-4957-8ee1-224cebcebe46",
+      "at": "2026-12-19T13:11:12.939Z",
+      "type": "stop",
+      "taskId": "PROD-DETAIL-ENTRY-1219",
+      "previousHash": "001773325aa74d3414530d1df0cab73a8de83d8261812f9bae7df3e685656825",
+      "hash": "82a7deef3bd453356c7e099a36868a7413101333e66d761017c74faa228c73e9"
     }
   ],
-  "verifiedEvents": 984,
-  "lastEventHash": "d258dfb3cea61056b8d39d7bc467af61173827dcbfd003b8778bb202ab6cf291",
+  "verifiedEvents": 1007,
+  "lastEventHash": "82a7deef3bd453356c7e099a36868a7413101333e66d761017c74faa228c73e9",
   "tasks": [
     {
       "id": "OPS-WORKLOG-1210",
@@ -12897,6 +13204,44 @@
           "start": "2026-12-19T05:28:56.333Z",
           "end": "2026-12-19T05:33:42.166Z",
           "elapsedMs": 285833
+        }
+      ],
+      "approvedMinutes": null,
+      "approvalNote": "",
+      "reviewer": "",
+      "status": "已结束"
+    },
+    {
+      "id": "PROD-DETAIL-ENTRY-1219",
+      "title": "商品展示优化与订货详情入口补齐",
+      "scheme": "梳理截图与现有能力，复用商品详情页，覆盖订货清单及下货单调整，验证图片、返回草稿和身份切换",
+      "elapsedMs": 219501,
+      "commandMs": 1523,
+      "files": [
+        "docs/2026-11-27-changelog.md",
+        "docs/planning/2026-12-01-index.md",
+        "docs/planning/2026-12-19-product-detail-entries.md",
+        "apps/miniprogram/pages/purchaser/index.js",
+        "apps/miniprogram/pages/purchaser/index.wxml",
+        "apps/miniprogram/pages/store-request-edit/index.js",
+        "apps/miniprogram/pages/store-request-edit/index.wxml",
+        "apps/miniprogram/pages/store/index.wxml",
+        "apps/miniprogram/components/product-card/index.js",
+        "apps/miniprogram/components/product-card/index.wxml",
+        "apps/miniprogram/pages/store/index.js",
+        "apps/miniprogram/pages/supplier-products/index.js",
+        "apps/miniprogram/utils/product-detail.js",
+        "scripts/test-miniprogram-pages.mjs",
+        "scripts/test-product-detail.mjs"
+      ],
+      "commits": [
+        "14f4439f2d1eed6e92d70fd531c526c3ebe91e04"
+      ],
+      "sessions": [
+        {
+          "start": "2026-12-19T13:07:33.438Z",
+          "end": "2026-12-19T13:11:12.939Z",
+          "elapsedMs": 219501
         }
       ],
       "approvedMinutes": null,
