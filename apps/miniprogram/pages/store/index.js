@@ -1,4 +1,5 @@
 const api = require('../../utils/api');
+const productDetail = require('../../utils/product-detail');
 const quantity = require('../../utils/quantity');
 function orderError(error) {
   const messages = { VERSION_CONFLICT: '商品资料已更新，请返回商品目录刷新并重新选择数量。',
@@ -203,6 +204,7 @@ Page({
   async onShow() {
     const user = api.openWorkspace('store');
     if (!user) return;
+    if (productDetail.resume(this, user)) return;
     if (user.roles.some(role => ['REGION_CHEF', 'REGION_MANAGER'].includes(role))) {
       this.setData({ switchingStore: true, error: '' });
       try {
@@ -467,9 +469,7 @@ Page({
   },
 
   onCatalogScroll(event) { this.data.catalogScrollTop = event.detail.scrollTop; },
-  openCatalogDetail(event) {const product=this.data.products.find(row=>row.id===event.currentTarget.dataset.id);if(product)this.setData({catalogDetailProduct:product});},
-  closeCatalogDetail() {this.setData({catalogDetailProduct:null});},
-  stopDetailTap() {},
+  openCatalogDetail(event) { productDetail.open(this, this.data.products.find(row => row.id === event.currentTarget.dataset.id)); },
   onSearch(event) { this.setData({ search: event.detail.value, primaryCategoryId: '', categoryId: '', catalogScrollTop: 0 }); this.refreshCatalogView(); },
   chooseCategory(event) { this.setData({ categoryId: event.currentTarget.dataset.id, search: '', catalogScrollTop: 0 }); this.refreshCatalogView(); },
   choosePrimaryCategory(event) { this.setData({ primaryCategoryId: event.currentTarget.dataset.id, categoryId: '', search: '', catalogScrollTop: 0 }); this.refreshCatalogView(); },

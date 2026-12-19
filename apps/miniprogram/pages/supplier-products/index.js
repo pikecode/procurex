@@ -1,13 +1,18 @@
 const api = require('../../utils/api');
+const productDetail = require('../../utils/product-detail');
 
 Page({
   data: {
-    products: [], categories: [], childCategories: [], subcategories: [], visibleProducts: [], primaryCategoryId: '', categoryId: '', search: '',
+    products: [], categories: [], childCategories: [], subcategories: [], visibleProducts: [], primaryCategoryId: '', categoryId: '', search: '', catalogScrollTop: 0,
     selectedIds: [], selectedCount: 0, priceDrafts: {}, listingFilter: 'all', pricePreview: [], pricePreviewOpen: false, priceEditing: false, submittingPrice: false, supplierName: '', loading: false, saving: '', error: ''
   },
-  onShow() { this.loadProducts(); },
-  onHide() { this.sequence = (this.sequence || 0) + 1; },
+  onShow() {
+    if (productDetail.resume(this, api.currentUser())) { this.loadImages(this.data.products.filter(item => !item.imageUrl), this.sequence); return; }
+    this.loadProducts();
+  },
+  onHide() { this.sequence = (this.sequence || 0) + 1; this.setData({ loading: false }); },
   onUnload() { this.sequence = (this.sequence || 0) + 1; },
+  onCatalogScroll(event) { this.data.catalogScrollTop = event.detail.scrollTop; },
   onSearch(event) { this.setData({ search: event.detail.value, primaryCategoryId: '', categoryId: '', subcategories: [] }); this.filterProducts(); },
   choosePrimaryCategory(event) {
     const id = event.currentTarget.dataset.id || '';
@@ -130,7 +135,7 @@ Page({
     this.setData({ products: this.data.products.map(item => item.id === product.id ? { ...item, imageUrl, imageFailed } : item) });
     this.filterProducts();
   },
-  openProductDetail(event) {this.selectComponent(`#supplier-product-${event.currentTarget.dataset.id}`)?.openDetail();},
+  openProductDetail(event) { productDetail.open(this, this.data.products.find(row => row.id === (event.detail?.productId || event.currentTarget.dataset.id))); },
   retryProductImage(event) {
     const item = this.data.products.find(row => row.id === event.detail.productId);
     if (item) this.loadImage(item);

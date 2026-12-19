@@ -96,7 +96,7 @@ export function TemplateProducts({ products, suppliers, categories, units, detai
         { title: '销售单位', width: 76, render: (_, field) => { const product = products.find(row => row.id === items[field.name]?.productId); return units.find(row => row.id === product?.baseUnitId)?.name || '—'; } },
         { title: '参考销售价', width: 106, align: 'right' as const, render: (_, field) => money(products.find(row => row.id === items[field.name]?.productId)?.defaultSalesPrice) },
         { title: '首选供应商售价', width: 132, align: 'right' as const, render: (_, field) => { const item = items[field.name]; const product = products.find(row => row.id === item?.productId); const primary = [...(item?.suppliers || [])].sort((a, b) => a.priority - b.priority || a.supplierId.localeCompare(b.supplierId))[0]; return <strong className="template-primary-price">{money(salePriceOf(item, product, primary))}</strong>; } },
-        { title: '首选供应商', width: 160, ellipsis: true, render: (_, field) => {
+        { title: '首选供应商', className: 'template-primary-column', width: 200, ellipsis: true, render: (_, field) => {
           const item = items[field.name];
           const primary = [...(item?.suppliers || [])].sort((a, b) => a.priority - b.priority || a.supplierId.localeCompare(b.supplierId))[0]?.supplierId;
           const primaryName = suppliers.find(row => row.id === primary)?.name;

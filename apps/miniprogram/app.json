@@ -15,7 +15,8 @@
     "pages/finance-accounts/index",
     "pages/announcements/index",
     "pages/statement-confirmations/index",
-    "pages/settlement-ledgers/index"
+    "pages/settlement-ledgers/index",
+    "pages/product-detail/index"
   ],
   "window": {
     "navigationBarTitleText": "ProcureX",

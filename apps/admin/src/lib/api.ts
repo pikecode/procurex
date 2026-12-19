@@ -178,6 +178,7 @@ export async function request<T>(path: string, options: { method?: string; body?
     if (isLogin) recordLoginFailure(diagnosticId, started, 'LOGIN_INVALID_RESPONSE', response.status);
     throw new ApiError(isLogin ? '登录服务返回异常，请稍后重新登录。' : '接口返回异常，请刷新核对。', response.status, 'INVALID_RESPONSE');
   }
+  if (options.method && !['GET', 'HEAD'].includes(options.method) && /^\/(products|suppliers|templates)(\/|$)/.test(path)) window.dispatchEvent(new Event('procurex-catalog-updated'));
   return envelope.data as T;
 }
 export async function login(username: string, password: string) {

@@ -41,3 +41,22 @@ test('cash orders show supplier confirmation and payment stages before shipment'
   assert.equal(delivery.supplierOrderLabel({ ...order, status: 'ACCEPTED', prepaymentStage: null }), '待发货');
   assert.equal(delivery.supplierOrderLabel({ ...order, status: 'CANCELED', prepaymentStage: 'PENDING_PURCHASE_PAYMENT' }), '已关闭 · 已取消');
 });
+
+test('shipment review identifies skipped and zero rows with units and exact unshipped quantities', () => {
+  const delivery=load('delivery');
+  const rows=[{id:'a',productName:'鲜菌',unitName:'公斤',remainingQuantity:'3.123456',shipQuantity:'1.1'},
+    {id:'b',productName:'白松茸',unitName:'斤',remainingQuantity:'2',shipQuantity:'0'},
+    {id:'c',productName:'冻菌',unitName:'袋',remainingQuantity:'4',shipQuantity:'4',selectedForShipment:false},
+    {id:'d',productName:'全发商品',remainingQuantity:'3',shipQuantity:'3'}];
+  const [prompt]=delivery.shipmentReview(rows,true);
+  assert.match(prompt.content,/本次发货 1.1 公斤，未发 2.023456 公斤/);
+  assert.match(prompt.content,/本次发货 0 斤，未发 2 斤（本次不发）/);
+  assert.match(prompt.content,/本次发货 0 袋，未发 4 袋（本次不发）/);
+  assert.match(prompt.content,/不再供货/);assert.ok(!prompt.content.includes('全发商品'));
+  assert.match(delivery.shipmentReview(rows,false)[0].content,/后续继续发货/);
+});
+test('shipment review groups many shortages and requires confirmation of the final group', () => {
+  const prompts=load('delivery').shipmentReview(Array.from({length:9},(_,i)=>({productName:`商品${i}`,unitName:'斤',remainingQuantity:'1',shipQuantity:'0'})),false);
+  assert.equal(prompts.length,3);assert.equal(prompts[0].confirmText,'继续核对');assert.equal(prompts[2].confirmText,'确认发货');
+  assert.match(prompts[2].title,/3\/3/);assert.match(prompts[2].content,/商品8/);
+});

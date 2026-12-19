@@ -58,6 +58,22 @@ function needsExplanation(items, completeDelivery) {
   return completeDelivery && items.some(item => Number(item.selectedForShipment === false ? 0 : item.shipQuantity || 0) < Number(item.remainingQuantity));
 }
 
+function shipmentReview(items, completeDelivery) {
+  const rows = items.filter(item => Number(item.remainingQuantity) > Number(item.selectedForShipment === false ? 0 : item.shipQuantity || 0)).map(item => {
+    const shipped = item.selectedForShipment === false ? '0' : String(item.shipQuantity || '0');
+    const unit = item.unitName || '单位未配置';
+    const remaining = quantity.remaining(item.remainingQuantity, shipped);
+    return `${item.productName || item.name || '商品'}\n本次发货 ${shipped} ${unit}，未发 ${remaining} ${unit}${Number(shipped) === 0 ? '（本次不发）' : ''}`;
+  });
+  const groups = [];
+  for (let offset = 0; offset < rows.length; offset += 4) groups.push({
+    title: `${completeDelivery ? '确认少发并结束发货？' : '确认分批发货？'}${rows.length > 4 ? `（${Math.floor(offset / 4) + 1}/${Math.ceil(rows.length / 4)}）` : ''}`,
+    content: rows.slice(offset, offset + 4).join('\n\n') + (completeDelivery ? '\n\n以上未发数量不再供货。' : '\n\n剩余数量保留待发，后续继续发货。'),
+    confirmText: offset + 4 < rows.length ? '继续核对' : '确认发货'
+  });
+  return groups;
+}
+
 function shipmentPayload(items) {
   return items.filter(item => item.selectedForShipment !== false).map(item => {
     const shipQuantity = quantity.validate(item.shipQuantity, { allowZero: true, max: item.maxShipQuantity ?? item.remainingQuantity });
@@ -72,4 +88,4 @@ function shipmentPayload(items) {
   }).filter(item => Number(item.shipQuantity) > 0);
 }
 
-module.exports = { shipmentLines, needsExplanation, shipmentPayload, supplierOrderState, supplierOrderLabel };
+module.exports = { shipmentReview, shipmentLines, needsExplanation, shipmentPayload, supplierOrderState, supplierOrderLabel };

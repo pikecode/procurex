@@ -65,3 +65,7 @@
 }
 
 .template-primary-supplier{font-weight:650;color:#12644d;background:#eef7f2;border-radius:4px;padding:4px 8px}.template-primary-supplier-row>td{background:#eef7f2!important}
+
+.template-primary-column { background: #e8f2ed !important; border-left: 3px solid #167e5a; }
+.ant-table-thead .template-primary-column { color: #0f5a40; font-weight: 700; }
+.template-primary-column .template-primary-supplier { color: #0f5a40; font-weight: 600; }

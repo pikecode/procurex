@@ -11,9 +11,11 @@ function page(role, request = async () => ({}), apiOverrides = {}, wxOverrides =
   vm.runInNewContext(readFileSync('apps/miniprogram/utils/store-view.js', 'utf8'), { module: viewModule });
   const deliveryModule = { exports: {} };
   vm.runInNewContext(readFileSync('apps/miniprogram/utils/delivery.js', 'utf8'), { module: deliveryModule, require: () => quantityModule.exports });
+  const detailModule = { exports: {} };
+  vm.runInNewContext(readFileSync('apps/miniprogram/utils/product-detail.js', 'utf8'), { module: detailModule, require: () => apiOverrides, wx: { showToast() {}, ...wxOverrides } });
   vm.runInNewContext(readFileSync(`apps/miniprogram/pages/${role}/index.js`, 'utf8'), {
     Page: value => { definition = value; },
-    require: path => path.includes('delivery') ? deliveryModule.exports : path.includes('quantity') ? quantityModule.exports : path.includes('store-view') ? viewModule.exports : { request, roleCommand: (_role, path, options) => request(path, options), ...apiOverrides },
+    require: path => path.includes('product-detail') ? detailModule.exports : path.includes('delivery') ? deliveryModule.exports : path.includes('quantity') ? quantityModule.exports : path.includes('store-view') ? viewModule.exports : { request, roleCommand: (_role, path, options) => request(path, options), ...apiOverrides },
     wx: { showModal: options=>options.success({confirm:true}), ...wxOverrides },
   });
   definition.setData = function (value) { Object.assign(this.data, value); };
@@ -4279,4 +4281,40 @@ test('supplier confirms same-day merge with both versions, reloads and opens new
   await supplier.combineOrders(tap('a'));
   assert.deepEqual(plain(payload), { orders: [{id:'a',version:1},{id:'b',version:2}] });
   assert.equal(opened, 'new');
+});
+
+
+test('many shipment shortages require every confirmation, and a last-step cancellation sends no writes', async () => {
+  let writes=0, prompts=0;
+  const supplier=page('supplier',async()=>{writes++;return{};},{},{showModal:options=>{prompts++;options.success({confirm:prompts<3});}});
+  Object.assign(supplier.data,{selectedOrder:{id:'o',version:1},supplierOrderId:'o',deliveryChoices:[{value:'SELF'}],deliveryIndex:0,completeDelivery:false,
+    shipmentItems:Array.from({length:9},(_,i)=>({id:String(i),productName:`商品${i}`,unitName:'公斤',remainingQuantity:'2',shipQuantity:'1'}))});
+  await supplier.shipOrder();assert.equal(prompts,3);assert.equal(writes,0);assert.equal(supplier.data.shipping,false);
+});
+test('shipment data changed during confirmation requires another review before sending requests', async () => {
+  let writes=0;
+  const supplier=page('supplier',async()=>{writes++;return{};},{},{showModal:options=>{supplier.data.shipmentItems[0].shipQuantity='0';options.success({confirm:true});}});
+  Object.assign(supplier.data,{selectedOrder:{id:'o',version:1},supplierOrderId:'o',deliveryChoices:[{value:'SELF'}],deliveryIndex:0,completeDelivery:false,
+    shipmentItems:[{id:'a',productName:'菌子',remainingQuantity:'2',shipQuantity:'1'}]});
+  await supplier.shipOrder();assert.equal(writes,0);assert.match(supplier.data.error,/重新核对/);
+});
+
+test('store product details return without reloading the catalog or losing the cart and scroll position', async () => {
+  const user={id:'store-user',roles:['STORE'],scope:{type:'STORE',storeId:'s'}};let navigation,reads=0,reloads=0;
+  const store=page('store',async()=>{reads++;return{};},{openWorkspace:()=>user,currentUser:()=>user},{navigateTo:options=>{navigation=options;}});
+  store.data.products=[{id:'p',name:'鲜香菇',unitName:'公斤'}];store.data.cart=[{productId:'p',quantity:'3'}];
+  store.data.search='香菇';store.data.categoryId='category';store.data.catalogScrollTop=245;
+  store.showStore=()=>{reloads++;};
+  store.openCatalogDetail(tap('p'));assert.match(navigation.url,/product-detail/);
+  navigation.success({eventChannel:{emit(){}}});navigation.complete();await store.onShow();
+  assert.equal(reads,0);assert.equal(reloads,0);assert.equal(store.data.cart[0].quantity,'3');assert.equal(store.data.search,'香菇');assert.equal(store.data.catalogScrollTop,245);
+});
+test('supplier product details return preserves selected price changes, filters and scroll position', async () => {
+  const user={id:'supplier-user',roles:['SUPPLIER'],scope:{type:'SUPPLIER',supplierId:'own'}};let navigation,reloads=0;
+  const supplier=page('supplier-products',async()=>({}),{currentUser:()=>user},{navigateTo:options=>{navigation=options;}});
+  supplier.sequence=5;supplier.data.products=[{id:'p',name:'香菇'}];supplier.data.selectedIds=['p'];supplier.data.priceDrafts={p:'9.50'};
+  supplier.data.search='菇';supplier.data.listingFilter='listed';supplier.data.catalogScrollTop=310;
+  supplier.loadProducts=()=>{reloads++;};supplier.loadImages=()=>{};
+  supplier.openProductDetail(tap('p'));navigation.success({eventChannel:{emit(){}}});navigation.complete();supplier.onHide();supplier.onShow();
+  assert.equal(reloads,0);assert.equal(supplier.data.priceDrafts.p,'9.50');assert.equal(supplier.data.selectedIds[0],'p');assert.equal(supplier.data.listingFilter,'listed');assert.equal(supplier.data.catalogScrollTop,310);
 });

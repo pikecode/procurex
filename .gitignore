@@ -62,3 +62,6 @@ skills-lock.json
 
 # Local 1207 regression, browser screenshots and exported test statements
 /var/1207-validation/
+
+# Local 1219 screenshots and simulator acceptance evidence
+/var/1219-validation/

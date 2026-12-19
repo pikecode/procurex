@@ -69,3 +69,5 @@
 .order-products{border:1px solid var(--brand);border-radius:8px;margin-block:10px 16px;overflow:hidden}
 .order-products.ant-descriptions{padding:12px}
 .order-focus{background:var(--brandSoft);color:var(--brand);padding:8px 12px;line-height:1.6;overflow-wrap:anywhere}
+
+.template-menu-label{display:inline-flex;align-items:center;gap:8px}.template-menu-pending{background:#fff0dc;color:#9a4900;padding:0 6px;border-radius:4px;font-size:11px;line-height:20px;font-weight:600}

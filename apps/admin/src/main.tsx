@@ -1,3 +1,4 @@
+import { useTemplateConfiguration } from './lib/useTemplateConfiguration';
 import { BillingInbox } from './components/BillingInbox';
 import RegionalStoreOrders from './pages/RegionalStoreOrders';
 import { lazy, StrictMode, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
@@ -70,12 +71,13 @@ labels['/announcements'] = '公告';
 function Shell({ user, signedOut }: { user: User; signedOut: () => void }) {
   const [collapsed, setCollapsed] = useState(false); const [mobileOpen, setMobileOpen] = useState(false); const [leaving, setLeaving] = useState(false); const [passwordOpen, setPasswordOpen] = useState(false);
   const { message } = AntApp.useApp(); const location = useLocation(); const navigate = useNavigate();
+  const templateConfiguration = useTemplateConfiguration(canAccessPage(user, '/templates'), JSON.stringify([user.id, user.roles, user.scope]), location.pathname);
   const central = hasRole(user, 'ADMIN', 'HQ_FINANCE'); const storeRole = ['STORE', 'STORE_FINANCE'].includes(user.scope?.type || '') || (!hasRole(user, 'ADMIN', 'HQ_FINANCE', 'PURCHASER') && hasRole(user, 'STORE', 'STORE_FINANCE'));
   const supplierRole = user.scope?.type === 'SUPPLIER' || (!storeRole && !hasRole(user, 'ADMIN', 'HQ_FINANCE', 'PURCHASER') && hasRole(user, 'SUPPLIER'));
   const multiStore = user.scope?.type === 'MULTI_STORE';
   const billingLabel = billingAccess(user).readonly ? '账单查询' : supplierRole ? '账单与收款' : '账单与付款';
   const home = hasRole(user, 'GENERAL_MANAGER') ? '/reports' : supplierRole ? '/supplier-orders' : storeRole ? '/store-orders' : multiStore ? hasRole(user, 'REGION_FINANCE') ? '/store-finance' : '/purchase-requests' : '/stores'; const supported = allowedPages(user).length > 0;
-  const items: { key: string; label: string; icon: ReactNode; children?: { key: string; label: string; icon: ReactNode }[] }[] = storeRole ? [{ key: '/store-orders', label: '门店订单', icon: <StoreIcon size={16} /> }, { key: '/store-finance', label: '门店账户', icon: <Landmark size={16} /> }, { key: '/finance', label: billingLabel, icon: <Landmark size={16} /> }] : [
+  const items: { key: string; label: ReactNode; icon: ReactNode; children?: { key: string; label: ReactNode; icon: ReactNode }[] }[] = storeRole ? [{ key: '/store-orders', label: '门店订单', icon: <StoreIcon size={16} /> }, { key: '/store-finance', label: '门店账户', icon: <Landmark size={16} /> }, { key: '/finance', label: billingLabel, icon: <Landmark size={16} /> }] : [
     { key: 'master', label: '基础资料', icon: <StoreIcon size={17} />, children: [
       { key: '/stores', label: '门店管理', icon: <StoreIcon size={16} /> },
       { key: '/store-groups', label: '门店分组', icon: <Folders size={16} /> },
@@ -98,6 +100,11 @@ function Shell({ user, signedOut }: { user: User; signedOut: () => void }) {
     const item = items[index]!;
     if (item.children) item.children = item.children.filter(child => canAccessPage(user, child.key));
     if (item.children ? item.children.length === 0 : !canAccessPage(user, item.key)) items.splice(index, 1);
+  }
+  for (const group of items) for (const item of group.children || []) {
+    if (item.key === '/templates' && (templateConfiguration.count || templateConfiguration.error)) {
+      item.label = <span className="template-menu-label">订货模板 <span className="template-menu-pending" aria-label={templateConfiguration.error ? '配置提醒读取失败' : `${templateConfiguration.count} 个模板待处理`} title={templateConfiguration.error ? '配置提醒读取失败，请进入模板页面重试' : `${templateConfiguration.count} 个模板需要核对首选供应商`}>{templateConfiguration.error ? '待核对' : templateConfiguration.count}</span></span>;
+    }
   }
   if (canAccessPage(user, '/periodic-statements')) { const item = { key: '/periodic-statements', label: '账期结算确认', icon: <Landmark size={16} /> }; const group = items.find(entry => entry.key === 'finance' && entry.children); if (group?.children) group.children.push(item); else items.push(item); }
   if (canAccessPage(user, '/order-prices')) items.push({ key: '/order-prices', label: '已完成订单改价', icon: <SlidersHorizontal size={16} /> });

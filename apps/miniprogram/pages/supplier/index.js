@@ -1042,11 +1042,16 @@ Page({
       if (!items.length) throw new Error('至少填写一项发货数量');
       const shortShipment = delivery.needsExplanation(this.data.shipmentItems, this.data.completeDelivery);
       if (shortShipment && !this.data.revisionNote.trim()) throw new Error('请填写发货调整或缺货说明');
-      const reduced=this.data.shipmentItems.filter(item=>Number(item.remainingQuantity)>Number(item.selectedForShipment===false?0:item.shipQuantity||0));
-      if(reduced.length){
-        const result=await new Promise(resolve=>wx.showModal({title:this.data.completeDelivery?'确认少发并结束发货？':'确认分批发货？',content:reduced.map(item=>`${item.productName}：本次${item.selectedForShipment===false?0:item.shipQuantity||0}，待发${item.remainingQuantity}`).join('；')+(this.data.completeDelivery?'。剩余数量不再供货。':'。剩余数量保留待发。'),confirmText:'确认发货',success:resolve,fail:()=>resolve({confirm:false,promptFailed:true})}));
-        if(result.promptFailed)throw new Error('无法打开少发确认弹窗，请重试');
-        if(!result.confirm)return;
+      const snapshot = () => JSON.stringify([this.data.selectedOrder?.id, this.data.selectedOrder?.version,
+        this.data.completeDelivery, this.data.revisionNote, this.data.revisionEvidence.map(file => file.id), this.data.freightRequestAmount,
+        this.data.deliveryIndex, this.data.carrierId, this.data.shipmentItems.map(item => [item.id, item.shipQuantity, item.selectedForShipment])]);
+      const reviewed = snapshot();
+      for (const prompt of delivery.shipmentReview(this.data.shipmentItems, this.data.completeDelivery)) {
+        const result = await new Promise(resolve => wx.showModal({ ...prompt, cancelText: '返回修改',
+          success: resolve, fail: () => resolve({ confirm: false, promptFailed: true }) }));
+        if (result.promptFailed) throw new Error('无法打开少发确认弹窗，请重试');
+        if (!result.confirm) return;
+        if (snapshot() !== reviewed) throw new Error('发货内容已变化，请重新核对后提交');
       }
       const amount = order.requiresPrepayment ? order.shipments.length ? '0.00' : order.confirmedFreight || '0.00' : String(this.data.freightRequestAmount || '').trim() || '0';
       if (!/^\d{1,14}(\.\d{1,2})?$/.test(amount)) throw new Error('运费请输入非负金额，最多14位整数、两位小数');

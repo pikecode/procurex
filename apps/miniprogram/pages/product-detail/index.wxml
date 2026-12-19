@@ -1,0 +1,13 @@
+<view class="detail-page">
+  <block wx:if="{{visible && product}}">
+    <view class="detail-image-area">
+      <image wx:if="{{product.imageUrl}}" class="detail-image" src="{{product.imageUrl}}" mode="aspectFit" bindtap="previewImage" binderror="imageError" aria-label="预览商品图片" />
+      <view wx:else class="detail-image-empty"><text>{{imageLoading ? '图片加载中' : imageFailed ? '图片加载失败' : '暂无商品图片'}}</text><button wx:if="{{imageFailed && product.imageFile}}" class="detail-retry" loading="{{imageLoading}}" disabled="{{imageLoading}}" bindtap="loadImage">重新加载</button></view>
+      <text wx:if="{{product.imageUrl}}" class="detail-image-hint">点击图片查看大图</text>
+    </view>
+    <view class="detail-information"><text class="detail-name">{{product.name}}</text><view class="detail-field"><text class="detail-label">商品分类</text><text class="detail-value">{{product.categoryName}}</text></view><view class="detail-field"><text class="detail-label">销售单位</text><text class="detail-value">{{product.unitName}}</text></view><view class="detail-field"><text class="detail-label">规格</text><text class="detail-value">{{product.specification}}</text></view><view class="detail-field"><text class="detail-label">储存条件</text><text class="detail-value">{{product.storageCondition}}</text></view></view>
+  </block>
+  <view wx:elif="{{error}}" class="detail-empty">{{error}}</view>
+  <view wx:else class="detail-empty">正在读取商品资料</view>
+  <button class="detail-back" bindtap="back">返回商品列表</button>
+</view>

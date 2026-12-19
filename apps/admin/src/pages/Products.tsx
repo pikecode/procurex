@@ -1,6 +1,6 @@
 import { SaleScheduleEditor } from '../components/SaleScheduleEditor';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, App, Button, Empty, Form, Image, Input, InputNumber, Modal, Segmented, Select, Switch, Table, Tag, Tooltip, TreeSelect } from 'antd';
+import { Alert, App, Button, Dropdown, Empty, Form, Image, Input, InputNumber, Modal, Segmented, Select, Switch, Table, Tag, Tooltip, TreeSelect } from 'antd';
 import { ChevronRight, Pencil, Trash2, ImageOff, Image as ImageIcon, LoaderCircle, Plus, RefreshCw, Search } from 'lucide-react';
 import './Products.css';
 import { ProductImageUpload } from '../components/ProductImageUpload';
@@ -174,8 +174,14 @@ const useNarrow = () => { const [narrow, setNarrow] = useState(() => typeof wind
           <div className="actions">
             <span className="product-scope">{activeCategoryName ? `分类：${activeCategoryName}` : `全部 ${data.rows.length} 个商品`}</span>
             <Tooltip title="刷新列表"><Button aria-label="刷新列表" icon={<RefreshCw size={16} />} onClick={() => { data.reload(); categories.reload(); }} loading={data.loading} /></Tooltip>
-            {writable && <><Button disabled={!selectedProducts.length||batchBusy} onClick={()=>{setBatchMode('category');setBatchError('');setBatchPreview(undefined);}}>批量改分类（{selectedProducts.length}）</Button><Button disabled={!selectedProducts.length||batchBusy} onClick={()=>{setBatchMode('templates');setBatchError('');setBatchPreview(undefined);}}>关联模板（{selectedProducts.length}）</Button></>}
-            {writable && <Button disabled={!selectedProducts.length || selectedProducts.length > 100} onClick={() => setScheduleProducts(data.rows.filter(row => selectedProducts.includes(row.id)))}>批量设置售卖时间（{selectedProducts.length}）</Button>}
+            {writable && <Dropdown trigger={['click']} menu={{ items: [
+              { key: 'templates', label: '设置关联模板', disabled: !selectedProducts.length || selectedProducts.length > 100 || batchBusy },
+              { key: 'category', label: '批量改分类', disabled: !selectedProducts.length || selectedProducts.length > 100 || batchBusy },
+              { key: 'schedule', label: '批量设置售卖时间', disabled: !selectedProducts.length || selectedProducts.length > 100 || batchBusy },
+            ], onClick: ({ key }) => {
+              if (key === 'schedule') setScheduleProducts(data.rows.filter(row => selectedProducts.includes(row.id)));
+              else { setBatchMode(key as 'category' | 'templates'); setBatchError(''); setBatchPreview(undefined); }
+            } }}><Button disabled={batchBusy} title="先勾选商品，再选择需要批量设置的内容">批量设置{selectedProducts.length ? `（${selectedProducts.length}）` : ''} ▾</Button></Dropdown>}
             {writable && <Button type="primary" icon={<Plus size={16} />} onClick={() => edit(null)}>新增</Button>}
           </div>
         </div>

@@ -1,0 +1,68 @@
+import assert from 'node:assert/strict';
+import { mkdir } from 'node:fs/promises';
+import { chromium } from 'playwright';
+const base=process.env.ADMIN_TEST_URL||'http://127.0.0.1:4197';
+const id=n=>'12190000-0000-4000-8000-'+String(n).padStart(12,'0');
+const output='var/1219-validation';await mkdir(output,{recursive:true});
+const browser=await chromium.launch({executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'});
+try {
+ const page=await browser.newPage({viewport:{width:1440,height:1000}});page.setDefaultTimeout(7000);
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const user={id:id(1),username:'local-review',displayName:'采购经理',roles:['PURCHASER','ADMIN'],scope:{type:'COMPANY'}};
+ await page.addInitScript(session=>sessionStorage.setItem('procurex-react-admin-session-v1',JSON.stringify(session)),{accessToken:'local-only',expiresAt:'2099-01-01T00:00:00Z',user});
+ const product={id:id(2),name:'鲜香菇',sku:'LOCAL-SAMPLE',version:1,categoryId:id(3),baseUnitId:id(4),isActive:true,
+   defaultSalesPrice:'10',minOrderQty:'1',orderMultiple:'1',supplierIds:[id(5)],supplierPurchasePrices:[{supplierId:id(5),supplyPrice:'8'}],purchaseUnitConversion:null};
+ const supplier={id:id(5),name:'测试首选供应商',status:'ACTIVE',isArchived:false,defaultSettlementMode:'COMPANY_TERM',defaultSettlementCycle:'MONTHLY'};
+ const template={id:id(6),code:'LOCAL',name:'测试订货模板',version:1,isArchived:false,storeIds:[],tag:null,remark:null,
+   items:[{productId:id(2),sortOrder:0,isEnabled:true,suppliers:[{supplierId:id(5),priority:0,salesPrice:'10'}]}],settings:[],cycleOverrides:[]};
+ let issues=true;const writes=[];
+ await page.route('**/api/v1/**',async route=>{
+  const req=route.request(),path=new URL(req.url()).pathname.slice(7);let data=[];
+  if(req.method()!=='GET')writes.push(path);
+  if(path==='/me')data={user,session:{expiresAt:'2099-01-01T00:00:00Z'}};
+  else if(path==='/notifications')data={unreadCount:0,notifications:[]};
+  else if(path==='/products')data=[product];
+  else if(path==='/suppliers')data=[supplier];
+  else if(path==='/categories')data=[{id:id(3),name:'菌子',code:'C',parentId:null}];
+  else if(path==='/units')data=[{id:id(4),name:'公斤'}];
+  else if(path==='/templates')data=[template];
+  else if(path==='/templates/configuration-issues')data=issues?[{templateId:id(6),productId:id(2),productName:product.name,reason:'首选供应商需要核对'}]:[];
+  else if(path==='/templates/'+id(6))data=template;
+  else if(path===`/products/${id(2)}/template-associations`)data=[{productId:id(2),productName:product.name,templateId:id(6),templateName:template.name,suppliers:[{id:id(5),name:supplier.name,primary:true}]}];
+  await route.fulfill({json:{data}});
+ });
+ await page.goto(base+'/products');
+ await page.getByText('鲜香菇',{exact:true}).waitFor();
+ await page.getByText('订货配置',{exact:true}).click();
+ await page.locator('.template-menu-pending').first().waitFor();
+ assert.equal(await page.locator('.template-menu-pending').first().innerText(),'1');
+ await page.getByRole('button',{name:'批量设置 ▾',exact:true}).click();
+ const menu=page.getByRole('menu').last();
+ assert.equal(await menu.getByRole('menuitem',{name:'设置关联模板'}).getAttribute('aria-disabled'),'true');
+ await page.keyboard.press('Escape');
+ await page.locator('.ant-table-thead .ant-checkbox-input').check();
+ await page.getByRole('button',{name:'批量设置（1） ▾',exact:true}).click();
+ await page.getByRole('menuitem',{name:'设置关联模板'}).click();
+ const modal=page.getByRole('dialog');await modal.getByText('已关联模板',{exact:true}).waitFor();
+ await modal.getByText('测试首选供应商（首选）',{exact:true}).waitFor();
+ assert.ok((await modal.innerText()).includes('测试订货模板'));
+ await page.screenshot({animations:'disabled',path:output+'/product-associations.png'});
+ await modal.locator('.ant-modal-close').click();
+ await page.getByRole('button',{name:'批量设置（1） ▾',exact:true}).click();
+ await page.getByRole('menuitem',{name:'批量改分类',exact:true}).click();
+ await page.getByRole('dialog').getByText('批量修改分类',{exact:true}).waitFor();
+ await page.getByRole('dialog').locator('.ant-modal-close').click();
+ supplier.status='DISABLED';
+ await page.goto(base+'/templates');
+ await page.getByRole('button',{name:'配置商品测试订货模板',exact:true}).click();
+ const heading=page.getByRole('dialog').locator('th.template-primary-column');await heading.waitFor();
+ assert.equal(await heading.innerText(),'首选供应商');
+ assert.ok((await page.getByRole('dialog').locator('.template-primary-supplier').innerText()).includes(supplier.name));
+ assert.equal(await heading.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(232, 242, 237)');
+ await page.waitForTimeout(300);
+ await page.screenshot({animations:'disabled',path:output+'/primary-supplier.png'});
+ issues=false;supplier.status='ACTIVE';await page.evaluate(()=>window.dispatchEvent(new Event('procurex-catalog-updated')));
+ await page.waitForFunction(()=>document.querySelectorAll('.template-menu-pending').length===0);
+ assert.deepEqual(writes,[]);assert.deepEqual(errors,[]);
+ console.log('PASS: template notice refresh, highlighted primary, batch menus, associated templates and read-only verification');
+} finally {await browser.close();}
