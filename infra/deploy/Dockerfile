@@ -7,7 +7,7 @@ RUN sed -i 's|http://deb.debian.org/debian-security|http://mirrors.aliyun.com/de
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
-RUN npm run db:generate && npm run build
+RUN npm run db:generate && NODE_OPTIONS=--max-old-space-size=768 npm run build
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=3100
 USER node
 CMD ["node", "dist/apps/api/main.js"]
