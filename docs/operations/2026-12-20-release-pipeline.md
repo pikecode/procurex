@@ -86,7 +86,7 @@ node scripts/release.mjs restore-files --manifest var/releases/pipeline/20261221
 
 | 验证 | 结果 |
 |---|---|
-| `npm run release:test` | 30项通过，覆盖完整／增量恢复、同大小缓存损坏、源文件变化、真实本机rsync参数、路径／链接拒绝、各阶段故障、组件回退、并发锁、默认只规划与微信部分失败 |
+| `npm run release:test` | 31项通过，覆盖完整／增量恢复、同大小缓存损坏、源文件变化、真实本机rsync参数、路径／链接拒绝、各阶段故障、组件回退、并发锁、默认只规划与微信部分失败 |
 | `npm run worklog:test` | 16项通过，包含无变化报告内容／mtime稳定、真实事件更新、自动暂停、提交关联及确认规则 |
 | Compose配置 | 临时目录验证显式API／后台镜像固定值、旧RELEASE默认值；不创建容器 |
 | Shell与JavaScript语法 | 所有远端阶段`bash -n`及新增入口、远端脚本和只读脚本语法检查通过 |

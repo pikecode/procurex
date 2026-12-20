@@ -137,3 +137,13 @@ test('existing mini-program receipt is explicitly reused only when its committed
  await writeFile(root+'/apps/miniprogram/app.js','App({changed:true});');execFileSync('git',['add','apps'],{cwd:root});execFileSync('git',['commit','-qm','changed mini'],{cwd:root});
  const second=JSON.parse(execFileSync(process.execPath,['--input-type=module','-e',helper],{encoding:'utf8'}));assert.match(second.error,/different content/);
 }));
+
+test('first executed release creates parent directories and records local preflight failure without SSH',()=>temporary(async root=>{
+ await mkdir(root+'/releases');await mkdir(root+'/apps');await writeFile(root+'/releases/pipeline.json',JSON.stringify(config));await writeFile(root+'/package.json',JSON.stringify({dependencies:{}}));
+ execFileSync('git',['init','-q',root]);execFileSync('git',['config','user.email','test@example.invalid'],{cwd:root});execFileSync('git',['config','user.name','Test'],{cwd:root});execFileSync('git',['add','.'],{cwd:root});execFileSync('git',['commit','-qm','base'],{cwd:root});
+ const base=execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim();
+ const result=spawnSync(process.execPath,[path.resolve('scripts/release.mjs'),'run','--base',base,'--release','20261220-first','--execute'],{cwd:root,encoding:'utf8'});
+ assert.equal(result.status,1);const output=JSON.parse(result.stdout);assert.equal(output.status,'FAILED');
+ const record=JSON.parse(await readFile(root+'/var/releases/pipeline/20261220-first/release.json','utf8'));assert.equal(record.failure.stage,'preflight');assert.equal(record.stages.preflight.status,'FAILED');
+ assert.ok(!record.stages.lock);await assert.rejects(readFile(root+'/var/releases/pipeline.lock/owner.json'));
+}));

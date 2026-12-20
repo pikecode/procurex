@@ -37,7 +37,7 @@ async function main() {
  const plan={release,commit,base,files,uncommittedBusinessFiles,targets:[...new Set(requested)],reasons:scope.reasons,config};
  if(command==='plan'||!options['--execute']){console.log(JSON.stringify({mode:'PLAN_ONLY',executable:uncommittedBusinessFiles.length===0,...plan},null,2));return;}
  assert.ok(options['--release'],'Execution requires an explicit unique --release');
- const dir=path.resolve('var/releases/pipeline',release),lock=path.resolve('var/releases/pipeline.lock');await privateDirectory(path.dirname(lock));
+ const dir=path.resolve('var/releases/pipeline',release),lock=path.resolve('var/releases/pipeline.lock');await privateDirectory(path.dirname(lock));await privateDirectory(path.dirname(dir));
  await mkdir(lock,{mode:0o700});
  try{
   await atomicJSON(path.join(lock,'owner.json'),{release,pid:process.pid});
