@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-20T08:39:48.600Z",
+  "generatedAt": "2026-12-20T08:39:49.002Z",
   "timezone": "Asia/Shanghai",
   "scope": "全部本地已记录任务的当前快照，并非仅当日工时",
   "events": [
@@ -14534,10 +14534,45 @@
       "taskId": "BILL-1220-REPORT",
       "previousHash": "a439589e2fed955e7bb026b48fccdc9b1bcb57cd6da549efd764e3f4c7f2979a",
       "hash": "cf6e745eb04329737b9f24bb474a3bc3ce4477aeae660f428d350f4229df6cba"
+    },
+    {
+      "id": "a4bafb2a-e84e-4a6d-b4b7-b77f2b222b4a",
+      "at": "2026-12-20T08:39:48.748Z",
+      "type": "commit",
+      "taskId": null,
+      "taskIds": [
+        "BILL-1220-REPORT"
+      ],
+      "commit": "718ff7c365a64100f7cbb2ee0ee6319395bde557",
+      "subject": "docs: record statement deployment and mini-program 1.11.0 upload",
+      "files": [
+        "docs/2026-11-27-changelog.md",
+        "docs/2026-12-01-index.md",
+        "docs/operations/2026-10-10-server-deployment.md",
+        "docs/operations/2026-11-28-version-management.md",
+        "docs/planning/2026-12-01-index.md",
+        "docs/planning/2026-12-20-statement-entry-and-evidence-changes.md",
+        "docs/planning/2026-12-20-statement-entry-and-evidence.md",
+        "docs/planning/2026-12-20-statement-release-summary.md"
+      ],
+      "previousHash": "cf6e745eb04329737b9f24bb474a3bc3ce4477aeae660f428d350f4229df6cba",
+      "hash": "b1d6a0774d7ef476a9069aae795b97e353c0ed55d9ae53fa765cc4dda6abd46e"
+    },
+    {
+      "id": "b1d4ea9b-abe9-4342-9058-14bcb8a1cf69",
+      "at": "2026-12-20T08:39:49.002Z",
+      "type": "files",
+      "taskId": "BILL-1220-REPORT",
+      "files": [
+        "docs/planning/2026-12-20-statement-entry-and-evidence-changes.md"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "b1d6a0774d7ef476a9069aae795b97e353c0ed55d9ae53fa765cc4dda6abd46e",
+      "hash": "d6f8fe29c43d3b3e9d561312879cbdb9e75f32ec85738f31675259355f6bb687"
     }
   ],
-  "verifiedEvents": 1206,
-  "lastEventHash": "cf6e745eb04329737b9f24bb474a3bc3ce4477aeae660f428d350f4229df6cba",
+  "verifiedEvents": 1208,
+  "lastEventHash": "d6f8fe29c43d3b3e9d561312879cbdb9e75f32ec85738f31675259355f6bb687",
   "tasks": [
     {
       "id": "OPS-WORKLOG-1210",
@@ -16103,7 +16138,9 @@
         "docs/2026-12-01-index.md",
         "docs/operations/2026-10-10-server-deployment.md"
       ],
-      "commits": [],
+      "commits": [
+        "718ff7c365a64100f7cbb2ee0ee6319395bde557"
+      ],
       "sessions": [
         {
           "start": "2026-12-20T08:30:56.846Z",
