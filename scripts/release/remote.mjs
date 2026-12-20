@@ -49,11 +49,11 @@ ${api?`docker exec procurex-postgres-1 psql -X -qAt -F ' ' -v ON_ERROR_STOP=1 -U
 for sql in database/migrations/*/migration.sql; do printf '%s %s\\n' "$(basename "$(dirname "$sql")")" "$(sha256sum "$sql" | cut -d' ' -f1)"; done | LC_ALL=C sort > "$B/expected.txt"
 LC_ALL=C sort "$B/applied.txt" | diff -u "$B/expected.txt" -
 cmp "$OLD/database/schema.prisma" database/schema.prisma
-if cmp -s "$OLD/package-lock.json" package-lock.json && cmp -s "$OLD/package.json" package.json && cmp -s "$OLD/infra/deploy/Dockerfile" infra/deploy/Dockerfile && cmp -s "$OLD/.dockerignore" .dockerignore && ! test -e infra/deploy/Dockerfile.dockerignore && ! test -e "$OLD/infra/deploy/Dockerfile.dockerignore"; then
+if cmp -s "$OLD/package-lock.json" package-lock.json && cmp -s "$OLD/package.json" package.json && cmp -s "$OLD/infra/deploy/Dockerfile.runtime" infra/deploy/Dockerfile.runtime && cmp -s "$OLD/.dockerignore" .dockerignore && ! test -e infra/deploy/Dockerfile.dockerignore && ! test -e "$OLD/infra/deploy/Dockerfile.dockerignore"; then
  printf 'FROM %s\\nUSER root\\nWORKDIR /app\\nCOPY . .\\nRUN rm -rf /app/dist\\nCOPY deploy-api/ /app/dist/\\nUSER node\\nCMD ["node","dist/apps/api/main.js"]\\n' "$OLD_API" > Dockerfile.api.release
  docker build --memory=1024m -f Dockerfile.api.release -t "procurex-api:$R" . > api-build.log 2>&1
 else
- docker build --memory=1024m -f infra/deploy/Dockerfile -t "procurex-api:$R" . > api-build.log 2>&1
+ docker build --memory=1024m -f infra/deploy/Dockerfile.runtime -t "procurex-api:$R" . > api-build.log 2>&1
 fi
 docker run --rm --network none --memory=512m --cpus=1 -e NODE_ENV=test "procurex-api:$R" node --test --test-concurrency=1 'dist/tests/unit/*.test.js' > linux-unit.log 2>&1
 grep -q '# fail 0' linux-unit.log
