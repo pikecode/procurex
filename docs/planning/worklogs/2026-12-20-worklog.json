@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-20T08:25:56.963Z",
+  "generatedAt": "2026-12-20T08:39:48.600Z",
   "timezone": "Asia/Shanghai",
   "scope": "全部本地已记录任务的当前快照，并非仅当日工时",
   "events": [
@@ -14041,10 +14041,503 @@
       "exitCode": 0,
       "previousHash": "a5d736c13bca400b7dffb5ac54545c994a783499e9a8b1a5d919812a5381cc07",
       "hash": "af4f817dce2b2018891d6bdc7c11117b1f7b5d633737cdac2ba470e1bb02af58"
+    },
+    {
+      "id": "31cf3013-f476-40f3-8897-93b83dad8870",
+      "at": "2026-12-20T08:25:57.287Z",
+      "type": "commit",
+      "taskId": "BILL-1220-COMMIT",
+      "taskIds": [
+        "BILL-1220-B03",
+        "BILL-1220-B01",
+        "BILL-1220-VERIFY",
+        "DOC-CHANGE-REVIEW-1219",
+        "BILL-1220-COMMIT"
+      ],
+      "commit": "7d3e9b2d3d8d09505c90762e8f39ad69dd5f3de4",
+      "subject": "fix: complete original statement entries and stage evidence",
+      "files": [
+        "apps/admin/src/components/StatementDocument.tsx",
+        "apps/api/src/common/order-evidence.ts",
+        "apps/api/src/periodic-statements/periodic-statements.service.ts",
+        "apps/miniprogram/components/periodic-statement-browser/index.js",
+        "apps/miniprogram/components/periodic-statement-browser/index.json",
+        "apps/miniprogram/components/periodic-statement-browser/index.wxml",
+        "apps/miniprogram/components/periodic-statement-browser/index.wxss",
+        "apps/miniprogram/pages/settlement-ledgers/index.js",
+        "apps/miniprogram/pages/statement-confirmations/index.js",
+        "apps/miniprogram/pages/statement-confirmations/index.wxml",
+        "apps/miniprogram/pages/statement-confirmations/index.wxss",
+        "apps/miniprogram/pages/store/index.js",
+        "apps/miniprogram/pages/store/index.json",
+        "apps/miniprogram/pages/store/index.wxml",
+        "apps/miniprogram/pages/supplier/index.js",
+        "apps/miniprogram/pages/supplier/index.json",
+        "apps/miniprogram/pages/supplier/index.wxml",
+        "apps/miniprogram/utils/statement-browser.js",
+        "docs/2026-11-27-changelog.md",
+        "docs/2026-12-01-index.md",
+        "docs/planning/2026-12-01-index.md",
+        "docs/planning/2026-12-19-historical-change-review.md",
+        "docs/planning/2026-12-20-statement-entry-and-evidence-changes.md",
+        "docs/planning/2026-12-20-statement-entry-and-evidence.md",
+        "releases/miniprogram.json",
+        "scripts/check-1210-billing-admin.mjs",
+        "scripts/test-statement-confirmations.mjs",
+        "tests/integration/billing-workflow-v2.test.ts"
+      ],
+      "previousHash": "af4f817dce2b2018891d6bdc7c11117b1f7b5d633737cdac2ba470e1bb02af58",
+      "hash": "562c3a13daedaf9ba2158559d3430e59932b6ade05b815eba97b26a3fb8d026a"
+    },
+    {
+      "id": "5382403f-a04d-408a-97a8-b8d2b5ea61fd",
+      "at": "2026-12-20T08:26:33.269Z",
+      "type": "pause",
+      "taskId": "BILL-1220-COMMIT",
+      "previousHash": "562c3a13daedaf9ba2158559d3430e59932b6ade05b815eba97b26a3fb8d026a",
+      "hash": "0151056de1602f2de40743ee6d7015fb96c898cfdeb9c0f87e755bc3a0307f72"
+    },
+    {
+      "id": "0e7ee3ba-f99c-4809-8f57-7d6815936de0",
+      "at": "2026-12-20T08:26:33.453Z",
+      "type": "start",
+      "taskId": "BILL-1220-DEPLOY",
+      "title": "1220账单API与后台部署",
+      "scheme": "校验发布包与迁移摘要，备份并核对异机副本，切换API后台并进行公网及生产只读验证",
+      "previousHash": "0151056de1602f2de40743ee6d7015fb96c898cfdeb9c0f87e755bc3a0307f72",
+      "hash": "1c9654478d2b9fc4f104f21bab2feb1d0fbed3e05ed10dc33e599a7cb92d1cc5"
+    },
+    {
+      "id": "0008d275-f3c2-4065-bdfd-f770b93106de",
+      "at": "2026-12-20T08:26:51.229Z",
+      "type": "command-start",
+      "taskId": "BILL-1220-DEPLOY",
+      "runId": "a96af753-6cf6-4f8b-81da-9e2987ace501",
+      "pid": 76005,
+      "program": "ssh",
+      "previousHash": "1c9654478d2b9fc4f104f21bab2feb1d0fbed3e05ed10dc33e599a7cb92d1cc5",
+      "hash": "85342dc5787144cfc4629d61797477eb1a7907bd25835545748c64cc64bb3528"
+    },
+    {
+      "id": "dcc4e77f-f390-4f5b-ba3a-8b4c12465d54",
+      "at": "2026-12-20T08:28:27.254Z",
+      "type": "command-end",
+      "taskId": "BILL-1220-DEPLOY",
+      "runId": "a96af753-6cf6-4f8b-81da-9e2987ace501",
+      "program": "ssh",
+      "durationMs": 96006,
+      "exitCode": 0,
+      "previousHash": "85342dc5787144cfc4629d61797477eb1a7907bd25835545748c64cc64bb3528",
+      "hash": "38c45f66e4fd5116c4df7e3ee0f240eaa6e066a67135029e5043f34a208f9d03"
+    },
+    {
+      "id": "fae55d31-c2e2-401c-b73d-09e96e34088d",
+      "at": "2026-12-20T08:28:45.804Z",
+      "type": "command-start",
+      "taskId": "BILL-1220-DEPLOY",
+      "runId": "498e63e4-ea31-499e-9d99-096fdcf4ca22",
+      "pid": 76968,
+      "program": "scp",
+      "previousHash": "38c45f66e4fd5116c4df7e3ee0f240eaa6e066a67135029e5043f34a208f9d03",
+      "hash": "6cc1ce504c4eda21bbeba8645da2ac97d85723e59cedb4c5117aec669c54f962"
+    },
+    {
+      "id": "0c6b668a-46be-4075-92e2-b8df64b2c108",
+      "at": "2026-12-20T08:29:14.520Z",
+      "type": "pause",
+      "taskId": "BILL-1220-DEPLOY",
+      "previousHash": "6cc1ce504c4eda21bbeba8645da2ac97d85723e59cedb4c5117aec669c54f962",
+      "hash": "9a3bbc0b4ce457ba35ff735363a8ec979c710a137f97336a998565704c1fa0b6"
+    },
+    {
+      "id": "1fffdb87-22d7-4684-a79b-1c4fbb6ba7b8",
+      "at": "2026-12-20T08:29:14.732Z",
+      "type": "start",
+      "taskId": "BILL-1220-UPLOAD",
+      "title": "小程序1.11.0开发版上传",
+      "scheme": "使用官方开发者工具上传已提交源码并校验微信回执、版本和来源提交，不提审或正式发布",
+      "previousHash": "9a3bbc0b4ce457ba35ff735363a8ec979c710a137f97336a998565704c1fa0b6",
+      "hash": "4fe7610c669d5ae0a6ca427121df0b1896f800848a42fa9a9b415b32867fcee4"
+    },
+    {
+      "id": "16d567df-e26f-4932-940b-661eabde84fb",
+      "at": "2026-12-20T08:29:14.926Z",
+      "type": "command-start",
+      "taskId": "BILL-1220-UPLOAD",
+      "runId": "e54a44c0-83f8-4e88-80c3-80b7877c9dee",
+      "pid": 77755,
+      "program": "npm",
+      "previousHash": "4fe7610c669d5ae0a6ca427121df0b1896f800848a42fa9a9b415b32867fcee4",
+      "hash": "60ea5dc3b5ab53d43d3bffb47ce1305e0cf362a1cdf6d784f9f2c233e9855e58"
+    },
+    {
+      "id": "18c2df5d-087e-4449-99b9-57ee8e08ceb3",
+      "at": "2026-12-20T08:29:22.857Z",
+      "type": "command-end",
+      "taskId": "BILL-1220-UPLOAD",
+      "runId": "e54a44c0-83f8-4e88-80c3-80b7877c9dee",
+      "program": "npm",
+      "durationMs": 7932,
+      "exitCode": 0,
+      "previousHash": "60ea5dc3b5ab53d43d3bffb47ce1305e0cf362a1cdf6d784f9f2c233e9855e58",
+      "hash": "431ab3f770ed5b992337bd821ca782d5779b870db3383bc3bfa1fb4a60227ae8"
+    },
+    {
+      "id": "cbdb8914-de71-435c-bfc8-ef762b3db814",
+      "at": "2026-12-20T08:29:42.380Z",
+      "type": "pause",
+      "taskId": "BILL-1220-UPLOAD",
+      "previousHash": "431ab3f770ed5b992337bd821ca782d5779b870db3383bc3bfa1fb4a60227ae8",
+      "hash": "b3fb5b21cd9cb0f4641c5849c59a9204f13a904feb95e761ed5e711b897ed7d4"
+    },
+    {
+      "id": "0138d53c-a801-4952-9a97-dcd624fe6df6",
+      "at": "2026-12-20T08:29:42.557Z",
+      "type": "start",
+      "taskId": "BILL-1220-DEPLOY",
+      "title": "1220账单API与后台部署",
+      "scheme": "小程序上传已完成，继续备份副本校验与API后台切换",
+      "previousHash": "b3fb5b21cd9cb0f4641c5849c59a9204f13a904feb95e761ed5e711b897ed7d4",
+      "hash": "ab2c33a3c8865743635065d94875d0dd61c50abead70d8910bbca3dce56613e5"
+    },
+    {
+      "id": "1abc47c9-3ede-4b0e-8c48-80f2cfb9cea3",
+      "at": "2026-12-20T08:30:02.946Z",
+      "type": "command-end",
+      "taskId": "BILL-1220-DEPLOY",
+      "runId": "498e63e4-ea31-499e-9d99-096fdcf4ca22",
+      "program": "scp",
+      "durationMs": 77141,
+      "exitCode": 1,
+      "previousHash": "ab2c33a3c8865743635065d94875d0dd61c50abead70d8910bbca3dce56613e5",
+      "hash": "a26a755fa4b4c500a179d806967ef9101fe55eb35ed11d1694bd5f7ebe46f083"
+    },
+    {
+      "id": "a4872891-6deb-4a17-a1f6-e86d52eaddd6",
+      "at": "2026-12-20T08:30:03.520Z",
+      "type": "command-start",
+      "taskId": "BILL-1220-DEPLOY",
+      "runId": "4afd3fc5-d618-4cc4-8f51-eb94b6b10f69",
+      "pid": 78662,
+      "program": "rsync",
+      "previousHash": "a26a755fa4b4c500a179d806967ef9101fe55eb35ed11d1694bd5f7ebe46f083",
+      "hash": "24c6ac111b4f36a00933a484be15553296e0c889361994e6bfeccce3787f4294"
+    },
+    {
+      "id": "e7cd2cc7-0d15-4249-b5c7-87e9d7173a35",
+      "at": "2026-12-20T08:30:56.671Z",
+      "type": "pause",
+      "taskId": "BILL-1220-DEPLOY",
+      "previousHash": "24c6ac111b4f36a00933a484be15553296e0c889361994e6bfeccce3787f4294",
+      "hash": "912c386655c970d3059899e62aef9bb981df99950f854c882c09e9ebfbcc3f41"
+    },
+    {
+      "id": "24053cbf-3c9f-4bb4-b464-2ec21a0d87c4",
+      "at": "2026-12-20T08:30:56.846Z",
+      "type": "start",
+      "taskId": "BILL-1220-REPORT",
+      "title": "1220账单发布汇报与记录",
+      "scheme": "分别回写提交推送、API后台切换、微信开发版上传回执和验收边界，更新统一文档",
+      "previousHash": "912c386655c970d3059899e62aef9bb981df99950f854c882c09e9ebfbcc3f41",
+      "hash": "4f1901d5a85bad68528af1af06dd2b018e795f92b6898f1d53c5fea8f601b035"
+    },
+    {
+      "id": "e9d18cf3-6bc0-4a16-8eac-c097e4ba3257",
+      "at": "2026-12-20T08:30:57.505Z",
+      "type": "files",
+      "taskId": "BILL-1220-REPORT",
+      "files": [
+        "docs/planning/2026-12-20-statement-release-summary.md"
+      ],
+      "previousHash": "4f1901d5a85bad68528af1af06dd2b018e795f92b6898f1d53c5fea8f601b035",
+      "hash": "7336f84ba737d2515ad11306c5fa2224bc04835406dc9d6ec125e700d6e473a5"
+    },
+    {
+      "id": "321cff54-a536-40ec-bd85-c89a49d58ec2",
+      "at": "2026-12-20T08:30:57.506Z",
+      "type": "files",
+      "taskId": "BILL-1220-REPORT",
+      "files": [
+        "docs/planning/2026-12-20-statement-release-summary.md"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "7336f84ba737d2515ad11306c5fa2224bc04835406dc9d6ec125e700d6e473a5",
+      "hash": "41115b61036a515fc635295a03deef01e270772e4dfda4f01e08f0855d3efdc9"
+    },
+    {
+      "id": "ddb64299-7686-45a8-a327-39db01fe417c",
+      "at": "2026-12-20T08:31:56.427Z",
+      "type": "files",
+      "taskId": "BILL-1220-REPORT",
+      "files": [
+        "docs/2026-11-27-changelog.md",
+        "docs/operations/2026-11-28-version-management.md",
+        "docs/planning/2026-12-01-index.md",
+        "docs/planning/2026-12-20-statement-entry-and-evidence-changes.md",
+        "docs/planning/2026-12-20-statement-entry-and-evidence.md"
+      ],
+      "previousHash": "41115b61036a515fc635295a03deef01e270772e4dfda4f01e08f0855d3efdc9",
+      "hash": "f4157d476df8a1507bd0bb8b6ae4002197444cc64387379aa9dc044c10cf317d"
+    },
+    {
+      "id": "f791b39c-8a6a-4b6f-b3bb-d695790aa16e",
+      "at": "2026-12-20T08:31:56.429Z",
+      "type": "command-start",
+      "taskId": "BILL-1220-REPORT",
+      "runId": "34ff5891-04f0-4d3b-9243-c8e98f765cfa",
+      "pid": 79178,
+      "program": "npm",
+      "previousHash": "f4157d476df8a1507bd0bb8b6ae4002197444cc64387379aa9dc044c10cf317d",
+      "hash": "104ffef62d849c933b53d8a12702bf46f27005e97d9fadb455b2948afff6e005"
+    },
+    {
+      "id": "3a805721-aa58-453b-b463-b38cab158a2f",
+      "at": "2026-12-20T08:31:56.869Z",
+      "type": "files",
+      "taskId": "BILL-1220-REPORT",
+      "files": [
+        "docs/2026-11-27-changelog.md",
+        "docs/operations/2026-11-28-version-management.md",
+        "docs/planning/2026-12-01-index.md",
+        "docs/planning/2026-12-20-statement-entry-and-evidence-changes.md",
+        "docs/planning/2026-12-20-statement-entry-and-evidence.md"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "104ffef62d849c933b53d8a12702bf46f27005e97d9fadb455b2948afff6e005",
+      "hash": "43323261c9c187f46c9d98280b623b0f5f524c3739fa8e2a6125b4113d65a226"
+    },
+    {
+      "id": "9c158034-99c7-4593-9485-a4ba5f5e07fe",
+      "at": "2026-12-20T08:31:56.973Z",
+      "type": "command-end",
+      "taskId": "BILL-1220-REPORT",
+      "runId": "34ff5891-04f0-4d3b-9243-c8e98f765cfa",
+      "program": "npm",
+      "durationMs": 547,
+      "exitCode": 0,
+      "previousHash": "43323261c9c187f46c9d98280b623b0f5f524c3739fa8e2a6125b4113d65a226",
+      "hash": "6ce2c6a6f02bd63ec352ec6dbbb08a0a31bc9518ea9491565c2ae0035224453f"
+    },
+    {
+      "id": "9e527eef-87aa-4d00-9e20-fd1ca16749a8",
+      "at": "2026-12-20T08:33:55.597Z",
+      "type": "pause",
+      "taskId": "BILL-1220-REPORT",
+      "previousHash": "6ce2c6a6f02bd63ec352ec6dbbb08a0a31bc9518ea9491565c2ae0035224453f",
+      "hash": "5c123718d4133799610664efad74e36751c1bf2846bc4584364720367618db55"
+    },
+    {
+      "id": "396c4ce3-42cf-4333-adf6-40461e21cc77",
+      "at": "2026-12-20T08:33:55.777Z",
+      "type": "start",
+      "taskId": "BILL-1220-DEPLOY",
+      "title": "1220账单API与后台部署",
+      "scheme": "继续等待完整附件副本传输和摘要核验，校验通过后切换并验证生产只读接口",
+      "previousHash": "5c123718d4133799610664efad74e36751c1bf2846bc4584364720367618db55",
+      "hash": "83e1f524239eec6c61409fb0045a361721b94d1ac2411242ae03aeaebaeb03fb"
+    },
+    {
+      "id": "e9eadbb3-52eb-4bc6-8302-6f8af95fc926",
+      "at": "2026-12-20T08:36:44.707Z",
+      "type": "command-end",
+      "taskId": "BILL-1220-DEPLOY",
+      "runId": "4afd3fc5-d618-4cc4-8f51-eb94b6b10f69",
+      "program": "rsync",
+      "durationMs": 401166,
+      "exitCode": 0,
+      "previousHash": "83e1f524239eec6c61409fb0045a361721b94d1ac2411242ae03aeaebaeb03fb",
+      "hash": "2648bcdbde6758b2ac8b2d98b5980efb087fe7ff58cf866746d9ab65834236ba"
+    },
+    {
+      "id": "5bd1cc22-db7e-405f-aa73-d17c22597b63",
+      "at": "2026-12-20T08:37:27.932Z",
+      "type": "command-start",
+      "taskId": "BILL-1220-DEPLOY",
+      "runId": "3b515982-7c0b-4854-bd4b-dac81b040a1f",
+      "pid": 80301,
+      "program": "ssh",
+      "previousHash": "2648bcdbde6758b2ac8b2d98b5980efb087fe7ff58cf866746d9ab65834236ba",
+      "hash": "be38ae7048be6f84f91ce715a9a883c8130774fc61e5bb0431d157c4eca6e8af"
+    },
+    {
+      "id": "61f55c40-0adc-483b-aff9-2ae80ab085b0",
+      "at": "2026-12-20T08:37:53.289Z",
+      "type": "command-end",
+      "taskId": "BILL-1220-DEPLOY",
+      "runId": "3b515982-7c0b-4854-bd4b-dac81b040a1f",
+      "program": "ssh",
+      "durationMs": 25358,
+      "exitCode": 0,
+      "previousHash": "be38ae7048be6f84f91ce715a9a883c8130774fc61e5bb0431d157c4eca6e8af",
+      "hash": "e4ce4d89c2743704ef733f39c9bcb05d24be5a264858d1570d9867095d10539d"
+    },
+    {
+      "id": "b29eaee0-e0cf-41f6-ae0c-2203763edd55",
+      "at": "2026-12-20T08:38:05.120Z",
+      "type": "command-start",
+      "taskId": "BILL-1220-DEPLOY",
+      "runId": "99553be6-2653-49f7-a20f-2995e20ed25b",
+      "pid": 80550,
+      "program": "node",
+      "previousHash": "e4ce4d89c2743704ef733f39c9bcb05d24be5a264858d1570d9867095d10539d",
+      "hash": "cf0825cd697862c9fceb1a02563320e4da7b2c2b9f6f0225ac2e278692dd8834"
+    },
+    {
+      "id": "ee870351-2041-4ae4-aa1c-0f00438ad43c",
+      "at": "2026-12-20T08:38:05.201Z",
+      "type": "command-start",
+      "taskId": "BILL-1220-DEPLOY",
+      "runId": "6241b7ff-b79c-4440-be81-0ea51239fad3",
+      "pid": 80551,
+      "program": "ssh",
+      "previousHash": "cf0825cd697862c9fceb1a02563320e4da7b2c2b9f6f0225ac2e278692dd8834",
+      "hash": "a31467786fa9c8be190a006a7009d5e2535652d73328174fa77fde3058fa8c6d"
+    },
+    {
+      "id": "9a4e3f3b-a2d0-4853-9c15-e1378ef9a7d8",
+      "at": "2026-12-20T08:38:05.280Z",
+      "type": "command-start",
+      "taskId": "BILL-1220-DEPLOY",
+      "runId": "0ddf557e-465e-42b5-93c1-eff70efe1475",
+      "pid": 80543,
+      "program": "node",
+      "previousHash": "a31467786fa9c8be190a006a7009d5e2535652d73328174fa77fde3058fa8c6d",
+      "hash": "ccde8fce5f09abe549a26244d8bb60db36c83aac7ef2ee68b4365efe3b94ac2a"
+    },
+    {
+      "id": "a6a8bb31-f07d-4649-b8ea-eafd24b27a44",
+      "at": "2026-12-20T08:38:08.652Z",
+      "type": "command-end",
+      "taskId": "BILL-1220-DEPLOY",
+      "runId": "99553be6-2653-49f7-a20f-2995e20ed25b",
+      "program": "node",
+      "durationMs": 3532,
+      "exitCode": 0,
+      "previousHash": "ccde8fce5f09abe549a26244d8bb60db36c83aac7ef2ee68b4365efe3b94ac2a",
+      "hash": "3cb2648fb9eb8d5393b52a7254dcc68fadaa10a06ee5641ab96a59c039708c36"
+    },
+    {
+      "id": "76d91f6d-aa4d-4e05-a50d-66fecebe9410",
+      "at": "2026-12-20T08:38:08.760Z",
+      "type": "command-end",
+      "taskId": "BILL-1220-DEPLOY",
+      "runId": "6241b7ff-b79c-4440-be81-0ea51239fad3",
+      "program": "ssh",
+      "durationMs": 3645,
+      "exitCode": 0,
+      "previousHash": "3cb2648fb9eb8d5393b52a7254dcc68fadaa10a06ee5641ab96a59c039708c36",
+      "hash": "c8ede774717affb4e47ab23e1ef31a658863c7bccd1cb6d957f95c9e6fd8f011"
+    },
+    {
+      "id": "cac234ec-a7c0-40bb-8038-00fb63a60762",
+      "at": "2026-12-20T08:38:11.844Z",
+      "type": "command-end",
+      "taskId": "BILL-1220-DEPLOY",
+      "runId": "0ddf557e-465e-42b5-93c1-eff70efe1475",
+      "program": "node",
+      "durationMs": 6727,
+      "exitCode": 0,
+      "previousHash": "c8ede774717affb4e47ab23e1ef31a658863c7bccd1cb6d957f95c9e6fd8f011",
+      "hash": "5083b06b32992bcbdcae6fb28d9674b18a3298265ce898ee0f1760e3977c6a3a"
+    },
+    {
+      "id": "51242d4e-3ffb-4e86-bd89-555a8be65050",
+      "at": "2026-12-20T08:39:06.945Z",
+      "type": "pause",
+      "taskId": "BILL-1220-DEPLOY",
+      "previousHash": "5083b06b32992bcbdcae6fb28d9674b18a3298265ce898ee0f1760e3977c6a3a",
+      "hash": "132916db020b93c643af27f2624b6e01a9f62afd1882ee377b436b7b4178ae91"
+    },
+    {
+      "id": "1f9b8082-8bb5-416c-8808-a5536c004284",
+      "at": "2026-12-20T08:39:07.122Z",
+      "type": "start",
+      "taskId": "BILL-1220-REPORT",
+      "title": "1220账单发布汇报与记录",
+      "scheme": "回写生产切换、公网及只读抽查结果、小程序回执，最终提交发布文档与自动台账",
+      "previousHash": "132916db020b93c643af27f2624b6e01a9f62afd1882ee377b436b7b4178ae91",
+      "hash": "58d2f20a785dd130df10bc33712f29342e880ef67b216fdce79a58b81700a875"
+    },
+    {
+      "id": "8c6f484d-5929-4109-9809-39445a473153",
+      "at": "2026-12-20T08:39:07.345Z",
+      "type": "files",
+      "taskId": "BILL-1220-REPORT",
+      "files": [
+        "docs/2026-11-27-changelog.md",
+        "docs/2026-12-01-index.md",
+        "docs/operations/2026-10-10-server-deployment.md",
+        "docs/operations/2026-11-28-version-management.md",
+        "docs/planning/2026-12-20-statement-entry-and-evidence-changes.md",
+        "docs/planning/2026-12-20-statement-entry-and-evidence.md",
+        "docs/planning/2026-12-20-statement-release-summary.md"
+      ],
+      "previousHash": "58d2f20a785dd130df10bc33712f29342e880ef67b216fdce79a58b81700a875",
+      "hash": "2b4cc33a007b44286e27c7ea59ac12e0d6ccaf16f6f92f23e5fff85a1031c03a"
+    },
+    {
+      "id": "e19e00af-ac58-4076-8084-9f58d7fa62fe",
+      "at": "2026-12-20T08:39:07.346Z",
+      "type": "command-start",
+      "taskId": "BILL-1220-REPORT",
+      "runId": "40712d8a-e598-41fb-91ba-2711b66af13a",
+      "pid": 81196,
+      "program": "npm",
+      "previousHash": "2b4cc33a007b44286e27c7ea59ac12e0d6ccaf16f6f92f23e5fff85a1031c03a",
+      "hash": "8331c89ab2baa9b6df6a11e42e2bd2f78a78111d276428423523b03224a3f7ca"
+    },
+    {
+      "id": "0cf3453c-3e10-416a-bd3a-60e96a61c50e",
+      "at": "2026-12-20T08:39:07.830Z",
+      "type": "files",
+      "taskId": "BILL-1220-REPORT",
+      "files": [
+        "docs/2026-11-27-changelog.md",
+        "docs/2026-12-01-index.md",
+        "docs/operations/2026-10-10-server-deployment.md",
+        "docs/operations/2026-11-28-version-management.md",
+        "docs/planning/2026-12-20-statement-entry-and-evidence-changes.md",
+        "docs/planning/2026-12-20-statement-entry-and-evidence.md",
+        "docs/planning/2026-12-20-statement-release-summary.md"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "8331c89ab2baa9b6df6a11e42e2bd2f78a78111d276428423523b03224a3f7ca",
+      "hash": "95314ee09e6586111cc8411a7fdb543a2fad16401a0440224e27b57afa30a2df"
+    },
+    {
+      "id": "b974c871-4c43-4ad5-b543-5c0c27a633c3",
+      "at": "2026-12-20T08:39:07.894Z",
+      "type": "command-end",
+      "taskId": "BILL-1220-REPORT",
+      "runId": "40712d8a-e598-41fb-91ba-2711b66af13a",
+      "program": "npm",
+      "durationMs": 548,
+      "exitCode": 0,
+      "previousHash": "95314ee09e6586111cc8411a7fdb543a2fad16401a0440224e27b57afa30a2df",
+      "hash": "621f7c3aada584f0ca5cf528c965baca8f2e65804562ec2a1f65a3b4218d1504"
+    },
+    {
+      "id": "562f16f3-391a-481c-b6fa-b9ecf38ef3cf",
+      "at": "2026-12-20T08:39:48.412Z",
+      "type": "files",
+      "taskId": "BILL-1220-REPORT",
+      "files": [
+        "docs/planning/2026-12-20-statement-entry-and-evidence-changes.md"
+      ],
+      "previousHash": "621f7c3aada584f0ca5cf528c965baca8f2e65804562ec2a1f65a3b4218d1504",
+      "hash": "a439589e2fed955e7bb026b48fccdc9b1bcb57cd6da549efd764e3f4c7f2979a"
+    },
+    {
+      "id": "1ba24a1d-feb5-4f1f-897a-f28f9d08ab95",
+      "at": "2026-12-20T08:39:48.413Z",
+      "type": "stop",
+      "taskId": "BILL-1220-REPORT",
+      "previousHash": "a439589e2fed955e7bb026b48fccdc9b1bcb57cd6da549efd764e3f4c7f2979a",
+      "hash": "cf6e745eb04329737b9f24bb474a3bc3ce4477aeae660f428d350f4229df6cba"
     }
   ],
-  "verifiedEvents": 1165,
-  "lastEventHash": "af4f817dce2b2018891d6bdc7c11117b1f7b5d633737cdac2ba470e1bb02af58",
+  "verifiedEvents": 1206,
+  "lastEventHash": "cf6e745eb04329737b9f24bb474a3bc3ce4477aeae660f428d350f4229df6cba",
   "tasks": [
     {
       "id": "OPS-WORKLOG-1210",
@@ -15359,7 +15852,9 @@
       "files": [
         "docs/planning/2026-12-19-historical-change-review.md"
       ],
-      "commits": [],
+      "commits": [
+        "7d3e9b2d3d8d09505c90762e8f39ad69dd5f3de4"
+      ],
       "sessions": [
         {
           "start": "2026-12-19T15:29:54.584Z",
@@ -15421,7 +15916,9 @@
         "docs/planning/2026-12-01-index.md",
         "docs/planning/2026-12-20-statement-entry-and-evidence-changes.md"
       ],
-      "commits": [],
+      "commits": [
+        "7d3e9b2d3d8d09505c90762e8f39ad69dd5f3de4"
+      ],
       "sessions": [
         {
           "start": "2026-12-20T08:12:39.446Z",
@@ -15468,7 +15965,9 @@
         "tests/integration/billing-workflow-v2.test.ts",
         "scripts/check-1210-billing-admin.mjs"
       ],
-      "commits": [],
+      "commits": [
+        "7d3e9b2d3d8d09505c90762e8f39ad69dd5f3de4"
+      ],
       "sessions": [
         {
           "start": "2026-12-20T08:13:33.044Z",
@@ -15493,7 +15992,9 @@
         "docs/planning/2026-12-20-statement-entry-and-evidence-changes.md",
         "docs/planning/2026-12-20-statement-entry-and-evidence.md"
       ],
-      "commits": [],
+      "commits": [
+        "7d3e9b2d3d8d09505c90762e8f39ad69dd5f3de4"
+      ],
       "sessions": [
         {
           "start": "2026-12-20T08:18:15.186Z",
@@ -15515,24 +16016,110 @@
       "id": "BILL-1220-COMMIT",
       "title": "1220账单修改提交推送",
       "scheme": "核对发布差异与既有文档变更，递增小程序版本，提交并推送已验证代码及记录",
-      "elapsedMs": 30234,
+      "elapsedMs": 66541,
       "commandMs": 680,
       "files": [
         "docs/planning/2026-12-20-statement-entry-and-evidence-changes.md",
         "releases/miniprogram.json"
       ],
-      "commits": [],
+      "commits": [
+        "7d3e9b2d3d8d09505c90762e8f39ad69dd5f3de4"
+      ],
       "sessions": [
         {
           "start": "2026-12-20T08:25:26.728Z",
-          "end": null,
-          "elapsedMs": 30234
+          "end": "2026-12-20T08:26:33.269Z",
+          "elapsedMs": 66541
         }
       ],
       "approvedMinutes": null,
       "approvalNote": "",
       "reviewer": "",
-      "status": "进行中"
+      "status": "已暂停"
+    },
+    {
+      "id": "BILL-1220-DEPLOY",
+      "title": "1220账单API与后台部署",
+      "scheme": "继续等待完整附件副本传输和摘要核验，校验通过后切换并验证生产只读接口",
+      "elapsedMs": 546349,
+      "commandMs": 613575,
+      "files": [],
+      "commits": [],
+      "sessions": [
+        {
+          "start": "2026-12-20T08:26:33.453Z",
+          "end": "2026-12-20T08:29:14.520Z",
+          "elapsedMs": 161067
+        },
+        {
+          "start": "2026-12-20T08:29:42.557Z",
+          "end": "2026-12-20T08:30:56.671Z",
+          "elapsedMs": 74114
+        },
+        {
+          "start": "2026-12-20T08:33:55.777Z",
+          "end": "2026-12-20T08:39:06.945Z",
+          "elapsedMs": 311168
+        }
+      ],
+      "approvedMinutes": null,
+      "approvalNote": "",
+      "reviewer": "",
+      "status": "已暂停"
+    },
+    {
+      "id": "BILL-1220-UPLOAD",
+      "title": "小程序1.11.0开发版上传",
+      "scheme": "使用官方开发者工具上传已提交源码并校验微信回执、版本和来源提交，不提审或正式发布",
+      "elapsedMs": 27648,
+      "commandMs": 7932,
+      "files": [],
+      "commits": [],
+      "sessions": [
+        {
+          "start": "2026-12-20T08:29:14.732Z",
+          "end": "2026-12-20T08:29:42.380Z",
+          "elapsedMs": 27648
+        }
+      ],
+      "approvedMinutes": null,
+      "approvalNote": "",
+      "reviewer": "",
+      "status": "已暂停"
+    },
+    {
+      "id": "BILL-1220-REPORT",
+      "title": "1220账单发布汇报与记录",
+      "scheme": "回写生产切换、公网及只读抽查结果、小程序回执，最终提交发布文档与自动台账",
+      "elapsedMs": 220042,
+      "commandMs": 1095,
+      "files": [
+        "docs/planning/2026-12-20-statement-release-summary.md",
+        "docs/2026-11-27-changelog.md",
+        "docs/operations/2026-11-28-version-management.md",
+        "docs/planning/2026-12-01-index.md",
+        "docs/planning/2026-12-20-statement-entry-and-evidence-changes.md",
+        "docs/planning/2026-12-20-statement-entry-and-evidence.md",
+        "docs/2026-12-01-index.md",
+        "docs/operations/2026-10-10-server-deployment.md"
+      ],
+      "commits": [],
+      "sessions": [
+        {
+          "start": "2026-12-20T08:30:56.846Z",
+          "end": "2026-12-20T08:33:55.597Z",
+          "elapsedMs": 178751
+        },
+        {
+          "start": "2026-12-20T08:39:07.122Z",
+          "end": "2026-12-20T08:39:48.413Z",
+          "elapsedMs": 41291
+        }
+      ],
+      "approvedMinutes": null,
+      "approvalNote": "",
+      "reviewer": "",
+      "status": "已结束"
     }
   ]
 }
