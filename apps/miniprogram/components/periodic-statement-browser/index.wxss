@@ -1,0 +1,12 @@
+.bill-browser { margin: 20rpx 0; padding: 24rpx; background: var(--surface, #fff); border-radius: 14rpx; color: var(--ink-1, #172c23); font-size: 26rpx; }
+.heading { display: flex; justify-content: space-between; align-items: center; gap: 16rpx; font-weight: 600; }
+.heading button { margin: 0; padding: 0 18rpx; font-size: 24rpx; color: var(--brand, #167e5a); }
+.filters { display: flex; flex-wrap: wrap; gap: 14rpx; margin: 18rpx 0; }
+picker { padding: 14rpx; background: var(--brand-soft, #e8f3ed); border-radius: 8rpx; }
+input { padding: 16rpx; background: var(--sunken, #f4f6f5); }
+.bill { margin-top: 20rpx; padding: 20rpx 0; border-top: 1rpx solid var(--line-soft, #e1e8e4); }
+.stage { font-size: 23rpx; color: var(--brand, #167e5a); }
+.detail, .empty { display: block; color: var(--ink-3, #66776f); font-size: 24rpx; line-height: 1.7; margin-top: 12rpx; }
+.total { text-align: right; margin-top: 16rpx; font-weight: 600; }
+.error { color: #b93b31; margin-top: 18rpx; }
+.estimate { margin-top: 22rpx; font-size: 25rpx; color: var(--brand, #167e5a); }

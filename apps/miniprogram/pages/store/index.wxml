@@ -172,6 +172,9 @@
     </block>
     <block wx:elif="{{reconciliationDetailLoading}}"><view class="empty-state">正在读取账单明细</view></block>
     <block wx:else>
+      <periodic-statement-browser context="{{user.id + ':' + storeId}}" />
+      <button class="ghost" bindtap="toggleLegacyBills">{{legacyBills ? '收起其他及历史记录' : '查看其他及历史记录'}}</button>
+      <block wx:if="{{legacyBills}}">
       <view class="reconciliation-filters section-band">
         <view class="month-switch"><text class="section-title">账单月份</text><picker mode="date" fields="month" value="{{reconciliationMonth}}" bindchange="changeReconciliationMonth"><view class="month-picker">{{reconciliationMonth}}　⌄</view></picker></view>
         <view class="segmented-control"><view class="{{reconciliationFilter === 'OPEN' ? 'is-active' : ''}}" data-filter="OPEN" bindtap="changeReconciliationFilter">待结算</view><view class="{{reconciliationFilter === 'SETTLED' ? 'is-active' : ''}}" data-filter="SETTLED" bindtap="changeReconciliationFilter">已结算</view><view class="{{reconciliationFilter === 'ALL' ? 'is-active' : ''}}" data-filter="ALL" bindtap="changeReconciliationFilter">全部</view></view>
@@ -186,6 +189,7 @@
           <view class="reconciliation-card-bottom"><view><text class="reconciliation-meta">{{item.lineCount}} 笔订单 · 已结 ¥{{labels.money(item.confirmedPaidAmount)}}</text><text class="reconciliation-meta" wx:if="{{item.pendingPaymentAmount !== '0.00'}}">待确认付款 ¥{{labels.money(item.pendingPaymentAmount)}}</text></view><view class="reconciliation-money"><text>¥{{labels.money(item.settlementStatus === 'OPEN' ? item.payableAmount : item.totalAmount)}}</text><text>{{item.settlementStatus === 'OPEN' ? '未结金额' : '账单金额'}} ›</text></view></view>
         </view>
       </view>
+      </block>
     </block>
   </block>
 

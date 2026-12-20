@@ -37,3 +37,6 @@ document-no { display: block; font-size: 23rpx; margin-top: 10rpx; }
 .product-row text { width: 130rpx; padding: 14rpx 10rpx; box-sizing: border-box; flex-shrink: 0; }
 .product-row text:first-child { width: 300rpx; white-space: normal; }
 .product-head { background: var(--brand-soft); color: var(--brand); font-weight: 600; }
+
+.bill-filters { display: flex; flex-wrap: wrap; gap: 12rpx; margin-bottom: 18rpx; font-size: 24rpx; }
+.bill-filters picker { background: var(--brand-soft); padding: 14rpx; border-radius: 8rpx; }

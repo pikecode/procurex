@@ -156,7 +156,11 @@
     </view>
   </view>
 
-  <view class="card" wx:if="{{activeView === 'reports' && !statementId && !adjustmentId}}">
+  <block wx:if="{{activeView === 'reports' && !statementId && !adjustmentId}}">
+    <periodic-statement-browser context="{{user.id}}" />
+    <button class="ghost" bindtap="toggleLegacyBills">{{legacyBills ? '收起其他及历史记录' : '查看其他及历史记录'}}</button>
+  </block>
+  <view class="card" wx:if="{{activeView === 'reports' && !statementId && !adjustmentId && legacyBills}}">
     <view class="section-head"><text class="card-title">供应商账单</text><text class="reconcile-count">{{statements.length}} 张</text></view>
     <view class="list supplier-bill-list">
       <view wx:for="{{statements}}" wx:key="id" class="supplier-bill-item pressable" data-id="{{item.id}}" data-statement-kind="{{item.statementKind}}" bindtap="selectStatement">

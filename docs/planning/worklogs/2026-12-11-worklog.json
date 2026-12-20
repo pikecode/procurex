@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-11T02:56:04.680Z",
+  "generatedAt": "2026-12-11T02:56:04.820Z",
   "timezone": "Asia/Shanghai",
   "scope": "全部本地已记录任务的当前快照，并非仅当日工时",
   "events": [
@@ -3865,10 +3865,28 @@
       "taskId": "RELEASE-1211",
       "previousHash": "35f68cc95eb97de1e9bec30d4d5ef4ee3f7a9b2ef2fcf23f8e69a9ab166f1496",
       "hash": "9c023ac1b2830cb514b6827705e28f96ff4cdc15f3c8fdb784c4b70f9c79ed92"
+    },
+    {
+      "id": "79e4ca60-92b7-44a7-a558-68e0ce91828f",
+      "at": "2026-12-11T02:56:04.812Z",
+      "type": "commit",
+      "taskId": null,
+      "taskIds": [
+        "RELEASE-1211"
+      ],
+      "commit": "9202c22f1180ed93cbf98e4878aa38954d40c436",
+      "subject": "docs: record successful mini-program 1.7.0 upload",
+      "files": [
+        "docs/2026-11-27-changelog.md",
+        "docs/operations/2026-10-10-server-deployment.md",
+        "docs/planning/2026-12-10-billing-review-and-implementation-plan.md"
+      ],
+      "previousHash": "9c023ac1b2830cb514b6827705e28f96ff4cdc15f3c8fdb784c4b70f9c79ed92",
+      "hash": "627188e9f380f8f6af5a4a0ed8a7c2ca95ee66b35fede286ec7f0f85a190f033"
     }
   ],
-  "verifiedEvents": 315,
-  "lastEventHash": "9c023ac1b2830cb514b6827705e28f96ff4cdc15f3c8fdb784c4b70f9c79ed92",
+  "verifiedEvents": 316,
+  "lastEventHash": "627188e9f380f8f6af5a4a0ed8a7c2ca95ee66b35fede286ec7f0f85a190f033",
   "tasks": [
     {
       "id": "OPS-WORKLOG-1210",
@@ -4102,7 +4120,8 @@
       "commits": [
         "1942952b25dac925a38dc1fc695aa2cecb49de07",
         "dd5da74bebc9f010dbecfae5f9c29e61226b7c82",
-        "63baf69738904780199d723e8c62a69d4ce78a26"
+        "63baf69738904780199d723e8c62a69d4ce78a26",
+        "9202c22f1180ed93cbf98e4878aa38954d40c436"
       ],
       "sessions": [
         {

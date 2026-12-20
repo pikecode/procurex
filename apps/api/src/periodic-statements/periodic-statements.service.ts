@@ -1,3 +1,4 @@
+import { orderEvidence, orderEvidenceInclude, type OrderEvidence } from '../common/order-evidence.js';
 import { decideBilling, type BillingDecision } from './billing-actions.js';
 import { generateBillingDocuments, type BillingContent } from './billing-generation.js';
 import { billingStages, isStoreStatementView } from './periodic-policy.js';
@@ -138,19 +139,41 @@ export class PeriodicStatementsService implements OnModuleInit, OnModuleDestroy 
     const orderIds = [...new Set([...(source.lines || []), ...(source.storeView?.lines || [])].map(line => line.supplierOrderId))];
     const displayOrders = orderIds.length ? await this.database.client.supplierOrder.findMany({
       where: { id: { in: orderIds }, storeId: row.storeId, supplierId: row.supplierId },
-      select: { id: true, createdAt: true, firstShippedAt: true, fulfillmentStatus: true, status: true, receiptReviewState: true,
-        shipments: { where: { withdrawnAt: null }, select: { shippedAt: true, receipts: { where: { isCurrent: true }, select: { createdAt: true } } } } }
+      select: { id: true, createdAt: true, firstShippedAt: true, fulfillmentStatus: true, status: true, receiptReviewState: true, receiptReviewNote: true, deliveryNote: true,
+        shipments: { ...orderEvidenceInclude, where: { withdrawnAt: null } } }
+    }) : [];
+    // Read only this public workflow's reason. Never expose generic audit before/after,
+    // internal payment notes, pricing changes or actor scopes in an external bill.
+    const publicStages: Record<string, string> = {
+      'supplier-order.receipt-review': '采购收货审核', 'supplier-order.finish-delivery': '供应商结束发货',
+      'supplier-order.raise-objection': '门店整单异议', 'supplier-order.respond-objection': '供应商整单异议回复',
+      'supplier-order.confirm-receipt': '门店完成收货'
+    };
+    const reviews = orderIds.length ? await this.database.client.auditLog.findMany({
+      where: { entityType: 'SupplierOrder', entityId: { in: displayOrders.map(order => order.id) }, action: { in: Object.keys(publicStages) } },
+      select: { id: true, entityId: true, action: true, reason: true, createdAt: true, actor: { select: { displayName: true } } },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }]
     }) : [];
     const metadata = new Map(displayOrders.map(order => [order.id, {
       createdAt: order.createdAt.toISOString(), firstShippedAt: order.firstShippedAt?.toISOString(),
       lastShippedAt: order.shipments.map(batch => batch.shippedAt.toISOString()).sort().at(-1),
-      receivedAt: order.shipments.flatMap(batch => batch.receipts.map(receipt => receipt.createdAt.toISOString())).sort().at(-1),
-      fulfillmentStatus: order.fulfillmentStatus, status: order.status, receiptReviewState: order.receiptReviewState
+      receivedAt: order.shipments.flatMap(batch => batch.receipts.filter(receipt => receipt.isCurrent).map(receipt => receipt.createdAt.toISOString())).sort().at(-1),
+      fulfillmentStatus: order.fulfillmentStatus, status: order.status, receiptReviewState: order.receiptReviewState,
+      evidence: [...orderEvidence(order.shipments),
+        ...([{action:'supplier-order.finish-delivery',note:order.deliveryNote}, {action:'supplier-order.receipt-review',note:order.receiptReviewNote}])
+          .filter(item => item.note && !reviews.some(review => review.entityId === order.id && review.action === item.action && review.reason === item.note))
+          .map(item => ({id:order.id+':'+item.action, label:publicStages[item.action]+' · 当前记录', note:item.note, files:[]})),
+        ...reviews.filter(review => review.entityId === order.id && review.reason).map(review => ({
+        id: review.id, label: `${publicStages[review.action]} · ${review.actor.displayName} · ${review.createdAt.toISOString()}`, note: review.reason, files: []
+      }))]
     }]));
     const enrich = <T>(value: T): T => {
       if (!value || typeof value !== 'object') return value;
-      const content = value as T & { lines?: { supplierOrderId: string }[]; storeView?: unknown };
-      return { ...content, ...(Array.isArray(content.lines) ? { lines: content.lines.map(line => ({ ...line, ...metadata.get(line.supplierOrderId) })) } : {}),
+      const content = value as T & { lines?: { supplierOrderId: string; evidence?: OrderEvidence }[]; storeView?: unknown };
+      return { ...content, ...(Array.isArray(content.lines) ? { lines: content.lines.map(line => {
+        const display = metadata.get(line.supplierOrderId);
+        return { ...line, ...display, evidence: [...new Map([...(line.evidence || []), ...(display?.evidence || [])].map(group => [group.id, group])).values()] };
+      }) } : {}),
         ...(content.storeView ? { storeView: enrich(content.storeView) } : {}) };
     };
     row.content = enrich(row.content);

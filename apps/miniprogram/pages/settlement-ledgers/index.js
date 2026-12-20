@@ -8,7 +8,8 @@ Page({
     cycles: ['全部账期', '周结', '半月结', '月结'], cycleIndex: 0, viewModes: ['按账期', '按门店', '按供应商'], viewIndex: 0, orderFilter: 'all', productSearch: '', category: '', categories: ['全部分类'], categoryIndex: 0 },
   onLoad(options = {}) {
     if (options.category === 'OTHER') this.setData({ billingCategory: 'OTHER' });
-    const month = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 7);
+    this.initialStoreId = options.storeId || '';
+    const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(options.month || '') ? options.month : new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 7);
     const range = period.month(month); this.setData({ from: range.from, to: range.to });
   },
   async onShow() {
@@ -18,7 +19,10 @@ Page({
     try {
       const options = await api.request('/reports/options');
       if (sequence !== this.sequence || actor !== identity()) return;
-      this.setData({ stores: [{ id: '', name: '全部授权门店' }, ...(options.stores || [])], suppliers: [{ id: '', name: '全部供应商' }, ...(options.suppliers || [])], optionsReady: true });
+      const stores = [{ id: '', name: '全部授权门店' }, ...(options.stores || [])];
+      const storeIndex = this.initialStoreId ? stores.findIndex(store => store.id === this.initialStoreId) : 0;
+      if (storeIndex < 0) throw new Error('所选门店不在当前授权范围内，请返回重新选择');
+      this.setData({ stores, storeIndex, suppliers: [{ id: '', name: '全部供应商' }, ...(options.suppliers || [])], optionsReady: true });
     } catch (error) { if (sequence === this.sequence && actor === identity()) this.setData({ error: error.message }); return; }
     await this.query();
   },
@@ -49,7 +53,7 @@ Page({
   chooseDetailTab(event) { const tab = event.currentTarget.dataset.tab; if (['products', 'quantities', 'orders'].includes(tab)) this.setData({ detailTab: tab }); },
   openProcessing(event) { const id=event?.currentTarget?.dataset?.id;wx.navigateTo({ url: '/pages/statement-confirmations/index'+(id?'?id='+encodeURIComponent(id):'') }); },
   date(event) { if (['from', 'to'].includes(event.currentTarget.dataset.field)) this.setData({ [event.currentTarget.dataset.field]: event.detail.value }); },
-  choose(event) { const field = event.currentTarget.dataset.field; if (!['storeIndex', 'supplierIndex', 'cycleIndex', 'viewIndex', 'categoryIndex'].includes(field)) return; this.setData({ [field]: Number(event.detail.value) }); if (field === 'cycleIndex' || field === 'viewIndex') this.filter(); else if (field === 'categoryIndex') this.filterDetail(); },
+  choose(event) { const field = event.currentTarget.dataset.field; if (!['storeIndex', 'supplierIndex', 'cycleIndex', 'viewIndex', 'categoryIndex'].includes(field)) return; this.setData({ [field]: Number(event.detail.value) }); if (field === 'storeIndex') this.initialStoreId = this.data.stores[this.data.storeIndex]?.id || ''; if (field === 'cycleIndex' || field === 'viewIndex') this.filter(); else if (field === 'categoryIndex') this.filterDetail(); },
   filter() {
     const cycle = ['', 'WEEKLY', 'HALF_MONTHLY', 'MONTHLY'][this.data.cycleIndex];
     const rows = this.data.rows.filter(row => (!cycle || row.cycle === cycle) && (this.data.paymentFilter === 'all' || row.paymentStatus === this.data.paymentFilter)).slice();

@@ -1,0 +1,10 @@
+<wxs src="../../utils/labels.wxs" module="labels" />
+<view class="bill-browser">
+  <view class="heading"><text>账期结算账单</text><button bindtap="refresh" disabled="{{loading}}">刷新</button></view>
+  <view class="filters"><picker mode="date" fields="month" value="{{month}}" bindchange="month"><view>月份 {{month}} ⌄</view></picker><picker range="{{stores}}" range-key="name" value="{{storeIndex}}" bindchange="store"><view>{{stores[storeIndex].name}} ⌄</view></picker><picker range="{{stages}}" range-key="name" value="{{stageIndex}}" bindchange="stage"><view>{{stages[stageIndex].name}} ⌄</view></picker></view>
+  <input value="{{search}}" bindinput="search" placeholder="搜索供应商、门店或账单号" />
+  <view class="error" wx:if="{{error}}">{{error}}</view>
+  <view class="bill" wx:for="{{visibleRows}}" wx:key="id" data-id="{{item.id}}" bindtap="open"><view class="heading"><text>{{item.supplierName}}</text><text class="stage">{{item.stageLabel}}</text></view><text class="detail">{{item.storeName}} · {{item.periodText}}</text><text wx:if="{{item.batch > 1}}" class="detail">第{{item.batch}}批补充账单</text><document-no value="{{item.statementNo}}" /><view class="total">¥{{labels.money(item.totalAmount)}}　查看账单与确认记录 ›</view></view>
+  <text class="empty" wx:if="{{loading}}">正在读取账期账单</text><text class="empty" wx:elif="{{!visibleRows.length && !error}}">本月暂无符合筛选条件的正式账单</text>
+  <button class="estimate" bindtap="estimates" disabled="{{loading}}">查看本月订单汇总及未出单暂估 ›</button><text class="detail">在途及未出单金额为暂估；正式账单按实际确认流程处理。</text>
+</view>

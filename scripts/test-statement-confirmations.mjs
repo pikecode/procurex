@@ -6,10 +6,12 @@ function moduleAt(path) { const module = { exports: {} }; vm.runInNewContext(rea
 const view = moduleAt('apps/miniprogram/utils/store-view.js');
 const quantity = moduleAt('apps/miniprogram/utils/quantity.js');
 const doc = { id: 'doc', version: 1, stage: 'CHEF', statementNo: 'PS1', canConfirm: true, periodStart: '2026-10-01', periodEndExclusive: '2026-10-16', cycle: 'HALF_MONTHLY', confirmations: [], content: { lines: [{ supplierOrderId: 'order1', items: [{ id: 'a', productId: 'p', unitId: 'bag', unitName: '袋', productName: '商品', quantity: '2' }] }, { supplierOrderId: 'order2', items: [{ id: 'b', productId: 'p', unitId: 'bag', unitName: '袋', productName: '商品', quantity: '3' }, { id: 'c', productId: 'p', unitId: 'box', unitName: '箱', productName: '商品', quantity: '4' }] }], adjustments: [] } };
+const periodModule = { exports: {} }; vm.runInNewContext(readFileSync('apps/miniprogram/utils/report-period.js','utf8'), { module: periodModule });
+const browserModule = { exports: {} }; vm.runInNewContext(readFileSync('apps/miniprogram/utils/statement-browser.js','utf8'), { module: browserModule, require: () => periodModule.exports });
 function page(overrides = {}) {
   let definition; const paths = [], commands = [];
   const api = { currentUser: () => ({ id: 'u', roles: ['STORE'], scope: { type: 'STORE', storeId: 's' } }), roleCommandState: () => ({ pending: null }), request: async path => { paths.push(path); return path.includes('/doc') ? JSON.parse(JSON.stringify(doc)) : []; }, roleCommand: async (...args) => { commands.push(args); }, chooseEvidence: async () => [], ...overrides };
-  vm.runInNewContext(readFileSync('apps/miniprogram/pages/statement-confirmations/index.js', 'utf8'), { Page: value => { definition = value; }, wx: { redirectTo() {}, showToast() {}, stopPullDownRefresh() {} }, require: path => path.includes('store-view') ? view : path.includes('quantity') ? quantity : api });
+  vm.runInNewContext(readFileSync('apps/miniprogram/pages/statement-confirmations/index.js', 'utf8'), { Page: value => { definition = value; }, wx: { redirectTo() {}, showToast() {}, stopPullDownRefresh() {} }, require: path => path.includes('statement-browser') ? browserModule.exports : path.includes('store-view') ? view : path.includes('quantity') ? quantity : api });
   definition.setData = function(value) { Object.assign(this.data, value); };
   definition.onLoad({ id: 'doc' }); return { page: definition, api, paths, commands };
 }
@@ -84,8 +86,8 @@ for (const role of ['STORE','REGION_MANAGER','STORE_FINANCE','REGION_FINANCE','G
   const {page:p,paths}=page({currentUser:()=>({id:'reader',roles:[role]})});
   p.initialId=''; await p.onShow();
   assert.equal(p.data.filter,'all');
-  assert.ok(paths.includes('/periodic-statements'));
-  assert.ok(!paths.includes('/periodic-statements?todo=true'));
+  assert.ok(paths.some(path => path.startsWith('/periodic-statements?from=')));
+  assert.ok(!paths.some(path => path.includes('todo=true')));
 });
 test('statement detail shows shipment metadata and receipt review separately from bill stage', async()=>{
   const value=JSON.parse(JSON.stringify(doc));
@@ -96,4 +98,59 @@ test('statement detail shows shipment metadata and receipt review separately fro
   assert.match(p.data.selected.content.lines[0].shippedText,/2026/);
   assert.equal(p.data.selected.content.lines[0].receiptLabel,'待采购收货审核');
   assert.equal(p.data.selected.stage,'CHEF');
+});
+
+function billBrowser(overrides = {}) {
+  let definition; const paths = [], routes = [];
+  const api = { currentUser: () => ({ id:'vendor', roles:['SUPPLIER'], scope:{type:'SUPPLIER',supplierId:'v'} }),
+    request: async path => { paths.push(path); return path === '/reports/options' ? { stores:[{id:'s',name:'授权店'}] } : [
+      {id:'main',storeId:'s',storeName:'授权店',supplierName:'供应商',stage:'SUPPLIER_CONFIRM',periodStart:'2026-12-01',periodEndExclusive:'2027-01-01',batch:1},
+      {id:'extra',storeId:'s',storeName:'授权店',supplierName:'供应商',stage:'FINANCE_REVIEW',periodStart:'2026-12-01',periodEndExclusive:'2027-01-01',batch:2}]; }, ...overrides };
+  vm.runInNewContext(readFileSync('apps/miniprogram/components/periodic-statement-browser/index.js','utf8'), {
+    Component: value => { definition = value; }, wx: { navigateTo: value => routes.push(value.url) },
+    require: path => path.includes('statement-browser') ? browserModule.exports : path.includes('store-view') ? view : api
+  });
+  Object.assign(definition, definition.methods); definition.data=JSON.parse(JSON.stringify(definition.data));
+  definition.setData=function(value){Object.assign(this.data,value);};
+  return {component:definition,paths,routes,api};
+}
+test('original-entry browser uses authorized month filters, preserves supplements and opens the real workflow',async()=>{
+  const {component:c,paths,routes}=billBrowser();await c.refresh();
+  c.setData({month:'2026-12',storeIndex:1});await c.refresh();
+  assert.ok(paths.includes('/periodic-statements?from=2026-12-01&to=2026-12-31&storeId=s'));
+  assert.equal(c.data.visibleRows.length,2);
+  c.stage({detail:{value:c.data.stages.findIndex(stage=>stage.id==='FINANCE_REVIEW')}});
+  assert.equal(c.data.visibleRows.length,1);assert.equal(c.data.visibleRows[0].id,'extra');
+  c.open(tap('', 'extra'));assert.equal(routes[0],'/pages/statement-confirmations/index?id=extra');
+  c.estimates();assert.equal(routes[1],'/pages/settlement-ledgers/index?month=2026-12&storeId=s');
+  assert.ok(paths.every(path=>!path.includes('/generate')&&!path.includes('/decide')));
+});
+test('browser suspends late responses and cannot navigate using a previous identity row',async()=>{
+  let resolve, started; const requested=new Promise(done=>{started=done;}); let user={id:'first',roles:['STORE'],scope:{type:'STORE',storeId:'s'}};
+  const {component:c,routes}=billBrowser({currentUser:()=>user,request:path=>path==='/reports/options'?Promise.resolve({stores:[]}):new Promise(done=>{resolve=done;started();})});
+  const loading=c.refresh();await requested;c.suspend();resolve([{id:'private-old'}]);await loading;
+  assert.equal(c.data.rows.length,0);
+  c.data.visibleRows=[{id:'private-old'}];user={id:'second',roles:['STORE'],scope:{type:'STORE',storeId:'t'}};
+  c.open(tap('', 'private-old'));assert.equal(routes.length,0);
+});
+test('failed browser month query clears old cards and supports retry',async()=>{
+  const {component:c,api}=billBrowser();await c.refresh();assert.equal(c.data.visibleRows.length,2);
+  api.request=async()=>{throw new Error('offline');};await c.refresh();
+  assert.equal(c.data.visibleRows.length,0);assert.equal(c.data.error,'offline');
+  api.request=async path=>path==='/reports/options'?{stores:[]}:[];await c.refresh();assert.equal(c.data.error,'');
+});
+test('month helper handles leap years and never treats payment status as approval stage',()=>{
+  assert.equal(browserModule.exports.query('2028-02'),'/periodic-statements?from=2028-02-01&to=2028-02-29');
+  assert.throws(()=>browserModule.exports.query('2026-13'));
+  assert.equal(browserModule.exports.filter([{stage:'FINANCE_REVIEW',paymentStatus:'SETTLED'}],'PAID').length,0);
+});
+test('standalone inbox combines authorized store and actual workflow stage and clears identity filters',async()=>{
+  let user={id:'one',roles:['STORE'],scope:{type:'STORE',storeId:'s'}};const requests=[];
+  const {page:p}=page({currentUser:()=>user,request:async path=>{requests.push(path);return path==='/reports/options'?{stores:[{id:'s',name:'第一店'},{id:'t',name:'第二店'}]}:[];}});
+  p.initialId='';await p.onShow();p.data.month='2026-11';await p.changeStore({detail:{value:1}});
+  await p.changeStage({detail:{value:browserModule.exports.stages.findIndex(row=>row.id==='SUPPLIER_CONFIRM')}});
+  assert.ok(requests.includes('/periodic-statements?from=2026-11-01&to=2026-11-30&storeId=s'));
+  assert.equal(p.data.filter,'all');
+  user={id:'two',roles:['STORE'],scope:{type:'STORE',storeId:'t'}};await p.onShow();
+  assert.equal(p.data.stageIndex,0);assert.equal(p.data.storeIndex,0);assert.equal(p.data.month,browserModule.exports.currentMonth());
 });

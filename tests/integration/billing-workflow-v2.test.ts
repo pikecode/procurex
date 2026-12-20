@@ -32,7 +32,29 @@ test('v2: due complete periods, two price sides, same-person review, step return
   assert.equal((await service.generate(generator)).createdCount,1);
   assert.equal((await service.generate(generator)).createdCount,0);
   const row=(await service.list(manager)).find(row=>row.storeId===store.id)!;assert.equal(row.workflowVersion,2);assert.equal(row.totalAmount,'60.00');assert.equal(row.storeSettlementAmount,'80.00');
+  // Historical bills gain stage evidence on read; their money/quantity snapshot is unchanged.
+  const frozenBefore = (await tx.periodicStatement.findUniqueOrThrow({where:{id:row.id}})).content;
+  const shipment = await tx.shipment.create({data:{shipmentNo:code+'proof',supplierOrderId:orders[0]!.id,sequence:1,kind:'INITIAL',shippedAt:at,
+    revisions:{create:{revision:1,expectedOrderVersion:1,actorUserId:manager.id,note:'发货文字\n分行说明'}},
+    receipts:{create:{receiptNo:code+'receipt',revision:1,note:'收货文字',exceptionResponse:'历史供应商回复',exceptionResolution:'历史处理结果'}}}});
+  const evidence = await tx.fileObject.create({data:{ownerId:manager.id,purpose:'SHIPMENT',shipmentRevisionId:(await tx.shipmentRevision.findFirstOrThrow({where:{shipmentId:shipment.id}})).id,filename:'proof.png',mimeType:'image/png',sizeBytes:100,objectKey:'private/'+randomUUID(),uploadTokenHash:'private-token',status:'READY'}});
+  await tx.supplierOrder.update({where:{id:orders[0]!.id},data:{deliveryNote:'历史结束发货说明'}});
+  await tx.auditLog.createMany({data:[
+    {actorUserId:manager.id,activeScope:{type:'COMPANY'},action:'supplier-order.receipt-review',entityType:'SupplierOrder',entityId:orders[0]!.id,traceId:code,reason:'采购收货审核文字'},
+    {actorUserId:manager.id,activeScope:{type:'COMPANY'},action:'supplier-order.raise-objection',entityType:'SupplierOrder',entityId:orders[0]!.id,traceId:code,reason:'门店整单异议文字'},
+    {actorUserId:manager.id,activeScope:{type:'COMPANY'},action:'supplier-order.manual-price',entityType:'SupplierOrder',entityId:orders[0]!.id,traceId:code,reason:'INTERNAL_PRICE_NOTE',after:{supplyPrice:'secret-price'}},
+    {actorUserId:manager.id,activeScope:{type:'COMPANY'},action:'payment.confirm',entityType:'SupplierOrder',entityId:orders[0]!.id,traceId:code,reason:'INTERNAL_PAYMENT_NOTE'}
+  ]});
   const vendorDoc=await service.get(vendor,row.id),storeDoc=await service.get(chef,row.id);
+  for(const document of [vendorDoc,storeDoc]) {
+    const proofs = (document.content.lines[0] as any).evidence;
+    assert.ok(proofs.some((proof:any)=>proof.note==='发货文字\n分行说明' && proof.files[0]?.id===evidence.id));
+    for(const note of ['收货文字','历史供应商回复','历史处理结果','采购收货审核文字','历史结束发货说明','门店整单异议文字']) assert.ok(proofs.some((proof:any)=>proof.note===note));
+    assert.ok(proofs.some((proof:any)=>proof.label.includes('采购收货审核')));
+    assert.ok(!/private-token|private\/|INTERNAL_PRICE_NOTE|INTERNAL_PAYMENT_NOTE|secret-price/.test(JSON.stringify(proofs)));
+  }
+  assert.deepEqual((await tx.periodicStatement.findUniqueOrThrow({where:{id:row.id}})).content,frozenBefore);
+
   assert.equal(vendorDoc.totalAmount,'60.00');assert.equal(storeDoc.totalAmount,'80.00');assert.ok(!JSON.stringify(vendorDoc).includes('storeView'));assert.ok(!('storeSettlementAmount'in vendorDoc));
   assert.equal(vendorDoc.content.lines[0]!.items[0]!.unitPrice,'7.5');assert.equal(storeDoc.content.lines[0]!.items[0]!.unitPrice,'10');
   const input=(version:number,action='CONFIRM',extra={})=>({expectedVersion:version,action,note:'核对无误',evidenceFileIds:[],...extra});

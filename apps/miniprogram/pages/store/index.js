@@ -16,6 +16,7 @@ const storeTaskGroups = [{ filter: 'receiving', title: '待收货' }, { filter: 
 const emptyTaskGroups = () => storeTaskGroups.map(group => ({ ...group, count: 0, items: [] }));
 
 Page({
+  toggleLegacyBills() { this.setData({ legacyBills: !this.data.legacyBills }); },
   refreshTasks() { return Promise.all([this.loadOrderTasks(), this.loadNotifications()]); },
   async loadOrderTasks() {
     const sequence = this.taskSequence = (this.taskSequence || 0) + 1;

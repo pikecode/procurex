@@ -9,7 +9,7 @@ type Item = {
 };
 type Line = {
   supplierOrderId: string; supplierOrderNo: string; createdAt?: string; firstShippedAt?: string; lastShippedAt?: string; receivedAt?: string; fulfillmentStatus?: string; status?: string; receiptReviewState?: string | null;
-  totalAmount: string; freightAmount?: string; goodsReconciliationAmount?: string; items: Item[];
+  totalAmount: string; goodsAmount?: string; freightAmount?: string; goodsReconciliationAmount?: string; items: Item[];
   evidence?: ProofGroup[]; exceptions?: { note?: string; status?: string; response?: string }[];
 };
 export type StatementView = {
@@ -79,8 +79,9 @@ export function StatementDocument({ statement, basis, view, totals }: DocumentPr
     {lines.map(line => <section className="statement-order" key={line.supplierOrderId}>
       <div className="statement-order-heading"><strong>{line.supplierOrderNo}</strong><span>下单 {day(line.createdAt)} · 发货 {day(line.firstShippedAt)} · {receiptLabel(line)}</span></div>
       <Products items={line.items} />
+      <p className="statement-order-total">货款 {money(line.goodsAmount)}　运费 {money(line.freightAmount)}　<strong>订单合计 {money(line.totalAmount)}</strong></p>
       {line.exceptions?.map((problem, index) => <p key={index}>收货异常 {problem.note} {problem.response}</p>)}
-      <div data-attachments={line.supplierOrderId}><OrderEvidence groups={line.evidence} /></div>
+      <div data-attachments={line.supplierOrderId}>{line.evidence?.length ? <OrderEvidence groups={line.evidence} /> : <p>未记录阶段备注或图片凭证</p>}</div>
     </section>)}
   </article>;
 }

@@ -43,6 +43,7 @@ function sortSupplierOrders(orders) {
 }
 
 Page({
+  toggleLegacyBills() { this.setData({ legacyBills: !this.data.legacyBills }); },
   openSettlementLedgers() { if (!this.data.shipping && !this.data.paying) wx.navigateTo({ url: '/pages/settlement-ledgers/index' }); },
   openReports() { if (!this.data.shipping && !this.data.rejecting && !this.data.paying) wx.navigateTo({ url: '/pages/reports/index' }); },
   copyDestination() {

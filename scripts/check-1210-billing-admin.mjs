@@ -32,7 +32,7 @@ try{
      data.totalAmount=data.goodsAmount=role==='STORE'?'2560.00':'1920.00';
      if(role==='PURCHASER')data.storeSettlementAmount='2560.00';
     }
-    data.content.lines[0].evidence=[{label:'发货凭证',files:[{id:id(7),filename:'proof.png',mimeType:'image/png'}]}];
+    data.content.lines[0].evidence=[{id:'shipment-proof',label:'发货阶段 · 发货凭证',note:'本次发货文字备注\n保留文字分行',files:[{id:id(7),filename:'proof.png',mimeType:'image/png'}]}];
     if(role==='PURCHASER')data.storeDocument={ ...data.content,goodsAmount:long?'2560.00':'80.00',freightAmount:'0.00',adjustmentAmount:'0.00',totalAmount:long?'2560.00':'80.00',lines:data.content.lines.map(line=>({...line,totalAmount:'80.00',items:line.items.map(item=>({...item,unitPrice:'10.00',amount:'80.00'}))})) };
    }
    else if(path.endsWith('/decide')){commands.push({body:req.postDataJSON(),headers:req.headers()});changed=true;data={id:id(2),stage:'PAID',version:7};}
@@ -49,6 +49,10 @@ try{
    const html=await readFile(await (await download).path(),'utf8');
    assert.ok(hasAmount(html,expected)&&!hasAmount(html,excluded));
    assert.ok(html.includes('2026-11-30')&&html.includes('逐单核对'));
+   assert.ok(html.includes('本次发货文字备注') && html.includes('发货阶段'));
+   assert.ok(html.slice(html.indexOf('订单详情')).includes('订单合计'));
+   assert.equal(await dialog.locator('.statement-order-total').count(), long ? 32 : 1);
+   assert.ok((await dialog.locator('.statement-order-total').first().innerText()).includes('¥'+expected));
    const pdfDownload = page.waitForEvent('download');
    await dialog.getByRole('button',{name:'下载PDF',exact:true}).click();
    const direct = await pdfDownload;

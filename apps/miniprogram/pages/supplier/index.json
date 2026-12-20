@@ -6,6 +6,7 @@
     "product-card": "../../components/product-card/index",
     "order-prepayment": "../../components/order-prepayment/index",
     "no-supply-refunds": "../../components/no-supply-refunds/index",
-    "order-price-history": "/components/order-price-history/index"
+    "order-price-history": "/components/order-price-history/index",
+    "periodic-statement-browser": "../../components/periodic-statement-browser/index"
   }
 }

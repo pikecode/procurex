@@ -5,6 +5,7 @@
     "evidence-files": "../../components/evidence/index",
     "document-no": "../../components/document-no/index",
     "product-card": "../../components/product-card/index",
-    "no-supply-refunds": "../../components/no-supply-refunds/index"
+    "no-supply-refunds": "../../components/no-supply-refunds/index",
+    "periodic-statement-browser": "../../components/periodic-statement-browser/index"
   }
 }

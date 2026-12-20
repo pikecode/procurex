@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-19T13:49:46.197Z",
+  "generatedAt": "2026-12-19T15:36:06.357Z",
   "timezone": "Asia/Shanghai",
   "scope": "全部本地已记录任务的当前快照，并非仅当日工时",
   "events": [
@@ -12851,10 +12851,181 @@
       "taskId": "ORDER-1219-REPORT",
       "previousHash": "c4beb16a6be6360a30989f426443165e3a140b19d205030b6dd16a19d278ce1a",
       "hash": "5c7f16a50023ebc6b33cb439c12f9e1cabc1f225ef9d7c8631a50a69f581cfbe"
+    },
+    {
+      "id": "49ee594c-d366-47cc-881a-415eb31473d3",
+      "at": "2026-12-19T13:49:46.384Z",
+      "type": "commit",
+      "taskId": null,
+      "taskIds": [
+        "ORDER-1219-REPORT"
+      ],
+      "commit": "418b09591a6550a5edb8df980147d56fd66e4220",
+      "subject": "docs: record order billing deployment and mini-program 1.10.0 upload",
+      "files": [
+        "docs/2026-11-27-changelog.md",
+        "docs/operations/2026-10-10-server-deployment.md",
+        "docs/planning/2026-12-01-index.md",
+        "docs/planning/2026-12-19-order-and-statement-changes.md",
+        "docs/planning/2026-12-19-order-and-statement-optimization.md",
+        "docs/planning/2026-12-19-order-billing-release-summary.md",
+        "docs/planning/2026-12-19-product-detail-entries.md"
+      ],
+      "previousHash": "5c7f16a50023ebc6b33cb439c12f9e1cabc1f225ef9d7c8631a50a69f581cfbe",
+      "hash": "6e99246d9a37c8ffd650a3a0f8367cb49544e5977558882888aab32801ba8903"
+    },
+    {
+      "id": "b91d9863-463f-4b61-ac78-6740e9592eab",
+      "at": "2026-12-19T13:49:46.508Z",
+      "type": "files",
+      "taskId": "ORDER-1219-REPORT",
+      "files": [
+        "docs/planning/2026-12-19-order-billing-release-summary.md"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "6e99246d9a37c8ffd650a3a0f8367cb49544e5977558882888aab32801ba8903",
+      "hash": "edb3133f6888d47501c3eebf52fbe47364ad5992869c0b209d6656a4d6033627"
+    },
+    {
+      "id": "580550b8-3206-46b4-a58c-9c3e9546d356",
+      "at": "2026-12-19T13:55:22.355Z",
+      "type": "files",
+      "taskId": null,
+      "files": [
+        "docs/planning/2026-12-19-product-detail-entries.md"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "edb3133f6888d47501c3eebf52fbe47364ad5992869c0b209d6656a4d6033627",
+      "hash": "c17de02e9bccb2248ec4e4db8960ca5c44b8148499d189bfaed69d1d4f5c7772"
+    },
+    {
+      "id": "eb5db21a-6511-4595-a7ff-ff929367d19f",
+      "at": "2026-12-19T14:26:55.877Z",
+      "type": "files",
+      "taskId": null,
+      "files": [
+        "docs/design/business/2026-11-10-supplier-cash-payment-design.md"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "c17de02e9bccb2248ec4e4db8960ca5c44b8148499d189bfaed69d1d4f5c7772",
+      "hash": "c0b9cba7339e6cd2a1cafad0aaa56b69b22105984d4b473680a4eafa4b1f25c2"
+    },
+    {
+      "id": "a444c5e8-cecb-4baa-9009-99b12fd3f0e1",
+      "at": "2026-12-19T15:29:54.584Z",
+      "type": "start",
+      "taskId": "DOC-CHANGE-REVIEW-1219",
+      "title": "历史需求评估与改动记录系统核对",
+      "scheme": "清点全部文档，核对业务变更、分类工时、归档重定向及Git发布证据，输出按批次可追溯总表",
+      "previousHash": "c0b9cba7339e6cd2a1cafad0aaa56b69b22105984d4b473680a4eafa4b1f25c2",
+      "hash": "2e5d07056ff9123f46e6e0a115ee190672f7eaaa421f60abb178315951039a9a"
+    },
+    {
+      "id": "b9b56f83-274f-4165-998d-e9407d9829cb",
+      "at": "2026-12-19T15:34:54.584Z",
+      "type": "pause",
+      "taskId": "DOC-CHANGE-REVIEW-1219",
+      "recordedAt": "2026-12-19T15:35:05.416Z",
+      "reason": "5分钟无文件活动且无运行中计时命令，自动暂停；不代表人工空闲鉴定",
+      "previousHash": "2e5d07056ff9123f46e6e0a115ee190672f7eaaa421f60abb178315951039a9a",
+      "hash": "a49a9c3e758c6d10a7f8dde636c78c3954d73afeb68ce809e5147b5be51ddf68"
+    },
+    {
+      "id": "bfb08229-3496-4f14-90f5-b4a0aa15c81d",
+      "at": "2026-12-19T15:35:27.002Z",
+      "type": "files",
+      "taskId": null,
+      "files": [
+        "docs/2026-11-27-changelog.md",
+        "docs/2026-12-01-index.md",
+        "docs/planning/2026-12-01-index.md",
+        "docs/planning/2026-12-19-historical-change-review.md"
+      ],
+      "previousHash": "a49a9c3e758c6d10a7f8dde636c78c3954d73afeb68ce809e5147b5be51ddf68",
+      "hash": "88baf43ad1c10e2102131cc7768bb67472803e2f21966bc9a604f1606e55779e"
+    },
+    {
+      "id": "fe1e233e-0700-46df-8eef-a306b95c87d8",
+      "at": "2026-12-19T15:35:27.003Z",
+      "type": "files",
+      "taskId": null,
+      "files": [
+        "docs/2026-11-27-changelog.md",
+        "docs/2026-12-01-index.md",
+        "docs/planning/2026-12-01-index.md",
+        "docs/planning/2026-12-19-historical-change-review.md"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "88baf43ad1c10e2102131cc7768bb67472803e2f21966bc9a604f1606e55779e",
+      "hash": "19b9217449f1ae5dc5e7421d04396b299e6fe0f2aff2e67e8395ac397f9631fe"
+    },
+    {
+      "id": "7ce4f153-3519-4225-a453-0971723dac91",
+      "at": "2026-12-19T15:35:46.420Z",
+      "type": "start",
+      "taskId": "DOC-CHANGE-REVIEW-1219",
+      "title": "历史需求评估与改动记录系统核对",
+      "scheme": "恢复自动暂停后的文档整理与验收；保留阅读阶段及未归类观察事件，不倒推有效工时",
+      "previousHash": "19b9217449f1ae5dc5e7421d04396b299e6fe0f2aff2e67e8395ac397f9631fe",
+      "hash": "5a3b2c9f9f460f6afaf1df017d6e5a276289df10156a0f5f5bb8071dd33abe95"
+    },
+    {
+      "id": "c4b5fb07-b87e-487d-9757-d15a8f7320c7",
+      "at": "2026-12-19T15:35:46.655Z",
+      "type": "files",
+      "taskId": "DOC-CHANGE-REVIEW-1219",
+      "files": [
+        "docs/planning/2026-12-19-historical-change-review.md"
+      ],
+      "previousHash": "5a3b2c9f9f460f6afaf1df017d6e5a276289df10156a0f5f5bb8071dd33abe95",
+      "hash": "2ef36cb0a630dae179030da47c5b06585f0ca05e42fa17b17bdcaae6983f3e5b"
+    },
+    {
+      "id": "b5e29382-9e8e-4749-87d9-696236b4bed5",
+      "at": "2026-12-19T15:35:46.656Z",
+      "type": "command-start",
+      "taskId": "DOC-CHANGE-REVIEW-1219",
+      "runId": "e5f861f3-06e8-4d6e-8231-eccd4049c128",
+      "pid": 3693,
+      "program": "npm",
+      "previousHash": "2ef36cb0a630dae179030da47c5b06585f0ca05e42fa17b17bdcaae6983f3e5b",
+      "hash": "886019390ed45fe67293191db0d4da6ac9d0f767546ecc9c8756bca477d91fb2"
+    },
+    {
+      "id": "e6a804c1-4ee1-4cf5-ad7b-8e53c1009d65",
+      "at": "2026-12-19T15:35:47.129Z",
+      "type": "files",
+      "taskId": "DOC-CHANGE-REVIEW-1219",
+      "files": [
+        "docs/planning/2026-12-19-historical-change-review.md"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "886019390ed45fe67293191db0d4da6ac9d0f767546ecc9c8756bca477d91fb2",
+      "hash": "f80789d96df554479c48858ea21db0dc248acca0884c46c0a2e3f64b1d15bb5f"
+    },
+    {
+      "id": "a5b16283-9b06-48f3-b834-cc0b1481ee3e",
+      "at": "2026-12-19T15:35:47.205Z",
+      "type": "command-end",
+      "taskId": "DOC-CHANGE-REVIEW-1219",
+      "runId": "e5f861f3-06e8-4d6e-8231-eccd4049c128",
+      "program": "npm",
+      "durationMs": 551,
+      "exitCode": 0,
+      "previousHash": "f80789d96df554479c48858ea21db0dc248acca0884c46c0a2e3f64b1d15bb5f",
+      "hash": "071678990d97849fd054808448f200698d2464750ccd850779920bee90651026"
+    },
+    {
+      "id": "69358557-d124-4645-99b0-169b7f513ff5",
+      "at": "2026-12-19T15:36:06.168Z",
+      "type": "stop",
+      "taskId": "DOC-CHANGE-REVIEW-1219",
+      "previousHash": "071678990d97849fd054808448f200698d2464750ccd850779920bee90651026",
+      "hash": "6db87a4170e9c60c854f29923b12058bfa282d86dccf8e8874eb9f08efacb70a"
     }
   ],
-  "verifiedEvents": 1064,
-  "lastEventHash": "5c7f16a50023ebc6b33cb439c12f9e1cabc1f225ef9d7c8631a50a69f581cfbe",
+  "verifiedEvents": 1078,
+  "lastEventHash": "6db87a4170e9c60c854f29923b12058bfa282d86dccf8e8874eb9f08efacb70a",
   "tasks": [
     {
       "id": "OPS-WORKLOG-1210",
@@ -12996,7 +13167,13 @@
         "apps/api/src/periodic-statements/periodic-policy.ts",
         "database/migrations/202612100002_bill_workflow/migration.sql",
         "database/migrations/202612100002_bill_workflow",
-        "docs/planning/2026-12-17-1212-产品需求确认单.docx"
+        "docs/planning/2026-12-17-1212-产品需求确认单.docx",
+        "docs/planning/2026-12-19-product-detail-entries.md",
+        "docs/design/business/2026-11-10-supplier-cash-payment-design.md",
+        "docs/2026-11-27-changelog.md",
+        "docs/2026-12-01-index.md",
+        "docs/planning/2026-12-01-index.md",
+        "docs/planning/2026-12-19-historical-change-review.md"
       ],
       "commits": [
         "1942952b25dac925a38dc1fc695aa2cecb49de07",
@@ -14139,12 +14316,41 @@
         "docs/planning/2026-12-19-order-billing-release-summary.md",
         "docs/planning/2026-12-19-product-detail-entries.md"
       ],
-      "commits": [],
+      "commits": [
+        "418b09591a6550a5edb8df980147d56fd66e4220"
+      ],
       "sessions": [
         {
           "start": "2026-12-19T13:48:10.941Z",
           "end": "2026-12-19T13:49:45.981Z",
           "elapsedMs": 95040
+        }
+      ],
+      "approvedMinutes": null,
+      "approvalNote": "",
+      "reviewer": "",
+      "status": "已结束"
+    },
+    {
+      "id": "DOC-CHANGE-REVIEW-1219",
+      "title": "历史需求评估与改动记录系统核对",
+      "scheme": "恢复自动暂停后的文档整理与验收；保留阅读阶段及未归类观察事件，不倒推有效工时",
+      "elapsedMs": 319748,
+      "commandMs": 551,
+      "files": [
+        "docs/planning/2026-12-19-historical-change-review.md"
+      ],
+      "commits": [],
+      "sessions": [
+        {
+          "start": "2026-12-19T15:29:54.584Z",
+          "end": "2026-12-19T15:34:54.584Z",
+          "elapsedMs": 300000
+        },
+        {
+          "start": "2026-12-19T15:35:46.420Z",
+          "end": "2026-12-19T15:36:06.168Z",
+          "elapsedMs": 19748
         }
       ],
       "approvedMinutes": null,
