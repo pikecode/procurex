@@ -20,7 +20,7 @@ services:
         max-size: 10m
         max-file: "3"
   api:
-    image: procurex-api:${RELEASE:?required}
+    image: ${API_IMAGE:-procurex-api:${RELEASE:?required}}
     build:
       context: ../..
       dockerfile: infra/deploy/Dockerfile
@@ -38,7 +38,7 @@ services:
       retries: 12
     logging: *logging
   admin:
-    image: procurex-admin:${RELEASE:?required}
+    image: ${ADMIN_IMAGE:-procurex-admin:${RELEASE:?required}}
     build:
       context: ../..
       dockerfile: infra/admin/Dockerfile

@@ -101,12 +101,25 @@ export function report(repo, rows) {
   const tasks = summarize(rows);
   const basename = `${day}-worklog`;
   const data = { generatedAt: new Date().toISOString(), timezone: 'Asia/Shanghai', scope: '全部本地已记录任务的当前快照，并非仅当日工时', events: rows, verifiedEvents: rows.length, lastEventHash: rows.at(-1)?.hash || '', tasks };
-  atomic(path.join(dir, `${basename}.json`), data);
+  const jsonPath = path.join(dir, `${basename}.json`), markdownPath = path.join(dir, `${basename}.md`);
+  // A projection without new events or changed totals is the same report. Keep
+  // its generation time and mtime, including after a worklog-only Git commit.
+  if (existsSync(jsonPath)) {
+    try {
+      const prior = JSON.parse(readFileSync(jsonPath, 'utf8'));
+      const { generatedAt: priorTime, ...previous } = prior;
+      const { generatedAt: ignored, ...current } = data;
+      if (typeof priorTime === 'string' && Number.isFinite(Date.parse(priorTime)) && JSON.stringify(previous) === JSON.stringify(current)) data.generatedAt = priorTime;
+    } catch (error) { if (!(error instanceof SyntaxError)) throw error; }
+  }
+  const json = JSON.stringify(data, null, 2) + '\n';
+  if (!existsSync(jsonPath) || readFileSync(jsonPath, 'utf8') !== json) atomic(jsonPath, data);
   const lines = ['# 自动任务与工时台账', '', `更新：${localTime(data.generatedAt)}；时区Asia/Shanghai。范围：全部本地已记录任务的当前快照。`, '', '执行时段为开始至暂停/结束的自然经过时间，包含等待，不能自动作为结算工时。命令耗时可能包含在执行时段内，不得相加。文件修改、行数和提交间隔不用于推断有效工时。只有人工核对后的确认分钟进入结算列。', '', '| 任务 | 名称 | 状态 | 执行时段合计（分钟） | 命令运行（分钟） | 确认结算（分钟） |', '|---|---|---|---:|---:|---:|'];
   for (const task of tasks) lines.push(`| ${safe(task.id)} | ${safe(task.title)} | ${safe(task.status)} | ${(task.elapsedMs / 60000).toFixed(2)} | ${(task.commandMs / 60000).toFixed(2)} | ${task.approvedMinutes ?? '待核对'} |`);
   for (const task of tasks) lines.push('', `## ${safe(task.id)} ${safe(task.title)}`, '', `方案：${safe(task.scheme) || '尚未填写'}`, '', `确认人：${safe(task.reviewer) || '未确认'}；确认说明：${safe(task.approvalNote) || '无'}`, '', `修改文件：${task.files.map(safe).join('、') || '无新增文件变更事件'}`, '', `关联提交：${task.commits.join('、') || '尚无关联提交'}`, '', ...task.sessions.map(session => `- ${localTime(session.start)} 至 ${localTime(session.end)}，${(session.elapsedMs / 60000).toFixed(2)}分钟`));
   lines.push('', `确认结算合计：${tasks.reduce((sum, task) => sum + (task.approvedMinutes ?? 0), 0)}分钟。未确认任务不纳入。`, '', '本地原始日志位于Git公共目录的procurex-worklog/events.jsonl；摘要链可检测意外更改，但本地文件并非第三方不可篡改审计。原始日志不进入Git，分享时需核对任务归属并保留JSON快照。', '');
-  writeFileSync(path.join(dir, `${basename}.md`), lines.join('\n'));
+  const markdown = lines.join('\n');
+  if (!existsSync(markdownPath) || readFileSync(markdownPath, 'utf8') !== markdown) writeFileSync(markdownPath, markdown);
   return path.join(generated, `${basename}.md`);
 }
 function validatedTask(id, title, scheme) {

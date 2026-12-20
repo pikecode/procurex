@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test, after } from 'node:test';
-import { mkdtempSync, writeFileSync, readFileSync, rmSync, mkdirSync, copyFileSync, chmodSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, readFileSync, rmSync, mkdirSync, copyFileSync, chmodSync, statSync, utimesSync } from 'node:fs';
 import { execFileSync, spawnSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import os from 'node:os';
@@ -151,4 +151,23 @@ test('native observer captures a short-lived file without reading its contents i
   } finally {
     await new Promise(resolve => { child.once('exit', resolve); child.kill('SIGTERM'); });
   }
+});
+
+
+test('unchanged stopped reports and worklog-only commits keep content and mtimes stable', () => {
+  const repo = setup(); start(repo); writeFileSync(path.join(repo.root,'source.txt'),'actual edit'); record(repo,'stop');
+  const md = path.join(repo.root, record(repo,'report')), json = md.replace(/\.md$/,'.json');
+  const previous = [readFileSync(md,'utf8'), readFileSync(json,'utf8')];
+  const old = new Date('2001-01-01T00:00:00Z'); for (const file of [md,json]) utimesSync(file,old,old);
+  record(repo,'report'); record(repo,'scan');
+  assert.deepEqual([readFileSync(md,'utf8'),readFileSync(json,'utf8')],previous);
+  for(const file of [md,json]) assert.equal(statSync(file).mtimeMs,old.getTime());
+  execFileSync('git',['add','docs/planning/worklogs'],{cwd:repo.root});execFileSync('git',['commit','-qm','journal snapshot'],{cwd:repo.root});record(repo,'commit');
+  for(const file of [md,json]) assert.equal(statSync(file).mtimeMs,old.getTime());
+});
+test('real file and command events still regenerate reports after stable snapshots', () => {
+  const repo=setup();start(repo);record(repo,'stop');const md=path.join(repo.root,record(repo,'report')),json=md.replace(/\.md$/,'.json');
+  const prior=JSON.parse(readFileSync(json,'utf8')).verifiedEvents;const old=new Date('2001-01-01T00:00:00Z');utimesSync(json,old,old);
+  start(repo);writeFileSync(path.join(repo.root,'source.txt'),'another real edit');record(repo,'command-end',{runId:'fixture',program:'node',durationMs:12,exitCode:0});record(repo,'stop');
+  assert.ok(JSON.parse(readFileSync(json,'utf8')).verifiedEvents>prior);assert.ok(statSync(json).mtimeMs>old.getTime());
 });

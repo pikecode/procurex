@@ -130,7 +130,11 @@
     "worklog:install": "node scripts/install-worklog.mjs",
     "worklog:test": "node --test scripts/test-worklog.mjs",
     "docs:check": "node scripts/check-docs.mjs",
-    "test:1210:admin": "node scripts/check-1210-billing-admin.mjs"
+    "test:1210:admin": "node scripts/check-1210-billing-admin.mjs",
+    "release:plan": "node scripts/release.mjs plan",
+    "release:run": "node scripts/release.mjs run",
+    "release:report": "node scripts/release.mjs report",
+    "release:test": "node --test scripts/test-release-backup.mjs scripts/test-release-pipeline.mjs"
   },
   "dependencies": {
     "@nestjs/common": "12.1.0",

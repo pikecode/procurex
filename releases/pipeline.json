@@ -1,0 +1,7 @@
+{
+  "host": "fin-hub-server",
+  "root": "/opt/procurex",
+  "publicBase": "https://pr.moshuo.fun",
+  "gitBranch": "main",
+  "offsiteCache": "var/releases/attachment-objects"
+}
