@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-20T09:52:39.990Z",
+  "generatedAt": "2026-12-20T10:10:34.693Z",
   "timezone": "Asia/Shanghai",
   "scope": "全部本地已记录任务的当前快照，并非仅当日工时",
   "events": [
@@ -15967,10 +15967,609 @@
       "exitCode": 0,
       "previousHash": "4aec6059309bc042fefd929db16121845a0bce22540f5d9a5d6bb02b3af614dc",
       "hash": "16d008878178ca64881048b6145e61bfecc57c35cf2201573434946a4ae658d1"
+    },
+    {
+      "id": "6d0ffc67-3720-45cb-8b2e-e7f920f6256e",
+      "at": "2026-12-20T09:52:40.211Z",
+      "type": "commit",
+      "taskId": "OPS-RELEASE-1220-COMMIT",
+      "taskIds": [
+        "OPS-RELEASE-1220-COMMIT",
+        "OPS-RELEASE-1220-VERIFY",
+        "OPS-RELEASE-1220-PIPELINE",
+        "OPS-RELEASE-1220-WORKLOG"
+      ],
+      "commit": "90a31cfd0f06553f40f56957d095b150af348381",
+      "subject": "feat: automate releases with incremental verified backups",
+      "files": [
+        "docs/2026-11-27-changelog.md",
+        "docs/2026-12-01-index.md",
+        "docs/operations/2026-12-01-index.md",
+        "docs/operations/2026-12-20-release-pipeline.md",
+        "docs/planning/2026-12-01-index.md",
+        "docs/planning/2026-12-20-release-pipeline-optimization.md",
+        "infra/deploy/activate-release.mjs",
+        "infra/deploy/compose.yaml",
+        "package.json",
+        "releases/pipeline.json",
+        "scripts/release.mjs",
+        "scripts/release/files.mjs",
+        "scripts/release/plan.mjs",
+        "scripts/release/readonly.mjs",
+        "scripts/release/remote.mjs",
+        "scripts/release/report.mjs",
+        "scripts/release/run.mjs",
+        "scripts/test-release-backup.mjs",
+        "scripts/test-release-pipeline.mjs",
+        "scripts/test-worklog.mjs",
+        "scripts/worklog.mjs"
+      ],
+      "previousHash": "16d008878178ca64881048b6145e61bfecc57c35cf2201573434946a4ae658d1",
+      "hash": "2c4c0e43d3f0ef753975a5899a6f7b0ea9401e2e8fedf9b5ff3e24c1c6c363c8"
+    },
+    {
+      "id": "786dc0f1-d6b8-4fb8-9ee4-d4b1fa673bdd",
+      "at": "2026-12-20T09:53:05.610Z",
+      "type": "pause",
+      "taskId": "OPS-RELEASE-1220-COMMIT",
+      "previousHash": "2c4c0e43d3f0ef753975a5899a6f7b0ea9401e2e8fedf9b5ff3e24c1c6c363c8",
+      "hash": "3215b81d84c7da5c1d9324955e5667474be279a21dfdcbecf1370dc44c4cfb96"
+    },
+    {
+      "id": "a951cde2-b109-4cf9-b4ab-b053d55ca74e",
+      "at": "2026-12-20T09:53:05.796Z",
+      "type": "start",
+      "taskId": "OPS-RELEASE-1220-DEPLOY",
+      "title": "新发布流程首次生产执行",
+      "scheme": "执行已提交的组件计划、完整数据库和增量附件离机校验、应用切换及生产只读验证",
+      "previousHash": "3215b81d84c7da5c1d9324955e5667474be279a21dfdcbecf1370dc44c4cfb96",
+      "hash": "6a8ac637aec1487ca45b22547c41c9f52f5663f65c6c8cf30f9d9d9a64a5023e"
+    },
+    {
+      "id": "f97951ec-aed1-4521-809b-8442a4a9216a",
+      "at": "2026-12-20T09:53:05.985Z",
+      "type": "command-start",
+      "taskId": "OPS-RELEASE-1220-DEPLOY",
+      "runId": "b9a3c48b-1f94-41ea-a881-c2490ffe7ff7",
+      "pid": 87736,
+      "program": "npm",
+      "previousHash": "6a8ac637aec1487ca45b22547c41c9f52f5663f65c6c8cf30f9d9d9a64a5023e",
+      "hash": "49b9ccb85f2ef7ef9322c41ae8e557098c0d6d726109f6fb995c6daa8a59cccc"
+    },
+    {
+      "id": "a9e98fa6-c288-4ad9-992f-1d9170e8620f",
+      "at": "2026-12-20T09:53:06.237Z",
+      "type": "command-end",
+      "taskId": "OPS-RELEASE-1220-DEPLOY",
+      "runId": "b9a3c48b-1f94-41ea-a881-c2490ffe7ff7",
+      "program": "npm",
+      "durationMs": 255,
+      "exitCode": 1,
+      "previousHash": "49b9ccb85f2ef7ef9322c41ae8e557098c0d6d726109f6fb995c6daa8a59cccc",
+      "hash": "1965b178e6e3dac7af52d9f412148deb11387dcbfad6e29ec917baae4997134d"
+    },
+    {
+      "id": "04d404f2-f383-4ee5-a303-2691fa4ccec4",
+      "at": "2026-12-20T09:53:45.602Z",
+      "type": "pause",
+      "taskId": "OPS-RELEASE-1220-DEPLOY",
+      "previousHash": "1965b178e6e3dac7af52d9f412148deb11387dcbfad6e29ec917baae4997134d",
+      "hash": "9f085ac175a6c598f223323edd48c6b1845a60eb27354eadb31fdadbc7f7bb40"
+    },
+    {
+      "id": "23ea39ed-f23e-4280-a836-097d135da053",
+      "at": "2026-12-20T09:53:45.794Z",
+      "type": "start",
+      "taskId": "OPS-RELEASE-1220-COMMIT",
+      "title": "发布流程首次执行修复与提交",
+      "scheme": "补齐首次本机发布父目录初始化和实际CLI失败阶段测试，保留失败日志后重试",
+      "previousHash": "9f085ac175a6c598f223323edd48c6b1845a60eb27354eadb31fdadbc7f7bb40",
+      "hash": "f649070480bdcbbd48eb3d068e7730937fa100b61378417b632d75f565103c0e"
+    },
+    {
+      "id": "b49d8aa2-a561-4c6d-98d9-c367e4b7e3bb",
+      "at": "2026-12-20T09:53:46.008Z",
+      "type": "files",
+      "taskId": "OPS-RELEASE-1220-COMMIT",
+      "files": [
+        "scripts/release.mjs",
+        "scripts/test-release-pipeline.mjs"
+      ],
+      "previousHash": "f649070480bdcbbd48eb3d068e7730937fa100b61378417b632d75f565103c0e",
+      "hash": "0f8255ef4b1ba5f31b29a3341c4a22482f26d690d4793910275d86b323027bea"
+    },
+    {
+      "id": "a4c15dcd-cc87-4b04-9261-ae67a14d3144",
+      "at": "2026-12-20T09:53:46.010Z",
+      "type": "command-start",
+      "taskId": "OPS-RELEASE-1220-COMMIT",
+      "runId": "f523b409-cea8-4f03-b731-ff73dab5acfa",
+      "pid": 91257,
+      "program": "npm",
+      "previousHash": "0f8255ef4b1ba5f31b29a3341c4a22482f26d690d4793910275d86b323027bea",
+      "hash": "1f0acb752d284f1c267a35715f31aa8b9f2012a953c3d3ee36f783d9836c056d"
+    },
+    {
+      "id": "ff90da5e-70cb-4ec6-a3e5-d2201152aaf9",
+      "at": "2026-12-20T09:53:46.464Z",
+      "type": "files",
+      "taskId": "OPS-RELEASE-1220-COMMIT",
+      "files": [
+        "scripts/release.mjs",
+        "scripts/test-release-pipeline.mjs"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "1f0acb752d284f1c267a35715f31aa8b9f2012a953c3d3ee36f783d9836c056d",
+      "hash": "04c4b7d8101100678f31f4087e33f0f65b8e5fcb3a5f301e49e18690fa73ff85"
+    },
+    {
+      "id": "efca3c3b-4447-4473-97c4-13b7cc50b6d7",
+      "at": "2026-12-20T09:53:48.247Z",
+      "type": "command-end",
+      "taskId": "OPS-RELEASE-1220-COMMIT",
+      "runId": "f523b409-cea8-4f03-b731-ff73dab5acfa",
+      "program": "npm",
+      "durationMs": 2242,
+      "exitCode": 0,
+      "previousHash": "04c4b7d8101100678f31f4087e33f0f65b8e5fcb3a5f301e49e18690fa73ff85",
+      "hash": "f25c1ff68e273ab2e5348dafb27abf8bcc18d1b39567add5c1da75580c0ecd27"
+    },
+    {
+      "id": "cacfc34c-5a55-4a9c-9ef0-daf01e177f66",
+      "at": "2026-12-20T09:54:05.674Z",
+      "type": "files",
+      "taskId": "OPS-RELEASE-1220-COMMIT",
+      "files": [
+        "docs/2026-11-27-changelog.md",
+        "docs/operations/2026-12-20-release-pipeline.md"
+      ],
+      "previousHash": "f25c1ff68e273ab2e5348dafb27abf8bcc18d1b39567add5c1da75580c0ecd27",
+      "hash": "79e373208121f2397d0a9b508af0ab5dc4d305ca4ba979d2fecee24e1e8924e8"
+    },
+    {
+      "id": "bb9a2bb6-f833-4f5b-82e8-90ec1e8f7ed4",
+      "at": "2026-12-20T09:54:05.686Z",
+      "type": "commit",
+      "taskId": "OPS-RELEASE-1220-COMMIT",
+      "taskIds": [
+        "OPS-RELEASE-1220-COMMIT"
+      ],
+      "commit": "cc9dc6fdcf59dce6af3f915bf9aa7a42d2e032be",
+      "subject": "fix: initialize first release state before preflight",
+      "files": [
+        "docs/2026-11-27-changelog.md",
+        "docs/operations/2026-12-20-release-pipeline.md",
+        "scripts/release.mjs",
+        "scripts/test-release-pipeline.mjs"
+      ],
+      "previousHash": "79e373208121f2397d0a9b508af0ab5dc4d305ca4ba979d2fecee24e1e8924e8",
+      "hash": "47aefc9bca116a8eabb7214be6b02473b30deb259bd1d5ee689b286eece422f9"
+    },
+    {
+      "id": "9b2b4fca-f9db-4d4a-95d9-2fac2bb282ef",
+      "at": "2026-12-20T09:54:06.149Z",
+      "type": "files",
+      "taskId": "OPS-RELEASE-1220-COMMIT",
+      "files": [
+        "docs/2026-11-27-changelog.md",
+        "docs/operations/2026-12-20-release-pipeline.md"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "47aefc9bca116a8eabb7214be6b02473b30deb259bd1d5ee689b286eece422f9",
+      "hash": "780387199e06eddf0f688b9f0691a0294ef36c082c713f46f11c540d9bdb1e5e"
+    },
+    {
+      "id": "2d1f1780-0c21-4ee7-9616-834bca2d4af8",
+      "at": "2026-12-20T09:54:10.951Z",
+      "type": "pause",
+      "taskId": "OPS-RELEASE-1220-COMMIT",
+      "previousHash": "780387199e06eddf0f688b9f0691a0294ef36c082c713f46f11c540d9bdb1e5e",
+      "hash": "2bcf9160497c513d2e55dd512d571ac6b7f367c05ef7d87ed274733d0e20aa21"
+    },
+    {
+      "id": "b8a030f8-0968-4a44-a81f-909e646d09be",
+      "at": "2026-12-20T09:54:11.136Z",
+      "type": "start",
+      "taskId": "OPS-RELEASE-1220-DEPLOY",
+      "title": "新发布流程首次生产执行",
+      "scheme": "修复首次目录初始化后重新执行完整发布，保持离机校验和失败回退门禁",
+      "previousHash": "2bcf9160497c513d2e55dd512d571ac6b7f367c05ef7d87ed274733d0e20aa21",
+      "hash": "97178e85b9c5b1074154e4ac81929a72067c62853d13d2d11236d06b8f01efa4"
+    },
+    {
+      "id": "7f96216d-5b8f-43a0-86b8-33c84ef70d61",
+      "at": "2026-12-20T09:54:11.323Z",
+      "type": "command-start",
+      "taskId": "OPS-RELEASE-1220-DEPLOY",
+      "runId": "e74a6c39-91cd-45a8-8165-12b6bb58937e",
+      "pid": 94212,
+      "program": "npm",
+      "previousHash": "97178e85b9c5b1074154e4ac81929a72067c62853d13d2d11236d06b8f01efa4",
+      "hash": "37fe5deaf084a3dc1f1860f68ad04b407605faeb6a19894596419d3d8ff98559"
+    },
+    {
+      "id": "101fe63b-a6ed-4866-82d1-97de15947428",
+      "at": "2026-12-20T09:57:33.419Z",
+      "type": "command-end",
+      "taskId": "OPS-RELEASE-1220-DEPLOY",
+      "runId": "e74a6c39-91cd-45a8-8165-12b6bb58937e",
+      "program": "npm",
+      "durationMs": 202125,
+      "exitCode": 1,
+      "previousHash": "37fe5deaf084a3dc1f1860f68ad04b407605faeb6a19894596419d3d8ff98559",
+      "hash": "d89de41aea16bd1ade5eff271466f3c2ddbff09386ab7be626cd1898108196e4"
+    },
+    {
+      "id": "96a1eeea-8204-4018-931a-c58637586925",
+      "at": "2026-12-20T09:59:03.293Z",
+      "type": "pause",
+      "taskId": "OPS-RELEASE-1220-DEPLOY",
+      "previousHash": "d89de41aea16bd1ade5eff271466f3c2ddbff09386ab7be626cd1898108196e4",
+      "hash": "7ca1e5e12e8a37ee6e3e0044d4ae0819ff898b29763e811dd238490dda95873d"
+    },
+    {
+      "id": "34b72145-cdb8-43fa-be71-584f535c8a2e",
+      "at": "2026-12-20T09:59:03.475Z",
+      "type": "start",
+      "taskId": "OPS-RELEASE-1220-COMMIT",
+      "title": "Linux完整构建内存修复与提交",
+      "scheme": "为受限构建显式分配768MB编译堆及1GB构建上限，保留旧运行参数和失败证据",
+      "previousHash": "7ca1e5e12e8a37ee6e3e0044d4ae0819ff898b29763e811dd238490dda95873d",
+      "hash": "b0f29141781547c3fca6d51ced69b35f10003b870f39d8bec7a79b60757007ea"
+    },
+    {
+      "id": "74c6ddce-6cab-4412-8569-fb310fa67c74",
+      "at": "2026-12-20T09:59:03.700Z",
+      "type": "files",
+      "taskId": "OPS-RELEASE-1220-COMMIT",
+      "files": [
+        "docs/operations/2026-12-20-release-pipeline.md",
+        "infra/deploy/Dockerfile",
+        "scripts/release/remote.mjs"
+      ],
+      "previousHash": "b0f29141781547c3fca6d51ced69b35f10003b870f39d8bec7a79b60757007ea",
+      "hash": "b44a0a4ae250476a308c4f584bc6e02785650de4bd49357c4942804826f8f75d"
+    },
+    {
+      "id": "7cfb58cc-1f2b-413a-b4bf-e12898528104",
+      "at": "2026-12-20T09:59:03.701Z",
+      "type": "command-start",
+      "taskId": "OPS-RELEASE-1220-COMMIT",
+      "runId": "389d0440-9e63-41fd-ae04-9236136dd564",
+      "pid": 7732,
+      "program": "npm",
+      "previousHash": "b44a0a4ae250476a308c4f584bc6e02785650de4bd49357c4942804826f8f75d",
+      "hash": "39025510ee92fa28a7a6b20cd1a1df5d8ea1ad5e423112eac66b1f4e1dd2851a"
+    },
+    {
+      "id": "4e1866d3-da5b-4000-a383-586ffbfc2d9a",
+      "at": "2026-12-20T09:59:04.198Z",
+      "type": "files",
+      "taskId": "OPS-RELEASE-1220-COMMIT",
+      "files": [
+        "docs/operations/2026-12-20-release-pipeline.md",
+        "infra/deploy/Dockerfile",
+        "scripts/release/remote.mjs"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "39025510ee92fa28a7a6b20cd1a1df5d8ea1ad5e423112eac66b1f4e1dd2851a",
+      "hash": "4c910ddcedd5347b0f4cfe159f7f6597c78f3fc629f3d1db0fc3ad697edfc8b6"
+    },
+    {
+      "id": "57c3b9c3-0545-4442-addd-4afff0eb684a",
+      "at": "2026-12-20T09:59:06.402Z",
+      "type": "command-end",
+      "taskId": "OPS-RELEASE-1220-COMMIT",
+      "runId": "389d0440-9e63-41fd-ae04-9236136dd564",
+      "program": "npm",
+      "durationMs": 2706,
+      "exitCode": 0,
+      "previousHash": "4c910ddcedd5347b0f4cfe159f7f6597c78f3fc629f3d1db0fc3ad697edfc8b6",
+      "hash": "f76252e055bcdbd078c6db856b2a0caf0a7c3e19097334fe01fea25c2f321a85"
+    },
+    {
+      "id": "89571c30-b1f5-4fbc-9b30-8d820effbd1f",
+      "at": "2026-12-20T09:59:39.673Z",
+      "type": "commit",
+      "taskId": "OPS-RELEASE-1220-COMMIT",
+      "taskIds": [
+        "OPS-RELEASE-1220-COMMIT"
+      ],
+      "commit": "b15db45635b2d910326738a08088109064a2e078",
+      "subject": "fix: bound compiler heap during full Linux image builds",
+      "files": [
+        "docs/operations/2026-12-20-release-pipeline.md",
+        "infra/deploy/Dockerfile",
+        "scripts/release/remote.mjs"
+      ],
+      "previousHash": "f76252e055bcdbd078c6db856b2a0caf0a7c3e19097334fe01fea25c2f321a85",
+      "hash": "ef039c5e3b01d67027a74a3825d4579f86f3598342baa160390e87528e0788e5"
+    },
+    {
+      "id": "40ccf3fb-8b4f-4d70-9cd3-4ffb3d579fdc",
+      "at": "2026-12-20T09:59:44.679Z",
+      "type": "pause",
+      "taskId": "OPS-RELEASE-1220-COMMIT",
+      "previousHash": "ef039c5e3b01d67027a74a3825d4579f86f3598342baa160390e87528e0788e5",
+      "hash": "c7a819cad720e626b800feea016751d7242b3bfbf486857107684d47b501189b"
+    },
+    {
+      "id": "a68faef1-538c-40a4-9f98-e8d2d146bdea",
+      "at": "2026-12-20T09:59:44.897Z",
+      "type": "start",
+      "taskId": "OPS-RELEASE-1220-DEPLOY",
+      "title": "新发布流程生产重试与验证",
+      "scheme": "使用新编号保留失败证据，验证Linux完整构建内存修复和增量备份后切换",
+      "previousHash": "c7a819cad720e626b800feea016751d7242b3bfbf486857107684d47b501189b",
+      "hash": "4d0c4623caf2a6dc29e79cb2afdf9cec5c4a735ffbc12a5fdae3b7aea98c74ab"
+    },
+    {
+      "id": "257c0603-375e-4a57-91cc-5b63701b835a",
+      "at": "2026-12-20T09:59:45.089Z",
+      "type": "command-start",
+      "taskId": "OPS-RELEASE-1220-DEPLOY",
+      "runId": "bb9306ac-a245-4e22-a75a-f9f79f872580",
+      "pid": 10825,
+      "program": "npm",
+      "previousHash": "4d0c4623caf2a6dc29e79cb2afdf9cec5c4a735ffbc12a5fdae3b7aea98c74ab",
+      "hash": "4e5ee67c9664e4f8fe6d401c190c348f8f57cdfbb52f8cc338d91265ab5c3335"
+    },
+    {
+      "id": "8a7522dc-31a8-41bf-a987-b06d4d2698dc",
+      "at": "2026-12-20T10:01:16.164Z",
+      "type": "command-end",
+      "taskId": "OPS-RELEASE-1220-DEPLOY",
+      "runId": "bb9306ac-a245-4e22-a75a-f9f79f872580",
+      "program": "npm",
+      "durationMs": 91074,
+      "exitCode": 1,
+      "previousHash": "4e5ee67c9664e4f8fe6d401c190c348f8f57cdfbb52f8cc338d91265ab5c3335",
+      "hash": "bed81daadf6a887d2c96232f6c8ab1a0c8fd285bd6aa113aa9a27b38c9700631"
+    },
+    {
+      "id": "3e7812d2-8d8a-4858-8e67-d27fdf7098fa",
+      "at": "2026-12-20T10:02:50.951Z",
+      "type": "pause",
+      "taskId": "OPS-RELEASE-1220-DEPLOY",
+      "previousHash": "bed81daadf6a887d2c96232f6c8ab1a0c8fd285bd6aa113aa9a27b38c9700631",
+      "hash": "6e20c3e7d7a7f52ada713b5428077dd2d600c6e524d754a69277b0a61fef1c75"
+    },
+    {
+      "id": "88382503-36af-49e7-9e6a-487f4cc56a3d",
+      "at": "2026-12-20T10:02:51.132Z",
+      "type": "start",
+      "taskId": "OPS-RELEASE-1220-COMMIT",
+      "title": "生产运行镜像与编译产物分离",
+      "scheme": "发布使用已构建摘要产物，Linux仅安装依赖并执行测试，避免生产服务器重复TypeScript编译",
+      "previousHash": "6e20c3e7d7a7f52ada713b5428077dd2d600c6e524d754a69277b0a61fef1c75",
+      "hash": "0dfd74bfb099ce9586e42db30314fd3efedcb9b8f47d8d01013e1b301987fde5"
+    },
+    {
+      "id": "32b59ae5-cd31-4ada-b2f9-3c296f3aa0a3",
+      "at": "2026-12-20T10:02:51.346Z",
+      "type": "files",
+      "taskId": "OPS-RELEASE-1220-COMMIT",
+      "files": [
+        "docs/operations/2026-12-20-release-pipeline.md",
+        "infra/deploy/Dockerfile",
+        "infra/deploy/Dockerfile.runtime",
+        "scripts/release/remote.mjs"
+      ],
+      "previousHash": "0dfd74bfb099ce9586e42db30314fd3efedcb9b8f47d8d01013e1b301987fde5",
+      "hash": "ebcc58517a3c006b5e9b895c62ea8f19e1e58e43762227156a761c2a6a1d64a1"
+    },
+    {
+      "id": "66f1e086-ef11-42e5-818d-7da15f0f0f93",
+      "at": "2026-12-20T10:02:51.347Z",
+      "type": "command-start",
+      "taskId": "OPS-RELEASE-1220-COMMIT",
+      "runId": "914a8c68-db4b-47a6-b98f-85620e38fd10",
+      "pid": 23119,
+      "program": "npm",
+      "previousHash": "ebcc58517a3c006b5e9b895c62ea8f19e1e58e43762227156a761c2a6a1d64a1",
+      "hash": "49f16053b10b2530c39e949c72ee6380bcb814f2b82cf09818f27564f455a172"
+    },
+    {
+      "id": "5106b859-310f-4088-8746-c60de6c29fe3",
+      "at": "2026-12-20T10:02:51.834Z",
+      "type": "files",
+      "taskId": "OPS-RELEASE-1220-COMMIT",
+      "files": [
+        "docs/operations/2026-12-20-release-pipeline.md",
+        "infra/deploy/Dockerfile",
+        "infra/deploy/Dockerfile.runtime",
+        "scripts/release/remote.mjs"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "49f16053b10b2530c39e949c72ee6380bcb814f2b82cf09818f27564f455a172",
+      "hash": "64aaf471fa990e9533c385da62fe0583d79fedde81718d461219553bbb15689e"
+    },
+    {
+      "id": "b332a0da-8b0b-4ff7-86ad-4ce202f82be8",
+      "at": "2026-12-20T10:02:53.507Z",
+      "type": "command-end",
+      "taskId": "OPS-RELEASE-1220-COMMIT",
+      "runId": "914a8c68-db4b-47a6-b98f-85620e38fd10",
+      "program": "npm",
+      "durationMs": 2162,
+      "exitCode": 0,
+      "previousHash": "64aaf471fa990e9533c385da62fe0583d79fedde81718d461219553bbb15689e",
+      "hash": "0a99200c51003a656ef79c906e8e982f0736c5d8f1a1f764932ca9083a01c454"
+    },
+    {
+      "id": "f15df4b0-0b28-4e50-9173-aca465b7f168",
+      "at": "2026-12-20T10:03:25.424Z",
+      "type": "commit",
+      "taskId": "OPS-RELEASE-1220-COMMIT",
+      "taskIds": [
+        "OPS-RELEASE-1220-COMMIT"
+      ],
+      "commit": "99f4a2ce83ce933b43c9c63de74d4692cba9227c",
+      "subject": "fix: build Linux runtime images from verified release artifacts",
+      "files": [
+        "docs/operations/2026-12-20-release-pipeline.md",
+        "infra/deploy/Dockerfile",
+        "infra/deploy/Dockerfile.runtime",
+        "scripts/release/remote.mjs"
+      ],
+      "previousHash": "0a99200c51003a656ef79c906e8e982f0736c5d8f1a1f764932ca9083a01c454",
+      "hash": "71394f1186c4078e85861f988de7f8d77968aeb6896ee292b5842cf5788283a8"
+    },
+    {
+      "id": "6b359799-0e5d-4fd1-8fa6-1e5b5563f1ef",
+      "at": "2026-12-20T10:03:30.474Z",
+      "type": "pause",
+      "taskId": "OPS-RELEASE-1220-COMMIT",
+      "previousHash": "71394f1186c4078e85861f988de7f8d77968aeb6896ee292b5842cf5788283a8",
+      "hash": "4ffad51719d2bd1d491418b86e064c1f231857b85c2d7920656a7b8a46b6f255"
+    },
+    {
+      "id": "5f180fc9-059d-46b1-86cc-e12ac326a94e",
+      "at": "2026-12-20T10:03:30.687Z",
+      "type": "start",
+      "taskId": "OPS-RELEASE-1220-DEPLOY",
+      "title": "新发布流程产物镜像生产验证",
+      "scheme": "发布已验证编译产物，Linux镜像测试后增量备份并切换，保留原失败记录",
+      "previousHash": "4ffad51719d2bd1d491418b86e064c1f231857b85c2d7920656a7b8a46b6f255",
+      "hash": "4de6875de57843b08143236c510f41677cf4024549e87309a1df5f59701a56d0"
+    },
+    {
+      "id": "4040b13e-31c7-4ed3-ace8-22868ee24ac9",
+      "at": "2026-12-20T10:03:30.873Z",
+      "type": "command-start",
+      "taskId": "OPS-RELEASE-1220-DEPLOY",
+      "runId": "310b4044-bd20-4cec-a908-1214840ca313",
+      "pid": 26201,
+      "program": "npm",
+      "previousHash": "4de6875de57843b08143236c510f41677cf4024549e87309a1df5f59701a56d0",
+      "hash": "5501e62083386e72a24c81f6795501ffbc0f24579434d37bd2715d61968f3d92"
+    },
+    {
+      "id": "feb831ad-a4ae-44d5-8e94-3a5b527782c0",
+      "at": "2026-12-20T10:07:03.923Z",
+      "type": "command-end",
+      "taskId": "OPS-RELEASE-1220-DEPLOY",
+      "runId": "310b4044-bd20-4cec-a908-1214840ca313",
+      "program": "npm",
+      "durationMs": 213054,
+      "exitCode": 0,
+      "previousHash": "5501e62083386e72a24c81f6795501ffbc0f24579434d37bd2715d61968f3d92",
+      "hash": "5ae6346fc9bb20b437ceb443b4a7de9eb344cd1236fc141e5e4a75e54cb43396"
+    },
+    {
+      "id": "ec2edfee-e79a-417c-a6de-dda6009b6f14",
+      "at": "2026-12-20T10:09:09.892Z",
+      "type": "pause",
+      "taskId": "OPS-RELEASE-1220-DEPLOY",
+      "previousHash": "5ae6346fc9bb20b437ceb443b4a7de9eb344cd1236fc141e5e4a75e54cb43396",
+      "hash": "0477faa89cfb4362e426bf4291d5b7fba8b51b6f96f4a9ecdd7a39254513c346"
+    },
+    {
+      "id": "8f2af17e-5965-4f45-972b-6a5edbf7a6a4",
+      "at": "2026-12-20T10:09:10.080Z",
+      "type": "start",
+      "taskId": "OPS-RELEASE-1220-REPORT",
+      "title": "发布流程优化首次上线汇报",
+      "scheme": "固化自动流水、备份实测、失败修复与回执复用结果，更新统一运维记录并提交推送",
+      "previousHash": "0477faa89cfb4362e426bf4291d5b7fba8b51b6f96f4a9ecdd7a39254513c346",
+      "hash": "66f4619ddf30ce2a15e352dcd6f3e4801671c47937951827a91b7d8dadf05480"
+    },
+    {
+      "id": "e20a8208-270e-4425-ba06-dd782ba00a5e",
+      "at": "2026-12-20T10:09:10.802Z",
+      "type": "files",
+      "taskId": "OPS-RELEASE-1220-REPORT",
+      "files": [
+        "docs/2026-11-27-changelog.md",
+        "docs/2026-12-01-index.md",
+        "docs/operations/2026-12-01-index.md",
+        "docs/operations/2026-12-20-release-pipeline-first-deployment.md",
+        "docs/operations/2026-12-20-release-pipeline.md",
+        "docs/planning/2026-12-20-release-pipeline-optimization.md"
+      ],
+      "previousHash": "66f4619ddf30ce2a15e352dcd6f3e4801671c47937951827a91b7d8dadf05480",
+      "hash": "74866e88d4f9cac20e3c6b32a898e032fce12921bc407e97ea9bbbc58cdc0af3"
+    },
+    {
+      "id": "d39fc283-b703-432f-bb41-a4483fca4c04",
+      "at": "2026-12-20T10:09:10.803Z",
+      "type": "files",
+      "taskId": "OPS-RELEASE-1220-REPORT",
+      "files": [
+        "docs/2026-11-27-changelog.md",
+        "docs/2026-12-01-index.md",
+        "docs/operations/2026-12-01-index.md",
+        "docs/operations/2026-12-20-release-pipeline-first-deployment.md",
+        "docs/operations/2026-12-20-release-pipeline.md",
+        "docs/planning/2026-12-20-release-pipeline-optimization.md"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "74866e88d4f9cac20e3c6b32a898e032fce12921bc407e97ea9bbbc58cdc0af3",
+      "hash": "a9f714b08d666726d58c7abfb6c1415a282b4f02808b866ba5462d17259523e5"
+    },
+    {
+      "id": "318e3839-9e8f-481d-8b5f-caf6bb1005ed",
+      "at": "2026-12-20T10:09:59.514Z",
+      "type": "files",
+      "taskId": "OPS-RELEASE-1220-REPORT",
+      "files": [
+        "docs/operations/2026-10-10-server-deployment.md",
+        "docs/operations/2026-11-28-version-management.md",
+        "docs/operations/2026-12-20-release-pipeline.md",
+        "docs/planning/2026-12-01-index.md"
+      ],
+      "previousHash": "a9f714b08d666726d58c7abfb6c1415a282b4f02808b866ba5462d17259523e5",
+      "hash": "ed9a001f3520e0f39ee609001d46a87fff25e5235115e5b8b3a9312ed2e2fd0a"
+    },
+    {
+      "id": "73b80e4a-c0d6-4ec7-ae11-701fcfcf7927",
+      "at": "2026-12-20T10:09:59.516Z",
+      "type": "command-start",
+      "taskId": "OPS-RELEASE-1220-REPORT",
+      "runId": "3cad5b61-b311-4094-824e-ac8da279693d",
+      "pid": 42692,
+      "program": "npm",
+      "previousHash": "ed9a001f3520e0f39ee609001d46a87fff25e5235115e5b8b3a9312ed2e2fd0a",
+      "hash": "d8e2ac0c1325f5d6c35b20a8a4fb54bdbd8a395c1e7102e06e4b9752dcb5ece2"
+    },
+    {
+      "id": "bace50ce-f40a-46d4-83e5-930f2fb92229",
+      "at": "2026-12-20T10:10:00.000Z",
+      "type": "files",
+      "taskId": "OPS-RELEASE-1220-REPORT",
+      "files": [
+        "docs/operations/2026-10-10-server-deployment.md",
+        "docs/operations/2026-11-28-version-management.md",
+        "docs/operations/2026-12-20-release-pipeline.md",
+        "docs/planning/2026-12-01-index.md"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "d8e2ac0c1325f5d6c35b20a8a4fb54bdbd8a395c1e7102e06e4b9752dcb5ece2",
+      "hash": "2df9cf1b183c07fb47d3d5def2fb062f0f91276927d4003a99cc6d1fc8839103"
+    },
+    {
+      "id": "1c006295-b553-469f-949d-78a88c7d3f81",
+      "at": "2026-12-20T10:10:00.076Z",
+      "type": "command-end",
+      "taskId": "OPS-RELEASE-1220-REPORT",
+      "runId": "3cad5b61-b311-4094-824e-ac8da279693d",
+      "program": "npm",
+      "durationMs": 564,
+      "exitCode": 0,
+      "previousHash": "2df9cf1b183c07fb47d3d5def2fb062f0f91276927d4003a99cc6d1fc8839103",
+      "hash": "992d1638e064ba7a42a95b6f3be20c4e008094affffbb7e342fb9068c6f801d6"
+    },
+    {
+      "id": "250eafee-7fd7-4205-9bd6-2922e6735851",
+      "at": "2026-12-20T10:10:34.684Z",
+      "type": "stop",
+      "taskId": "OPS-RELEASE-1220-REPORT",
+      "previousHash": "992d1638e064ba7a42a95b6f3be20c4e008094affffbb7e342fb9068c6f801d6",
+      "hash": "90e679368e51a9bbb84f56fb3a898616a5552fb388b6eb435176892d91bb866d"
     }
   ],
-  "verifiedEvents": 1325,
-  "lastEventHash": "16d008878178ca64881048b6145e61bfecc57c35cf2201573434946a4ae658d1",
+  "verifiedEvents": 1374,
+  "lastEventHash": "90e679368e51a9bbb84f56fb3a898616a5552fb388b6eb435176892d91bb866d",
   "tasks": [
     {
       "id": "OPS-WORKLOG-1210",
@@ -17628,7 +18227,9 @@
         "scripts/test-release-pipeline.mjs",
         "scripts/release/readonly.mjs"
       ],
-      "commits": [],
+      "commits": [
+        "90a31cfd0f06553f40f56957d095b150af348381"
+      ],
       "sessions": [
         {
           "start": "2026-12-20T08:58:56.082Z",
@@ -17652,7 +18253,9 @@
         "scripts/test-worklog.mjs",
         "scripts/worklog.mjs"
       ],
-      "commits": [],
+      "commits": [
+        "90a31cfd0f06553f40f56957d095b150af348381"
+      ],
       "sessions": [
         {
           "start": "2026-12-20T09:07:23.266Z",
@@ -17689,7 +18292,9 @@
         "docs/planning/2026-12-20-release-pipeline-optimization.md",
         "infra/deploy/activate-release.mjs"
       ],
-      "commits": [],
+      "commits": [
+        "90a31cfd0f06553f40f56957d095b150af348381"
+      ],
       "sessions": [
         {
           "start": "2026-12-20T09:09:36.469Z",
@@ -17709,30 +18314,119 @@
     },
     {
       "id": "OPS-RELEASE-1220-COMMIT",
-      "title": "发布流程优化提交与发布预检",
-      "scheme": "核对生产基线与回执复用标识，提交推送新流程及文档后按计划执行",
-      "elapsedMs": 96639,
-      "commandMs": 3098,
+      "title": "生产运行镜像与编译产物分离",
+      "scheme": "发布使用已构建摘要产物，Linux仅安装依赖并执行测试，避免生产服务器重复TypeScript编译",
+      "elapsedMs": 227962,
+      "commandMs": 10208,
       "files": [
         "scripts/release/report.mjs",
         "scripts/release/run.mjs",
         "scripts/test-release-pipeline.mjs",
         "docs/2026-11-27-changelog.md",
         "docs/operations/2026-12-20-release-pipeline.md",
-        "docs/planning/2026-12-20-release-pipeline-optimization.md"
+        "docs/planning/2026-12-20-release-pipeline-optimization.md",
+        "scripts/release.mjs",
+        "infra/deploy/Dockerfile",
+        "scripts/release/remote.mjs",
+        "infra/deploy/Dockerfile.runtime"
       ],
-      "commits": [],
+      "commits": [
+        "90a31cfd0f06553f40f56957d095b150af348381",
+        "cc9dc6fdcf59dce6af3f915bf9aa7a42d2e032be",
+        "b15db45635b2d910326738a08088109064a2e078",
+        "99f4a2ce83ce933b43c9c63de74d4692cba9227c"
+      ],
       "sessions": [
         {
           "start": "2026-12-20T09:51:03.351Z",
-          "end": null,
-          "elapsedMs": 96639
+          "end": "2026-12-20T09:53:05.610Z",
+          "elapsedMs": 122259
+        },
+        {
+          "start": "2026-12-20T09:53:45.794Z",
+          "end": "2026-12-20T09:54:10.951Z",
+          "elapsedMs": 25157
+        },
+        {
+          "start": "2026-12-20T09:59:03.475Z",
+          "end": "2026-12-20T09:59:44.679Z",
+          "elapsedMs": 41204
+        },
+        {
+          "start": "2026-12-20T10:02:51.132Z",
+          "end": "2026-12-20T10:03:30.474Z",
+          "elapsedMs": 39342
         }
       ],
       "approvedMinutes": null,
       "approvalNote": "",
       "reviewer": "",
-      "status": "进行中"
+      "status": "已暂停"
+    },
+    {
+      "id": "OPS-RELEASE-1220-DEPLOY",
+      "title": "新发布流程产物镜像生产验证",
+      "scheme": "发布已验证编译产物，Linux镜像测试后增量备份并切换，保留原失败记录",
+      "elapsedMs": 857222,
+      "commandMs": 506508,
+      "files": [],
+      "commits": [],
+      "sessions": [
+        {
+          "start": "2026-12-20T09:53:05.796Z",
+          "end": "2026-12-20T09:53:45.602Z",
+          "elapsedMs": 39806
+        },
+        {
+          "start": "2026-12-20T09:54:11.136Z",
+          "end": "2026-12-20T09:59:03.293Z",
+          "elapsedMs": 292157
+        },
+        {
+          "start": "2026-12-20T09:59:44.897Z",
+          "end": "2026-12-20T10:02:50.951Z",
+          "elapsedMs": 186054
+        },
+        {
+          "start": "2026-12-20T10:03:30.687Z",
+          "end": "2026-12-20T10:09:09.892Z",
+          "elapsedMs": 339205
+        }
+      ],
+      "approvedMinutes": null,
+      "approvalNote": "",
+      "reviewer": "",
+      "status": "已暂停"
+    },
+    {
+      "id": "OPS-RELEASE-1220-REPORT",
+      "title": "发布流程优化首次上线汇报",
+      "scheme": "固化自动流水、备份实测、失败修复与回执复用结果，更新统一运维记录并提交推送",
+      "elapsedMs": 84604,
+      "commandMs": 564,
+      "files": [
+        "docs/2026-11-27-changelog.md",
+        "docs/2026-12-01-index.md",
+        "docs/operations/2026-12-01-index.md",
+        "docs/operations/2026-12-20-release-pipeline-first-deployment.md",
+        "docs/operations/2026-12-20-release-pipeline.md",
+        "docs/planning/2026-12-20-release-pipeline-optimization.md",
+        "docs/operations/2026-10-10-server-deployment.md",
+        "docs/operations/2026-11-28-version-management.md",
+        "docs/planning/2026-12-01-index.md"
+      ],
+      "commits": [],
+      "sessions": [
+        {
+          "start": "2026-12-20T10:09:10.080Z",
+          "end": "2026-12-20T10:10:34.684Z",
+          "elapsedMs": 84604
+        }
+      ],
+      "approvedMinutes": null,
+      "approvalNote": "",
+      "reviewer": "",
+      "status": "已结束"
     }
   ]
 }

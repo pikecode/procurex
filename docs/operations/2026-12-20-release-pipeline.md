@@ -1,22 +1,22 @@
 # 统一发布流程与增量备份
 
-对应[实施方案与验收](../planning/2026-12-20-release-pipeline-optimization.md)。已完成本地验证及本机备份缓存预热，用户已授权提交、部署和上传。正在首次使用新流程发布；分阶段结果将在执行完成后回写。
+对应[实施方案与验收](../planning/2026-12-20-release-pipeline-optimization.md)。已完成本地验证及本机备份缓存预热，用户已授权提交、部署和上传。已于北京时间18:06:54使用新流程切换API／后台，18:07:03完成核验；小程序复用已上传1.11.0回执。[首次上线与实测](2026-12-20-release-pipeline-first-deployment.md)。
 
 ## 常用命令
 
 先规划，默认不连接生产、不构建、不上传：
 
 ```bash
-npm run release:plan -- --base 7d3e9b2 --release 20261221-example
+npm run release:plan -- --base 99f4a2c --release 20261221-example
 ```
 
-`--base`必须是当前服务器`current/REVISION`记录的来源提交，不是日期标签或最新文档提交。示例基线来自1220现有线上版本，后续随实际版本更新。计划比较已提交代码，并列出未提交业务文件；有业务代码未提交时`executable=false`，真正执行也会阻断。文档和自动台账变动不强制触发应用发布。
+`--base`必须是当前服务器`current/REVISION`记录的来源提交，不是日期标签或最新文档提交。示例基线来自本次统一流程已上线版本，后续随实际版本更新。计划比较已提交代码，并列出未提交业务文件；有业务代码未提交时`executable=false`，真正执行也会阻断。文档和自动台账变动不强制触发应用发布。
 
 由代理完成已授权的提交和推送后，检查计划再显式执行：
 
 ```bash
 npm run worklog -- start OPS-RELEASE-RUN "应用发布与微信上传" "按统一发布计划执行，分阶段保存结果与回退证据"
-npm run worklog -- run -- npm run release:run -- --base 7d3e9b2 --release 20261221-example --execute
+npm run worklog -- run -- npm run release:run -- --base 99f4a2c --release 20261221-example --execute
 npm run worklog -- stop
 npm run worklog -- report
 ```
@@ -69,7 +69,7 @@ node scripts/release.mjs verify-backup --manifest var/releases/pipeline/20261221
 node scripts/release.mjs restore-files --manifest var/releases/pipeline/20261221-example/backup/attachments.json --cache var/releases/attachment-objects --to /private/tmp/procurex-files-restore-example
 ```
 
-首次没有缓存时仍需完整传输。当前已使用此前完整SHA-256校验过的1220本机归档预热：1254个文件，1131个唯一对象，逻辑大小316372950字节；全部对象再次核验通过。证据位于`var/releases/cache-seed/20261220/verified.json`，不包含生产写操作。下一次只需补齐此后新增、变化或损坏的内容，不承诺未经实测的生产发布时间。
+首次没有缓存时仍需完整传输。当前已使用此前完整SHA-256校验过的1220本机归档预热：1254个文件，1131个唯一对象，逻辑大小316372950字节；全部对象再次核验通过。证据位于`var/releases/cache-seed/20261220/verified.json`，不包含生产写操作。下一次只需补齐此后新增、变化或损坏的内容，本次实测异机备份完整核验13.01秒，补传10个对象；后续耗时按实际数据与网络记录。
 
 数据库完整快照和附件逐文件快照不构成停写一致性恢复演练；数据库恢复仍须单独审批和演练，本工具不自动执行。
 
@@ -78,8 +78,8 @@ node scripts/release.mjs restore-files --manifest var/releases/pipeline/20261221
 - 同一发布编号不覆盖既有目录。保留失败证据，排查后使用新编号；不要直接删除发布锁掩盖未完成操作。
 - 本机锁记录发布编号和PID；远端锁记录发布编号。中断后先核对进程、线上指针、应用镜像和备份，不自动夺取未知归属的锁。
 - 微信上传结果不确定时核对官方工具与本机回执，不自动重试或复用不同源码的版本。
-- 当前为Linux服务器、Docker Compose、rsync与本机官方微信工具的现有环境。变更数据库结构时另走迁移计划；无跳过备份／校验的快捷参数。
-- 本地故障注入、真实文件恢复及Compose配置检查不等于新流程已在生产完整演练。第一次实际使用仍须核对自动汇报和真机业务验收。
+- 生产镜像以`infra/deploy/Dockerfile.runtime`为构建定义，原`Dockerfile`保留独立源码构建用途；修改运行基础镜像时应更新前者。当前为Linux服务器、Docker Compose、rsync与本机官方微信工具的现有环境。变更数据库结构时另走迁移计划；无跳过备份／校验的快捷参数。
+- 本地故障注入不替代实机验证。本轮已完成一次完整真实发布，后续仍逐次核对自动汇报和真机业务验收。
 - 工时报告现在只在真实事件或汇总变化时重写；运行中执行时段继续变化，已结束且无变化的报告保持生成时间和mtime。人工结算确认规则保持不变。
 
 ## 本轮验收记录
@@ -92,7 +92,7 @@ node scripts/release.mjs restore-files --manifest var/releases/pipeline/20261221
 | Shell与JavaScript语法 | 所有远端阶段`bash -n`及新增入口、远端脚本和只读脚本语法检查通过 |
 | 文档与差异 | `npm run docs:check`及`git diff --check`通过 |
 | 实际本机缓存预热 | 1254文件／1131唯一对象／316372950字节，原归档和全部对象摘要验证通过 |
-| 生产新流程整体验证 | 未执行；不把本地模拟或旧版本发布验证当成本轮生产演练 |
-| 提交、推送、部署和微信上传 | 已获用户授权，正在执行，结果按环节回写 |
+| 生产新流程整体验证 | 20261220-release-pipeline-v3完整成功，失败修复、实测耗时和备份数量见首次上线记录 |
+| 提交、推送、部署和微信上传 | 来源99f4a2c已推送；API／后台已部署；小程序REUSED，未重复上传／提审／正式发布 |
 
 rsync兼容性已在本机系统自带版本实测，去掉不支持的数字权限表达参数；私有缓存目录保持700，文件传输后统一设600并复核摘要。配置更新拒绝歧义、多行保留字段等未知格式，避免文本替换误改其他配置。首次采用新流程时可据实际耗时再评估收益，不将预计提速登记为已发生的结算工时。
