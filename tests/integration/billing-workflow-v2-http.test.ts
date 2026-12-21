@@ -20,16 +20,25 @@ test('v2 HTTP roles, native upload/download, price isolation and concurrent idem
  try{
   const store=await db.store.create({data:{code,name:code}}),supplier=await db.supplier.create({data:{code,name:code,deliveryMode:'SELF',defaultSettlementMode:'COMPANY_TERM',defaultSettlementCycle:'MONTHLY'}});
   const password='fixture-12345678',passwordHash=await hashPassword(password),tokens:Record<string,string>={};
-  for(const role of ['PURCHASER','SUPPLIER','STORE']){
+  for(const role of ['PURCHASER','SUPPLIER','STORE','HQ_FINANCE','REGION_FINANCE']){
    const record=await db.role.upsert({where:{code:role},create:{code:role,name:role},update:{}});
-   const user=await db.user.create({data:{username:code+role,displayName:role,passwordHash,roles:{create:{roleId:record.id}},scopes:{create:role==='SUPPLIER'?{scopeType:'SUPPLIER',supplierId:supplier.id}:role==='STORE'?{scopeType:'STORE',storeId:store.id}:{scopeType:'COMPANY'}}}});userIds.push(user.id);
+   const user=await db.user.create({data:{username:code+role,displayName:role,passwordHash,roles:{create:{roleId:record.id}},scopes:{create:role==='SUPPLIER'?{scopeType:'SUPPLIER',supplierId:supplier.id}:role==='STORE'?{scopeType:'STORE',storeId:store.id}:role==='REGION_FINANCE'?{scopeType:'MULTI_STORE',stores:{create:{storeId:store.id}}}:{scopeType:'COMPANY'}}}});userIds.push(user.id);
   }
   const storeView={goodsAmount:'40.00',freightAmount:'0.00',adjustmentAmount:'0.00',totalAmount:'40.00',lines:[],adjustments:[]};
   const created=await db.periodicStatement.create({data:{workflowVersion:2,stage:'SETTLEMENT_PENDING',statementNo:code,sourceKey:code,batch:1,kind:'STORE',storeId:store.id,supplierId:supplier.id,storeName:code,supplierName:code,cycle:'MONTHLY',periodStart:'2026-10-01',periodEndExclusive:'2026-11-01',goodsAmount:30,freightAmount:0,adjustmentAmount:0,totalAmount:30,content:{...storeView,goodsAmount:'30.00',totalAmount:'30.00',storeView}}});documentId=created.id;
   await app.listen(0,'127.0.0.1');const address=app.getHttpServer().address()as{port:number},base=`http://127.0.0.1:${address.port}/api/v1`;
-  for(const role of ['PURCHASER','SUPPLIER','STORE']){const result=await fetch(base+'/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({username:code+role,password,client:'MINIPROGRAM'})});assert.equal(result.status,201);tokens[role]=((await result.json())as any).data.accessToken;}
+  for(const role of ['PURCHASER','SUPPLIER','STORE','HQ_FINANCE','REGION_FINANCE']){const result=await fetch(base+'/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({username:code+role,password,client:role.endsWith('FINANCE')?'WEB':'MINIPROGRAM'})});assert.equal(result.status,201);tokens[role]=((await result.json())as any).data.accessToken;}
   const call=async(role:string,path:string,body?:unknown,key=randomUUID())=>{const response=await fetch(base+path,{method:body===undefined?'GET':'POST',headers:{authorization:'Bearer '+tokens[role],'content-type':'application/json','idempotency-key':key},...(body===undefined?{}:{body:JSON.stringify(body)})});return{status:response.status,body:path.endsWith('/download')?null:await response.json()as any};};
   assert.equal((await call('SUPPLIER','/periodic-statements/'+documentId)).body.data.totalAmount,'30.00');assert.equal((await call('STORE','/periodic-statements/'+documentId)).body.data.totalAmount,'40.00');
+  const hq=(await call('HQ_FINANCE','/periodic-statements/'+documentId)).body.data;
+  assert.equal(hq.storeDocument.totalAmount,'40.00');
+  const region=(await call('REGION_FINANCE','/periodic-statements/'+documentId)).body.data;
+  assert.equal(region.supplierReviewAmount,'30.00');
+  assert.equal(region.totalAmount,'40.00');
+  assert.equal(region.storeDocument,undefined);
+  assert.equal(region.priceLabel,'门店结算价');
+  assert.ok((await call('PURCHASER','/periodic-statements/inbox')).body.data.confirmations.some((item:any)=>item.id===documentId));
+  assert.equal((await call('SUPPLIER','/periodic-statements/inbox')).body.data.confirmations.length,0);
   const decide=(role:string,version:number,key=randomUUID(),files:string[]=[])=>call(role,'/periodic-statements/'+documentId+'/decide',{expectedVersion:version,action:'CONFIRM',note:'核对无误',evidenceFileIds:files},key);
   assert.equal((await decide('STORE',1)).status,403);
   const key=randomUUID(),results=await Promise.all([decide('PURCHASER',1,key),decide('PURCHASER',1,key)]);assert.deepEqual(results.map(row=>row.status),[201,201]);assert.deepEqual(results[0]!.body.data,results[1]!.body.data);

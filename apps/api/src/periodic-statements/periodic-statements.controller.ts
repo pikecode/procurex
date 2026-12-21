@@ -24,8 +24,12 @@ export class PeriodicStatementsController {
   @Post('generate')
   @RequireRoles('ADMIN', 'PURCHASER', 'PURCHASE_FOLLOWER')
   generate(@Req() request: AuthenticatedRequest) { return this.service.generate({ ...request.auth!.user, traceId: getOrCreateTraceId(request) }); }
+  @Get('inbox')
+  inbox(@Req() request: AuthenticatedRequest) {
+    return this.service.inbox(request.auth!.user);
+  }
   @Get(':id')
-  get(@Param('id') id: string, @Req() request: AuthenticatedRequest) { if (!uuid.test(id)) invalid('单据编号无效'); return this.service.get({ ...request.auth!.user, traceId: getOrCreateTraceId(request) }, id); }
+  get(@Param('id') id: string, @Req() request: AuthenticatedRequest) { if (!uuid.test(id)) invalid('单据编号无效'); return this.service.get({ ...request.auth!.user, traceId: getOrCreateTraceId(request) }, id, request.auth!.session.client); }
   @Post(':id/decide')
   @RequireRoles('ADMIN', 'PURCHASER', 'PURCHASE_FOLLOWER', 'HQ_FINANCE', 'REGION_FINANCE', 'STORE', 'REGION_CHEF', 'STORE_FINANCE', 'GENERAL_MANAGER', 'SUPPLIER')
   decide(@Param('id') id: string, @Body() body: Record<string, unknown>, @Headers('idempotency-key') key: string, @Req() request: AuthenticatedRequest) {

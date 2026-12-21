@@ -26,12 +26,24 @@ test('v2: due complete periods, two price sides, same-person review, step return
   const service=new PeriodicStatementsService(wrapped),payments=new PaymentRecordsService(database as never);
   const orders=[];
   for(const i of [0,1]){const request=await tx.purchaseRequest.create({data:{requestNo:code+i,storeId:store.id,templateId:template.id,status:'CONFIRMED',salesGoodsAmount:40,supplyGoodsAmount:30}});orders.push(await tx.supplierOrder.create({data:{supplierOrderNo:code+i,requestId:request.id,storeId:store.id,supplierId:supplier.id,settlementMode:'COMPANY_TERM',settlementCycleSnapshot:'MONTHLY',status:i?'SHIPPED':'COMPLETED',firstShippedAt:at,completedAt:i?null:at,salesGoodsAmount:40,supplyGoodsAmount:30,items:{create:{productId:product.id,quantity:4,shippedQuantity:4,receivedQuantity:i?0:4,salesUnitPrice:10,supplyUnitPrice:'7.5',salesLineAmount:40,supplyLineAmount:30}}},include:{items:true}}));}
+  const before = new Date('2026-10-31T15:59:59Z'), due = new Date('2026-10-31T16:00:00Z');
+  assert.equal((await service.inbox(generator,before)).followUps.length,0);
+  const reminders = await service.inbox(generator,due);
+  assert.equal(reminders.followUps.length,1);
+  assert.equal(reminders.followUps[0]?.orders[0]?.id,orders[1]!.id);
+  assert.deepEqual(await service.inbox(generator,due),reminders);
+  assert.equal((await service.inbox({...generator,scope:{type:'MULTI_STORE',storeIds:[randomUUID()]}},due)).followUps.length,0);
+  assert.equal((await service.inbox(vendor,due)).followUps.length,0);
+  assert.equal((await service.inbox(finance,due)).followUps.length,0);
   assert.equal((await service.generate(generator,new Date('2026-10-15'))).createdCount,0);
   assert.equal((await service.generate(generator)).createdCount,0,'in-transit period cannot freeze');
   await tx.supplierOrder.update({where:{id:orders[1]!.id},data:{status:'COMPLETED',completedAt:at}});await tx.orderItem.updateMany({where:{supplierOrderId:orders[1]!.id},data:{receivedQuantity:4}});
   assert.equal((await service.generate(generator)).createdCount,1);
   assert.equal((await service.generate(generator)).createdCount,0);
   const row=(await service.list(manager)).find(row=>row.storeId===store.id)!;assert.equal(row.workflowVersion,2);assert.equal(row.totalAmount,'60.00');assert.equal(row.storeSettlementAmount,'80.00');
+  const transitioned = await service.inbox(generator,due);
+  assert.equal(transitioned.followUps.length,0);
+  assert.deepEqual(transitioned.confirmations,[{id:row.id,version:row.version}]);
   // Historical bills gain stage evidence on read; their money/quantity snapshot is unchanged.
   const frozenBefore = (await tx.periodicStatement.findUniqueOrThrow({where:{id:row.id}})).content;
   const shipment = await tx.shipment.create({data:{shipmentNo:code+'proof',supplierOrderId:orders[0]!.id,sequence:1,kind:'INITIAL',shippedAt:at,
@@ -45,9 +57,31 @@ test('v2: due complete periods, two price sides, same-person review, step return
     {actorUserId:manager.id,activeScope:{type:'COMPANY'},action:'supplier-order.manual-price',entityType:'SupplierOrder',entityId:orders[0]!.id,traceId:code,reason:'INTERNAL_PRICE_NOTE',after:{supplyPrice:'secret-price'}},
     {actorUserId:manager.id,activeScope:{type:'COMPANY'},action:'payment.confirm',entityType:'SupplierOrder',entityId:orders[0]!.id,traceId:code,reason:'INTERNAL_PAYMENT_NOTE'}
   ]});
+  const run = await tx.priceChangeRun.create({ data: { status: 'SUCCEEDED', affectedOrderCount: 1 } });
+  const target = orders[0]!;
+  await tx.priceChangeRunOrder.create({ data: {runId:run.id,supplierOrderId:target.id,status:'SUCCEEDED',skipReason:'MANUAL_SETTLEMENT',salesDelta:0,supplyDelta:2} });
+  const change = await tx.priceChangeAdjustment.create({data:{runId:run.id,supplierOrderId:target.id,orderItemId:target.items[0]!.id,
+    previousSalesPrice:10,newSalesPrice:10,previousSupplyPrice:7,newSupplyPrice:7.5,salesDelta:0,supplyDelta:2}});
+  const mark = (doc:any) => doc.content.lines.find((line:any)=>line.supplierOrderId===target.id).items[0].priceChange;
+  assert.equal(mark(await service.get(vendor,row.id)), 'CHANGED');
+  const adjustment = await tx.adjustmentDocument.create({data:{sourcePriceChangeId:change.id,supplierOrderId:target.id,storeId:store.id,supplierId:supplier.id,
+    side:'SUPPLIER',amount:2,originalPeriodKey:'test',settlementPeriodKey:'test',sourceRevision:1}});
+  const hq = await service.get(finance,row.id);
+  assert.equal(hq.storeDocument?.totalAmount,'80.00');
+  assert.equal(mark(hq),'ADJUSTED');
+  assert.equal(mark({content:hq.storeDocument}),undefined);
+  const region = {...finance,roles:['REGION_FINANCE'],scope:{type:'MULTI_STORE',storeIds:[store.id]}};
+  const regional = await service.get(region,row.id);
+  assert.equal((await service.get(region,row.id,'MINIPROGRAM')).totalAmount,'60.00');
+  assert.equal(regional.storeDocument,undefined);
+  assert.equal(regional.supplierReviewAmount,'60.00');
+  assert.equal(regional.content.lines[0]!.items[0]!.unitPrice,'10');
+  assert.equal(mark(regional),undefined);
+  await assert.rejects(service.get({...region,scope:{type:'MULTI_STORE',storeIds:[randomUUID()]}},row.id));
+  await tx.adjustmentDocument.delete({where:{id:adjustment.id}});
   const vendorDoc=await service.get(vendor,row.id),storeDoc=await service.get(chef,row.id);
   for(const document of [vendorDoc,storeDoc]) {
-    const proofs = (document.content.lines[0] as any).evidence;
+    const proofs = (document.content.lines.find(line=>line.supplierOrderId===target.id) as any).evidence;
     assert.ok(proofs.some((proof:any)=>proof.note==='发货文字\n分行说明' && proof.files[0]?.id===evidence.id));
     for(const note of ['收货文字','历史供应商回复','历史处理结果','采购收货审核文字','历史结束发货说明','门店整单异议文字']) assert.ok(proofs.some((proof:any)=>proof.note===note));
     assert.ok(proofs.some((proof:any)=>proof.label.includes('采购收货审核')));

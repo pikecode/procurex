@@ -1,10 +1,10 @@
 import { useTemplateConfiguration } from './lib/useTemplateConfiguration';
-import { BillingInbox } from './components/BillingInbox';
+import { BillingInbox, useBillingInbox } from './components/BillingInbox';
 import RegionalStoreOrders from './pages/RegionalStoreOrders';
 import { lazy, StrictMode, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import { Alert, App as AntApp, Button, ConfigProvider, Drawer, Dropdown, Form, Input, Menu, Result, Spin, Tooltip, type MenuProps } from 'antd';
+import { Alert, App as AntApp, Badge, Button, ConfigProvider, Drawer, Dropdown, Form, Input, Menu, Result, Spin, Tooltip, type MenuProps } from 'antd';
 import zhCN from 'antd/locale/zh_CN';
 import { BarChart3, Building2, ChevronDown, ChevronLeft, Folders, Landmark, Megaphone, Menu as MenuIcon, Package, Settings, ShoppingCart, SlidersHorizontal, Store as StoreIcon } from 'lucide-react';
 import { clearSession, getSession, getLoginDiagnostic, hasRole, login, logout, onExpired, restore, type LoginDiagnostic, type User } from './lib/api';
@@ -71,6 +71,7 @@ labels['/announcements'] = '公告';
 function Shell({ user, signedOut }: { user: User; signedOut: () => void }) {
   const [collapsed, setCollapsed] = useState(false); const [mobileOpen, setMobileOpen] = useState(false); const [leaving, setLeaving] = useState(false); const [passwordOpen, setPasswordOpen] = useState(false);
   const { message } = AntApp.useApp(); const location = useLocation(); const navigate = useNavigate();
+  const billingInbox = useBillingInbox(canAccessPage(user,'/periodic-statements'), JSON.stringify([user.id,user.roles,user.scope]));
   const templateConfiguration = useTemplateConfiguration(canAccessPage(user, '/templates'), JSON.stringify([user.id, user.roles, user.scope]), location.pathname);
   const central = hasRole(user, 'ADMIN', 'HQ_FINANCE'); const storeRole = ['STORE', 'STORE_FINANCE'].includes(user.scope?.type || '') || (!hasRole(user, 'ADMIN', 'HQ_FINANCE', 'PURCHASER') && hasRole(user, 'STORE', 'STORE_FINANCE'));
   const supplierRole = user.scope?.type === 'SUPPLIER' || (!storeRole && !hasRole(user, 'ADMIN', 'HQ_FINANCE', 'PURCHASER') && hasRole(user, 'SUPPLIER'));
@@ -106,7 +107,7 @@ function Shell({ user, signedOut }: { user: User; signedOut: () => void }) {
       item.label = <span className="template-menu-label">订货模板 <span className="template-menu-pending" aria-label={templateConfiguration.error ? '配置提醒读取失败' : `${templateConfiguration.count} 个模板待处理`} title={templateConfiguration.error ? '配置提醒读取失败，请进入模板页面重试' : `${templateConfiguration.count} 个模板需要核对首选供应商`}>{templateConfiguration.error ? '待核对' : templateConfiguration.count}</span></span>;
     }
   }
-  if (canAccessPage(user, '/periodic-statements')) { const item = { key: '/periodic-statements', label: '账期结算确认', icon: <Landmark size={16} /> }; const group = items.find(entry => entry.key === 'finance' && entry.children); if (group?.children) group.children.push(item); else items.push(item); }
+  if (canAccessPage(user, '/periodic-statements')) { const item = { key: '/periodic-statements', label: <span className="template-menu-label">账期结算确认 <Badge size="small" count={billingInbox.count} /></span>, icon: <Landmark size={16} /> }; const group = items.find(entry => entry.key === 'finance' && entry.children); if (group?.children) group.children.push(item); else items.push(item); }
   if (canAccessPage(user, '/order-prices')) items.push({ key: '/order-prices', label: '已完成订单改价', icon: <SlidersHorizontal size={16} /> });
   if (canAccessPage(user, '/settlement-ledgers')) items.push({ key: '/settlement-ledgers', label: '账期总览', icon: <BarChart3 size={16} /> });
   if (canAccessPage(user, '/change-requests')) items.push({ key: '/change-requests', label: '资料与供货价审核', icon: <Folders size={16} /> });
@@ -140,7 +141,7 @@ function Shell({ user, signedOut }: { user: User; signedOut: () => void }) {
       <Tooltip title={collapsed ? '展开菜单' : '收起菜单'}><Button className="desktop-menu" type="text" aria-label={collapsed ? '展开菜单' : '收起菜单'} icon={<ChevronLeft size={18} style={{ transform: collapsed ? 'rotate(180deg)' : undefined }} />} onClick={() => setCollapsed(!collapsed)} /></Tooltip>
       <Button className="mobile-menu" type="text" aria-label="打开菜单" icon={<MenuIcon size={18} />} onClick={() => setMobileOpen(true)} />
       <span className="breadcrumb">{location.pathname === '/finance' ? billingLabel : location.pathname === '/store-finance' ? (storeRole ? '门店账户' : '门店财务') : location.pathname === '/store-orders' ? '门店订单' : labels[location.pathname] || '后台管理'}</span></div>
-      <div className="actions">{canAccessPage(user,'/periodic-statements')&&<BillingInbox identity={JSON.stringify([user.id,user.roles,user.scope])}/>}<Notifications key={user.id} userId={user.id} />
+      <div className="actions">{canAccessPage(user,'/periodic-statements')&&<BillingInbox inbox={billingInbox}/>}<Notifications key={user.id} userId={user.id} />
         <Dropdown menu={{ items: userMenu, onClick: onUserMenu }} placement="bottomRight" trigger={['click']}>
           <button className="user-trigger" aria-label="账号菜单" aria-haspopup="menu">
             <span className="user-avatar" style={{ background: avatarColor(user.id || user.username || '') }} aria-hidden="true">{initialOf(user.displayName || user.username || '')}</span>
@@ -160,7 +161,7 @@ function Shell({ user, signedOut }: { user: User; signedOut: () => void }) {
       <Route path="/finance" element={<Billing user={user} />} />
       <Route path="/finance-review" element={<Navigate to="/purchase-requests" replace />} />
       <Route path="/settlement-differences" element={<SettlementDifferences user={user} />} />
-      <Route path="/periodic-statements" element={<PeriodicStatements user={user} />} />
+      <Route path="/periodic-statements" element={<PeriodicStatements user={user} inbox={billingInbox} />} />
       <Route path="/settlement-ledgers" element={<SettlementLedgers />} />
       <Route path="/reports" element={<Reports user={user} />} />
       <Route path="/products" element={<Products user={user} />} />

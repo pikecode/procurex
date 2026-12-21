@@ -24,6 +24,7 @@ try{
    const req=route.request(),url=new URL(req.url()),path=url.pathname.replace('/api/v1','');let data=[];
    if(path==='/me')data={user,session:{expiresAt:'2099-01-01T00:00:00Z'}};
    else if(path==='/notifications')data={unreadCount:0,notifications:[]};
+   else if(path==='/periodic-statements/inbox')data={confirmations:view().canConfirm?[{id:id(2),version:6}]:[],followUps:[]};
    else if(path==='/periodic-statements')data=url.searchParams.get('todo')?[view()].filter(row=>row.canConfirm):[view()];
    else if(path===`/periodic-statements/${id(2)}`){
     data=view();
@@ -54,7 +55,7 @@ try{
    assert.equal(await dialog.locator('.statement-order-total').count(), long ? 32 : 1);
    assert.ok((await dialog.locator('.statement-order-total').first().innerText()).includes('¥'+expected));
    const pdfDownload = page.waitForEvent('download');
-   await dialog.getByRole('button',{name:'下载PDF',exact:true}).click();
+   await dialog.getByRole('button',{name:role==='PURCHASER'?(expected==='80.00'?'下载门店结算单PDF':'下载供应商结算单PDF'):'下载PDF',exact:true}).click();
    const direct = await pdfDownload;
    assert.match(direct.suggestedFilename(), /\.pdf$/);
    const directBytes = await readFile(await direct.path());

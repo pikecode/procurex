@@ -15,17 +15,19 @@ export async function downloadPdf(html: string, filename: string) {
     await new Promise<void>((resolve, reject) => { frame.onload = () => resolve(); frame.onerror = () => reject(new Error('账单文档读取失败')); frame.srcdoc = html; });
     const doc = frame.contentDocument!;
     const style = doc.createElement('style');
-    style.textContent = 'html,body{margin:0;padding:0;width:794px;background:white}body{box-sizing:border-box;padding:20px}.bill-scroll{overflow:visible!important}img{max-height:850px!important;max-width:740px!important}*{box-sizing:border-box}';
+    style.textContent = 'html,body{margin:0;padding:0;width:794px;background:white}body{box-sizing:border-box;padding:20px}.bill-scroll{overflow:visible!important}img{max-height:440px!important;max-width:650px!important}*{box-sizing:border-box}';
     doc.head.append(style);
     await doc.fonts.ready;
     await Promise.all([...doc.images].map(image => image.decode()));
     const height = Math.ceil(doc.body.scrollHeight), pageHeight = 1040;
     const rootTop = doc.body.getBoundingClientRect().top;
-    const blocks = [...doc.body.querySelectorAll('tr,p,h1,h2,h3,img,.statement-period,.statement-order-heading')].map(element => {
+    const blocks = [...doc.body.querySelectorAll('tr,p,h1,h2,h3,img,.statement-period,.statement-order-heading,.statement-step-label')].map(element => {
       const rect = element.getBoundingClientRect();
       // Keep an order heading with its first product row when both fit a page.
       const row = element.matches('.statement-order-heading') ? element.nextElementSibling?.querySelector('tbody tr') : null;
-      const bottom = row?.getBoundingClientRect().bottom ?? rect.bottom;
+      const proof = element.matches('.statement-step-label')
+        ? element.parentElement?.querySelector('img') ?? element.nextElementSibling : null;
+      const bottom = (row ?? proof)?.getBoundingClientRect().bottom ?? rect.bottom;
       return { top: rect.top - rootTop, bottom: bottom - rect.top < pageHeight ? bottom - rootTop : rect.bottom - rootTop };
     });
     const pdf = new jsPDF({ unit: 'mm', format: 'a4', compress: true });
@@ -38,7 +40,7 @@ export async function downloadPdf(html: string, filename: string) {
       const canvas = await html2canvas(doc.body, { width: 794, height: end - top, x: 0, y: top,
         scale: 1.5, backgroundColor: '#ffffff', logging: false, windowWidth: 794, windowHeight: 1123 });
       if (page++) pdf.addPage();
-      pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', 10, 10, 190, (end - top) * 190 / 794);
+      pdf.addImage(canvas.toDataURL('image/jpeg', 0.82), 'JPEG', 10, 10, 190, (end - top) * 190 / 794);
       canvas.width = canvas.height = 0;
       top = end;
     }

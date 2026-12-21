@@ -1,3 +1,5 @@
+import { billingInbox } from './billing-inbox.js';
+import { manualPriceMarks, mergeEvidence } from './statement-display.js';
 import { orderEvidence, orderEvidenceInclude, type OrderEvidence } from '../common/order-evidence.js';
 import { decideBilling, type BillingDecision } from './billing-actions.js';
 import { generateBillingDocuments, type BillingContent } from './billing-generation.js';
@@ -115,23 +117,28 @@ export class PeriodicStatementsService implements OnModuleInit, OnModuleDestroy 
     if (actor.roles.includes('SUPPLIER') && actor.scope?.supplierId) return { supplierId: actor.scope.supplierId, OR: [{kind:'DIRECT'},{workflowVersion:2}] };
     throw new ForbiddenException();
   }
+  inbox(actor: StatementActor, now = new Date()) {
+    return billingInbox(this.database.client, actor, this.where(actor), now);
+  }
   async list(actor: StatementActor, query: { from?: string; to?: string; storeId?: string; supplierId?: string; todo?: boolean } = {}) {
     const rows = await this.database.client.periodicStatement.findMany({ where: { AND: [this.where(actor), { ...(query.storeId ? { storeId: query.storeId } : {}), ...(query.supplierId ? { supplierId: query.supplierId } : {}), ...(query.from && query.to ? { periodStart: { lte: query.to }, periodEndExclusive: { gt: query.from } } : {}) }] }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }] });
     return rows.filter(row => !query.todo || canConfirmStatement(actor, row)).map(row => this.summary(row, actor));
   }
-  private summary(row: PeriodicStatement, actor: StatementActor) {
-    const store = row.workflowVersion === 2 && isStoreStatementView(actor);
+  private summary(row: PeriodicStatement, actor: StatementActor, storeDocumentOnly = false) {
+    const store = row.workflowVersion === 2 && (storeDocumentOnly || isStoreStatementView(actor));
     const content = row.content as unknown as BillingContent;
     const amounts = store ? content.storeView : row;
     const dual = row.workflowVersion === 2 && !store && !actor.roles.includes('SUPPLIER');
     return { workflowVersion:row.workflowVersion, paymentRecordId: store ? null : row.paymentRecordId,
       priceLabel:row.workflowVersion===2&&!store&&row.kind!=='DIRECT'?'供货结算价':'门店结算价',
+      ...(storeDocumentOnly
+        ? { supplierReviewAmount: row.totalAmount.toFixed(2) } : {}),
       ...(dual?{storeSettlementAmount:content.storeView.totalAmount}:{}),
       canReturn:row.workflowVersion===2&&canConfirmStatement(actor,row)&&!['SETTLEMENT_PENDING','PAID'].includes(row.stage),
       actionLabel:row.workflowVersion===2?({SETTLEMENT_PENDING:'发起账单审核',MANAGER_REVIEW:'审核并提交供应商',SUPPLIER_CONFIRM:'确认账单',PAYMENT_REQUEST:'发起请款',FINANCE_REVIEW:'审核请款',PAYMENT_READY:'登记实际付款并结清'} as Record<string,string>)[row.stage]:undefined,
       id: row.id, statementNo: row.statementNo, kind: row.kind, storeId: row.storeId, supplierId: row.supplierId, storeName: row.storeName, supplierName: row.supplierName, cycle: row.cycle, periodStart: row.periodStart, periodEndExclusive: row.periodEndExclusive, batch: row.batch, stage: row.stage, stageLabel: stageLabels[row.stage], version: row.version, goodsAmount: new Decimal(amounts.goodsAmount).toFixed(2), freightAmount: new Decimal(amounts.freightAmount).toFixed(2), adjustmentAmount: new Decimal(amounts.adjustmentAmount).toFixed(2), totalAmount: new Decimal(amounts.totalAmount).toFixed(2), createdAt: row.createdAt.toISOString(), approvedAt: row.approvedAt?.toISOString() ?? null, canConfirm: canConfirmStatement(actor, row), canGenerate: canGenerateStatements(actor), canWithdraw: row.workflowVersion===1 && canGenerateStatements(actor) && !['PURCHASE', 'RETURNED', 'APPROVED'].includes(row.stage) };
   }
-  async get(actor: StatementActor, id: string) {
+  async get(actor: StatementActor, id: string, client = 'WEB') {
     const row = await this.database.client.periodicStatement.findFirst({ where: { AND: [{ id }, this.where(actor)] }, include: { confirmations: { include: { evidenceFiles: { select: { id: true, filename: true, mimeType: true } } }, orderBy: { createdAt: 'asc' } }, lines: { select: { settlementItemId: true } } } });
     if (!row) throw new NotFoundException();
     // Display metadata is read live; immutable prices, quantities and totals are untouched.
@@ -167,17 +174,24 @@ export class PeriodicStatementsService implements OnModuleInit, OnModuleDestroy 
         id: review.id, label: `${publicStages[review.action]} · ${review.actor.displayName} · ${review.createdAt.toISOString()}`, note: review.reason, files: []
       }))]
     }]));
-    const enrich = <T>(value: T): T => {
+    const marks = await manualPriceMarks(this.database.client, [...metadata.keys()]);
+    const enrich = <T>(value: T, side: 'SUPPLIER' | 'STORE'): T => {
       if (!value || typeof value !== 'object') return value;
-      const content = value as T & { lines?: { supplierOrderId: string; evidence?: OrderEvidence }[]; storeView?: unknown };
+      const content = value as T & { lines?: { supplierOrderId: string; evidence?: OrderEvidence; items: { id: string }[] }[]; storeView?: unknown };
       return { ...content, ...(Array.isArray(content.lines) ? { lines: content.lines.map(line => {
         const display = metadata.get(line.supplierOrderId);
-        return { ...line, ...display, evidence: [...new Map([...(line.evidence || []), ...(display?.evidence || [])].map(group => [group.id, group])).values()] };
+        return { ...line, ...display, evidence: mergeEvidence(line.evidence, display?.evidence),
+          items: line.items.map(item => ({ ...item, priceChange: marks[side].get(item.id) })) };
       }) } : {}),
-        ...(content.storeView ? { storeView: enrich(content.storeView) } : {}) };
+        ...(content.storeView ? { storeView: enrich(content.storeView, 'STORE') } : {}) };
     };
-    row.content = enrich(row.content);
-    const visibleContent = row.workflowVersion===2 ? (isStoreStatementView(actor)?(row.content as unknown as BillingContent).storeView:row.content as unknown as BillingContent):null;
+    row.content = enrich(row.content, row.workflowVersion === 2 && row.kind === 'STORE' ? 'SUPPLIER' : 'STORE');
+    // Limit the regional web document to the store side. Keep the supplier review
+    // total separate, and preserve the existing mobile and notification contract.
+    const storeDocumentOnly = client === 'WEB' && row.workflowVersion === 2 && row.kind === 'STORE'
+      && actor.scope?.type === 'MULTI_STORE' && actor.roles.includes('REGION_FINANCE');
+    const storeSide = storeDocumentOnly || isStoreStatementView(actor);
+    const visibleContent = row.workflowVersion===2 ? (storeSide?(row.content as unknown as BillingContent).storeView:row.content as unknown as BillingContent):null;
     const visibleIds = visibleContent ? [...visibleContent.lines.map(line=>line.settlementItemId),...visibleContent.adjustments.map(line=>line.settlementItemId)] : row.lines.map(line=>line.settlementItemId);
     const allocations = await this.database.client.paymentAllocation.findMany({ where: { settlementItemId: { in: visibleIds }, state: { in: ['RESERVED', 'CONFIRMED'] } }, select: { amount: true, state: true } });
     const paid = allocations.filter(item => item.state === 'CONFIRMED').reduce((sum, item) => sum.plus(item.amount), new Decimal(0));
@@ -188,12 +202,11 @@ export class PeriodicStatementsService implements OnModuleInit, OnModuleDestroy 
     const related = await this.database.client.periodicStatement.findMany({ where: { sourceKey: row.sourceKey, id: { not: id } }, orderBy: { batch: 'asc' } });
     const candidates = await this.actors(this.database.client as Prisma.TransactionClient);
     const missingStages = (row.workflowVersion===2?billingStages.filter(stage=>stage!=='PAID'):['PURCHASE', 'CHEF', 'COMPANY_FINANCE', 'STORE_FINANCE', 'DIRECTOR']).filter(stage => !candidates.some(candidate => !candidate.roles.includes('ADMIN') && canConfirmStatement(candidate, { ...row, stage })));
-    // Only the company buyer may generate both external copies of a company bill.
     const canExportBoth = row.workflowVersion === 2 && row.kind === 'STORE' &&
-      actor.scope?.type === 'COMPANY' && actor.roles.includes('PURCHASER') && !actor.roles.includes('SUPPLIER');
-    return { ...this.summary(row, actor),
+      actor.scope?.type === 'COMPANY' && (actor.roles.includes('PURCHASER') || (client === 'WEB' && actor.roles.includes('HQ_FINANCE'))) && !actor.roles.includes('SUPPLIER');
+    return { ...this.summary(row, actor, storeDocumentOnly),
       ...(canExportBoth ? { storeDocument: (row.content as unknown as BillingContent).storeView } : {}),
-      content: row.workflowVersion===2 ? (isStoreStatementView(actor)?(row.content as unknown as BillingContent).storeView:(({storeView,...view})=>view)(row.content as unknown as BillingContent)) : row.content as unknown as StatementContent, relatedStatements: related.map(item => this.summary(item, actor)), confirmations: row.confirmations.map(item => ({ id: item.id, actorName: item.actorName, action: item.action, fromStage: item.fromStage, toStage: item.toStage, stepLabel: item.fromStage === 'RETURNED' ? '采购重新提交' : (stageLabels[item.fromStage] ?? item.fromStage).replace(/^待/, ''), note: item.note, createdAt: item.createdAt.toISOString(), evidenceFiles: row.workflowVersion===2&&row.kind==='STORE'&&isStoreStatementView(actor)&&item.fromStage==='PAYMENT_READY'?[]:item.evidenceFiles })), missingStages: missingStages.map(stage => stageLabels[stage]), confirmedPaidAmount: paid.toFixed(2), pendingPaymentAmount: pending.toFixed(2), payableAmount: Decimal.max(0, positiveGross.minus(paid).minus(pending).minus(offset)).toFixed(2) };
+      content: row.workflowVersion===2 ? (storeSide?(row.content as unknown as BillingContent).storeView:(({storeView,...view})=>view)(row.content as unknown as BillingContent)) : row.content as unknown as StatementContent, relatedStatements: related.map(item => this.summary(item, actor)), confirmations: row.confirmations.map(item => ({ id: item.id, actorName: item.actorName, action: item.action, fromStage: item.fromStage, toStage: item.toStage, stepLabel: item.fromStage === 'RETURNED' ? '采购重新提交' : (stageLabels[item.fromStage] ?? item.fromStage).replace(/^待/, ''), note: item.note, createdAt: item.createdAt.toISOString(), evidenceFiles: row.workflowVersion===2&&row.kind==='STORE'&&storeSide&&item.fromStage==='PAYMENT_READY'?[]:item.evidenceFiles })), missingStages: missingStages.map(stage => stageLabels[stage]), confirmedPaidAmount: paid.toFixed(2), pendingPaymentAmount: pending.toFixed(2), payableAmount: Decimal.max(0, positiveGross.minus(paid).minus(pending).minus(offset)).toFixed(2) };
   }
   async decide(actor: StatementActor, id: string, input: BillingDecision, requestKey: string) {
     const routing = await this.database.client.periodicStatement.findUnique({where:{id},select:{workflowVersion:true}});
