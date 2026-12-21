@@ -1,5 +1,12 @@
 # 服务器部署
 
+### 2026-12-21｜账期结算单 20261221-statement-inbox
+
+- 已从 `20261220-release-pipeline-v3` 切换至 `20261221-statement-inbox`，来源 `aa6052c8cbb34baef89fa625d6e1037ac0b5f828` 已推送 main。北京时间 19:35:13 完成 API 和后台切换，19:35:22 流程成功结束。已复核 current 指向、两个容器镜像、API 健康状态与远端解锁。无数据库迁移，无小程序上传。
+- 公网首页、健康检查、匿名访问待办接口拦截及 58 个静态资源通过验证。只读检查涵盖订单、申请、账单、待办和五种角色的正式账单样本。详见[实施与验收记录](../planning/2026-12-21-statement-implementation.md)。
+- 数据库及附件已完成异机核验。附件 1347 个文件，共 341214156 字节，去重后 1218 个对象，本次增量补传 77 个。服务端备份目录为 `/opt/procurex/backups/20261221-statement-inbox/`，对象库为 `/opt/procurex/backups/attachment-objects/`。本机发布清单和结果位于 `var/releases/pipeline/20261221-statement-inbox/`。如需回退，按[发布流程](2026-12-20-release-pipeline.md)恢复上一版本应用及配置，保留新增业务数据。
+- 发布包 SHA-256 为 `32c7282ad7ab9edf60e55e96835e0d84edfb1c0404bf2569a7bd163ca79b8d2b`，数据库快照为 `f028822e89461e4bd65835561a4d8d83d256895328c7571e01ec94a5bd588ff2`，附件清单为 `3fb539e498faadf0f80b15b343f43d59e902e517f0b70d8738f04a832028007b`。
+
 ### 2026-12-20｜统一流程首次真实发布20261220-release-pipeline-v3完成
 
 - 来源`99f4a2ce83ce933b43c9c63de74d4692cba9227c`已推送main。API／后台于北京时间18:06:54切换，18:07:03核验完成，自动流水结果SUCCEEDED。网站 https://pr.moshuo.fun 。

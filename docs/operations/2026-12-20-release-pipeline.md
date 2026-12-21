@@ -7,7 +7,7 @@
 先规划，默认不连接生产、不构建、不上传：
 
 ```bash
-npm run release:plan -- --base 99f4a2c --release 20261221-example
+npm run release:plan -- --base aa6052c --release 20261222-example
 ```
 
 `--base`必须是当前服务器`current/REVISION`记录的来源提交，不是日期标签或最新文档提交。示例基线来自本次统一流程已上线版本，后续随实际版本更新。计划比较已提交代码，并列出未提交业务文件；有业务代码未提交时`executable=false`，真正执行也会阻断。文档和自动台账变动不强制触发应用发布。
@@ -16,7 +16,7 @@ npm run release:plan -- --base 99f4a2c --release 20261221-example
 
 ```bash
 npm run worklog -- start OPS-RELEASE-RUN "应用发布与微信上传" "按统一发布计划执行，分阶段保存结果与回退证据"
-npm run worklog -- run -- npm run release:run -- --base 99f4a2c --release 20261221-example --execute
+npm run worklog -- run -- npm run release:run -- --base aa6052c --release 20261222-example --execute
 npm run worklog -- stop
 npm run worklog -- report
 ```
