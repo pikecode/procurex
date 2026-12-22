@@ -1,5 +1,8 @@
 # 版本管理
 
+2026-12-22采购页网络提示及请求优化，**1.11.1于21:57:15上传开发版成功**，863268字节，来源`eeb14fa3607eadde4632f71aa6c542811a2e29de`已推送main；后台压缩配置`20261222-purchaser-network`于21:56:54部署，API版本及启动时间保持不变。未设体验版、未提审或正式发布，真机验收待进行。[发布汇报](../planning/2026-12-22-purchaser-network-release.md)
+
+
 2026-12-21 19:35 后台与 API 已部署 `20261221-statement-inbox`，来源 `aa6052c`。小程序沿用 1.11.0 开发版，本轮未上传、提审或正式发布。[验收与发布记录](../planning/2026-12-21-statement-implementation.md)
 
 2026-12-20 18:07首次统一发布流程完成，API／后台升级为`20261220-release-pipeline-v3`。小程序源码未变化，REUSED原1.11.0开发版成功回执，**本轮没有新的小程序上传、提审或正式发布**。[首次上线记录](2026-12-20-release-pipeline-first-deployment.md)
