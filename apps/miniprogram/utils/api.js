@@ -1,6 +1,10 @@
 const tokenKey = 'procurexToken';
 const userKey = 'procurexUser';
 let activeRequests = 0;
+let readGeneration = 0;
+const sharedReads = new Map();
+
+function invalidateReads() { readGeneration++; sharedReads.clear(); }
 
 function authHeaders(testControl = false, storeContext = true) {
   const token = wx.getStorageSync(tokenKey);
@@ -17,7 +21,41 @@ function apiBase() {
 }
 
 function request(path, options = {}) {
+  const method = String(options.method || 'GET').toUpperCase();
+  if (method !== 'GET') {
+    invalidateReads();
+    return sendRequest(path, options).finally(invalidateReads);
+  }
+  // Only explicitly shared reads are retained, in memory, for a short hand-off
+  // between the purchaser task list and the order component.
+  if (!options.share) return sendRequest(path, options);
+  for (const [readKey, entry] of sharedReads) {
+    if (!entry.pending && entry.expiresAt <= Date.now()) sharedReads.delete(readKey);
+  }
+  const user = currentUser();
+  const key = JSON.stringify([apiBase(), path, authHeaders(), user?.id, user?.roles, user?.scope, options.data, options.header]);
+  const existing = sharedReads.get(key);
+  if (!options.fresh && existing && (existing.pending || existing.expiresAt > Date.now())) {
+    return existing.promise.then(value => JSON.parse(JSON.stringify(value)));
+  }
+  const generation = readGeneration;
+  const entry = { pending: true, expiresAt: 0 };
+  entry.promise = sendRequest(path, options).then(value => {
+    entry.pending = false;
+    entry.expiresAt = Date.now() + 5000;
+    if (generation !== readGeneration && sharedReads.get(key) === entry) sharedReads.delete(key);
+    return value;
+  }, error => {
+    if (sharedReads.get(key) === entry) sharedReads.delete(key);
+    throw error;
+  });
+  sharedReads.set(key, entry);
+  return entry.promise.then(value => JSON.parse(JSON.stringify(value)));
+}
+
+function sendRequest(path, options = {}) {
   const url = `${apiBase()}${path}`;
+  const startedAt = Date.now();
   activeRequests++;
   return new Promise((resolve, reject) => {
     wx.request({
@@ -49,11 +87,19 @@ function request(path, options = {}) {
         error.traceId = body.traceId;
         error.status = response.statusCode;
         error.code = code;
+        error.path = path.split('?')[0];
+        error.elapsedMs = Date.now() - startedAt;
         error.uncertain = response.statusCode >= 500 || [408, 429].includes(response.statusCode) || error.code === 'COMMAND_PROCESSING';
         reject(error);
       },
       fail(error) {
-        const failure = new Error('网络连接失败，请检查网络后重试');
+        const rawMessage = String(error?.errMsg || '');
+        const timeout = /timeout/i.test(rawMessage);
+        const failure = new Error(timeout ? '请求超时，请稍后重试' : '网络连接失败，请检查网络后重试');
+        failure.code = timeout ? 'REQUEST_TIMEOUT' : 'NETWORK_ERROR';
+        failure.path = path.split('?')[0];
+        failure.elapsedMs = Date.now() - startedAt;
+        failure.errMsg = rawMessage;
         failure.uncertain = true;
         reject(failure);
       }
@@ -275,6 +321,7 @@ function openWorkspace(name) {
 }
 
 function logout() {
+  invalidateReads();
   const revoke=wx.getStorageSync(tokenKey)?request('/auth/logout',{method:'POST'}).catch(()=>{}):Promise.resolve();
   wx.removeStorageSync(tokenKey);
   wx.removeStorageSync(userKey);

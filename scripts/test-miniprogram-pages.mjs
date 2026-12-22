@@ -4412,3 +4412,40 @@ test('changing supplier scope on return discards the previous catalog and draft 
   assert.equal(supplier.data.visibleProducts.length, 0);
   assert.equal(supplier.data.priceDrafts.p, undefined);
 });
+
+test('purchaser initial work skips reports, coalesces refreshes and clears only the recovered task error', async () => {
+  let finish; const paths = [];
+  const p = page('purchaser', async path => {
+    paths.push(path);
+    if (path === '/supplier-orders') await new Promise(resolve => { finish = resolve; });
+    return [];
+  });
+  p.data.user = { id: 'buyer', roles: ['PURCHASER'] };
+  p.setWorkError('suppliers', '供应商暂不可用');
+  p.setWorkError('payments', '请求超时');
+  const first = p.originalLoadWork(); const second = p.originalLoadWork();
+  assert.equal(paths.filter(path => path === '/supplier-orders').length, 1);
+  assert.equal(paths.some(path => path.startsWith('/reports/')), false);
+  finish(); await Promise.all([first, second]);
+  assert.equal(p.data.workError, ''); assert.equal(p.data.loading, false);
+  assert.equal(p.data.orderRevision, 1);
+  p.setWorkError('requests', '请求超时'); p.setWorkError('payments', '网络连接失败');
+  p.setWorkError('payments'); assert.match(p.data.workError, /下货单：请求超时/);
+  assert.equal(p.data.error, '');
+});
+
+test('purchaser stale task failure cannot overwrite a newly selected account', async () => {
+  let reject;
+  const p = page('purchaser', () => new Promise((_, fail) => { reject = fail; }));
+  p.data.user = { id: 'old' };
+  const loading = p.loadPaymentTasks(); p.data.user = { id: 'new' };
+  reject(new Error('old failure')); await loading;
+  assert.equal(p.data.workError, '');
+});
+
+test('legacy purchaser reports load only when expanded', () => {
+  const p = page('purchaser'); let calls = 0;
+  p.loadReports = () => { calls++; };
+  p.toggleLegacyReports(); assert.equal(calls, 1);
+  p.toggleLegacyReports(); assert.equal(calls, 1);
+});

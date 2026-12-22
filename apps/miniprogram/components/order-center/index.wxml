@@ -17,8 +17,8 @@
     </view>
     <view class="dates"><picker mode="date" value="{{from}}" data-field="from" bindchange="chooseDate"><text>{{from || '开始日期'}}</text></picker><text>至</text><picker mode="date" value="{{to}}" data-field="to" bindchange="chooseDate"><text>{{to || '结束日期'}}</text></picker><text wx:if="{{from || to}}" bindtap="clearDates">清除</text></view>
     <text class="date-error" wx:if="{{dateError}}">{{dateError}}</text>
-    <view class="caption"><text>{{loading || error ? '—' : total}} 张订单</text><text bindtap="load">刷新</text></view>
-    <view class="error" wx:if="{{error}}">{{error}}<button bindtap="load">重试</button></view>
+    <view class="caption"><text>{{loading || error ? '—' : total}} 张订单</text><text bindtap="refresh">刷新</text></view>
+    <view class="error" wx:if="{{error}}">订单列表：{{error}}<button bindtap="refresh">重试</button></view>
     <view class="empty" wx:elif="{{loading}}">正在读取订单</view>
     <view class="entry" wx:for="{{visible}}" wx:key="id" data-id="{{item.id}}" bindtap="open">
       <view class="row"><text class="title">{{mode === 'store' ? item.supplierName : item.storeName}}</text><text class="state order-state {{labels.orderTone(item.stage)}}">{{item.displayStatus}}</text></view>

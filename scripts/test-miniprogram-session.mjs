@@ -3,17 +3,17 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { test } from 'node:test';
 
-function client(entries = {}, reply = { statusCode: 200, data: { data: { user: { id: 'u', roles: ['STORE'] } } } }) {
+function client(entries = {}, reply = { statusCode: 200, data: { data: { user: { id: 'u', roles: ['STORE'] } } } }, clock = Date) {
   const storage = new Map(Object.entries(entries));
   const calls = [];
   const module = { exports: {} };
   vm.runInNewContext(readFileSync('apps/miniprogram/utils/api.js', 'utf8'), {
-    module, getApp: () => ({ globalData: { apiBase: 'https://example.test/api/v1' } }),
+    module, Date: clock, getApp: () => ({ globalData: { apiBase: 'https://example.test/api/v1' } }),
     getCurrentPages: () => [], getTabBar: () => null,
     wx: {
       getStorageSync: key => storage.get(key), setStorageSync: (key, value) => storage.set(key, value),
       removeStorageSync: key => storage.delete(key),
-      request: options => { calls.push(options); const response = typeof reply === 'function' ? reply(options) : reply; response.failure ? options.fail(response.failure) : options.success(response); },
+      request: options => { calls.push(options); const response = typeof reply === 'function' ? reply(options) : reply; if (response) response.failure ? options.fail(response.failure) : options.success(response); },
     },
   });
   return { api: module.exports, storage, calls };
@@ -99,4 +99,72 @@ test('a password login without consent replaces an old local grant only after su
   await c.api.login('alice', 'private-password', false);
   assert.equal(c.calls[0].data.previousCredential, 'a'.repeat(43));
   assert.equal(c.api.rememberedAccount('alice'), undefined);
+});
+
+test('transport errors distinguish timeout and keep endpoint diagnostics without changing uncertain writes', async () => {
+  for (const [errMsg, code, message] of [['request:fail timeout', 'REQUEST_TIMEOUT', /请求超时/], ['request:fail net::ERR_CONNECTION_RESET', 'NETWORK_ERROR', /网络连接失败/]]) {
+    const c = client({}, { failure: { errMsg } });
+    await assert.rejects(c.api.request('/supplier-orders?storeId=s', { method: 'POST' }), error => {
+      assert.equal(error.code, code); assert.match(error.message, message);
+      assert.equal(error.path, '/supplier-orders'); assert.equal(error.errMsg, errMsg);
+      assert.equal(error.uncertain, true); assert.ok(error.elapsedMs >= 0); return true;
+    });
+    assert.equal(c.calls.length, 1);
+  }
+});
+
+test('shared order reads reuse one response but never share mutable result objects', async () => {
+  const c = client({}, success([{ id: 'o', nested: { value: 1 } }]));
+  const [first, second] = await Promise.all([c.api.request('/supplier-orders', { share: true }), c.api.request('/supplier-orders', { share: true })]);
+  assert.equal(c.calls.length, 1);
+  first[0].nested.value = 9; assert.equal(second[0].nested.value, 1);
+  assert.equal((await c.api.request('/supplier-orders', { share: true }))[0].nested.value, 1);
+  await c.api.request('/supplier-orders', { share: true, fresh: true }); assert.equal(c.calls.length, 2);
+});
+
+test('failed shared reads can retry and account, identity and store context cannot reuse each other', async () => {
+  let fail = true;
+  const c = client({ procurexToken: 'first' }, () => fail ? { failure: { errMsg: 'timeout' } } : success([]));
+  await assert.rejects(c.api.request('/supplier-orders', { share: true }));
+  fail = false; await c.api.request('/supplier-orders', { share: true });
+  c.storage.set('procurexToken', 'second'); await c.api.request('/supplier-orders', { share: true });
+  c.storage.set('procurexUser', { id: 'u', testIdentity: { userId: 'other' } });
+  await c.api.request('/supplier-orders', { share: true });
+  assert.equal(c.calls.length, 4);
+});
+
+test('both successful and uncertain mutations invalidate shared reads', async () => {
+  for (const uncertain of [false, true]) {
+    const c = client({}, options => options.method === 'POST' && uncertain ? { failure: { errMsg: 'timeout' } } : success([]));
+    await c.api.request('/supplier-orders', { share: true });
+    await c.api.request('/supplier-orders/o/confirm', { method: 'POST' }).catch(() => {});
+    await c.api.request('/supplier-orders', { share: true });
+    assert.equal(c.calls.length, 3);
+  }
+});
+
+test('shared reads expire and store switches never reuse another store snapshot', async () => {
+  let now = 0;
+  class Clock extends Date { static now() { return now; } }
+  const c = client({ procurexUser: { id: 'u', roles: ['REGION_CHEF'], scope: { storeIds: ['a', 'b'] } }, 'procurex-active-store-u': 'a' }, success([]), Clock);
+  await c.api.request('/supplier-orders', { share: true });
+  now = 4999; await c.api.request('/supplier-orders', { share: true }); assert.equal(c.calls.length, 1);
+  now = 5001; await c.api.request('/supplier-orders', { share: true }); assert.equal(c.calls.length, 2);
+  c.storage.set('procurex-active-store-u', 'b');
+  await c.api.request('/supplier-orders', { share: true }); assert.equal(c.calls.length, 3);
+  assert.equal(c.calls[2].header['x-store-id'], 'b');
+});
+
+test('an older order read cannot replace the fresh snapshot after a mutation', async () => {
+  let finishOld;
+  const c = client({}, options => {
+    if (!finishOld && options.method === 'GET') { finishOld = options; return; }
+    return success([{ id: 'fresh' }]);
+  });
+  const old = c.api.request('/supplier-orders', { share: true });
+  await c.api.request('/supplier-orders/o/confirm', { method: 'POST' });
+  await c.api.request('/supplier-orders', { share: true });
+  finishOld.success(success([{ id: 'old' }])); await old;
+  assert.equal((await c.api.request('/supplier-orders', { share: true }))[0].id, 'fresh');
+  assert.equal(c.calls.length, 3);
 });

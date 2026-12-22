@@ -406,3 +406,17 @@ test('pending review cannot be completed by store, follower can return a single 
   assert.deepEqual(JSON.parse(JSON.stringify(command)), ['purchaser','/supplier-orders/order1/receipt-review',
     { expectedVersion:8, decision:'RETURNED', receiptId:'r1', reason:'请补正收货凭证' }]);
 });
+
+test('manual order refresh bypasses the shared snapshot and clears a previous read failure', async () => {
+  const options = []; let failing = true;
+  const { instance } = center(async (_path, input) => {
+    options.push(input);
+    if (failing) throw new Error('请求超时');
+    return [row(1)];
+  });
+  await instance.load(); assert.equal(instance.data.error, '请求超时');
+  failing = false; await instance.refresh();
+  assert.equal(options[1].fresh, true); assert.equal(options[1].share, true);
+  assert.equal(instance.data.error, ''); assert.equal(instance.data.loading, false);
+  assert.equal(instance.data.visible.length, 1);
+});

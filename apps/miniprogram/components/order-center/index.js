@@ -67,7 +67,8 @@ Component({
   },
   methods: {
     async prepaymentChanged() { const id=this.data.selectedId; await this.load(); if(id) await this.open({currentTarget:{dataset:{id}}}); this.triggerEvent("paymentchanged"); },
-    async load() {
+    refresh() { return this.load(true); },
+    async load(fresh = false) {
       this.syncDeliveryCommand();
       const sequence = this.sequence = (this.sequence || 0) + 1;
       const actor = (api.currentUser() || {}).id;
@@ -80,7 +81,7 @@ Component({
       }
       this.setData({ loading: true, error: '' });
       try {
-        const orders = await api.request('/supplier-orders');
+        const orders = await api.request('/supplier-orders', { share: true, fresh: fresh === true });
         if (sequence !== this.sequence || actor !== (api.currentUser() || {}).id || !this.data.active) return;
         const sorted = sortOrders(orders.map(orderView));
         const storeOptions = [{ id: '', name: '全部门店' }, ...new Map(sorted.filter(order => order.storeId && order.storeName).map(order => [order.storeId, { id: order.storeId, name: order.storeName }])).values()];

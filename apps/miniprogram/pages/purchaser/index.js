@@ -22,7 +22,11 @@ function groupAssignments(items) {
 
 Page({
   openReports(event) { if (!this.data.confirming && !this.data.reallocating) wx.navigateTo({ url: '/pages/reports/index?section=' + (event?.currentTarget?.dataset?.section || 'overview') }); },
-  toggleLegacyReports() { this.setData({ showLegacyReports: !this.data.showLegacyReports }); },
+  toggleLegacyReports() {
+    const showLegacyReports = !this.data.showLegacyReports;
+    this.setData({ showLegacyReports });
+    if (showLegacyReports) this.loadReports();
+  },
   data: {
     activeView: 'tasks',
     canReallocate: false,
@@ -112,7 +116,7 @@ Page({
     selectedFreight: null,
     freightReason: '',
     freightReviewing: false,
-    error: ''
+    error: '', workError: '', workErrors: {}
   },
 
   onShow() {
@@ -131,6 +135,7 @@ Page({
         suppliers: [], supplierIndex: -1, assignmentItems: [], assignmentGroups: [], editCatalog: null, editingRequest: false, editItems: [], addableProducts: [], editReason: '', savingRequest: false, rejectReason: '', rejectingRequest: false, showPriceDetails: false, detailError: '', result: null, freightConfirmations: [], selectedFreight: null, reviewTasks: [], paymentTasks: [], procurementTasks: [], pendingFreight: [],
         reports: { orderAmount: null, productQuantity: null } });
     }
+    if (this.data.user.id !== user.id) this.setData({ workErrors: {}, workError: '', error: '' });
     this.setData({ user, roleText: (user.roles || []).includes('PURCHASE_FOLLOWER') && !(user.roles || []).includes('PURCHASER') ? '采购跟单' : '采购经理', canReallocate: (user.roles || []).some(role => ['ADMIN', 'PURCHASER'].includes(role)) });
     this.syncCommands();
     this.loadWork();
@@ -303,8 +308,9 @@ Page({
       const suppliers = this.data.canReallocate ? await api.request('/suppliers') : (await api.request('/reports/options')).suppliers.map(row => ({ ...row, status: 'ACTIVE' }));
       if (actorId !== this.data.user.id) return;
       this.setData({ suppliers: suppliers.filter(item => item.status === 'ACTIVE'), reportSupplierOptions: [{ id: '', name: '全部供应商' }, ...suppliers.map(row => ({ id: row.id, name: row.name }))] });
+      this.setWorkError('suppliers');
     } catch (error) {
-      this.setData({ error: error.message });
+      if (this.data.user.id === actorId) this.setWorkError('suppliers', error.message);
     }
   },
 
@@ -327,21 +333,34 @@ Page({
     await this.loadRequestDetail(this.data.requestId);
   },
 
-  async loadWork() {
+  setWorkError(section, message = '') {
+    const labels = { requests: '下货单', rejections: '拒单待办', suppliers: '供应商', freight: '运费待办', payments: '付款及收货待办' };
+    const workErrors = { ...this.data.workErrors, [section]: message };
+    this.setData({ workErrors, workError: Object.keys(labels).filter(key => workErrors[key]).map(key => `${labels[key]}：${workErrors[key]}`).join('；') });
+  },
+  async loadWork(event) {
+    const actor = this.data.user.id;
+    if (this.workFlight && this.workActor === actor) return this.workFlight;
+    this.workActor = actor;
     this.setData({ loading: true, error: '' });
-    try {
-      await Promise.all([this.loadRequests(false), this.loadRejections(false), this.loadReports(false), this.loadSuppliers(), this.loadFreight(), this.loadPaymentTasks()]);
-    } finally {
-      this.setData({ loading: false, orderRevision: this.data.orderRevision + 1 });
+    const flight = Promise.all([this.loadRequests(false), this.loadRejections(false), this.loadSuppliers(), this.loadFreight(), this.loadPaymentTasks(Boolean(event?.currentTarget))]);
+    this.workFlight = flight;
+    try { await flight; }
+    finally {
+      if (this.workFlight === flight) {
+        this.workFlight = null;
+        if (this.data.user.id === actor) this.setData({ loading: false, orderRevision: this.data.orderRevision + 1 });
+      }
     }
   },
 
-  async loadPaymentTasks() {
+  async loadPaymentTasks(fresh = false) {
     const actor=this.data.user.id;
     this.setData({reviewTasks:[], paymentTasks:[]});
-    try { const orders=await api.request('/supplier-orders'); if(this.data.user.id!==actor)return;
+    try { const orders=await api.request('/supplier-orders', { share: true, fresh: fresh === true }); if(this.data.user.id!==actor)return;
+      this.setWorkError('payments');
       this.setData({reviewTasks:(Array.isArray(orders)?orders:[]).filter(order=>order.receiptReviewState==='PENDING'),paymentTasks:(Array.isArray(orders)?orders:[]).filter(order=>order.prepaymentStage==='PENDING_PURCHASE_PAYMENT').map(order=>({...order,createdText:view.dateText(order.createdAt)}))});
-    }catch(error){if(this.data.user.id===actor)this.setData({reviewTasks:[], paymentTasks:[],error:error.message});}
+    }catch(error){if(this.data.user.id===actor)this.setWorkError('payments', error.message);}
   },
   async loadRequests(toggleLoading = true) {
     const actorId = this.data.user.id;
@@ -353,8 +372,9 @@ Page({
       const rows = Array.isArray(requests) ? requests.map(item => ({ ...item, storeName: item.storeName || names.get(item.storeId) || '', submittedText: view.dateText(item.submittedAt) })) : [];
       this.setData({ requests: rows, procurementTasks: rows.filter(item => (['PENDING_PROCUREMENT', 'PENDING_FUNDS', 'PENDING_FINANCE'].includes(item.status) || item.status === 'PARTIAL_PUSHED' && item.pendingSupplierCount > 0)), reportStoreOptions: [{ id: '', name: '全部门店' }, ...(Array.isArray(stores) ? stores : []).map(row => ({ id: row.id, name: row.name }))] });
       this.refreshList();
+      this.setWorkError('requests');
     } catch (error) {
-      this.setData({ error: error.message });
+      if (this.data.user.id === actorId) this.setWorkError('requests', error.message);
     } finally {
       if (toggleLoading) this.setData({ loading: false });
     }
@@ -367,8 +387,9 @@ Page({
       const freightConfirmations = await api.request('/freight-confirmations');
       if (this.data.user.id !== actorId) return;
       this.setData({ freightConfirmations, pendingFreight: freightConfirmations.filter(item => item.status === 'PENDING') });
+      this.setWorkError('freight');
     } catch (error) {
-      this.setData({ error: error.message });
+      if (this.data.user.id === actorId) this.setWorkError('freight', error.message);
     }
   },
 
@@ -406,11 +427,14 @@ Page({
   async loadRejections(toggleLoading = true) {
     if (!this.data.canReallocate && this.data.user?.roles?.includes('PURCHASE_FOLLOWER')) { this.setData({ rejectionTodos: [] }); return; }
     if (toggleLoading) this.setData({ loading: true, error: '' });
+    const actorId = this.data.user.id;
     try {
       const rejectionTodos = await api.request('/purchase-requests/rejection-todos');
+      if (this.data.user.id !== actorId) return;
       this.setData({ rejectionTodos });
+      this.setWorkError('rejections');
     } catch (error) {
-      this.setData({ error: error.message });
+      if (this.data.user.id === actorId) this.setWorkError('rejections', error.message);
     } finally {
       if (toggleLoading) this.setData({ loading: false });
     }
