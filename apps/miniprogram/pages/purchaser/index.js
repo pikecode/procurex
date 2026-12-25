@@ -357,7 +357,7 @@ Page({
   async loadPaymentTasks(fresh = false) {
     const actor=this.data.user.id;
     this.setData({reviewTasks:[], paymentTasks:[]});
-    try { const orders=await api.request('/supplier-orders', { share: true, fresh: fresh === true }); if(this.data.user.id!==actor)return;
+    try { const orders=await api.request('/supplier-orders?todoOnly=true&includeEvidence=false', { share: true, fresh: fresh === true }); if(this.data.user.id!==actor)return;
       this.setWorkError('payments');
       this.setData({reviewTasks:(Array.isArray(orders)?orders:[]).filter(order=>order.receiptReviewState==='PENDING'),paymentTasks:(Array.isArray(orders)?orders:[]).filter(order=>order.prepaymentStage==='PENDING_PURCHASE_PAYMENT').map(order=>({...order,createdText:view.dateText(order.createdAt)}))});
     }catch(error){if(this.data.user.id===actor)this.setWorkError('payments', error.message);}
@@ -366,7 +366,7 @@ Page({
     const actorId = this.data.user.id;
     if (toggleLoading) this.setData({ loading: true, error: '' });
     try {
-      const [requests, stores] = await Promise.all([api.request('/purchase-requests'), api.request('/stores')]);
+      const [requests, stores] = await Promise.all([api.request('/purchase-requests?includeEvidence=false'), api.request('/stores')]);
       if (this.data.user.id !== actorId) return;
       const names = new Map((Array.isArray(stores) ? stores : []).map(item => [item.id, item.name]));
       const rows = Array.isArray(requests) ? requests.map(item => ({ ...item, storeName: item.storeName || names.get(item.storeId) || '', submittedText: view.dateText(item.submittedAt) })) : [];

@@ -23,7 +23,7 @@ Page({
     const actor = this.data.user.id, storeId = this.data.storeId;
     this.setData({ tasksLoading: true, tasksError: '' });
     try {
-      const rows = await api.request('/supplier-orders');
+      const rows = await api.request('/supplier-orders?includeEvidence=false');
       if (sequence !== this.taskSequence || actor !== this.data.user.id || storeId !== this.data.storeId) return;
       const orders = (Array.isArray(rows) ? rows : []).map(order => ({ ...order, taskStage: storeView.storeOrderStage(order), createdText: storeView.dateText(order.createdAt) }))
         .sort((a, b) => (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0) || String(b.id).localeCompare(String(a.id)));
@@ -876,7 +876,7 @@ Page({
   async loadRequests(toggleLoading = true) {
     if (toggleLoading) this.setData({ loading: true, error: '' });
     try {
-      const requests = await api.request('/purchase-requests');
+      const requests = await api.request('/purchase-requests?includeEvidence=false');
       this.setData({ requests: Array.isArray(requests) ? requests.map(order => ({ ...order, submittedDate: storeView.dateText(order.submittedAt),
         stage: storeView.orderStage(order), stageTone: storeView.orderStageTone(order), progressText: order.returnedToStore ? '采购已退回 · 请修改后重新提交' : order.status === 'PENDING_FUNDS' ? '等待补足资金 · 采购尚未确认' :
           order.status === 'PENDING_FINANCE' ? '等待采购确认 · 尚未生成供应商订单' : order.rejectedSupplierCount ? '供应商异常处理中 · 等待采购调整' : order.supplierCount ? `已拆分 ${order.supplierCount} 家供应商履约 · ${order.completedSupplierCount || 0} 家完成` : '等待采购确认' })) : [] });

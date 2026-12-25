@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T01:08:51.486Z",
+  "generatedAt": "2026-12-25T02:05:29.832Z",
   "timezone": "Asia/Shanghai",
   "scope": "全部本地已记录任务的当前快照，并非仅当日工时",
   "events": [
@@ -21120,10 +21120,520 @@
       "taskId": "REQ-1224-RELEASE-RECORD",
       "previousHash": "de891cf6e5d3d7a290e428586e9110c25efc42ba28013884dd3bc6415e313303",
       "hash": "8ec05bb9292204b37b8b820b3c96337ca32bcc48ce031dc9e23f737819f9b5c0"
+    },
+    {
+      "id": "8c760bdd-4d49-4630-a9fb-04c4bd2b4d06",
+      "at": "2026-12-25T01:57:53.973Z",
+      "type": "start",
+      "taskId": "OPT-LIST-PAGINATION",
+      "title": "高频大列表服务端分页与字段瘦身",
+      "scheme": "为供应商订单与请购下货单列表增加向后兼容的服务端分页、轻量摘要视图，并在后台与小程序按需分页加载",
+      "previousHash": "8ec05bb9292204b37b8b820b3c96337ca32bcc48ce031dc9e23f737819f9b5c0",
+      "hash": "20f71564b5e1957ad7cb48d157a8623f97afae43fd129698d2a7e922a7fd3e5c"
+    },
+    {
+      "id": "30b28434-038a-4f47-860a-3d37f6b40650",
+      "at": "2026-12-25T01:58:46.961Z",
+      "type": "files",
+      "taskId": "OPT-LIST-PAGINATION",
+      "files": [
+        "apps/api/src/common/pagination.ts"
+      ],
+      "previousHash": "20f71564b5e1957ad7cb48d157a8623f97afae43fd129698d2a7e922a7fd3e5c",
+      "hash": "ef772c4467e13ca31891e3fc2214e8c8fced78207b4900487cf44a98e799d73c"
+    },
+    {
+      "id": "99a9b0a9-c564-4e78-b8f3-f85ee274df0c",
+      "at": "2026-12-25T01:58:46.962Z",
+      "type": "files",
+      "taskId": "OPT-LIST-PAGINATION",
+      "files": [
+        "apps/api/src/common/pagination.ts"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "ef772c4467e13ca31891e3fc2214e8c8fced78207b4900487cf44a98e799d73c",
+      "hash": "65325b1bb6cc05d484605305bdc0358cee5f8562c1d6e3e10b55fcdc5b75fce0"
+    },
+    {
+      "id": "90f203a5-c6e3-451f-b622-0f8e1d40273e",
+      "at": "2026-12-25T01:59:14.371Z",
+      "type": "files",
+      "taskId": "OPT-LIST-PAGINATION",
+      "files": [
+        "apps/api/src/purchase-requests/purchase-requests.controller.ts",
+        "apps/api/src/supplier-orders/supplier-orders.controller.ts",
+        "apps/api/src/supplier-orders/supplier-orders.service.ts"
+      ],
+      "previousHash": "65325b1bb6cc05d484605305bdc0358cee5f8562c1d6e3e10b55fcdc5b75fce0",
+      "hash": "4acfd2e7c38fc9bdd0b67514b23598be5bac074bfa67df68de34510302fdc745"
+    },
+    {
+      "id": "d36dc72b-e0d9-4d69-b521-9a78b2692413",
+      "at": "2026-12-25T01:59:14.374Z",
+      "type": "files",
+      "taskId": "OPT-LIST-PAGINATION",
+      "files": [
+        "apps/api/src/purchase-requests/purchase-requests.controller.ts",
+        "apps/api/src/supplier-orders/supplier-orders.controller.ts",
+        "apps/api/src/supplier-orders/supplier-orders.service.ts"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "4acfd2e7c38fc9bdd0b67514b23598be5bac074bfa67df68de34510302fdc745",
+      "hash": "d05f11e3f21d24628ed4174a6b810139bc6f9afc0d2783320b9013ca9f74ae72"
+    },
+    {
+      "id": "e11e4eec-46f2-4444-901b-851cb1c83d9a",
+      "at": "2026-12-25T01:59:23.807Z",
+      "type": "files",
+      "taskId": "OPT-LIST-PAGINATION",
+      "files": [
+        "apps/api/src/purchase-requests/purchase-requests.service.ts"
+      ],
+      "previousHash": "d05f11e3f21d24628ed4174a6b810139bc6f9afc0d2783320b9013ca9f74ae72",
+      "hash": "a3ef9530df70ab68c3e99dbbe4fab19bd5bdbd484a60eaf39af10bb158166352"
+    },
+    {
+      "id": "5f5a1881-7d1f-424b-bf7c-b5292f5a765b",
+      "at": "2026-12-25T01:59:23.807Z",
+      "type": "files",
+      "taskId": "OPT-LIST-PAGINATION",
+      "files": [
+        "apps/api/src/purchase-requests/purchase-requests.service.ts"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "a3ef9530df70ab68c3e99dbbe4fab19bd5bdbd484a60eaf39af10bb158166352",
+      "hash": "51373a0b60175fb9935b15717b9583d95873f9f9f79db51272c7aedd413146eb"
+    },
+    {
+      "id": "a55a9330-5f83-4f74-b518-25c1b1259f1f",
+      "at": "2026-12-25T01:59:26.031Z",
+      "type": "command-start",
+      "taskId": "OPT-LIST-PAGINATION",
+      "runId": "8b95147a-d7c1-4de2-b0b3-5efc0a32238d",
+      "pid": 74175,
+      "program": "npm",
+      "previousHash": "51373a0b60175fb9935b15717b9583d95873f9f9f79db51272c7aedd413146eb",
+      "hash": "8b7ae43dcf04c4c26ae863e3631c8c1f65f00c73969cd9c30ca9e4ccc23eaa23"
+    },
+    {
+      "id": "e400f8f9-de01-498f-be64-26b07181d09f",
+      "at": "2026-12-25T01:59:31.502Z",
+      "type": "command-end",
+      "taskId": "OPT-LIST-PAGINATION",
+      "runId": "8b95147a-d7c1-4de2-b0b3-5efc0a32238d",
+      "program": "npm",
+      "durationMs": 5475,
+      "exitCode": 2,
+      "previousHash": "8b7ae43dcf04c4c26ae863e3631c8c1f65f00c73969cd9c30ca9e4ccc23eaa23",
+      "hash": "af3ac9d164eee75c2169c894cdca8f67f8e7973241fc0bc2494639b79989ca37"
+    },
+    {
+      "id": "8a0bf5de-1e95-47e2-9232-34d057d9d8d0",
+      "at": "2026-12-25T01:59:39.044Z",
+      "type": "files",
+      "taskId": "OPT-LIST-PAGINATION",
+      "files": [
+        "apps/api/src/purchase-requests/purchase-requests.controller.ts",
+        "apps/api/src/purchase-requests/purchase-requests.service.ts",
+        "apps/api/src/supplier-orders/supplier-orders.controller.ts",
+        "apps/api/src/supplier-orders/supplier-orders.service.ts"
+      ],
+      "previousHash": "af3ac9d164eee75c2169c894cdca8f67f8e7973241fc0bc2494639b79989ca37",
+      "hash": "3b5ce46360b8d0381e1cdcda17d317acaa833f0c502d2ec285dbd4d3abf55faf"
+    },
+    {
+      "id": "709c6584-9c26-4f6e-91c7-4bfc019b0986",
+      "at": "2026-12-25T01:59:39.045Z",
+      "type": "files",
+      "taskId": "OPT-LIST-PAGINATION",
+      "files": [
+        "apps/api/src/purchase-requests/purchase-requests.controller.ts",
+        "apps/api/src/purchase-requests/purchase-requests.service.ts",
+        "apps/api/src/supplier-orders/supplier-orders.controller.ts",
+        "apps/api/src/supplier-orders/supplier-orders.service.ts"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "3b5ce46360b8d0381e1cdcda17d317acaa833f0c502d2ec285dbd4d3abf55faf",
+      "hash": "26604bcbf277f1f3d06e810ee81d1c2a2865c2f2d81cfc85613f36391cc2514f"
+    },
+    {
+      "id": "5e4393c4-c13c-48e2-8bca-89c190bf9cb3",
+      "at": "2026-12-25T01:59:41.301Z",
+      "type": "command-start",
+      "taskId": "OPT-LIST-PAGINATION",
+      "runId": "ba2c1bd8-c81d-421d-b0f5-672d71525836",
+      "pid": 74729,
+      "program": "npm",
+      "previousHash": "26604bcbf277f1f3d06e810ee81d1c2a2865c2f2d81cfc85613f36391cc2514f",
+      "hash": "425ac48c7213ff793d86a83d26fed8fef73d990e0e25a7f0db508a3453095c30"
+    },
+    {
+      "id": "981d73b6-369b-4409-a3b0-bb0b257dabca",
+      "at": "2026-12-25T01:59:46.676Z",
+      "type": "command-end",
+      "taskId": "OPT-LIST-PAGINATION",
+      "runId": "ba2c1bd8-c81d-421d-b0f5-672d71525836",
+      "program": "npm",
+      "durationMs": 5376,
+      "exitCode": 0,
+      "previousHash": "425ac48c7213ff793d86a83d26fed8fef73d990e0e25a7f0db508a3453095c30",
+      "hash": "94fda652c1dd5becd631967bde98b661761c3829a5dcd402051a2a0a2dc120fd"
+    },
+    {
+      "id": "8da19628-3f83-44b1-833d-fc796da3c5a9",
+      "at": "2026-12-25T02:00:05.713Z",
+      "type": "files",
+      "taskId": "OPT-LIST-PAGINATION",
+      "files": [
+        "apps/admin/src/components/ListPage.tsx",
+        "apps/admin/src/lib/usePagedRows.ts"
+      ],
+      "previousHash": "94fda652c1dd5becd631967bde98b661761c3829a5dcd402051a2a0a2dc120fd",
+      "hash": "383e4390ad807d8e86269aab0cfc6a7057b2d697a379965491c0508120ef2999"
+    },
+    {
+      "id": "9357767e-786c-4a86-b122-6d0b16d1da15",
+      "at": "2026-12-25T02:00:05.714Z",
+      "type": "files",
+      "taskId": "OPT-LIST-PAGINATION",
+      "files": [
+        "apps/admin/src/components/ListPage.tsx",
+        "apps/admin/src/lib/usePagedRows.ts"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "383e4390ad807d8e86269aab0cfc6a7057b2d697a379965491c0508120ef2999",
+      "hash": "f610bf462a589b6683fbb7db8b5a989360455babd055877691d34c4de4c650c6"
+    },
+    {
+      "id": "8b8e28d1-ed10-46c8-9b84-b666f4394efc",
+      "at": "2026-12-25T02:00:19.358Z",
+      "type": "files",
+      "taskId": "OPT-LIST-PAGINATION",
+      "files": [
+        "apps/admin/src/pages/PurchaseWorkspace.tsx",
+        "apps/admin/src/pages/SupplierOrders.tsx"
+      ],
+      "previousHash": "f610bf462a589b6683fbb7db8b5a989360455babd055877691d34c4de4c650c6",
+      "hash": "6c3f4b3c57ea66d7e795f97979d2880464ea50d743f1613931926981d0c9371f"
+    },
+    {
+      "id": "5b641937-38b6-4946-9ab0-fbc024bb803f",
+      "at": "2026-12-25T02:00:19.359Z",
+      "type": "files",
+      "taskId": "OPT-LIST-PAGINATION",
+      "files": [
+        "apps/admin/src/pages/PurchaseWorkspace.tsx",
+        "apps/admin/src/pages/SupplierOrders.tsx"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "6c3f4b3c57ea66d7e795f97979d2880464ea50d743f1613931926981d0c9371f",
+      "hash": "21918c189f680a0203ea717e76b370c2bdcb3119ff813459436bbceecc488aba"
+    },
+    {
+      "id": "a70a1232-9ecd-4947-913f-493441b0a55e",
+      "at": "2026-12-25T02:00:29.703Z",
+      "type": "files",
+      "taskId": "OPT-LIST-PAGINATION",
+      "files": [
+        "apps/miniprogram/components/order-center/index.js",
+        "apps/miniprogram/pages/purchaser/index.js",
+        "apps/miniprogram/pages/store/index.js",
+        "apps/miniprogram/pages/supplier/index.js"
+      ],
+      "previousHash": "21918c189f680a0203ea717e76b370c2bdcb3119ff813459436bbceecc488aba",
+      "hash": "3dcdecb39833ccd9768a0c0f91fa4613274ad2400fc76afa19b0e68d435188cc"
+    },
+    {
+      "id": "acd5a46a-052f-4cc6-902d-8d4f774d7a85",
+      "at": "2026-12-25T02:00:29.703Z",
+      "type": "files",
+      "taskId": "OPT-LIST-PAGINATION",
+      "files": [
+        "apps/miniprogram/components/order-center/index.js",
+        "apps/miniprogram/pages/purchaser/index.js",
+        "apps/miniprogram/pages/store/index.js",
+        "apps/miniprogram/pages/supplier/index.js"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "3dcdecb39833ccd9768a0c0f91fa4613274ad2400fc76afa19b0e68d435188cc",
+      "hash": "fc34d514f274235a3dbe16a1b9a319ffe14d13ddc7e4d264c4f84d42bde285f7"
+    },
+    {
+      "id": "da4b032f-d9fb-4085-a277-86642a4bd591",
+      "at": "2026-12-25T02:00:32.702Z",
+      "type": "command-start",
+      "taskId": "OPT-LIST-PAGINATION",
+      "runId": "d1f6f996-10aa-4ed0-b1bd-fd182f3c9dad",
+      "pid": 75844,
+      "program": "npm",
+      "previousHash": "fc34d514f274235a3dbe16a1b9a319ffe14d13ddc7e4d264c4f84d42bde285f7",
+      "hash": "365b4849f8125880f5d71d275ef3c17a5d8032ef89f783893cc4d8fafdaf60bf"
+    },
+    {
+      "id": "815d21c9-2917-4737-883f-832e42fcfb96",
+      "at": "2026-12-25T02:00:32.776Z",
+      "type": "command-start",
+      "taskId": "OPT-LIST-PAGINATION",
+      "runId": "75cdedd1-5397-49d5-9818-880556cf6f19",
+      "pid": 75848,
+      "program": "npm",
+      "previousHash": "365b4849f8125880f5d71d275ef3c17a5d8032ef89f783893cc4d8fafdaf60bf",
+      "hash": "7ddc56772a953a296c6c363e71c785d8ccf94bdad0cfbb307fbf328c2e724681"
+    },
+    {
+      "id": "71cc5692-178f-4675-8572-f5038a79065d",
+      "at": "2026-12-25T02:00:33.333Z",
+      "type": "command-end",
+      "taskId": "OPT-LIST-PAGINATION",
+      "runId": "d1f6f996-10aa-4ed0-b1bd-fd182f3c9dad",
+      "program": "npm",
+      "durationMs": 631,
+      "exitCode": 1,
+      "previousHash": "7ddc56772a953a296c6c363e71c785d8ccf94bdad0cfbb307fbf328c2e724681",
+      "hash": "d3164f7a9b7909de3db68e8b4cd725426b22a0e7b3e042f55f96c786ea667d54"
+    },
+    {
+      "id": "c63ea864-5c45-498c-9b04-278bff6260a8",
+      "at": "2026-12-25T02:00:39.408Z",
+      "type": "command-end",
+      "taskId": "OPT-LIST-PAGINATION",
+      "runId": "75cdedd1-5397-49d5-9818-880556cf6f19",
+      "program": "npm",
+      "durationMs": 6708,
+      "exitCode": 0,
+      "previousHash": "d3164f7a9b7909de3db68e8b4cd725426b22a0e7b3e042f55f96c786ea667d54",
+      "hash": "a7b5fbfa64586e5fad457f5ccb0054eef856d68512106aac85fff60ba75e24e2"
+    },
+    {
+      "id": "daef4b3f-9e89-49ed-831a-3af3f8bf6538",
+      "at": "2026-12-25T02:00:52.208Z",
+      "type": "files",
+      "taskId": "OPT-LIST-PAGINATION",
+      "files": [
+        "scripts/test-miniprogram-pages.mjs",
+        "tests/unit/pagination.test.ts"
+      ],
+      "previousHash": "a7b5fbfa64586e5fad457f5ccb0054eef856d68512106aac85fff60ba75e24e2",
+      "hash": "f96298bc08fabee63959721a3780aecee3827e9c11e068330beca1b76f9418cb"
+    },
+    {
+      "id": "24c61b9a-c259-4ae4-924c-eb8500459c85",
+      "at": "2026-12-25T02:00:52.209Z",
+      "type": "files",
+      "taskId": "OPT-LIST-PAGINATION",
+      "files": [
+        "scripts/test-miniprogram-pages.mjs",
+        "tests/unit/pagination.test.ts"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "f96298bc08fabee63959721a3780aecee3827e9c11e068330beca1b76f9418cb",
+      "hash": "73d2e116504a7af737c39671bc9f0ba3187f020b3f3836b4a13b654d372f5b50"
+    },
+    {
+      "id": "2592417e-02cf-4e8e-871f-8467b3e73629",
+      "at": "2026-12-25T02:00:54.203Z",
+      "type": "command-start",
+      "taskId": "OPT-LIST-PAGINATION",
+      "runId": "a2ff52ca-c8b9-4e55-aa39-6426c18b85b3",
+      "pid": 76615,
+      "program": "npm",
+      "previousHash": "73d2e116504a7af737c39671bc9f0ba3187f020b3f3836b4a13b654d372f5b50",
+      "hash": "a3da1b9a2185d049669e241fd91c78b980463455313408be67a67245f4640d22"
+    },
+    {
+      "id": "94d331ac-91f0-4ea9-a3aa-036ac5004013",
+      "at": "2026-12-25T02:01:00.400Z",
+      "type": "command-end",
+      "taskId": "OPT-LIST-PAGINATION",
+      "runId": "a2ff52ca-c8b9-4e55-aa39-6426c18b85b3",
+      "program": "npm",
+      "durationMs": 6239,
+      "exitCode": 0,
+      "previousHash": "a3da1b9a2185d049669e241fd91c78b980463455313408be67a67245f4640d22",
+      "hash": "9317559c7f07a8d925c8bb44e8ca3bb69e62d215d6a6132d21bc5ef6cd25b67f"
+    },
+    {
+      "id": "2bc4ce9b-d4d5-4314-808d-1061f3d203c2",
+      "at": "2026-12-25T02:01:00.589Z",
+      "type": "command-start",
+      "taskId": "OPT-LIST-PAGINATION",
+      "runId": "67da2e26-2254-4a58-9114-91728b2db900",
+      "pid": 76841,
+      "program": "npm",
+      "previousHash": "9317559c7f07a8d925c8bb44e8ca3bb69e62d215d6a6132d21bc5ef6cd25b67f",
+      "hash": "ffa3b7149d469b929eb300fe0e5fd9307ef6faedbced39d8412095fb49bcfb4d"
+    },
+    {
+      "id": "7ac61bb1-e492-472c-8bef-e8f4a40c91e6",
+      "at": "2026-12-25T02:01:03.401Z",
+      "type": "command-end",
+      "taskId": "OPT-LIST-PAGINATION",
+      "runId": "67da2e26-2254-4a58-9114-91728b2db900",
+      "program": "npm",
+      "durationMs": 2816,
+      "exitCode": 0,
+      "previousHash": "ffa3b7149d469b929eb300fe0e5fd9307ef6faedbced39d8412095fb49bcfb4d",
+      "hash": "f64a4ef39b569092762de18d345da7feab3b446ab870fbdef255fce37c2df3af"
+    },
+    {
+      "id": "bb4dd383-2a99-4ad6-bf57-f75549286187",
+      "at": "2026-12-25T02:01:03.588Z",
+      "type": "command-start",
+      "taskId": "OPT-LIST-PAGINATION",
+      "runId": "fbfae0fe-6374-49c2-90f1-042aa782ac3b",
+      "pid": 77222,
+      "program": "npm",
+      "previousHash": "f64a4ef39b569092762de18d345da7feab3b446ab870fbdef255fce37c2df3af",
+      "hash": "abf3c486d16d59b9b17305fb6a6efece650d91100bc50223ce992af905a31c35"
+    },
+    {
+      "id": "49d3098c-5588-4a71-8a1d-1056bee33b93",
+      "at": "2026-12-25T02:01:04.169Z",
+      "type": "command-end",
+      "taskId": "OPT-LIST-PAGINATION",
+      "runId": "fbfae0fe-6374-49c2-90f1-042aa782ac3b",
+      "program": "npm",
+      "durationMs": 586,
+      "exitCode": 0,
+      "previousHash": "abf3c486d16d59b9b17305fb6a6efece650d91100bc50223ce992af905a31c35",
+      "hash": "595f56b8e7e75ef16d36c19527e36549f0512de79cb9c39810c487602d470a87"
+    },
+    {
+      "id": "2b25b105-0091-4448-89b8-f1844a0d698d",
+      "at": "2026-12-25T02:01:04.364Z",
+      "type": "command-start",
+      "taskId": "OPT-LIST-PAGINATION",
+      "runId": "32a36c4d-a01e-4f0d-a350-2a7f478627cd",
+      "pid": 77413,
+      "program": "npm",
+      "previousHash": "595f56b8e7e75ef16d36c19527e36549f0512de79cb9c39810c487602d470a87",
+      "hash": "8e90c9a0aa41e22f61efb35da7d3dabda10cc6027c993fa3d2c68c905ab56022"
+    },
+    {
+      "id": "a9e88b42-85bd-4473-9bbf-33bd69263b93",
+      "at": "2026-12-25T02:01:04.552Z",
+      "type": "command-end",
+      "taskId": "OPT-LIST-PAGINATION",
+      "runId": "32a36c4d-a01e-4f0d-a350-2a7f478627cd",
+      "program": "npm",
+      "durationMs": 205,
+      "exitCode": 0,
+      "previousHash": "8e90c9a0aa41e22f61efb35da7d3dabda10cc6027c993fa3d2c68c905ab56022",
+      "hash": "768582894a355c43cf29615dfc4ccced2cdf746be0c6ff61dd78b74535346250"
+    },
+    {
+      "id": "81f9648e-fc5d-4c1c-8ede-03ead4ed0b82",
+      "at": "2026-12-25T02:01:10.607Z",
+      "type": "command-start",
+      "taskId": "OPT-LIST-PAGINATION",
+      "runId": "871fca5a-8c44-4ae5-9ff9-0c94ba0c1167",
+      "pid": 77675,
+      "program": "npm",
+      "previousHash": "768582894a355c43cf29615dfc4ccced2cdf746be0c6ff61dd78b74535346250",
+      "hash": "b570858e834a15c9b6610b8a541d9287bff42d824bdf36f9efc1992b0585dbf0"
+    },
+    {
+      "id": "b8ab8983-12ec-4750-8175-edfe6a58ce39",
+      "at": "2026-12-25T02:01:10.825Z",
+      "type": "command-end",
+      "taskId": "OPT-LIST-PAGINATION",
+      "runId": "871fca5a-8c44-4ae5-9ff9-0c94ba0c1167",
+      "program": "npm",
+      "durationMs": 221,
+      "exitCode": 0,
+      "previousHash": "b570858e834a15c9b6610b8a541d9287bff42d824bdf36f9efc1992b0585dbf0",
+      "hash": "4acf70a91e90a34710ea5500ef57eed67447b12a5e002bca31613e759178fc81"
+    },
+    {
+      "id": "c6806807-9063-40f8-934f-9937f4547c19",
+      "at": "2026-12-25T02:01:14.930Z",
+      "type": "pause",
+      "taskId": "OPT-LIST-PAGINATION",
+      "previousHash": "4acf70a91e90a34710ea5500ef57eed67447b12a5e002bca31613e759178fc81",
+      "hash": "170f8e1fe24854dea89957da15db8a1482cc7cbc49fa671ca1beca096bde9fbe"
+    },
+    {
+      "id": "81df9e2e-4f4e-4355-b8c7-a79e5cf26fa9",
+      "at": "2026-12-25T02:05:21.294Z",
+      "type": "start",
+      "taskId": "OPT-LIST-PAGINATION-RELEASE",
+      "title": "列表分页改造提交部署与小程序上传",
+      "scheme": "递增小程序版本、更新修改记录、提交推送并执行统一发布流水线",
+      "previousHash": "170f8e1fe24854dea89957da15db8a1482cc7cbc49fa671ca1beca096bde9fbe",
+      "hash": "0e300492fb348f78506a058a7b7e41ebbe031acc0f36aff27bad44105ffa2dfa"
+    },
+    {
+      "id": "9b75d435-1aba-4f9b-89f5-fff02e43cfd2",
+      "at": "2026-12-25T02:05:21.982Z",
+      "type": "files",
+      "taskId": "OPT-LIST-PAGINATION-RELEASE",
+      "files": [
+        "releases/miniprogram.json"
+      ],
+      "previousHash": "0e300492fb348f78506a058a7b7e41ebbe031acc0f36aff27bad44105ffa2dfa",
+      "hash": "364ed070d8917c4424686f5c0ad24f059616941b8cbea1a0dbda18fe35cd55ad"
+    },
+    {
+      "id": "922a4dcd-f7d0-4c08-ab79-b770c951727b",
+      "at": "2026-12-25T02:05:21.983Z",
+      "type": "files",
+      "taskId": "OPT-LIST-PAGINATION-RELEASE",
+      "files": [
+        "releases/miniprogram.json"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "364ed070d8917c4424686f5c0ad24f059616941b8cbea1a0dbda18fe35cd55ad",
+      "hash": "3b6e6a5fdb53f82d13168f6d0429dcfb8a06b80b0cfd0c762515165ce47d0166"
+    },
+    {
+      "id": "a519b03b-d619-480a-82bc-5148bbfa88bd",
+      "at": "2026-12-25T02:05:29.212Z",
+      "type": "files",
+      "taskId": "OPT-LIST-PAGINATION-RELEASE",
+      "files": [
+        "docs/2026-11-27-changelog.md"
+      ],
+      "previousHash": "3b6e6a5fdb53f82d13168f6d0429dcfb8a06b80b0cfd0c762515165ce47d0166",
+      "hash": "7c5a046fbb8faf0ce75b71fee9e52c51be6dc3ea5fe6b8b4759a1a80482651f7"
+    },
+    {
+      "id": "5ffffa6b-afad-4aff-8bf8-761102d320c6",
+      "at": "2026-12-25T02:05:29.213Z",
+      "type": "command-start",
+      "taskId": "OPT-LIST-PAGINATION-RELEASE",
+      "runId": "3e5dd332-1f89-4d20-826d-b8efbe01221f",
+      "pid": 81140,
+      "program": "npm",
+      "previousHash": "7c5a046fbb8faf0ce75b71fee9e52c51be6dc3ea5fe6b8b4759a1a80482651f7",
+      "hash": "8a4e31fd78f620f742a54db879f0c7bf2c64c8172ee92d2b2c3056cff527cac2"
+    },
+    {
+      "id": "e89aacd0-bcfc-4186-ac17-613da959d636",
+      "at": "2026-12-25T02:05:29.626Z",
+      "type": "files",
+      "taskId": "OPT-LIST-PAGINATION-RELEASE",
+      "files": [
+        "docs/2026-11-27-changelog.md"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "8a4e31fd78f620f742a54db879f0c7bf2c64c8172ee92d2b2c3056cff527cac2",
+      "hash": "0f916baa9ea5948cfe956d29dc70391ba6c843b6160932c369ab870e817daf7e"
+    },
+    {
+      "id": "30d232ad-91a6-4138-aecd-40d2d16c2d2d",
+      "at": "2026-12-25T02:05:29.831Z",
+      "type": "command-end",
+      "taskId": "OPT-LIST-PAGINATION-RELEASE",
+      "runId": "3e5dd332-1f89-4d20-826d-b8efbe01221f",
+      "program": "npm",
+      "durationMs": 622,
+      "exitCode": 0,
+      "previousHash": "0f916baa9ea5948cfe956d29dc70391ba6c843b6160932c369ab870e817daf7e",
+      "hash": "6a84b27faca2a4601bb85bd734264b04e99c2934b67860c08f5ea2696bb96cd2"
     }
   ],
-  "verifiedEvents": 1754,
-  "lastEventHash": "8ec05bb9292204b37b8b820b3c96337ca32bcc48ce031dc9e23f737819f9b5c0",
+  "verifiedEvents": 1797,
+  "lastEventHash": "6a84b27faca2a4601bb85bd734264b04e99c2934b67860c08f5ea2696bb96cd2",
   "tasks": [
     {
       "id": "OPS-WORKLOG-1210",
@@ -23770,6 +24280,65 @@
       "approvalNote": "",
       "reviewer": "",
       "status": "已结束"
+    },
+    {
+      "id": "OPT-LIST-PAGINATION",
+      "title": "高频大列表服务端分页与字段瘦身",
+      "scheme": "为供应商订单与请购下货单列表增加向后兼容的服务端分页、轻量摘要视图，并在后台与小程序按需分页加载",
+      "elapsedMs": 200957,
+      "commandMs": 28257,
+      "files": [
+        "apps/api/src/common/pagination.ts",
+        "apps/api/src/purchase-requests/purchase-requests.controller.ts",
+        "apps/api/src/supplier-orders/supplier-orders.controller.ts",
+        "apps/api/src/supplier-orders/supplier-orders.service.ts",
+        "apps/api/src/purchase-requests/purchase-requests.service.ts",
+        "apps/admin/src/components/ListPage.tsx",
+        "apps/admin/src/lib/usePagedRows.ts",
+        "apps/admin/src/pages/PurchaseWorkspace.tsx",
+        "apps/admin/src/pages/SupplierOrders.tsx",
+        "apps/miniprogram/components/order-center/index.js",
+        "apps/miniprogram/pages/purchaser/index.js",
+        "apps/miniprogram/pages/store/index.js",
+        "apps/miniprogram/pages/supplier/index.js",
+        "scripts/test-miniprogram-pages.mjs",
+        "tests/unit/pagination.test.ts"
+      ],
+      "commits": [],
+      "sessions": [
+        {
+          "start": "2026-12-25T01:57:53.973Z",
+          "end": "2026-12-25T02:01:14.930Z",
+          "elapsedMs": 200957
+        }
+      ],
+      "approvedMinutes": null,
+      "approvalNote": "",
+      "reviewer": "",
+      "status": "已暂停"
+    },
+    {
+      "id": "OPT-LIST-PAGINATION-RELEASE",
+      "title": "列表分页改造提交部署与小程序上传",
+      "scheme": "递增小程序版本、更新修改记录、提交推送并执行统一发布流水线",
+      "elapsedMs": 8538,
+      "commandMs": 622,
+      "files": [
+        "releases/miniprogram.json",
+        "docs/2026-11-27-changelog.md"
+      ],
+      "commits": [],
+      "sessions": [
+        {
+          "start": "2026-12-25T02:05:21.294Z",
+          "end": null,
+          "elapsedMs": 8538
+        }
+      ],
+      "approvedMinutes": null,
+      "approvalNote": "",
+      "reviewer": "",
+      "status": "进行中"
     }
   ]
 }

@@ -873,7 +873,7 @@ Page({
     const sequence = this.orderRequestSequence = (this.orderRequestSequence || 0) + 1;
     if (toggleLoading) this.setData({ loading: true, error: '' });
     try {
-      const orders = await api.request('/supplier-orders');
+      const orders = await api.request('/supplier-orders?includeEvidence=false');
       if (this.data.user.id !== actorId || this.orderRequestSequence !== sequence) return;
       const rows = Array.isArray(orders) ? orders.map(order => {
         const names = (order.items || []).map(item => item.productName || '商品');

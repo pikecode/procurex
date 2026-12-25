@@ -159,7 +159,7 @@ test('supplier can explicitly arrange replenishment and revise it to no further 
 test('supplier detail heading uses the same exception and replenishment states as the list', async () => {
   let order = { id: 'o', status: 'SHIPPED', deliveryState: 'FINISHED', pendingReceiptCount: 0,
     pendingSupplierReceiptExceptionCount: 1, pendingReplenishmentCount: 0, items: [], shipments: [] };
-  const supplier = page('supplier', async path => path === '/supplier-orders' ? [order] : order);
+  const supplier = page('supplier', async path => path.startsWith('/supplier-orders?') || path === '/supplier-orders' ? [order] : order);
   await supplier.loadOrders(); await supplier.loadOrder('o');
   assert.equal(supplier.data.selectedOrder.displayStatus, '待处理异常');
   assert.equal(supplier.data.selectedOrder.displayStatus, supplier.data.orders[0].displayStatus);
@@ -298,7 +298,7 @@ for (const completeDelivery of [true, false]) {
       calls.push(path);
       if (path.endsWith('/shipment-preview')) return {};
       if (path.endsWith('/shipments') && options) { shipped = true; return { id: 'shipment' }; }
-      if (path === '/supplier-orders') return [{ id: 'o', status: shipped ? 'SHIPPED' : 'PUSHED',
+      if (path.startsWith('/supplier-orders?') || path === '/supplier-orders') return [{ id: 'o', status: shipped ? 'SHIPPED' : 'PUSHED',
         deliveryState: shipped ? completeDelivery ? 'FINISHED' : 'IN_PROGRESS' : null, pendingReceiptCount: shipped ? 1 : 0 }];
       return { id: 'o', version: 1, status: 'PUSHED', items: [{ id: 'a', quantity: '1', shippedQuantity: '0' }], shipments: [] };
     });
@@ -314,7 +314,7 @@ for (const completeDelivery of [true, false]) {
     const state = completeDelivery ? 'SHIPPED' : 'PARTIAL_SHIPPED';
     assert.equal(supplier.data.orderTabs.find(tab => tab.value === state).count, 1);
     assert.equal(supplier.data.shippingTasks.length, completeDelivery ? 0 : 1);
-    assert.equal(calls.at(-1), '/supplier-orders');
+    assert.equal(calls.at(-1), '/supplier-orders?includeEvidence=false');
     assert.ok(!calls.some(path => path.includes('/reports/')));
   });
 }
@@ -324,7 +324,7 @@ test('confirmed shipment with a failed list refresh clears stale pending orders 
   const supplier = page('supplier', async (path, options) => {
     if (path.endsWith('/shipment-preview')) return {};
     if (path.endsWith('/shipments') && options) { shipped = true; writes++; return { id: 'shipment' }; }
-    if (path === '/supplier-orders') {
+    if (path.startsWith('/supplier-orders?') || path === '/supplier-orders') {
       if (shipped) throw new Error('网络断开');
       return [{ id: 'o', status: 'PUSHED' }];
     }
@@ -2669,7 +2669,7 @@ test('product expansion requires current bill membership and view change does no
   supplier.toggleStatementProducts(tap('order')); assert.equal(supplier.data.expandedStatementOrderId, 'order');
   supplier.toggleStatementProducts(tap('order')); assert.equal(supplier.data.expandedStatementOrderId, '');
   await supplier.changeView(tap('', { view: 'orders' }));
-  assert.deepEqual(reads, ['/supplier-orders']);
+  assert.deepEqual(reads, ['/supplier-orders?includeEvidence=false']);
   assert.equal(supplier.data.statementId, '');
 });
 
@@ -4417,14 +4417,14 @@ test('purchaser initial work skips reports, coalesces refreshes and clears only 
   let finish; const paths = [];
   const p = page('purchaser', async path => {
     paths.push(path);
-    if (path === '/supplier-orders') await new Promise(resolve => { finish = resolve; });
+    if (path.startsWith('/supplier-orders?')) await new Promise(resolve => { finish = resolve; });
     return [];
   });
   p.data.user = { id: 'buyer', roles: ['PURCHASER'] };
   p.setWorkError('suppliers', '供应商暂不可用');
   p.setWorkError('payments', '请求超时');
   const first = p.originalLoadWork(); const second = p.originalLoadWork();
-  assert.equal(paths.filter(path => path === '/supplier-orders').length, 1);
+  assert.equal(paths.filter(path => path.startsWith('/supplier-orders?')).length, 1);
   assert.equal(paths.some(path => path.startsWith('/reports/')), false);
   finish(); await Promise.all([first, second]);
   assert.equal(p.data.workError, ''); assert.equal(p.data.loading, false);

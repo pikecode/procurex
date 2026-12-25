@@ -37,17 +37,19 @@ import type {
 } from '../../../../packages/backend/generated/prisma/client.js';
 import { DatabaseService } from '../database/database.service.js';
 import { storeDestination } from '../common/master-data-profile.js';
+import { buildDateRangeFilter, toPaginatedList, type PaginatedList, type PaginationInput } from '../common/pagination.js';
 import { assignedStoreIds, storeFilter, type BusinessScope } from '../auth/store-scope.js';
 import { pendingReceiptKind } from '../shipments/receipt-progress.js';
 import { lockFundingRequest, synchronizeRequestFunding } from '../purchase-requests/request-funding.js';
 import { toFreightConfirmationView, type FreightConfirmationView } from '../freight-confirmations/freight-confirmations.service.js';
 
-export type ListSupplierOrdersInput = {
+export type ListSupplierOrdersInput = PaginationInput & {
   cashOnly?: boolean;
   storeIds?: string[];
   storeId?: string;
   supplierId?: string;
   status?: SupplierOrderStatus;
+  receiptReviewState?: 'PENDING' | 'RETURNED' | 'APPROVED' | 'ANY';
 };
 
 export type SupplierOrderSummaryView = {
@@ -297,28 +299,115 @@ export class SupplierOrdersService {
   constructor(private readonly database: DatabaseService) {}
 
   async list(input: ListSupplierOrdersInput): Promise<SupplierOrderSummaryView[]> {
-    const orders = await this.database.client.supplierOrder.findMany({
-      where: {
-        mergedIntoId: null,
-        ...(input.cashOnly ? { OR: [{ prepaymentRuleSnapshot: { not: null } }, { settlementMode: { in: ['COMPANY_TERM', 'SUPPLIER_TERM'] as ('COMPANY_TERM' | 'SUPPLIER_TERM')[] }, settlementCycleSnapshot: 'IMMEDIATE' }] } : {}),
-        storeId: storeFilter(input.storeId, input.storeIds),
-        supplierId: input.supplierId,
-        status: input.status,
-      },
-      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-      include: { mergedSources: { select: { supplierOrderNo: true } }, _count: { select: { priceChangeRuns: { where: { skipReason: 'MANUAL_SETTLEMENT' } } } }, request: { select: { requestNo: true, submittedAt: true, status: true, templateId: true, storedValueOnReceipt: true, reviewRequired: true } }, supplier: { select: { name: true } }, store: { select: { name: true } },
-        shipments: { where: { withdrawnAt: null }, select: { freight: true, shippedAt: true, receipts: { where: { isCurrent: true }, select: { exceptionStatus: true, items: { select: { discrepancy: { select: { status: true, returnRecord: { select: { id: true } } } } } } } } } }, items: {
-        orderBy: { createdAt: 'asc' }, select: { product: { select: { name: true } }, replenishmentGaps: { where: { status: { in: ['PENDING', 'PARTIAL_FILLED'] }, remainingQuantity: { gt: 0 } }, select: { id: true } } },
-      } },
-    });
+    const result = await this.queryOrders(input, false);
+    return result.items;
+  }
 
-    const evidenceRows=orders.length?await this.database.client.shipment.findMany({...orderEvidenceInclude,where:{withdrawnAt:null,supplierOrderId:{in:orders.map(order=>order.id)}}}):[];
+  async listPage(input: ListSupplierOrdersInput): Promise<PaginatedList<SupplierOrderSummaryView>> {
+    return this.queryOrders(input, true);
+  }
+
+  private async queryOrders(input: ListSupplierOrdersInput, paginated: false): Promise<{ items: SupplierOrderSummaryView[] }>;
+  private async queryOrders(input: ListSupplierOrdersInput, paginated: true): Promise<PaginatedList<SupplierOrderSummaryView>>;
+  private async queryOrders(input: ListSupplierOrdersInput, paginated: boolean): Promise<{ items: SupplierOrderSummaryView[] } | PaginatedList<SupplierOrderSummaryView>> {
+    const andFilters: Prisma.SupplierOrderWhereInput[] = [];
+    if (input.cashOnly) {
+      andFilters.push({
+        OR: [
+          { prepaymentRuleSnapshot: { not: null } },
+          { settlementMode: { in: ['COMPANY_TERM', 'SUPPLIER_TERM'] as ('COMPANY_TERM' | 'SUPPLIER_TERM')[] }, settlementCycleSnapshot: 'IMMEDIATE' },
+        ],
+      });
+    }
+    if (input.todoOnly) {
+      andFilters.push({
+        OR: [
+          { receiptReviewState: 'PENDING' },
+          {
+            status: { notIn: ['CANCELED', 'REJECTED', 'COMPLETED'] },
+            prepaymentRuleSnapshot: { not: null },
+            prepaymentRegisteredAt: null,
+            supplierConfirmedAt: { not: null },
+          },
+        ],
+      });
+    }
+    if (input.receiptReviewState === 'ANY') {
+      andFilters.push({ receiptReviewState: { in: ['PENDING', 'RETURNED', 'APPROVED'] } });
+    } else if (input.receiptReviewState) {
+      andFilters.push({ receiptReviewState: input.receiptReviewState });
+    }
+    const createdAt = buildDateRangeFilter(input.from, input.to);
+    if (createdAt) {
+      andFilters.push({ createdAt });
+    }
+    if (input.search) {
+      const search = input.search;
+      andFilters.push({
+        OR: [
+          { supplierOrderNo: { contains: search, mode: 'insensitive' } },
+          { request: { requestNo: { contains: search, mode: 'insensitive' } } },
+          { store: { name: { contains: search, mode: 'insensitive' } } },
+          { supplier: { name: { contains: search, mode: 'insensitive' } } },
+          { items: { some: { product: { name: { contains: search, mode: 'insensitive' } } } } },
+        ],
+      });
+    }
+
+    const where: Prisma.SupplierOrderWhereInput = {
+      mergedIntoId: null,
+      storeId: storeFilter(input.storeId, input.storeIds),
+      supplierId: input.supplierId,
+      status: input.status,
+      ...(andFilters.length ? { AND: andFilters } : {}),
+    };
+
+    const page = input.page ?? 1;
+    const pageSize = input.pageSize ?? 20;
+
+    const include = {
+      mergedSources: { select: { supplierOrderNo: true } },
+      _count: { select: { priceChangeRuns: { where: { skipReason: 'MANUAL_SETTLEMENT' } } } },
+      request: { select: { requestNo: true, submittedAt: true, status: true, templateId: true, storedValueOnReceipt: true, reviewRequired: true } },
+      supplier: { select: { name: true } },
+      store: { select: { name: true } },
+      shipments: { where: { withdrawnAt: null }, select: { freight: true, shippedAt: true, receipts: { where: { isCurrent: true }, select: { exceptionStatus: true, items: { select: { discrepancy: { select: { status: true, returnRecord: { select: { id: true } } } } } } } } } },
+      items: {
+        orderBy: { createdAt: 'asc' as const },
+        select: { product: { select: { name: true } }, replenishmentGaps: { where: { status: { in: ['PENDING', 'PARTIAL_FILLED'] as ('PENDING' | 'PARTIAL_FILLED')[] }, remainingQuantity: { gt: 0 } }, select: { id: true } } },
+      },
+    };
+
+    const [total, orders] = paginated
+      ? await Promise.all([
+        this.database.client.supplierOrder.count({ where }),
+        this.database.client.supplierOrder.findMany({
+          where,
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+          skip: (page - 1) * pageSize,
+          take: pageSize,
+          include,
+        }),
+      ])
+      : [
+        0,
+        await this.database.client.supplierOrder.findMany({
+          where,
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+          include,
+        }),
+      ];
+
+    const shouldLoadEvidence = input.includeEvidence !== false;
+    const evidenceRows = shouldLoadEvidence && orders.length
+      ? await this.database.client.shipment.findMany({ ...orderEvidenceInclude, where: { withdrawnAt: null, supplierOrderId: { in: orders.map(order => order.id) } } })
+      : [];
     const candidates = input.supplierId ? combinedCandidates(orders
       .filter(order => !order.shipments.length && !order.paymentClaimedAt && !order.deliveryState &&
         order.request.status === 'CONFIRMED' && order.request.submittedAt)
       .map(order => ({ ...order, templateId: order.request.templateId, storedValueOnReceipt: order.request.storedValueOnReceipt, submittedAt: order.request.submittedAt }))) : [];
     const groups = new Map(candidates.map(ids => [ids[0], ids]));
-    return orders.map(order => ({ ...toSupplierOrderSummaryView(order), sourceOrderNumbers: order.mergedSources?.map(s => s.supplierOrderNo).join("、"), combinedOrderIds: groups.get(order.id), manualPriceChangeCount: order._count.priceChangeRuns, orderEvidence:orderEvidence(evidenceRows.filter(batch=>batch.supplierOrderId===order.id)), ...orderChargeTotals(order), ...procurementChargeTotals(order), shipmentCount: order.shipments.length,
+    const items = orders.map(order => ({ ...toSupplierOrderSummaryView(order), sourceOrderNumbers: order.mergedSources?.map(s => s.supplierOrderNo).join("、"), combinedOrderIds: groups.get(order.id), manualPriceChangeCount: order._count.priceChangeRuns, orderEvidence: shouldLoadEvidence ? orderEvidence(evidenceRows.filter(batch => batch.supplierOrderId === order.id)) : [], ...orderChargeTotals(order), ...procurementChargeTotals(order), shipmentCount: order.shipments.length,
       pendingReplenishmentCount: order.items.reduce((sum, item) => sum + item.replenishmentGaps.length, 0),
       pendingReceiptCount: order.shipments.filter(shipment => pendingReceiptKind(order, shipment)).length,
       returnedReceiptCount: order.shipments.filter(shipment => pendingReceiptKind(order, shipment) === 'RETURNED').length,
@@ -327,6 +416,7 @@ export class SupplierOrdersService {
       receiptExceptionCount: order.shipments.reduce((total, shipment) => total + shipment.receipts.reduce((count, receipt) => count + receipt.items.filter(item => item.discrepancy && ['OPEN', 'REPLENISH_PENDING'].includes(item.discrepancy.status)).length, 0), 0),
       requestNo: order.request.requestNo, supplierName: order.supplier.name, storeName: order.store.name,
       productSummary: order.items.map(item => item.product.name).join('、') }));
+    return paginated ? toPaginatedList(items, total, page, pageSize) : { items };
   }
 
   async get(id: string, scope?: BusinessScope): Promise<SupplierOrderDetailView> {

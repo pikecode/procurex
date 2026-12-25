@@ -14,6 +14,7 @@ import { RequireRoles } from '../auth/roles.decorator.js';
 import { RolesGuard } from '../auth/roles.guard.js';
 import { type AuthenticatedSession } from '../auth/auth.service.js';
 import { getOrCreateTraceId } from '../common/request-context.js';
+import { type PaginatedList, parsePaginationQuery, type PaginationQuery } from '../common/pagination.js';
 import { requireIdempotencyKey, throwIfInvalid } from '../common/request-contract.js';
 import { CommandsService } from '../commands/commands.service.js';
 import {
@@ -47,7 +48,7 @@ type PreviewBody = {
   items?: unknown;
 };
 
-type ListQuery = {
+type ListQuery = PaginationQuery & {
   storeId?: unknown;
   status?: unknown;
 };
@@ -97,7 +98,7 @@ export class PurchaseRequestsController {
   @Get()
   @AllowAssignedStores()
   @RequireRoles('ADMIN', 'PURCHASER', 'HQ_FINANCE', 'STORE', 'STORE_FINANCE', ...ASSIGNED_STORE_ROLES)
-  list(@Req() request: AuthenticatedRequest, @Query() query: ListQuery): Promise<PurchaseRequestSummaryView[]> {
+  list(@Req() request: AuthenticatedRequest, @Query() query: ListQuery): Promise<PurchaseRequestSummaryView[] | PaginatedList<PurchaseRequestSummaryView>> {
     const scope = storeScope(request);
     const input = parseListQuery(query);
     if (!isCompanyUser(request.auth!.user)) input.storeIds = assignedStoreIds(request.auth!.user.scope);
@@ -105,6 +106,9 @@ export class PurchaseRequestsController {
       if (!scope.storeId) throw new ForbiddenException({ code: 'SCOPE_REQUIRED', message: 'Store scope is not configured' });
       if (input.storeId && input.storeId !== scope.storeId) throw new ForbiddenException({ code: 'SCOPE_MISMATCH', message: 'Purchase requests are outside the current store scope' });
       input.storeId = scope.storeId;
+    }
+    if (input.page !== undefined || input.pageSize !== undefined) {
+      return this.purchaseRequestsService.listPage(input);
     }
     return this.purchaseRequestsService.list(input);
   }
@@ -502,8 +506,9 @@ function parseListQuery(query: ListQuery): ListPurchaseRequestsInput {
     status = optionalPurchaseRequestStatus(query.status, issues);
   }
 
+  const pagination = parsePaginationQuery(query, issues);
   throwIfInvalid(issues);
-  return { storeId, status };
+  return { storeId, status, ...pagination };
 }
 
 function parsePreviewBody(body: PreviewBody): { storeId: string; expectedTemplateId?: string; items: PreviewItemInput[] } {

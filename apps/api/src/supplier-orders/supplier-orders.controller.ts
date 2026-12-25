@@ -15,6 +15,7 @@ import { RequireRoles } from '../auth/roles.decorator.js';
 import { RolesGuard } from '../auth/roles.guard.js';
 import { CommandsService } from '../commands/commands.service.js';
 import { getOrCreateTraceId } from '../common/request-context.js';
+import { type PaginatedList, parsePaginationQuery, type PaginationQuery } from '../common/pagination.js';
 import { requireIdempotencyKey, throwIfInvalid } from '../common/request-contract.js';
 import {
   FreightConfirmationsService,
@@ -41,10 +42,11 @@ import {
   type ValidationIssue,
 } from '../../../../packages/domain/src/validation.js';
 
-type ListQuery = {
+type ListQuery = PaginationQuery & {
   storeId?: unknown;
   supplierId?: unknown;
   status?: unknown;
+  receiptReviewState?: unknown;
 };
 
 type RejectBody = {
@@ -97,7 +99,7 @@ export class SupplierOrdersController {
   @Get()
   @AllowAssignedStores()
   @RequireRoles('GENERAL_MANAGER', 'REGION_CHEF', 'ADMIN', 'PURCHASER', 'HQ_FINANCE', 'SUPPLIER', 'STORE', 'STORE_FINANCE', ...ASSIGNED_STORE_ROLES)
-  list(@Req() request: AuthenticatedRequest, @Query() query: ListQuery): Promise<SupplierOrderSummaryView[]> {
+  list(@Req() request: AuthenticatedRequest, @Query() query: ListQuery): Promise<SupplierOrderSummaryView[] | PaginatedList<SupplierOrderSummaryView>> {
     const scope = supplierScope(request);
     const input = parseListQuery(query);
     const storeScope = request.auth!.user.scope;
@@ -111,6 +113,9 @@ export class SupplierOrdersController {
       if (!scope.supplierId) throw new ForbiddenException({ code: 'SCOPE_REQUIRED', message: 'Supplier scope is not configured' });
       if (input.supplierId && input.supplierId !== scope.supplierId) throw new ForbiddenException({ code: 'SCOPE_MISMATCH', message: 'Supplier orders are outside the current supplier scope' });
       input.supplierId = scope.supplierId;
+    }
+    if (input.page !== undefined || input.pageSize !== undefined) {
+      return this.supplierOrdersService.listPage(input);
     }
     return this.supplierOrdersService.list(input);
   }
@@ -557,6 +562,7 @@ function parseListQuery(query: ListQuery): ListSupplierOrdersInput {
   let storeId: string | undefined;
   let supplierId: string | undefined;
   let status: SupplierOrderStatus | undefined;
+  let receiptReviewState: ListSupplierOrdersInput['receiptReviewState'];
 
   if (query.storeId !== undefined) {
     issues.push(...validateUuid('storeId', query.storeId));
@@ -576,8 +582,21 @@ function parseListQuery(query: ListQuery): ListSupplierOrdersInput {
     status = optionalSupplierOrderStatus(query.status, issues);
   }
 
+  if (query.receiptReviewState !== undefined && query.receiptReviewState !== '') {
+    if (typeof query.receiptReviewState === 'string' && ['PENDING', 'RETURNED', 'APPROVED', 'ANY'].includes(query.receiptReviewState)) {
+      receiptReviewState = query.receiptReviewState as ListSupplierOrdersInput['receiptReviewState'];
+    } else {
+      issues.push({
+        field: 'receiptReviewState',
+        code: 'INVALID_RECEIPT_REVIEW_STATE',
+        message: 'receiptReviewState must be one of PENDING, RETURNED, APPROVED, ANY',
+      });
+    }
+  }
+
+  const pagination = parsePaginationQuery(query, issues);
   throwIfInvalid(issues);
-  return { storeId, supplierId, status };
+  return { storeId, supplierId, status, receiptReviewState, ...pagination };
 }
 
 function parseRejectBody(id: string, body: RejectBody): { id: string; expectedVersion: number; reason: string } {

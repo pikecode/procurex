@@ -15,6 +15,7 @@ import { PrivateEvidence } from '../components/PrivateEvidence';
 import { ListPage } from '../components/ListPage';
 import { modalWidth } from '../lib/theme';
 import { hasRole, request, type User } from '../lib/api';
+import { usePagedRows } from '../lib/usePagedRows';
 import { useRows } from '../lib/useRows';
 import { canRecoverWorkflow, useWorkflowCommand } from '../lib/useWorkflowCommand';
 import { workflowName, workflowTime, type Order, type ShippingOrder, type Purchase, type ShipmentSummary } from '../lib/workflowTypes';
@@ -25,9 +26,18 @@ function displayState(order: Parameters<typeof orderDisplayState>[0]) {
   return state === 'ACCEPTED' ? 'PUSHED' : state;
 }
 
+const DIRECT_ORDER_STATUSES = new Set(['PUSHED', 'PARTIAL_SHIPPED', 'SHIPPED', 'COMPLETED', 'CANCELED', 'REJECTED', 'WITHDRAWN', 'NO_SUPPLY']);
+const ALL_DISPLAY_STATES = ['PUSHED', 'PENDING_PURCHASE_PAYMENT', 'PARTIAL_SHIPPED', 'SHIPPED', 'COMPLETED', 'CANCELED', 'REJECTED', 'WITHDRAWN', 'NO_SUPPLY'];
+
 export default function SupplierOrders({ user, receiptReview = false }: { user: User; receiptReview?: boolean }) {
   const multiStore = user.scope?.type === 'MULTI_STORE'; const director = hasRole(user, 'GENERAL_MANAGER') && !hasRole(user, 'ADMIN', 'PURCHASER', 'HQ_FINANCE');
-  const orders = useRows<Order>('/supplier-orders'); const suppliers = useRows<{ id: string; name: string }>(multiStore || director ? null : '/suppliers'); const stores = useRows<{ id: string; name: string }>(director ? null : '/stores');
+  const orders = usePagedRows<Order>('/supplier-orders', query => ({
+    storeId: query.filters.storeId,
+    supplierId: query.filters.supplierId,
+    status: query.filters.displayState && DIRECT_ORDER_STATUSES.has(query.filters.displayState) ? query.filters.displayState : undefined,
+    receiptReviewState: receiptReview ? (query.filters.receiptReviewState || 'ANY') : query.filters.receiptReviewState,
+  }));
+  const suppliers = useRows<{ id: string; name: string }>(multiStore || director ? null : '/suppliers'); const stores = useRows<{ id: string; name: string }>(director ? null : '/stores');
   const supplierChoices = multiStore || director ? [...new Map(orders.rows.map(row => [row.supplierId, { id: row.supplierId, name: row.supplierName || '供应商' }])).values()] : suppliers.rows;
   const storeChoices = director ? [...new Map(orders.rows.map(row => [row.storeId, { id: row.storeId, name: row.storeName || '门店' }])).values()] : stores.rows;
   const [params, setParams] = useSearchParams(); const id = params.get('order'); const [detail, setDetail] = useState<ShippingOrder | null>(null);
@@ -56,7 +66,7 @@ export default function SupplierOrders({ user, receiptReview = false }: { user: 
       .catch(failure => { if (!controller.signal.aborted) setShipmentError(failure.message); }).finally(() => { if (!controller.signal.aborted) setShipmentLoading(false); });
     return () => controller.abort();
   }, [shipmentId, shipmentRevision]);
-  const visibleOrders = receiptReview ? orders.rows.filter(order => ['PENDING', 'RETURNED', 'APPROVED'].includes(order.receiptReviewState || '')) : orders.rows;
+  const visibleOrders = orders.rows.filter(order => !orders.query.filters.displayState || displayState(order) === orders.query.filters.displayState);
   const recoveryNotice = command.pending && <Alert type="warning" showIcon title={`存在待确认提交：${command.pending.label}`} action={<Button disabled={!canRecoverWorkflow(user, command.pending.path)} loading={command.busy} onClick={async () => { if (await command.recover()) { refresh(); message.success('原提交已确认'); } }}>恢复原提交</Button>} />;
   const closeEditor = () => { setEditor(null); setReview(undefined); }; const saved = () => { closeEditor(); refresh(); };
   return <>
@@ -64,7 +74,8 @@ export default function SupplierOrders({ user, receiptReview = false }: { user: 
     {!id && recoveryNotice}
     <ListPage productsFor={row => ({ source: 'supplier-orders', id: row.id, number: row.supplierOrderNo })} dateFilter={{ key: 'createdAt', label: '下单日期' }} title={receiptReview ? "采购收货审核" : "供应商订单"} rows={visibleOrders.map(order => ({ ...order, displayState: displayState(order), name: order.supplierOrderNo, supplierName: order.supplierName || supplierChoices.find(supplier => supplier.id === order.supplierId)?.name || '-' }))}
       loading={orders.loading} error={orders.error || suppliers.error || stores.error} reload={refresh}
-      filters={[...(receiptReview ? [{ key: 'receiptReviewState' as const, label: '审核状态', options: [{value:'PENDING',label:'待采购确认'},{value:'RETURNED',label:'已退回门店'},{value:'APPROVED',label:'已审核通过'}] }] : []), { key: 'storeId', label: '门店', options: storeChoices.map(row => ({ value: row.id, label: row.name })) }, { key: 'supplierId', label: '供应商', options: supplierChoices.map(row => ({ value: row.id, label: row.name })) }, { key: 'displayState', label: '处理状态', options: [...new Set(orders.rows.map(row => displayState(row)))].map(value => ({ value, label: orderDisplayLabels[value] || value })) }]}
+      server={{ total: orders.total, page: orders.query.page, pageSize: orders.query.pageSize, onQueryChange: orders.setQuery }}
+      filters={[...(receiptReview ? [{ key: 'receiptReviewState' as const, label: '审核状态', options: [{value:'PENDING',label:'待采购确认'},{value:'RETURNED',label:'已退回门店'},{value:'APPROVED',label:'已审核通过'}] }] : []), { key: 'storeId', label: '门店', options: storeChoices.map(row => ({ value: row.id, label: row.name })) }, { key: 'supplierId', label: '供应商', options: supplierChoices.map(row => ({ value: row.id, label: row.name })) }, { key: 'displayState', label: '处理状态', options: ALL_DISPLAY_STATES.map(value => ({ value, label: orderDisplayLabels[value] || value })) }]}
       columns={[...(receiptReview ? [{ title: '收货审核', dataIndex: 'receiptReviewState', width: 140, render: (value: string) => ({PENDING:'待采购确认',RETURNED:'已退回门店',APPROVED:'已审核通过'}[value] || value) }] : []), { title: '备注与凭证', width:260, render:(_,row)=><OrderEvidenceSummary groups={row.orderEvidence}/> }, { title: '订单编号', dataIndex: 'supplierOrderNo', width: 205 }, { title: '来源下货单', dataIndex: 'requestNo', width: 220, render: (value, row) => director ? value || '—' : <Link to={`/purchase-requests?request=${row.requestId}`}>{value || '查看来源'}</Link> }, { title: '门店', dataIndex: 'storeName', width: 155 }, { title: '供应商', dataIndex: 'supplierName', width: 155 }, { title: '处理状态', dataIndex: 'displayState', render: value => <Tag color={value === 'COMPLETED' ? 'green' : ['CANCELED', 'WITHDRAWN', 'NO_SUPPLY', 'REJECTED'].includes(value) ? 'default' : 'orange'}>{orderDisplayLabels[value] || value}</Tag>, width: 160 }, { title: '履约状态', dataIndex: 'fulfillmentStatus', render: workflowName, width: 115 }, { title: '销售金额', dataIndex: 'salesGoodsAmount', width: 110 }, { title: '供货金额', dataIndex: 'supplyGoodsAmount', width: 110 }, { title: '运费', dataIndex: 'freightAmount', width: 100 }, { title: '门店应结金额', dataIndex: 'salesTotalAmount', width: 120 }, { title: '供应商应结金额', dataIndex: 'supplyTotalAmount', width: 130 }, { title: '创建时间', dataIndex: 'createdAt', render: workflowTime, width: 165 }, { title: '操作', align: 'right' as const, width: 88, fixed: 'right', render: (_, row) => <RowActions ariaLabel={row.supplierOrderNo} actions={[{ key: 'view', label: row.displayState === 'PENDING_PURCHASE_PAYMENT' && hasRole(user, 'PURCHASER', 'PURCHASE_FOLLOWER') ? '待处理' : '查看', icon: <Eye size={15} />, onClick: () => setParams({ order: row.id }) }]} /> }]} />
     <Modal title={detail?.supplierOrderNo || '供应商订单详情'} width={modalWidth.full} open={Boolean(id)} onCancel={() => { if (!command.busy && !shipmentId && !editor) setParams({}); }} closable={!command.busy && !shipmentId && !editor} footer={null}>
       {!editor && !receiving && recoveryNotice}

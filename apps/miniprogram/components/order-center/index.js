@@ -81,7 +81,7 @@ Component({
       }
       this.setData({ loading: true, error: '' });
       try {
-        const orders = await api.request('/supplier-orders', { share: true, fresh: fresh === true });
+        const orders = await api.request('/supplier-orders?includeEvidence=false', { share: true, fresh: fresh === true });
         if (sequence !== this.sequence || actor !== (api.currentUser() || {}).id || !this.data.active) return;
         const sorted = sortOrders(orders.map(orderView));
         const storeOptions = [{ id: '', name: '全部门店' }, ...new Map(sorted.filter(order => order.storeId && order.storeName).map(order => [order.storeId, { id: order.storeId, name: order.storeName }])).values()];

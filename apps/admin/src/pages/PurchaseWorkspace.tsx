@@ -9,6 +9,7 @@ import { PurchasePrint } from '../components/PurchasePrint';
 import { ListPage } from '../components/ListPage';
 import { hasRole, request, type User } from '../lib/api';
 import { decimalRule } from '../lib/catalogTypes';
+import { usePagedRows } from '../lib/usePagedRows';
 import { useRows } from '../lib/useRows';
 import { SupplierAssignment } from './SupplierAssignment';
 import { RejectionEditor, RejectionTodos } from './RejectionWorkspace';
@@ -18,8 +19,14 @@ import { accountFundingName, workflowName, workflowTime, type Catalog, type Orde
 type Draft = { storeId: string; reason?: string; items: { productId: string; supplierId?: string; unitId: string; quantity: string }[] };
 type Store = { id: string; name: string; status: string };
 type ConfirmationFunds = { canConfirm: boolean; canGenerateSome?: boolean; version?: number; stored: { required: string; available: string; shortfall: string }; credit: { required: string; available: string; shortfall: string } };
+const REQUEST_BACKEND_STATUSES = new Set(['PENDING_PROCUREMENT', 'PENDING_FUNDS', 'PENDING_FINANCE', 'CONFIRMED', 'PARTIAL_PUSHED', 'COMPLETED', 'CANCELED']);
+
 export default function PurchaseWorkspace({ user }: { user: User }) {
-  const list = useRows<Purchase>('/purchase-requests'); const stores = useRows<Store>('/stores');
+  const list = usePagedRows<Purchase>('/purchase-requests', query => ({
+    storeId: query.filters.storeId,
+    status: query.filters.status && REQUEST_BACKEND_STATUSES.has(query.filters.status) ? query.filters.status : undefined,
+  }));
+  const stores = useRows<Store>('/stores');
   const canWrite = hasRole(user, 'ADMIN', 'PURCHASER'); const canConfirm = canWrite || hasRole(user, 'PURCHASE_FOLLOWER'); const command = useWorkflowCommand(user.id); const { message } = App.useApp();
   const [params, setParams] = useSearchParams(); const selected = params.get('request');
   const rejectedOrder = params.get('rejectedOrder');
@@ -123,8 +130,9 @@ export default function PurchaseWorkspace({ user }: { user: User }) {
   return <>
     {!selected && !mode && command.error && <Alert type="error" showIcon title={command.error} />}
     {!selected && !mode && recoveryNotice}
-    <ListPage productsFor={row => ({ source: 'purchase-requests', id: row.id, number: row.requestNo })} dateFilter={{ key: 'submittedAt', label: '提交日期' }} title="下货单" rows={list.rows.map(row => ({ ...row, status: row.returnedToStore ? 'RETURNED' : row.status, name: row.requestNo, storeName: stores.rows.find(store => store.id === row.storeId)?.name || row.storeId }))}
+    <ListPage productsFor={row => ({ source: 'purchase-requests', id: row.id, number: row.requestNo })} dateFilter={{ key: 'submittedAt', label: '提交日期' }} title="下货单" rows={list.rows.filter(row => list.query.filters.status !== 'RETURNED' || row.returnedToStore).map(row => ({ ...row, status: row.returnedToStore ? 'RETURNED' : row.status, name: row.requestNo, storeName: stores.rows.find(store => store.id === row.storeId)?.name || row.storeId }))}
       loading={list.loading} error={list.error || stores.error} reload={refresh} create={canWrite && !command.blocked ? () => open('create') : undefined}
+      server={{ total: list.total, page: list.query.page, pageSize: list.query.pageSize, onQueryChange: list.setQuery }}
       filters={[{ key: 'status', label: '申请状态', options: ['PENDING_PROCUREMENT', 'PENDING_FUNDS', 'PENDING_FINANCE', 'CONFIRMED', 'PARTIAL_PUSHED', 'COMPLETED', 'RETURNED', 'CANCELED'].map(value => ({ value, label: value === 'RETURNED' ? '已退回门店' : workflowName(value) })) }, { key: 'storeId', label: '门店', options: stores.rows.map(store => ({ value: store.id, label: store.name })) }]}
       columns={[{ title: '备注与凭证', width:260, render:(_,row)=><OrderEvidenceSummary groups={row.orderEvidence}/> }, { title: '申请编号', dataIndex: 'requestNo', width: 205 }, { title: '门店', dataIndex: 'storeName', width: 170 },
         { title: '状态', dataIndex: 'status', width: 125, render: value => <Tag>{value === 'RETURNED' ? '已退回门店' : workflowName(value)}</Tag> }, { title: '储值/挂账入账', dataIndex: 'paymentStatus', width: 130, render: accountFundingName },

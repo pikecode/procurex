@@ -5,6 +5,7 @@ import {orderEvidence,orderEvidenceInclude,type OrderEvidence} from '../common/o
 import { prepaymentRuleSnapshot } from '../supplier-prepayments/payment-policy.js';
 import { randomInt } from 'node:crypto';
 import { orderChargeTotals } from '../common/order-charge-totals.js';
+import { buildDateRangeFilter, toPaginatedList, type PaginatedList, type PaginationInput } from '../common/pagination.js';
 import { assignedStoreIds, storeFilter, type BusinessScope } from '../auth/store-scope.js';
 import { lockCatalog } from '../catalog/catalog-registries.service.js';
 import { usesNonDefaultSupplier } from './supplier-price-notice.js';
@@ -122,7 +123,7 @@ export type SupplierOrderSummaryView = {
   shipments?: Array<{ id: string; shipmentNo: string; kind: string; shippedAt: string; trackingNo: string | null; deliveryModeSnapshot: string | null; receivedAt: string | null; receiptRevision: number }>;
 };
 
-export type ListPurchaseRequestsInput = {
+export type ListPurchaseRequestsInput = PaginationInput & {
   storeIds?: string[];
   storeId?: string;
   status?: PurchaseRequestStatus;
@@ -188,20 +189,104 @@ export class PurchaseRequestsService {
   ) {}
 
   async list(input: ListPurchaseRequestsInput): Promise<PurchaseRequestSummaryView[]> {
-    const requests = await this.database.client.purchaseRequest.findMany({
-      where: {
-        mergedRequestId: null,
-        storeId: storeFilter(input.storeId, input.storeIds),
-        status: input.status,
-      },
-      orderBy: [{ submittedAt: 'desc' }, { id: 'desc' }],
-      include: { store: true, items: { select: { productId: true, supplierId: true } }, supplierOrders: { where: { withdrawnAt: null }, select: { mergedSources: { select: { supplierOrderNo: true } }, supplierOrderNo: true, id: true, createdAt: true, status: true, supplierId: true, items: { select: { productId: true } } } } },
-    });
+    const result = await this.queryRequests(input, false);
+    return result.items;
+  }
 
-    const evidenceRows=requests.length?await this.database.client.shipment.findMany({...orderEvidenceInclude,where:{withdrawnAt:null,supplierOrder:{requestId:{in:requests.map(request=>request.id)}}},include:{...orderEvidenceInclude.include,supplierOrder:{select:{requestId:true}}}}):[];
-    return requests.map(request => { const destination = storeDestination(request.store); return { ...toPurchaseRequestSummaryView(request),
-      sourceOrderNumbers: request.supplierOrders.flatMap(order => [order.supplierOrderNo, ...(order.mergedSources ?? []).map(source => source.supplierOrderNo)]).join('、'),
-      orderEvidence:orderEvidence(evidenceRows.filter(batch=>batch.supplierOrder.requestId===request.id)), ...requestProgress(request), storeName: request.store.name, receiptContactName: destination.contactName, receiptContactPhone: destination.contactPhone }; });
+  async listPage(input: ListPurchaseRequestsInput): Promise<PaginatedList<PurchaseRequestSummaryView>> {
+    return this.queryRequests(input, true);
+  }
+
+  private async queryRequests(input: ListPurchaseRequestsInput, paginated: false): Promise<{ items: PurchaseRequestSummaryView[] }>;
+  private async queryRequests(input: ListPurchaseRequestsInput, paginated: true): Promise<PaginatedList<PurchaseRequestSummaryView>>;
+  private async queryRequests(input: ListPurchaseRequestsInput, paginated: boolean): Promise<{ items: PurchaseRequestSummaryView[] } | PaginatedList<PurchaseRequestSummaryView>> {
+    const andFilters: Prisma.PurchaseRequestWhereInput[] = [];
+    if (input.todoOnly) {
+      andFilters.push({
+        status: {
+          in: ['PENDING_PROCUREMENT', 'PENDING_FUNDS', 'PENDING_FINANCE', 'PARTIAL_PUSHED'],
+        },
+      });
+    }
+    const submittedAt = buildDateRangeFilter(input.from, input.to);
+    if (submittedAt) {
+      andFilters.push({ submittedAt });
+    }
+    if (input.search) {
+      const search = input.search;
+      andFilters.push({
+        OR: [
+          { requestNo: { contains: search, mode: 'insensitive' } },
+          { store: { name: { contains: search, mode: 'insensitive' } } },
+          { supplierOrders: { some: { withdrawnAt: null, supplierOrderNo: { contains: search, mode: 'insensitive' } } } },
+        ],
+      });
+    }
+
+    const where: Prisma.PurchaseRequestWhereInput = {
+      mergedRequestId: null,
+      storeId: storeFilter(input.storeId, input.storeIds),
+      status: input.status,
+      ...(andFilters.length ? { AND: andFilters } : {}),
+    };
+
+    const page = input.page ?? 1;
+    const pageSize = input.pageSize ?? 20;
+
+    const include = {
+      store: true,
+      items: { select: { productId: true, supplierId: true } },
+      supplierOrders: {
+        where: { withdrawnAt: null },
+        select: {
+          mergedSources: { select: { supplierOrderNo: true } },
+          supplierOrderNo: true,
+          id: true,
+          createdAt: true,
+          status: true,
+          supplierId: true,
+          items: { select: { productId: true } },
+        },
+      },
+    };
+
+    const [total, requests] = paginated
+      ? await Promise.all([
+        this.database.client.purchaseRequest.count({ where }),
+        this.database.client.purchaseRequest.findMany({
+          where,
+          orderBy: [{ submittedAt: 'desc' }, { id: 'desc' }],
+          skip: (page - 1) * pageSize,
+          take: pageSize,
+          include,
+        }),
+      ])
+      : [
+        0,
+        await this.database.client.purchaseRequest.findMany({
+          where,
+          orderBy: [{ submittedAt: 'desc' }, { id: 'desc' }],
+          include,
+        }),
+      ];
+
+    const shouldLoadEvidence = input.includeEvidence !== false;
+    const evidenceRows = shouldLoadEvidence && requests.length
+      ? await this.database.client.shipment.findMany({ ...orderEvidenceInclude, where: { withdrawnAt: null, supplierOrder: { requestId: { in: requests.map(request => request.id) } } }, include: { ...orderEvidenceInclude.include, supplierOrder: { select: { requestId: true } } } })
+      : [];
+    const items = requests.map(request => {
+      const destination = storeDestination(request.store);
+      return {
+        ...toPurchaseRequestSummaryView(request),
+        sourceOrderNumbers: request.supplierOrders.flatMap(order => [order.supplierOrderNo, ...(order.mergedSources ?? []).map(source => source.supplierOrderNo)]).join('、'),
+        orderEvidence: shouldLoadEvidence ? orderEvidence(evidenceRows.filter(batch => batch.supplierOrder.requestId === request.id)) : [],
+        ...requestProgress(request),
+        storeName: request.store.name,
+        receiptContactName: destination.contactName,
+        receiptContactPhone: destination.contactPhone,
+      };
+    });
+    return paginated ? toPaginatedList(items, total, page, pageSize) : { items };
   }
 
   async get(id: string, scope?: BusinessScope, transaction?: Prisma.TransactionClient): Promise<PurchaseRequestDetailView> {
