@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T13:43:35.345Z",
+  "generatedAt": "2026-12-25T13:49:33.540Z",
   "timezone": "Asia/Shanghai",
   "scope": "全部本地已记录任务的当前快照，并非仅当日工时",
   "events": [
@@ -23966,10 +23966,70 @@
       "exitCode": 0,
       "previousHash": "4ca24cfe8d2e4a42ccf6720933806b7192e57b61c06df5cc43cca0e9ce4e27c3",
       "hash": "34fa1463b6dea7f1e843128778028c06ac71477bf7425aa4b4701a669310081c"
+    },
+    {
+      "id": "ef7c8e33-88d7-4961-a586-cbb8f3339539",
+      "at": "2026-12-25T13:43:35.522Z",
+      "type": "commit",
+      "taskId": "RELEASE-SYSTEM-UPDATES-STATS",
+      "taskIds": [
+        "FEAT-SYSTEM-UPDATES-STATS",
+        "RELEASE-SYSTEM-UPDATES-STATS"
+      ],
+      "commit": "bc9bab603576f5c0373949a250c78197460af23d",
+      "subject": "feat: add dynamic effort statistics bar to system updates page",
+      "files": [
+        "apps/admin/src/pages/SystemUpdates.tsx",
+        "docs/2026-11-27-changelog.md"
+      ],
+      "previousHash": "34fa1463b6dea7f1e843128778028c06ac71477bf7425aa4b4701a669310081c",
+      "hash": "73446300de63e5c3149b6422675955d70bc5f00ffb6c61f1940f7f0de64e3497"
+    },
+    {
+      "id": "944448c4-8f6e-4020-98c2-8e77932cc939",
+      "at": "2026-12-25T13:43:47.557Z",
+      "type": "command-start",
+      "taskId": "RELEASE-SYSTEM-UPDATES-STATS",
+      "runId": "13ca90d6-8ed3-4a4c-bda2-9b750a954f33",
+      "pid": 5622,
+      "program": "node",
+      "previousHash": "73446300de63e5c3149b6422675955d70bc5f00ffb6c61f1940f7f0de64e3497",
+      "hash": "810d930593a6ca10c42a0a2e27dd0f60ce16334ffe135fdd2caa48c200ecb6c7"
+    },
+    {
+      "id": "fd0d88c5-a0e6-4a68-af98-2ede06eb2f76",
+      "at": "2026-12-25T13:45:06.813Z",
+      "type": "command-end",
+      "taskId": "RELEASE-SYSTEM-UPDATES-STATS",
+      "runId": "13ca90d6-8ed3-4a4c-bda2-9b750a954f33",
+      "program": "node",
+      "durationMs": 79235,
+      "exitCode": 0,
+      "previousHash": "810d930593a6ca10c42a0a2e27dd0f60ce16334ffe135fdd2caa48c200ecb6c7",
+      "hash": "ae8d009006769153a4f9f2dcc016fc4d906e19f8a739e9d91f8deec075ab7741"
+    },
+    {
+      "id": "cd460445-1a7a-41e6-be63-3aa794701039",
+      "at": "2026-12-25T13:49:33.529Z",
+      "type": "files",
+      "taskId": "RELEASE-SYSTEM-UPDATES-STATS",
+      "files": [
+        "docs/2026-11-27-changelog.md"
+      ],
+      "previousHash": "ae8d009006769153a4f9f2dcc016fc4d906e19f8a739e9d91f8deec075ab7741",
+      "hash": "51c27a6e3448536f0b0cbc726b55402654f7482330aa9aff75a12c231c68374b"
+    },
+    {
+      "id": "d1139de0-d34b-4b28-bb9c-277febffc8ec",
+      "at": "2026-12-25T13:49:33.530Z",
+      "type": "pause",
+      "taskId": "RELEASE-SYSTEM-UPDATES-STATS",
+      "previousHash": "51c27a6e3448536f0b0cbc726b55402654f7482330aa9aff75a12c231c68374b",
+      "hash": "f2583ffd0e0fcda4c59a3e9a6d82104403db317a8ba2612bd2a3958fe32d2831"
     }
   ],
-  "verifiedEvents": 1993,
-  "lastEventHash": "34fa1463b6dea7f1e843128778028c06ac71477bf7425aa4b4701a669310081c",
+  "verifiedEvents": 1998,
+  "lastEventHash": "f2583ffd0e0fcda4c59a3e9a6d82104403db317a8ba2612bd2a3958fe32d2831",
   "tasks": [
     {
       "id": "OPS-WORKLOG-1210",
@@ -27060,7 +27120,9 @@
       "files": [
         "apps/admin/src/pages/SystemUpdates.tsx"
       ],
-      "commits": [],
+      "commits": [
+        "bc9bab603576f5c0373949a250c78197460af23d"
+      ],
       "sessions": [
         {
           "start": "2026-12-25T13:42:17.781Z",
@@ -27077,23 +27139,25 @@
       "id": "RELEASE-SYSTEM-UPDATES-STATS",
       "title": "发布系统更新记录动态耗时统计",
       "scheme": "提交动态耗时统计条改动并执行统一发布流水线部署管理后台",
-      "elapsedMs": 879,
-      "commandMs": 624,
+      "elapsedMs": 359064,
+      "commandMs": 79859,
       "files": [
         "docs/2026-11-27-changelog.md"
       ],
-      "commits": [],
+      "commits": [
+        "bc9bab603576f5c0373949a250c78197460af23d"
+      ],
       "sessions": [
         {
           "start": "2026-12-25T13:43:34.466Z",
-          "end": null,
-          "elapsedMs": 879
+          "end": "2026-12-25T13:49:33.530Z",
+          "elapsedMs": 359064
         }
       ],
       "approvedMinutes": null,
       "approvalNote": "",
       "reviewer": "",
-      "status": "进行中"
+      "status": "已暂停"
     }
   ]
 }
