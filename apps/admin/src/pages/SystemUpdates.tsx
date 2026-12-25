@@ -6,6 +6,7 @@ import {
   Col,
   Form,
   Input,
+  InputNumber,
   Modal,
   Popconfirm,
   Row,
@@ -35,7 +36,7 @@ type FormValues = {
   summary: string;
   highlightsText: string;
   releaseStatus: string;
-  confirmedEffort?: string;
+  confirmedEffort?: number | null;
 };
 
 function todayBeijing(): string {
@@ -82,7 +83,7 @@ export default function SystemUpdates() {
       summary: '',
       highlightsText: '',
       releaseStatus: '后台已上线',
-      confirmedEffort: '',
+      confirmedEffort: undefined,
     });
     setModalOpen(true);
   };
@@ -98,7 +99,7 @@ export default function SystemUpdates() {
       summary: item.summary,
       highlightsText: item.highlights.join('\n'),
       releaseStatus: item.releaseStatus,
-      confirmedEffort: item.confirmedEffort || '',
+      confirmedEffort: item.confirmedEffort !== null && item.confirmedEffort !== '' && !Number.isNaN(Number(item.confirmedEffort)) ? Number(item.confirmedEffort) : undefined,
     });
     setModalOpen(true);
   };
@@ -118,7 +119,7 @@ export default function SystemUpdates() {
       summary: values.summary.trim(),
       highlights,
       releaseStatus: values.releaseStatus.trim(),
-      confirmedEffort: values.confirmedEffort?.trim() || null,
+      confirmedEffort: values.confirmedEffort !== undefined && values.confirmedEffort !== null ? String(values.confirmedEffort) : null,
     };
     setSaving(true);
     try {
@@ -223,10 +224,10 @@ export default function SystemUpdates() {
             render: (value: UpdateCategory) => <Tag color={categoryColor[value]}>{value}</Tag>,
           },
           {
-            title: '耗时',
+            title: '耗时（小时）',
             dataIndex: 'confirmedEffort',
-            width: 130,
-            render: (value: string | null) => value || <Typography.Text type="secondary">-</Typography.Text>,
+            width: 120,
+            render: (value: string | null) => value ? `${value} 小时` : <Typography.Text type="secondary">-</Typography.Text>,
           },
           {
             title: '内容',
@@ -346,8 +347,8 @@ export default function SystemUpdates() {
               </Form.Item>
             </Col>
             <Col span={12}>
-              <Form.Item name="confirmedEffort" label="耗时（选填，由你自行记录）">
-                <Input placeholder="例如：3 小时 / 0.5 人天" />
+              <Form.Item name="confirmedEffort" label="耗时（小时，选填）">
+                <InputNumber min={0} max={9999} precision={2} style={{ width: '100%' }} placeholder="例如：8" addonAfter="小时" />
               </Form.Item>
             </Col>
           </Row>

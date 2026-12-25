@@ -77,10 +77,11 @@ function parseUpsertBody(body: UpsertBody): UpsertSystemUpdateInput {
 
   let confirmedEffort: string | null = null;
   if (body.confirmedEffort !== undefined && body.confirmedEffort !== null && body.confirmedEffort !== '') {
-    if (typeof body.confirmedEffort !== 'string' || body.confirmedEffort.trim().length > 120) {
-      issues.push({ field: 'confirmedEffort', code: 'INVALID_CONFIRMED_EFFORT', message: 'confirmedEffort must be up to 120 characters' });
+    const raw = typeof body.confirmedEffort === 'number' ? String(body.confirmedEffort) : typeof body.confirmedEffort === 'string' ? body.confirmedEffort.trim() : '';
+    if (!raw || !/^\d+(\.\d{1,2})?$/.test(raw)) {
+      issues.push({ field: 'confirmedEffort', code: 'INVALID_CONFIRMED_EFFORT', message: 'confirmedEffort must be a non-negative number with up to 2 decimals' });
     } else {
-      confirmedEffort = body.confirmedEffort.trim();
+      confirmedEffort = raw;
     }
   }
 

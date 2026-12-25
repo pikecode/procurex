@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T06:53:12.784Z",
+  "generatedAt": "2026-12-25T12:56:39.032Z",
   "timezone": "Asia/Shanghai",
   "scope": "全部本地已记录任务的当前快照，并非仅当日工时",
   "events": [
@@ -23171,10 +23171,188 @@
       "taskId": "FEAT-SYSTEM-UPDATES-RELEASE",
       "previousHash": "8431f53c3c1adf3186322214ce6fd0bde09ec5ed14b3ffcf284b17c2b7c44792",
       "hash": "9a3ce2d3102f9889825d324bafcd7256b7e26940a08d1eeea0a711fa56a693e9"
+    },
+    {
+      "id": "12eb9673-f3f1-4fc3-a1ed-402c6dbc9298",
+      "at": "2026-12-25T06:53:12.941Z",
+      "type": "commit",
+      "taskId": null,
+      "taskIds": [
+        "FEAT-SYSTEM-UPDATES-RELEASE"
+      ],
+      "commit": "524b0dc39a6400b2bf1b33e539d03d9f65eeb69f",
+      "subject": "docs: record system updates CRUD production release",
+      "files": [
+        "docs/2026-11-27-changelog.md"
+      ],
+      "previousHash": "9a3ce2d3102f9889825d324bafcd7256b7e26940a08d1eeea0a711fa56a693e9",
+      "hash": "1067009c0f2b0a35ba8ac5fcdbf660d29f86f328741683df11965f625b34a9d4"
+    },
+    {
+      "id": "3c4b4dd5-e97f-4560-82db-fde927ddea59",
+      "at": "2026-12-25T06:53:13.192Z",
+      "type": "files",
+      "taskId": "FEAT-SYSTEM-UPDATES-RELEASE",
+      "files": [
+        "docs/2026-11-27-changelog.md"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "1067009c0f2b0a35ba8ac5fcdbf660d29f86f328741683df11965f625b34a9d4",
+      "hash": "21b88305d0a93b9e98867686b5f1217693171a2ff7d514bd84da27158d41800b"
+    },
+    {
+      "id": "73dff41f-47be-4e25-a359-3354233afb01",
+      "at": "2026-12-25T12:56:10.884Z",
+      "type": "start",
+      "taskId": "FIX-EFFORT-HOURS",
+      "title": "规范系统更新记录耗时为数字（小时）",
+      "scheme": "将系统更新记录的耗时字段校验与前端输入/展示统一为数字（单位：小时），并同步更新已有记录",
+      "previousHash": "21b88305d0a93b9e98867686b5f1217693171a2ff7d514bd84da27158d41800b",
+      "hash": "0e155413ebc5556e07407e985a256e55b5cbddf8a41cf1be11c708c91643dfa8"
+    },
+    {
+      "id": "9d59b5b2-052b-4608-8134-3d21a17372eb",
+      "at": "2026-12-25T12:56:12.406Z",
+      "type": "files",
+      "taskId": "FIX-EFFORT-HOURS",
+      "files": [
+        "apps/admin/src/pages/SystemUpdates.tsx",
+        "apps/api/src/system-updates/system-updates.controller.ts"
+      ],
+      "previousHash": "0e155413ebc5556e07407e985a256e55b5cbddf8a41cf1be11c708c91643dfa8",
+      "hash": "33388577602aec084c03e3c1e00883a01e0ce4bab2bbc47f27a76105dfe2421b"
+    },
+    {
+      "id": "9578e547-f5e7-4d02-b664-c522ecae86a7",
+      "at": "2026-12-25T12:56:12.407Z",
+      "type": "files",
+      "taskId": "FIX-EFFORT-HOURS",
+      "files": [
+        "apps/admin/src/pages/SystemUpdates.tsx",
+        "apps/api/src/system-updates/system-updates.controller.ts"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "33388577602aec084c03e3c1e00883a01e0ce4bab2bbc47f27a76105dfe2421b",
+      "hash": "d172d3d6c373bd06f81f2f97640f84863b9b62ab91fa134ef326bb182dfb45ca"
+    },
+    {
+      "id": "fae607f0-63d8-47dc-a1f8-1b4b9183a915",
+      "at": "2026-12-25T12:56:22.117Z",
+      "type": "files",
+      "taskId": "FIX-EFFORT-HOURS",
+      "files": [
+        "docs/2026-11-27-changelog.md"
+      ],
+      "previousHash": "d172d3d6c373bd06f81f2f97640f84863b9b62ab91fa134ef326bb182dfb45ca",
+      "hash": "dd7cd76667cc010b713439f397c9bf752ed000e465e7fba96258e9533249cb22"
+    },
+    {
+      "id": "8dfaf592-9227-4f5d-a012-135883651c2f",
+      "at": "2026-12-25T12:56:22.118Z",
+      "type": "command-start",
+      "taskId": "FIX-EFFORT-HOURS",
+      "runId": "690d16f6-7290-4f1c-bf2a-a73330f61305",
+      "pid": 81949,
+      "program": "npm",
+      "previousHash": "dd7cd76667cc010b713439f397c9bf752ed000e465e7fba96258e9533249cb22",
+      "hash": "1b051fbf243f3ee0b8151f57cf3e2533c28af44507b63f753766e8064f1a57ce"
+    },
+    {
+      "id": "7589c43c-f819-470c-8843-2fb4e63fb065",
+      "at": "2026-12-25T12:56:22.505Z",
+      "type": "files",
+      "taskId": "FIX-EFFORT-HOURS",
+      "files": [
+        "docs/2026-11-27-changelog.md"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "1b051fbf243f3ee0b8151f57cf3e2533c28af44507b63f753766e8064f1a57ce",
+      "hash": "2b155e92691669704d5fab15fd69b5d78029eec8647f0086fdd6deb40217c328"
+    },
+    {
+      "id": "fea773a7-8cca-4874-8d13-c7e9d1f57bb4",
+      "at": "2026-12-25T12:56:28.351Z",
+      "type": "command-end",
+      "taskId": "FIX-EFFORT-HOURS",
+      "runId": "690d16f6-7290-4f1c-bf2a-a73330f61305",
+      "program": "npm",
+      "durationMs": 6233,
+      "exitCode": 0,
+      "previousHash": "2b155e92691669704d5fab15fd69b5d78029eec8647f0086fdd6deb40217c328",
+      "hash": "9ceecff4d4b42850cdf12a664f8dac7c79e417d4617d689dbec7c2c958baa638"
+    },
+    {
+      "id": "629ae9e6-9f18-45cd-b305-36e1f915a0cd",
+      "at": "2026-12-25T12:56:28.544Z",
+      "type": "command-start",
+      "taskId": "FIX-EFFORT-HOURS",
+      "runId": "f775c66a-5cd7-4133-a4a3-be4d02d4c2f5",
+      "pid": 82127,
+      "program": "npm",
+      "previousHash": "9ceecff4d4b42850cdf12a664f8dac7c79e417d4617d689dbec7c2c958baa638",
+      "hash": "972597173d07e3ac699862228d2e5d2d11028e552d8a16142a5054ea52f5c77f"
+    },
+    {
+      "id": "5ec61549-6b08-4124-b48f-288408c50adc",
+      "at": "2026-12-25T12:56:35.252Z",
+      "type": "command-end",
+      "taskId": "FIX-EFFORT-HOURS",
+      "runId": "f775c66a-5cd7-4133-a4a3-be4d02d4c2f5",
+      "program": "npm",
+      "durationMs": 6707,
+      "exitCode": 0,
+      "previousHash": "972597173d07e3ac699862228d2e5d2d11028e552d8a16142a5054ea52f5c77f",
+      "hash": "8439728e352d814ec155c91b9174dab941f36346785e71f774aea2234f8fff75"
+    },
+    {
+      "id": "b062fd34-ffdb-4ce0-bc30-5fa5dad4157a",
+      "at": "2026-12-25T12:56:35.446Z",
+      "type": "command-start",
+      "taskId": "FIX-EFFORT-HOURS",
+      "runId": "0d2f3e24-d019-46ef-9fc6-d40385783f50",
+      "pid": 82488,
+      "program": "npm",
+      "previousHash": "8439728e352d814ec155c91b9174dab941f36346785e71f774aea2234f8fff75",
+      "hash": "da9bf201a8dc6ef8356e3f207c2ac3c84626bdc10108dd53bba4c090f9263d84"
+    },
+    {
+      "id": "da5c93fc-4884-41b5-a0e7-26a476ca9569",
+      "at": "2026-12-25T12:56:38.245Z",
+      "type": "command-end",
+      "taskId": "FIX-EFFORT-HOURS",
+      "runId": "0d2f3e24-d019-46ef-9fc6-d40385783f50",
+      "program": "npm",
+      "durationMs": 2803,
+      "exitCode": 0,
+      "previousHash": "da9bf201a8dc6ef8356e3f207c2ac3c84626bdc10108dd53bba4c090f9263d84",
+      "hash": "7b7b971ea6a9ce30c3072b751d6a910c6c8a0f4222bd97d07c3f8a772e215bdd"
+    },
+    {
+      "id": "4c7b141c-706f-452a-96df-6ea533c62a84",
+      "at": "2026-12-25T12:56:38.430Z",
+      "type": "command-start",
+      "taskId": "FIX-EFFORT-HOURS",
+      "runId": "383c1b4e-1b4b-4abe-b267-a0be38502210",
+      "pid": 82834,
+      "program": "npm",
+      "previousHash": "7b7b971ea6a9ce30c3072b751d6a910c6c8a0f4222bd97d07c3f8a772e215bdd",
+      "hash": "1774c7541891abadb804ddb23a10d2d89911483c6c39d8eb30c44e27e771104a"
+    },
+    {
+      "id": "37e7db84-631a-45e0-b1da-bae40c9a5d98",
+      "at": "2026-12-25T12:56:39.031Z",
+      "type": "command-end",
+      "taskId": "FIX-EFFORT-HOURS",
+      "runId": "383c1b4e-1b4b-4abe-b267-a0be38502210",
+      "program": "npm",
+      "durationMs": 608,
+      "exitCode": 0,
+      "previousHash": "1774c7541891abadb804ddb23a10d2d89911483c6c39d8eb30c44e27e771104a",
+      "hash": "0e79e9d8b0ac9a723eb83529264576e6086faba956d904b06972cc69b2fc2823"
     }
   ],
-  "verifiedEvents": 1924,
-  "lastEventHash": "9a3ce2d3102f9889825d324bafcd7256b7e26940a08d1eeea0a711fa56a693e9",
+  "verifiedEvents": 1939,
+  "lastEventHash": "0e79e9d8b0ac9a723eb83529264576e6086faba956d904b06972cc69b2fc2823",
   "tasks": [
     {
       "id": "OPS-WORKLOG-1210",
@@ -26100,7 +26278,8 @@
       ],
       "commits": [
         "b987043ebed110ac3b98f2c092f7d79ff99f34ac",
-        "ecd0c9027a5f36c803466f02995471e4c517ccaf"
+        "ecd0c9027a5f36c803466f02995471e4c517ccaf",
+        "524b0dc39a6400b2bf1b33e539d03d9f65eeb69f"
       ],
       "sessions": [
         {
@@ -26113,6 +26292,30 @@
       "approvalNote": "",
       "reviewer": "",
       "status": "已暂停"
+    },
+    {
+      "id": "FIX-EFFORT-HOURS",
+      "title": "规范系统更新记录耗时为数字（小时）",
+      "scheme": "将系统更新记录的耗时字段校验与前端输入/展示统一为数字（单位：小时），并同步更新已有记录",
+      "elapsedMs": 28147,
+      "commandMs": 16351,
+      "files": [
+        "apps/admin/src/pages/SystemUpdates.tsx",
+        "apps/api/src/system-updates/system-updates.controller.ts",
+        "docs/2026-11-27-changelog.md"
+      ],
+      "commits": [],
+      "sessions": [
+        {
+          "start": "2026-12-25T12:56:10.884Z",
+          "end": null,
+          "elapsedMs": 28147
+        }
+      ],
+      "approvedMinutes": null,
+      "approvalNote": "",
+      "reviewer": "",
+      "status": "进行中"
     }
   ]
 }
