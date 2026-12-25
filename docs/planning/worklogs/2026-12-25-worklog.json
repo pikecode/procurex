@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T06:37:37.712Z",
+  "generatedAt": "2026-12-25T06:39:30.136Z",
   "timezone": "Asia/Shanghai",
   "scope": "全部本地已记录任务的当前快照，并非仅当日工时",
   "events": [
@@ -22638,10 +22638,70 @@
       "exitCode": 0,
       "previousHash": "8ebd8f5cc71abe73c86fa2dcb77e9072bb566b3c252755555b4df4a518fd52f4",
       "hash": "dee89279350bf6c858babfcaab87e02eacbc7e1e357da366016221fce83907f1"
+    },
+    {
+      "id": "7f5a75e7-eab4-4c10-ac73-e7ba2e8bf1a0",
+      "at": "2026-12-25T06:37:37.883Z",
+      "type": "commit",
+      "taskId": "FIX-ADMIN-UPDATES-DISPLAY",
+      "taskIds": [
+        "FIX-ADMIN-UPDATES-DISPLAY"
+      ],
+      "commit": "ebc71b8bc8f7d3440f7999589e38499d853c52e1",
+      "subject": "fix: remove raw AI execution minutes from admin system updates page",
+      "files": [
+        "apps/admin/src/lib/systemUpdates.ts",
+        "apps/admin/src/pages/SystemUpdates.tsx",
+        "docs/2026-11-27-changelog.md"
+      ],
+      "previousHash": "dee89279350bf6c858babfcaab87e02eacbc7e1e357da366016221fce83907f1",
+      "hash": "ea0b5c583a8d91f9b0438e510506de6c744c04f6d3586a65cbd7c44152d06d55"
+    },
+    {
+      "id": "bc2cda40-32e8-4ec6-989f-0bca75feeb78",
+      "at": "2026-12-25T06:38:06.009Z",
+      "type": "command-start",
+      "taskId": "FIX-ADMIN-UPDATES-DISPLAY",
+      "runId": "3dc270e1-9e30-425d-a737-5bb50afb28a0",
+      "pid": 24053,
+      "program": "node",
+      "previousHash": "ea0b5c583a8d91f9b0438e510506de6c744c04f6d3586a65cbd7c44152d06d55",
+      "hash": "544ae02bc437ac1cd3c9a159bf77c8bb07b84b26bc8c5a04e9c770d5d93934a4"
+    },
+    {
+      "id": "fca8e3c3-d22e-4edf-9dbd-0ea85ed02a6a",
+      "at": "2026-12-25T06:39:23.876Z",
+      "type": "command-end",
+      "taskId": "FIX-ADMIN-UPDATES-DISPLAY",
+      "runId": "3dc270e1-9e30-425d-a737-5bb50afb28a0",
+      "program": "node",
+      "durationMs": 77840,
+      "exitCode": 0,
+      "previousHash": "544ae02bc437ac1cd3c9a159bf77c8bb07b84b26bc8c5a04e9c770d5d93934a4",
+      "hash": "c9bca9f65cd248a150cfa30dad0cf3b162ff976218c85a273045426affae9453"
+    },
+    {
+      "id": "0008f577-90f6-4164-8518-f3123f2ee8d8",
+      "at": "2026-12-25T06:39:30.126Z",
+      "type": "files",
+      "taskId": "FIX-ADMIN-UPDATES-DISPLAY",
+      "files": [
+        "docs/2026-11-27-changelog.md"
+      ],
+      "previousHash": "c9bca9f65cd248a150cfa30dad0cf3b162ff976218c85a273045426affae9453",
+      "hash": "502628ed0df980a5bdb556dfbed7f28b1c6c1038049b3452947ecd26acf8a465"
+    },
+    {
+      "id": "fc9dd787-b44c-453f-a9e7-b865da57551b",
+      "at": "2026-12-25T06:39:30.128Z",
+      "type": "pause",
+      "taskId": "FIX-ADMIN-UPDATES-DISPLAY",
+      "previousHash": "502628ed0df980a5bdb556dfbed7f28b1c6c1038049b3452947ecd26acf8a465",
+      "hash": "97ed863f715ef0d5ab230619f655ccd49c099df9543c12ffb5fe3483cfd6cc85"
     }
   ],
-  "verifiedEvents": 1880,
-  "lastEventHash": "dee89279350bf6c858babfcaab87e02eacbc7e1e357da366016221fce83907f1",
+  "verifiedEvents": 1885,
+  "lastEventHash": "97ed863f715ef0d5ab230619f655ccd49c099df9543c12ffb5fe3483cfd6cc85",
   "tasks": [
     {
       "id": "OPS-WORKLOG-1210",
@@ -25492,25 +25552,27 @@
       "id": "FIX-ADMIN-UPDATES-DISPLAY",
       "title": "纠正系统更新记录页面时间展示",
       "scheme": "移除面向管理者的页面中易引起误解的AI执行分钟数，仅保留业务效果、上线状态及可选的人工核定投入说明",
-      "elapsedMs": 18271,
-      "commandMs": 7423,
+      "elapsedMs": 130688,
+      "commandMs": 85263,
       "files": [
         "apps/admin/src/lib/systemUpdates.ts",
         "apps/admin/src/pages/SystemUpdates.tsx",
         "docs/2026-11-27-changelog.md"
       ],
-      "commits": [],
+      "commits": [
+        "ebc71b8bc8f7d3440f7999589e38499d853c52e1"
+      ],
       "sessions": [
         {
           "start": "2026-12-25T06:37:19.440Z",
-          "end": null,
-          "elapsedMs": 18271
+          "end": "2026-12-25T06:39:30.128Z",
+          "elapsedMs": 130688
         }
       ],
       "approvedMinutes": null,
       "approvalNote": "",
       "reviewer": "",
-      "status": "进行中"
+      "status": "已暂停"
     }
   ]
 }
