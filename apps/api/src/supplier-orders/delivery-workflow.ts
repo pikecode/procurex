@@ -1,5 +1,5 @@
 import type { ScopeUser } from '../auth/store-scope.js';
-import { decideReceiptReview, notifyReceiptReview, pendingReview } from './receipt-review.js';
+import { completedOrderRecipients, decideReceiptReview, notifyReceiptReview, pendingReview } from './receipt-review.js';
 import { withdrawShipment } from './withdraw-shipment.js';
 import { closeNoSupply } from './no-supply.js';
 import { synchronizePrepaymentSettlement } from '../supplier-prepayments/prepayment-settlement.js';
@@ -208,10 +208,10 @@ export async function transitionDelivery(tx: Prisma.TransactionClient, id: strin
   await synchronizePrepaymentSettlement(tx, id);
   if (action === 'confirm-receipt' || automaticallyCompleted) await synchronizeRequestFunding(tx, order.requestId, { requireFull: true, sourceId: id, deferCreditShortfall: true });
   const supplierRecipient = action === 'raise-objection' || action === 'submit-receipt-exception' || action === 'confirm-receipt-exception';
-  const recipients = await tx.user.findMany({ where: { status: 'ACTIVE', scopes: { some: supplierRecipient ? { scopeType: 'SUPPLIER', supplierId: order.supplierId } : { scopeType: 'STORE', storeId: order.storeId } } }, select: { id: true } });
+  const recipients = result.status === 'COMPLETED' ? await completedOrderRecipients(tx, order) : await tx.user.findMany({ where: { status: 'ACTIVE', scopes: { some: supplierRecipient ? { scopeType: 'SUPPLIER', supplierId: order.supplierId } : { scopeType: 'STORE', storeId: order.storeId } } }, select: { id: true } });
   if (recipients.length) await tx.notification.createMany({ data: recipients.map(user => ({ recipientId: user.id, eventKey: `DELIVERY:${id}:${result.version}`, channel: 'IN_APP',
     title: input.decision === 'RETURN' ? '收货异议已退回，请门店重新核对' : result.status === 'COMPLETED' ? '订单已完成' : acceptedShortage ? '收货异议已接受' : action === 'raise-objection' || action === 'submit-receipt-exception' ? '门店订单异常待处理' : '订单履约进度更新',
-    body: automaticallyCompleted ? `订单 ${order.supplierOrderNo} 的收货异议已被供应商接受，已按实收结算并完成订单。` : acceptedShortage ? `订单 ${order.supplierOrderNo} 的当前收货异议已解决，其余未完成事项请继续跟进，无需重复确认本项异议。` : `订单 ${order.supplierOrderNo} 履约状态已更新，请查看订单详情。`, payload: { type: 'ORDER_DELIVERY', supplierOrderId: id } })), skipDuplicates: true });
+    body: automaticallyCompleted ? `订单 ${order.supplierOrderNo} 的收货异议已被供应商接受，已按实收结算并完成订单。` : acceptedShortage ? `订单 ${order.supplierOrderNo} 的当前收货异议已解决，其余未完成事项请继续跟进，无需重复确认本项异议。` : `订单 ${order.supplierOrderNo} 履约状态已更新，请查看订单详情。`, payload: { inAppOnly: true, type: 'ORDER_DELIVERY', supplierOrderId: id } })), skipDuplicates: true });
   return { id, version: result.version, status: result.status, deliveryState: result.deliveryState };
 }
 

@@ -28,3 +28,8 @@
 .statement-files img{max-width:100%;max-height:440px;display:block;margin:10px auto}
 @media print{.statement-step-label,.statement-order-heading{break-after:avoid}.statement-files img{max-height:110mm}}
 @media(max-width:540px){.statement-dialog-title{font-size:16px;padding-inline:16px}.statement-period strong{font-size:15px}}
+
+.statement-scroll-container{container-type:scroll-state}
+.statement-dialog-body{padding-bottom:56px}
+.statement-back-top{position:sticky;top:8px;z-index:2;display:flex;justify-content:flex-end;visibility:visible;opacity:1}
+@supports(container-type:scroll-state){.statement-back-top{visibility:hidden;opacity:0}@container scroll-state(scrollable:top){.statement-back-top{visibility:visible;opacity:1}}}

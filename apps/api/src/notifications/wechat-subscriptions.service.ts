@@ -49,7 +49,7 @@ export class WechatSubscriptionsService implements OnModuleInit, OnModuleDestroy
     for (const binding of bindings) {
       const user = await this.auth.notificationIdentity(binding.userId); if (!user) continue;
       const inbox = await this.notifications.list(binding.userId, user);
-      const notices = inbox.notifications.filter(row => row.channel === 'IN_APP' && row.status === 'UNREAD' && Date.parse(row.createdAt) >= binding.authorizedAt.getTime() && Date.now() - Date.parse(row.createdAt) < 86400000);
+      const notices = inbox.notifications.filter(row => row.channel === 'IN_APP' && (row.payload as {inAppOnly?:boolean} | null)?.inAppOnly !== true && row.status === 'UNREAD' && Date.parse(row.createdAt) >= binding.authorizedAt.getTime() && Date.now() - Date.parse(row.createdAt) < 86400000);
       for (const notice of notices) {
         let token: string;
         try {

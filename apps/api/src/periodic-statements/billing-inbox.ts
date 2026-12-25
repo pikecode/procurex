@@ -4,7 +4,7 @@ import { assignedStoreIds } from '../auth/store-scope.js';
 import { canConfirmStatement, shanghaiDay, type StatementActor } from './periodic-policy.js';
 
 type FollowUp = {
-  key: string; storeName: string; supplierName: string; periodStart: string; periodEnd: string;
+  key: string; storeId: string; supplierId: string; storeName: string; supplierName: string; periodStart: string; periodEnd: string;
   orders: { id: string; no: string; firstShippedAt: Date }[];
 };
 
@@ -31,7 +31,7 @@ export async function billingInbox(db: Prisma.TransactionClient, actor: Statemen
       if (period.endDate >= today) continue;
       const kind = order.settlementMode === 'SUPPLIER_TERM' ? 'DIRECT' : 'STORE';
       const key = [kind,order.storeId,order.supplierId,period.cycle,period.startDate].join(':');
-      if (!groups.has(key)) groups.set(key, {key,storeName:order.store.name,supplierName:order.supplier.name,
+      if (!groups.has(key)) groups.set(key, {key,storeId:order.storeId,supplierId:order.supplierId,storeName:order.store.name,supplierName:order.supplier.name,
         periodStart:period.startDate,periodEnd:period.endDate,orders:[]});
       groups.get(key)!.orders.push({id:order.id,no:order.supplierOrderNo,firstShippedAt:order.firstShippedAt});
     }

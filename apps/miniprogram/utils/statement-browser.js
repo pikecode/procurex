@@ -7,9 +7,14 @@ const stages = [
   ['DIRECTOR', '旧单待总经理'], ['APPROVED', '旧单确认完成'], ['RETURNED', '旧单已退回']
 ].map(([id, name]) => ({ id, name }));
 const currentMonth = () => new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 7);
-function query(month, storeId = '', todo = false) {
-  const range = period.month(month);
-  return '/periodic-statements?from=' + range.from + '&to=' + range.to + (storeId ? '&storeId=' + encodeURIComponent(storeId) : '') + (todo ? '&todo=true' : '');
+function query(month, storeId = '', todo = false, supplierId = '', endMonth = '') {
+  if (endMonth && (!month || endMonth < month)) throw new Error('结束月份不能早于起始月份');
+  const params = [];
+  if (month) { const range = period.month(month), end = period.month(endMonth || month); params.push('from=' + range.from, 'to=' + end.to); }
+  if (storeId) params.push('storeId=' + encodeURIComponent(storeId));
+  if (todo) params.push('todo=true');
+  if (supplierId) params.push('supplierId=' + encodeURIComponent(supplierId));
+  return '/periodic-statements' + (params.length ? '?' + params.join('&') : '');
 }
 function filter(rows, stage = '', search = '') {
   const term = search.trim().toLowerCase();

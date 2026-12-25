@@ -99,7 +99,17 @@ export class FilesService {
       else if (['STORE', 'STORE_FINANCE'].includes(scope?.type ?? '') && scope?.storeId) productAllowed = await this.database.client.product.count({ where: { imageFileId: id, isActive: true, templateItems: { some: { isEnabled: true, template: { isArchived: false, bindings: { some: { storeId: scope.storeId, expiredAt: null } } } } } } }) > 0;
       else if (scope?.type === 'SUPPLIER' && scope.supplierId) productAllowed = await this.database.client.product.count({ where: { imageFileId: id, isActive: true, suppliers: { some: { supplierId: scope.supplierId } } } }) > 0;
     }
-    const allowed = productAllowed || file.ownerId === ownerId || roles.some((role) => role === 'ADMIN' || role === 'HQ_FINANCE') || (scope?.type === 'STORE' || scope?.type === 'STORE_FINANCE') && !!scope.storeId && file.payment?.direction !== 'COMPANY_TO_SUPPLIER' && (document?.storeId === scope.storeId || accountDocument?.storeId === scope.storeId) || scope?.type === 'SUPPLIER' && !!scope.supplierId && file.payment?.direction !== 'STORE_TO_COMPANY' && document?.supplierId === scope.supplierId;
+    const purchaserCashPayment = roles.includes('PURCHASER') && (!scope || scope.type === 'COMPANY')
+      && file.purpose === 'PAYMENT' && !!file.paymentId && !!file.payment
+      && ['COMPANY_TO_SUPPLIER', 'STORE_TO_SUPPLIER'].includes(file.payment.direction)
+      && await this.database.client.paymentAllocation.count({ where: { paymentId: file.paymentId, supplierOrder: {
+        OR: [{ prepaymentRuleSnapshot: { not: null } }, { settlementMode: { in: ['COMPANY_TERM', 'SUPPLIER_TERM'] }, settlementCycleSnapshot: 'IMMEDIATE' }],
+      } } }) > 0;
+    const purchaserEvidence = roles.includes('PURCHASER') && !!(
+      file.receipt?.shipment.supplierOrder || file.shipmentRevision?.shipment.supplierOrder ||
+      file.receiptExceptionReply?.receipt.shipment.supplierOrder
+    );
+    const allowed = purchaserCashPayment || purchaserEvidence || productAllowed || file.ownerId === ownerId || roles.some((role) => role === 'ADMIN' || role === 'HQ_FINANCE') || (scope?.type === 'STORE' || scope?.type === 'STORE_FINANCE') && !!scope.storeId && file.payment?.direction !== 'COMPANY_TO_SUPPLIER' && (document?.storeId === scope.storeId || accountDocument?.storeId === scope.storeId) || scope?.type === 'SUPPLIER' && !!scope.supplierId && file.payment?.direction !== 'STORE_TO_COMPANY' && document?.supplierId === scope.supplierId;
     if (!allowed) throw new NotFoundException();
     return { file, bytes: await this.storage.get(file.objectKey) };
   }

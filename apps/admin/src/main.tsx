@@ -31,6 +31,7 @@ const OrderPrices = lazy(() => import('./pages/OrderPrices'));
 const PriceManagement = lazy(() => import('./pages/PriceManagement'));
 const Templates = lazy(() => import('./pages/Templates'));
 const PurchaseWorkspace = lazy(() => import('./pages/PurchaseWorkspace'));
+const CashOrders = lazy(() => import('./pages/CashOrders'));
 const SupplierOrders = lazy(() => import('./pages/SupplierOrders'));
 const SupplierWorkspace = lazy(() => import('./pages/SupplierWorkspace'));
 const Discrepancies = lazy(() => import('./pages/Discrepancies'));
@@ -60,7 +61,7 @@ function Login({ authenticated }: { authenticated: (user: User) => void }) {
     </Form>
   </section></main>;
 }
-const labels: Record<string, string> = { '/stores': '门店管理', '/store-groups': '门店分组', '/collection-accounts': '收款账户', '/categories': '商品分类', '/brands': '品牌管理', '/units': '单位管理', '/products': '商品管理', '/suppliers': '供应商管理', '/logistics-companies': '物流公司', '/templates': '订货模板', '/purchase-requests': '采购申请', '/supplier-orders': '供应商订单', '/discrepancies': '收货差异' };
+const labels: Record<string, string> = { '/stores': '门店管理', '/store-groups': '门店分组', '/collection-accounts': '收款账户', '/categories': '商品分类', '/brands': '品牌管理', '/units': '单位管理', '/products': '商品管理', '/suppliers': '供应商管理', '/logistics-companies': '物流公司', '/templates': '订货模板', '/purchase-requests': '采购申请', '/supplier-orders': '供应商订单', '/receipt-reviews': '采购收货审核', '/cash-orders': '现结订单', '/discrepancies': '收货差异' };
 labels['/order-prices'] = '已完成订单改价';
 labels['/settlement-ledgers'] = '账期总览';
 labels['/prices'] = '统一价格管理';
@@ -87,7 +88,7 @@ function Shell({ user, signedOut }: { user: User; signedOut: () => void }) {
     ] },
     { key: 'catalog', label: '商品资料', icon: <Package size={17} />, children: ['products', 'categories', 'brands', 'units'].map(kind => ({ key: `/${kind}`, label: labels[`/${kind}`], icon: <Folders size={16} /> })) },
     ...(hasRole(user, 'ADMIN', 'PURCHASER') ? [{ key: 'ordering', label: '订货配置', icon: <SlidersHorizontal size={17} />, children: ['templates', 'prices'].map(kind => ({ key: `/${kind}`, label: labels[`/${kind}`], icon: <Folders size={16} /> })) }] : []),
-    { key: 'procurement', label: '采购履约', icon: <ShoppingCart size={17} />, children: ['purchase-requests', 'supplier-orders', ...(hasRole(user, 'ADMIN') ? ['discrepancies'] : [])].map(kind => ({ key: `/${kind}`, label: labels[`/${kind}`], icon: <Folders size={16} /> })) },
+    { key: 'procurement', label: '采购履约', icon: <ShoppingCart size={17} />, children: ['purchase-requests', 'supplier-orders', 'receipt-reviews', 'cash-orders', ...(hasRole(user, 'ADMIN') ? ['discrepancies'] : [])].map(kind => ({ key: `/${kind}`, label: labels[`/${kind}`], icon: <Folders size={16} /> })) },
     ...(central || multiStore || hasRole(user, 'PURCHASER') ? [{ key: 'finance', label: '财务结算', icon: <Landmark size={17} />, children: [{ key: '/store-finance', label: '门店财务', icon: <Landmark size={16} /> }, { key: '/finance', label: billingLabel, icon: <Landmark size={16} /> }, { key: '/settlement-differences', label: '结算差异', icon: <Landmark size={16} /> }, { key: '/collection-accounts', label: '收款账户', icon: <Landmark size={16} /> }] }] : []),
   ];
   if (multiStore && hasRole(user, 'REGION_MANAGER', 'REGION_CHEF')) items.push({ key: '/store-orders', label: '门店订单处理', icon: <StoreIcon size={16} /> });
@@ -172,6 +173,8 @@ function Shell({ user, signedOut }: { user: User; signedOut: () => void }) {
       <Route path="/prices" element={<PriceManagement user={user} />} />
       <Route path="/purchase-requests" element={<PurchaseWorkspace user={user} />} />
       <Route path="/supplier-orders" element={supplierRole ? <SupplierWorkspace user={user} /> : <SupplierOrders user={user} />} />
+      <Route path="/cash-orders" element={<CashOrders />} />
+      <Route path="/receipt-reviews" element={<SupplierOrders key="receipt-reviews" user={user} receiptReview />} />
       <Route path="/discrepancies" element={<Discrepancies user={user} />} />
       <Route path="/store-groups" element={<Directories key="groups" user={user} kind="groups" />} />
       <Route path="/collection-accounts" element={<Directories key="accounts" user={user} kind="accounts" />} />

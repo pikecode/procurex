@@ -47,9 +47,9 @@ export async function exportLedger(ledger: SettlementLedger, format: LedgerExpor
   await flush();
 }
 
-export async function saveDocument(html: string, filename: string, format: 'html' | 'pdf' | 'print') {
+export async function saveDocument(html: string, filename: string, format: 'html' | 'pdf' | 'print' | 'png') {
   if (format === 'html') { download(new Blob([html], { type: 'text/html;charset=utf-8' }), filename + '.html'); return; }
-  if (format === 'pdf') { const { downloadPdf } = await import('./pdfExport'); return downloadPdf(html, filename); }
+  if (format === 'pdf' || format === 'png') { const { downloadPdf } = await import('./pdfExport'); return downloadPdf(html, filename, format); }
   if (format === 'print') {
     const frame = document.createElement('iframe'); frame.title = '对账单打印'; frame.style.cssText = 'position:fixed;width:0;height:0;border:0'; document.body.appendChild(frame);
     try { await new Promise<void>((resolve, reject) => { frame.onload = () => resolve(); frame.onerror = reject; frame.srcdoc = html; }); await Promise.all(Array.from(frame.contentDocument!.images).map(image => image.complete ? Promise.resolve() : new Promise<void>((resolve, reject) => { image.onload = () => resolve(); image.onerror = reject; }))); frame.contentWindow!.focus(); frame.contentWindow!.print(); } finally { setTimeout(() => frame.remove(), 60000); }

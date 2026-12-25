@@ -5,7 +5,7 @@ import { request } from '../lib/api';
 
 type InboxData = {
   confirmations: {id: string; version: number}[];
-  followUps: {key: string; storeName: string; supplierName: string; periodStart: string; periodEnd: string;
+  followUps: {key: string; storeId:string; supplierId:string; storeName: string; supplierName: string; periodStart: string; periodEnd: string;
     orders: {id: string; no: string; firstShippedAt: string}[]}[];
 };
 

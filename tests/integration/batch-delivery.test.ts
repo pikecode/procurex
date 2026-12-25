@@ -528,7 +528,11 @@ test('supplier returns an unprocessed receipt exception and store corrects only 
  const returned=await f.receiving.get(batch.id);assert.equal(returned.receiptExceptionStatus,'RETURNED');assert.equal(returned.items[1]!.receiptLocked,false);assert.equal(returned.items[0]!.receiptLocked,true);
  const corrected=await f.receiving.createReceipt(batch.id,{expectedOrderVersion:(await f.current()).version,expectedReceiptRevision:1,note:'重新清点无异常',evidenceFileIds:[(await f.proof('RECEIPT')).id],items:batch.items.map(row=>({shipmentItemId:row.id,receivedQuantity:'10'}))},undefined,f.actor.id);
  assert.equal(corrected.revision,2);assert.equal(corrected.exceptionStatus,null);assert.equal(await f.db.receiptExceptionReply.count({where:{receiptId:receipt.id,decision:'RETURN'}}),1);
- await f.act('confirm-receipt');assert.equal((await f.current()).status,'COMPLETED');
+ assert.equal((await f.current()).receiptReviewState,'PENDING');
+ assert.equal((await f.current()).completedAt,null);
+ await assert.rejects(f.act('confirm-receipt'),/收货审核/);
+ await f.db.$transaction(async tx=>reviewDelivery(tx,f.order.id,{id:f.actor.id,roles:['PURCHASER']},{expectedVersion:(await f.current()).version,decision:'APPROVED'}));
+ assert.equal((await f.current()).status,'COMPLETED');
 }));
 
 
@@ -536,7 +540,9 @@ test('full-quantity quality exception can be returned and reclassified as normal
  const batch=await f.ship([0,1]);const receipt=await f.receiving.createReceipt(batch.id,{expectedOrderVersion:(await f.current()).version,expectedReceiptRevision:0,hasException:true,note:'误报包装异常',evidenceFileIds:[(await f.proof('RECEIPT')).id],items:batch.items.map(row=>({shipmentItemId:row.id,receivedQuantity:'10'}))},undefined,f.actor.id);
  await f.act('respond-receipt-exception',{receiptId:receipt.id,decision:'RETURN',reason:'双方核实包装正常，请重新确认'});assert.ok((await f.receiving.get(batch.id)).items.every(row=>!row.receiptLocked));
  const corrected=await f.receiving.createReceipt(batch.id,{expectedOrderVersion:(await f.current()).version,expectedReceiptRevision:1,note:'核实无异常',evidenceFileIds:[(await f.proof('RECEIPT')).id],items:batch.items.map(row=>({shipmentItemId:row.id,receivedQuantity:'10'}))},undefined,f.actor.id);assert.equal(corrected.hasException,false);assert.equal(corrected.exceptionStatus,null);
- await f.act('confirm-receipt');assert.equal((await f.current()).salesGoodsAmount.toString(),'200');
+ assert.equal((await f.current()).receiptReviewState,'PENDING');
+ await f.db.$transaction(async tx=>reviewDelivery(tx,f.order.id,{id:f.actor.id,roles:['PURCHASER']},{expectedVersion:(await f.current()).version,decision:'APPROVED'}));
+ assert.equal((await f.current()).salesGoodsAmount.toString(),'200');
 }));
 
 for(const mode of ['COMPANY_TERM','SUPPLIER_TERM','STORED_VALUE','CREDIT'] as const)test(`free overdelivery ${mode}: actual receipt preserved and both settlement sides capped`,()=>fixture(mode,async f=>{
@@ -732,7 +738,7 @@ test('receipt review returns one batch, preserves revisions and completes once a
   await f.receiving.createReceipt(batch.id, { expectedOrderVersion: (await f.current()).version, expectedReceiptRevision: 1,
     evidenceFileIds: [(await f.proof('RECEIPT')).id], items: batch.items.map(item => ({ shipmentItemId: item.id, receivedQuantity: '10' })) }, undefined, f.actor.id);
   assert.equal(await f.db.receipt.count({ where: { shipmentId: batch.id } }), 2);
-  await f.act('confirm-receipt');
+  assert.equal((await f.current()).receiptReviewState, 'PENDING');
   await assert.rejects(review(pending.version, 'APPROVED'));
   const version = (await f.current()).version;
   await review(version, 'APPROVED');
@@ -834,4 +840,22 @@ test('supplier acceptance of shortages still needs procurement approval before f
   await approve(f.store.id);
   assert.equal((await f.current()).salesGoodsAmount.toNumber(), 180);
   assert.equal((await f.current()).status, 'COMPLETED');
+}));
+
+
+test('returned correction waits for other batches, then last normal receipt goes directly to procurement',()=>fixture('COMPANY_TERM',async f=>{
+ const first=await f.ship([0],'10',false),last=await f.ship([1],'10',true);
+ const receipt=await f.receive(first,'9');
+ await f.act('respond-receipt-exception',{receiptId:receipt.id,decision:'RETURN',reason:'重新称重'});
+ await f.receiving.createReceipt(first.id,{expectedOrderVersion:(await f.current()).version,expectedReceiptRevision:1,note:'核对数量一致',evidenceFileIds:[(await f.proof('RECEIPT')).id],items:first.items.map(item=>({shipmentItemId:item.id,receivedQuantity:'10'}))},undefined,f.actor.id);
+ assert.notEqual((await f.current()).receiptReviewState,'PENDING');
+ await f.receive(last);
+ assert.equal((await f.current()).receiptReviewState,'PENDING');assert.equal((await f.current()).completedAt,null);
+}));
+
+test('returned receipt with a remaining shortage submits a new supplier exception instead of procurement approval',()=>fixture('COMPANY_TERM',async f=>{
+ const batch=await f.ship([0,1]),receipt=await f.receive(batch,'9');
+ await f.act('respond-receipt-exception',{receiptId:receipt.id,decision:'RETURN',reason:'重新核对'});
+ const corrected=await f.receiving.createReceipt(batch.id,{expectedOrderVersion:(await f.current()).version,expectedReceiptRevision:1,hasException:true,note:'核对后仍少收',evidenceFileIds:[(await f.proof('RECEIPT')).id],items:batch.items.map(item=>({shipmentItemId:item.id,receivedQuantity:'9'}))},undefined,f.actor.id);
+ assert.equal(corrected.exceptionStatus,'SUBMITTED');assert.notEqual((await f.current()).receiptReviewState,'PENDING');assert.equal((await f.current()).completedAt,null);
 }));

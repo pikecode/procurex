@@ -86,7 +86,7 @@ for (const role of ['STORE','REGION_MANAGER','STORE_FINANCE','REGION_FINANCE','G
   const {page:p,paths}=page({currentUser:()=>({id:'reader',roles:[role]})});
   p.initialId=''; await p.onShow();
   assert.equal(p.data.filter,'all');
-  assert.ok(paths.some(path => path.startsWith('/periodic-statements?from=')));
+  assert.ok(paths.some(path => path.startsWith('/periodic-statements')));
   assert.ok(!paths.some(path => path.includes('todo=true')));
 });
 test('statement detail shows shipment metadata and receipt review separately from bill stage', async()=>{
@@ -152,5 +152,19 @@ test('standalone inbox combines authorized store and actual workflow stage and c
   assert.ok(requests.includes('/periodic-statements?from=2026-11-01&to=2026-11-30&storeId=s'));
   assert.equal(p.data.filter,'all');
   user={id:'two',roles:['STORE'],scope:{type:'STORE',storeId:'t'}};await p.onShow();
-  assert.equal(p.data.stageIndex,0);assert.equal(p.data.storeIndex,0);assert.equal(p.data.month,browserModule.exports.currentMonth());
+  assert.equal(p.data.stageIndex,0);assert.equal(p.data.storeIndex,0);assert.equal(p.data.month,'');
+});
+
+
+test('statement query supports all months, month ranges and supplier IDs without collapsing same-name suppliers',()=>{
+  assert.equal(browserModule.exports.query(''),'/periodic-statements');
+  assert.equal(browserModule.exports.query('2026-12','s',false,'v','2027-01'),'/periodic-statements?from=2026-12-01&to=2027-01-31&storeId=s&supplierId=v');
+  assert.throws(()=>browserModule.exports.query('2026-12','',false,'','2026-11'));
+});
+test('native supplier filter and reset apply to both original and confirmation entry',async()=>{
+  const paths=[];
+  const {component:c}=billBrowser({request:async path=>{paths.push(path);return path==='/reports/options'?{stores:[],suppliers:[{id:'v1',name:'同名供应商'},{id:'v2',name:'同名供应商'}]}:[];}});
+  await c.refresh();await c.supplier({detail:{value:2}});await c.refresh();
+  assert.ok(paths.some(path=>path.includes('supplierId=v2')));assert.equal(c.data.suppliers.length,3);
+  c.reset();await c.refresh();assert.equal(c.data.month,'');assert.equal(c.data.supplierIndex,0);assert.equal(paths.at(-1),'/periodic-statements');
 });

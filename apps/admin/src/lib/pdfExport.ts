@@ -2,7 +2,7 @@ import { getSession } from './api';
 
 // Rasterize one page at a time: Chinese fonts follow the browser, while long
 // statements never require a single canvas tall enough to exceed browser limits.
-export async function downloadPdf(html: string, filename: string) {
+export async function downloadPdf(html: string, filename: string, format: 'pdf' | 'png' = 'pdf') {
   const token = getSession()?.accessToken;
   if (!token) throw new Error('请重新登录');
   const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import('html2canvas'), import('jspdf')]);
@@ -39,12 +39,20 @@ export async function downloadPdf(html: string, filename: string) {
       if (end <= top) throw new Error('账单分页失败，请使用打印导出');
       const canvas = await html2canvas(doc.body, { width: 794, height: end - top, x: 0, y: top,
         scale: 1.5, backgroundColor: '#ffffff', logging: false, windowWidth: 794, windowHeight: 1123 });
-      if (page++) pdf.addPage();
-      pdf.addImage(canvas.toDataURL('image/jpeg', 0.82), 'JPEG', 10, 10, 190, (end - top) * 190 / 794);
+      if (getSession()?.accessToken !== token) throw new Error('登录身份已变化，请重新打开单据');
+      if (format === 'png') {
+        const blob = await new Promise<Blob>((resolve,reject)=>canvas.toBlob(value=>value ? resolve(value) : reject(new Error('图片生成失败')), 'image/png'));
+        const url = URL.createObjectURL(blob);
+        try { const link = document.createElement('a'); link.href = url; link.download = filename.replace(/[\\/:*?"<>|]/g, '-') + '-' + (++page) + '.png'; link.click(); }
+        finally { setTimeout(()=>URL.revokeObjectURL(url),1000); }
+      } else {
+        if (page++) pdf.addPage();
+        pdf.addImage(canvas.toDataURL('image/jpeg', 0.82), 'JPEG', 10, 10, 190, (end - top) * 190 / 794);
+      }
       canvas.width = canvas.height = 0;
       top = end;
     }
     if (getSession()?.accessToken !== token) throw new Error('登录身份已变化，请重新打开账单');
-    pdf.save(filename.replace(/[\\/:*?"<>|]/g, '-') + '.pdf');
+    if (format === 'pdf') pdf.save(filename.replace(/[\\/:*?"<>|]/g, '-') + '.pdf');
   } finally { frame.remove(); }
 }

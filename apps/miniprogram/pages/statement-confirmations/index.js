@@ -3,13 +3,13 @@ const view = require('../../utils/store-view');
 const browser = require('../../utils/statement-browser');
 function identity() { const user = api.currentUser(); return JSON.stringify([user?.id, user?.roles, user?.scope]); }
 Page({
-  data: { month: browser.currentMonth(), stores: [{ id: '', name: '全部授权门店' }], storeIndex: 0, stages: browser.stages, stageIndex: 0, rows: [], visibleRows: [], selected: null, filter: 'todo', search: '', loading: false, saving: false, uploading: false, error: '', note: '', businessDate: '', evidence: [], canGenerate: false, pending: null, states: [{ id: 'todo', label: '待我确认' }, { id: 'all', label: '全部' }, { id: 'PAID', label: '已结清' }, { id: 'APPROVED', label: '旧单已确认' }, { id: 'RETURNED', label: '已退回' }] },
+  data: { month: '', endMonth: '', suppliers: [{id:'',name:'全部授权供应商'}], supplierIndex:0, stores: [{ id: '', name: '全部授权门店' }], storeIndex: 0, stages: browser.stages, stageIndex: 0, rows: [], visibleRows: [], selected: null, filter: 'todo', search: '', loading: false, saving: false, uploading: false, error: '', note: '', businessDate: '', evidence: [], canGenerate: false, pending: null, states: [{ id: 'todo', label: '待我确认' }, { id: 'all', label: '全部' }, { id: 'PAID', label: '已结清' }, { id: 'APPROVED', label: '旧单已确认' }, { id: 'RETURNED', label: '已退回' }] },
   onLoad(options = {}) { this.initialId = options.id || ''; },
   async onShow() {
     const user = api.currentUser();
     if (!user) { wx.redirectTo({ url: '/pages/login/index' }); return; }
     const current = identity();
-    if (this.actor !== current) { this.initialId = this.actor ? '' : this.initialId; this.setData({ selected: null, month: browser.currentMonth(), storeIndex: 0, stageIndex: 0, search: '', stores: [{ id: '', name: '全部授权门店' }], rows: [], visibleRows: [], note: '', evidence: [], uploading: false, saving: false, filter: user.roles?.some(role => ['ADMIN','PURCHASER','PURCHASE_FOLLOWER','HQ_FINANCE'].includes(role)) ? 'todo' : 'all' }); }
+    if (this.actor !== current) { this.initialId = this.actor ? '' : this.initialId; this.setData({ selected: null, month: '', endMonth:'', suppliers:[{id:'',name:'全部授权供应商'}], supplierIndex:0, storeIndex: 0, stageIndex: 0, search: '', stores: [{ id: '', name: '全部授权门店' }], rows: [], visibleRows: [], note: '', evidence: [], uploading: false, saving: false, filter: 'all' }); }
     this.actor = current;
     this.setData({ canGenerate: user.roles?.some(role => ['ADMIN', 'PURCHASER', 'PURCHASE_FOLLOWER'].includes(role)) });
     this.syncPending();
@@ -28,14 +28,20 @@ Page({
     try { const options = await api.request('/reports/options');
       if (!this.active(sequence, actor)) return;
       const storeId = this.data.stores[this.data.storeIndex]?.id || '';
+      const supplierId = this.data.suppliers[this.data.supplierIndex]?.id || '';
+      const suppliers = [{id:'',name:'全部授权供应商'},...(options.suppliers||[])];
       const stores = [{ id: '', name: '全部授权门店' }, ...(options.stores || [])];
-      this.setData({ stores, storeIndex: Math.max(0, stores.findIndex(store => store.id === storeId)) });
-      const rows = await api.request(browser.query(this.data.month, stores[this.data.storeIndex].id, this.data.filter === 'todo')); if (this.active(sequence, actor)) { this.setData({ rows: rows.map(row => ({ ...row, periodText: view.statementPeriod(row), createdText: view.dateText(row.createdAt) })) }); this.filterRows(); } }
+      this.setData({ suppliers,supplierIndex:Math.max(0,suppliers.findIndex(row=>row.id===supplierId)), stores, storeIndex: Math.max(0, stores.findIndex(store => store.id === storeId)) });
+      const rows = await api.request(browser.query(this.data.month, stores[this.data.storeIndex].id, this.data.filter === 'todo', suppliers[this.data.supplierIndex].id, this.data.endMonth)); if (this.active(sequence, actor)) { this.setData({ rows: rows.map(row => ({ ...row, periodText: view.statementPeriod(row), createdText: view.dateText(row.createdAt) })) }); this.filterRows(); } }
     catch (error) { if (this.active(sequence, actor)) this.setData({ error: error.message }); }
     finally { if (this.active(sequence, actor)) this.setData({ loading: false }); }
   },
   filterRows() { const stage = this.data.stages[this.data.stageIndex]?.id || (['todo', 'all'].includes(this.data.filter) ? '' : this.data.filter); this.setData({ visibleRows: browser.filter(this.data.rows, stage, this.data.search) }); },
   async changeMonth(event) { if (this.data.saving) return; this.setData({ month: event.detail.value }); await this.load(); },
+  async changeEndMonth(event) { if(this.data.saving)return;this.setData({endMonth:event.detail.value});await this.load(); },
+  async changeSupplier(event) { if(this.data.saving)return;this.setData({supplierIndex:Number(event.detail.value)});await this.load(); },
+  async resetFilters() { if(this.data.saving)return;this.setData({month:'',endMonth:'',storeIndex:0,supplierIndex:0,stageIndex:0,search:'',filter:'all'});await this.load(); },
+  top() { wx.pageScrollTo({scrollTop:0,duration:200}); },
   async changeStore(event) { if (this.data.saving) return; this.setData({ storeIndex: Number(event.detail.value) }); await this.load(); },
   async changeStage(event) { if (this.data.saving) return; this.setData({ stageIndex: Number(event.detail.value), filter: 'all' }); await this.load(); },
   async changeFilter(event) { if (this.data.saving) return; this.setData({ filter: event.currentTarget.dataset.id, stageIndex: 0 }); await this.load(); },

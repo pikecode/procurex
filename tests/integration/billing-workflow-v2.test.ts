@@ -22,6 +22,11 @@ test('v2: due complete periods, two price sides, same-person review, step return
   const vendor:StatementActor={id:users[1]!.id,roles:['SUPPLIER'],scope:{type:'SUPPLIER',supplierId:supplier.id}};
   const finance:StatementActor={id:users[2]!.id,roles:['HQ_FINANCE'],scope:{type:'COMPANY'}};
   const chef:StatementActor={id:users[3]!.id,roles:['STORE'],scope:{type:'STORE',storeId:store.id}};
+  for(const actor of [manager,vendor,finance,chef]) {
+    const role=await tx.role.upsert({where:{code:actor.roles[0]!},create:{code:actor.roles[0]!,name:actor.roles[0]!},update:{}});
+    await tx.userRole.create({data:{userId:actor.id,roleId:role.id}});
+    await tx.userScope.create({data:{userId:actor.id,scopeType:actor.scope!.type as 'COMPANY'|'SUPPLIER'|'STORE',storeId:actor.scope!.storeId,supplierId:actor.scope!.supplierId}});
+  }
   const database={client:tx};const wrapped={client:{...tx,$transaction:async(fn:any)=>fn(tx)}} as never;
   const service=new PeriodicStatementsService(wrapped),payments=new PaymentRecordsService(database as never);
   const orders=[];
@@ -117,6 +122,9 @@ test('v2: due complete periods, two price sides, same-person review, step return
   const key=randomUUID();result=await service.decide(manager,row.id,payInput,key);assert.equal(result.stage,'PAID');
   assert.deepEqual(await service.decide(manager,row.id,payInput,key),result);
   const paid=await tx.periodicStatement.findUniqueOrThrow({where:{id:row.id}});assert.ok(paid.paymentRecordId);
+  const completionNotices=await tx.notification.findMany({where:{eventKey:`statement:${paid.id}:${paid.version}`}});
+  for(const recipient of [manager,vendor,chef,finance])assert.ok(completionNotices.some(notice=>notice.recipientId===recipient.id&&notice.channel==='IN_APP'));
+  assert.equal(new Set(completionNotices.map(notice=>notice.recipientId)).size,completionNotices.length);
   const payment=await tx.paymentRecord.findUniqueOrThrow({where:{id:paid.paymentRecordId!},include:{allocations:true,evidenceFiles:true}});
   assert.equal(payment.amount.toFixed(2),'60.00');assert.equal(payment.status,'CONFIRMED');assert.equal(payment.allocations.length,2);assert.ok(payment.allocations.every(line=>line.state==='CONFIRMED'));assert.equal(payment.evidenceFiles[0]!.id,paymentFile.id);
   assert.equal((await service.get(manager,row.id)).confirmedPaidAmount,'60.00');assert.equal((await service.get(chef,row.id)).confirmedPaidAmount,'80.00');

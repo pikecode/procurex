@@ -50,7 +50,8 @@ export function decideReceiptReview(
 export async function notifyReceiptReview(tx: Prisma.TransactionClient, order: SupplierOrder) {
   const waiting = order.receiptReviewState === 'PENDING';
   const returned = order.receiptReviewState === 'RETURNED';
-  const recipients = await tx.user.findMany({ where: { status: 'ACTIVE', OR: waiting ? [
+  const completed = order.status === 'COMPLETED';
+  const recipients = completed ? await completedOrderRecipients(tx, order) : await tx.user.findMany({ where: { status: 'ACTIVE', OR: waiting ? [
     { roles: { some: { role: { code: 'PURCHASER' } } } },
     { roles: { some: { role: { code: 'PURCHASE_FOLLOWER' } } }, scopes: { some: { scopeType: 'MULTI_STORE', OR: [
       { stores: { some: { storeId: order.storeId } } },
@@ -59,10 +60,22 @@ export async function notifyReceiptReview(tx: Prisma.TransactionClient, order: S
   ] : [{ scopes: { some: { scopeType: 'STORE', storeId: order.storeId } } }] }, select: { id: true } });
   const title = waiting ? '待采购审核收货' : returned ? '收货审核退回，请重新核对' : '收货审核通过，订单已完成';
   if (recipients.length) await tx.notification.createMany({ data: recipients.map(user => ({
-    recipientId: user.id, eventKey: 'RECEIPT_REVIEW:' + order.id + ':' + order.version, title,
+    recipientId: user.id, channel: 'IN_APP', eventKey: 'RECEIPT_REVIEW:' + order.id + ':' + order.version, title,
     body: [order.supplierOrderNo, title, returned && order.receiptReviewNote].filter(Boolean).join(' · '),
-    payload: { type: 'ORDER_DELIVERY', supplierOrderId: order.id },
+    payload: { inAppOnly: true, type: 'ORDER_DELIVERY', supplierOrderId: order.id },
   })), skipDuplicates: true });
+}
+
+export function completedOrderRecipients(tx: Prisma.TransactionClient, order: Pick<SupplierOrder,'storeId'|'supplierId'>) {
+  return tx.user.findMany({ where: { status: 'ACTIVE', OR: [
+    { roles: { some: { role: { code: 'PURCHASER' } } } },
+    { roles: { some: { role: { code: 'PURCHASE_FOLLOWER' } } }, scopes: { some: { scopeType: 'MULTI_STORE', OR: [
+      { stores: { some: { storeId: order.storeId } } },
+      { storeGroups: { some: { group: { status: 'ACTIVE', stores: { some: { id: order.storeId } } } } } },
+    ] } } },
+    { roles: { some: { role: { code: { in: ['STORE','STORE_FINANCE'] } } } }, scopes: { some: { scopeType: 'STORE', storeId: order.storeId } } },
+    { roles: { some: { role: { code: 'SUPPLIER' } } }, scopes: { some: { scopeType: 'SUPPLIER', supplierId: order.supplierId } } },
+  ] }, select: { id: true } });
 }
 
 export function pendingReview(order: SupplierOrder): Prisma.SupplierOrderUpdateInput {

@@ -35,3 +35,13 @@ test('completed order pricing requires purchaser rights even when roles are comb
     assert.equal(canAccessPage({ roles: ['PURCHASER', 'ADMIN', 'STORE', 'SUPPLIER', 'PURCHASE_FOLLOWER'], scope: { type, storeIds: ['a'] } }, '/order-prices'), false);
   }
 });
+
+
+test('procurement review and cash pages retain their role and assigned-store boundaries',()=>{
+ assert.equal(canAccessPage({roles:['PURCHASER'],scope:{type:'COMPANY'}},'/receipt-reviews'),true);
+ assert.equal(canAccessPage({roles:['ADMIN'],scope:{type:'COMPANY'}},'/receipt-reviews'),false);
+ assert.equal(canAccessPage({roles:['PURCHASE_FOLLOWER'],scope:{type:'MULTI_STORE',storeIds:['s']}},'/receipt-reviews'),true);
+ for(const role of ['ADMIN','PURCHASER','HQ_FINANCE'])assert.equal(canAccessPage({roles:[role],scope:{type:'COMPANY'}},'/cash-orders'),true);
+ for(const role of ['STORE','STORE_FINANCE','SUPPLIER'])assert.equal(canAccessPage({roles:[role],scope:{type:role==='SUPPLIER'?'SUPPLIER':'STORE'}},'/cash-orders'),false);
+ assert.equal(canAccessPage({roles:['PURCHASE_FOLLOWER'],scope:{type:'MULTI_STORE',storeIds:[]}},'/cash-orders'),false);
+});

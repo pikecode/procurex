@@ -43,6 +43,7 @@ import { lockFundingRequest, synchronizeRequestFunding } from '../purchase-reque
 import { toFreightConfirmationView, type FreightConfirmationView } from '../freight-confirmations/freight-confirmations.service.js';
 
 export type ListSupplierOrdersInput = {
+  cashOnly?: boolean;
   storeIds?: string[];
   storeId?: string;
   supplierId?: string;
@@ -299,6 +300,7 @@ export class SupplierOrdersService {
     const orders = await this.database.client.supplierOrder.findMany({
       where: {
         mergedIntoId: null,
+        ...(input.cashOnly ? { OR: [{ prepaymentRuleSnapshot: { not: null } }, { settlementMode: { in: ['COMPANY_TERM', 'SUPPLIER_TERM'] as ('COMPANY_TERM' | 'SUPPLIER_TERM')[] }, settlementCycleSnapshot: 'IMMEDIATE' }] } : {}),
         storeId: storeFilter(input.storeId, input.storeIds),
         supplierId: input.supplierId,
         status: input.status,

@@ -40,3 +40,10 @@ document-no { display: block; font-size: 23rpx; margin-top: 10rpx; }
 
 .bill-filters { display: flex; flex-wrap: wrap; gap: 12rpx; margin-bottom: 18rpx; font-size: 24rpx; }
 .bill-filters picker { background: var(--brand-soft); padding: 14rpx; border-radius: 8rpx; }
+
+.statement-order{border-top:4rpx solid #7eaa96;margin-top:24rpx;}
+.price-cell{width:130rpx;padding:14rpx 10rpx;box-sizing:border-box;flex-shrink:0;}
+.product-row .price-cell text{display:block;width:auto;padding:0;}
+.price-change{font-size:20rpx;color:#8b5316;}
+.back-top{position:fixed;right:24rpx;bottom:28rpx;z-index:5;font-size:24rpx;background:#fff;color:#167e5a;box-shadow:0 2rpx 12rpx #ccd9d0;}
+.confirm-page{padding-bottom:120rpx;}

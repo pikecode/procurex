@@ -29,6 +29,10 @@ test('v2 HTTP roles, native upload/download, price isolation and concurrent idem
   await app.listen(0,'127.0.0.1');const address=app.getHttpServer().address()as{port:number},base=`http://127.0.0.1:${address.port}/api/v1`;
   for(const role of ['PURCHASER','SUPPLIER','STORE','HQ_FINANCE','REGION_FINANCE']){const result=await fetch(base+'/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({username:code+role,password,client:role.endsWith('FINANCE')?'WEB':'MINIPROGRAM'})});assert.equal(result.status,201);tokens[role]=((await result.json())as any).data.accessToken;}
   const call=async(role:string,path:string,body?:unknown,key=randomUUID())=>{const response=await fetch(base+path,{method:body===undefined?'GET':'POST',headers:{authorization:'Bearer '+tokens[role],'content-type':'application/json','idempotency-key':key},...(body===undefined?{}:{body:JSON.stringify(body)})});return{status:response.status,body:path.endsWith('/download')?null:await response.json()as any};};
+  assert.equal((await fetch(base+'/cash-orders')).status,401);
+  for(const role of ['SUPPLIER','STORE'])assert.equal((await call(role,'/cash-orders')).status,403);
+  for(const role of ['PURCHASER','HQ_FINANCE','REGION_FINANCE'])assert.equal((await call(role,'/cash-orders')).status,200);
+  assert.equal((await call('PURCHASER','/cash-orders/'+randomUUID()+'/reimbursement')).status,404);
   assert.equal((await call('SUPPLIER','/periodic-statements/'+documentId)).body.data.totalAmount,'30.00');assert.equal((await call('STORE','/periodic-statements/'+documentId)).body.data.totalAmount,'40.00');
   const hq=(await call('HQ_FINANCE','/periodic-statements/'+documentId)).body.data;
   assert.equal(hq.storeDocument.totalAmount,'40.00');

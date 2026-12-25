@@ -1,17 +1,17 @@
 type AccessUser = { roles: string[]; scope?: { type?: string; storeIds?: string[] } | null };
 
-const companyPages = ['/stores', '/store-groups', '/suppliers', '/logistics-companies', '/products', '/categories', '/brands', '/units', '/purchase-requests', '/supplier-orders', '/reports', '/finance'];
+const companyPages = ['/stores', '/store-groups', '/suppliers', '/logistics-companies', '/products', '/categories', '/brands', '/units', '/purchase-requests', '/supplier-orders', '/cash-orders', '/reports', '/finance'];
 const financePages = ['/finance-review', '/store-finance', '/finance', '/settlement-differences', '/collection-accounts'];
 const storePages = ['/store-orders', '/store-finance', '/finance', '/settlement-differences', '/reports'];
 const supplierPages = ['/supplier-orders', '/discrepancies', '/finance', '/settlement-differences', '/reports'];
 
 function baseAllowedPages(user: AccessUser): string[] {
-  if (user.scope?.type === 'MULTI_STORE') return user.scope.storeIds?.length && user.roles.some(role => ['REGION_MANAGER', 'REGION_FINANCE', 'PURCHASE_FOLLOWER', 'STORE_FINANCE', 'REGION_CHEF'].includes(role)) ? [...(user.roles.some(role => ['REGION_MANAGER', 'REGION_CHEF'].includes(role)) ? ['/store-orders'] : []), '/purchase-requests', '/supplier-orders', '/store-finance', '/finance', '/reports', ...(user.roles.includes('REGION_FINANCE') ? ['/finance-review'] : [])] : [];
+  if (user.scope?.type === 'MULTI_STORE') return user.scope.storeIds?.length && user.roles.some(role => ['REGION_MANAGER', 'REGION_FINANCE', 'PURCHASE_FOLLOWER', 'STORE_FINANCE', 'REGION_CHEF'].includes(role)) ? [...(user.roles.some(role => ['REGION_MANAGER', 'REGION_CHEF'].includes(role)) ? ['/store-orders'] : []), ...(user.roles.includes('PURCHASE_FOLLOWER') ? ['/receipt-reviews'] : []), ...(user.roles.some(role=>['PURCHASE_FOLLOWER','REGION_FINANCE'].includes(role)) ? ['/cash-orders'] : []), '/purchase-requests', '/supplier-orders', '/store-finance', '/finance', '/reports', ...(user.roles.includes('REGION_FINANCE') ? ['/finance-review'] : [])] : [];
   if (user.scope?.type === 'SUPPLIER') return user.roles.includes('SUPPLIER') ? supplierPages : [];
   if (['STORE', 'STORE_FINANCE'].includes(user.scope?.type || '')) return user.roles.some(role => ['STORE', 'STORE_FINANCE'].includes(role)) ? storePages : [];
   const pages = new Set<string>();
   if (user.roles.includes('ADMIN')) [...companyPages, ...financePages, '/templates', '/prices', '/change-requests', '/discrepancies', '/users', '/commands'].forEach(page => pages.add(page));
-  if (user.roles.includes('PURCHASER')) [...companyPages, '/templates', '/prices', '/order-prices', '/change-requests'].forEach(page => pages.add(page));
+  if (user.roles.includes('PURCHASER')) [...companyPages, '/receipt-reviews', '/templates', '/prices', '/order-prices', '/change-requests'].forEach(page => pages.add(page));
   if (user.roles.includes('HQ_FINANCE')) [...companyPages, ...financePages].forEach(page => pages.add(page));
   return [...pages];
 }

@@ -9,13 +9,16 @@ import { useRows } from '../lib/useRows';
 import { AccountEvidenceUpload } from '../components/AccountEvidenceUpload';
 import { PrivateEvidence, type EvidenceFile } from '../components/PrivateEvidence';
 
-type Row = { cycle?:string; supplierReviewAmount?:string; workflowVersion?:number;canReturn?:boolean;actionLabel?:string;priceLabel?:string;storeSettlementAmount?:string;paymentRecordId?:string; id: string; statementNo: string; storeName: string; supplierName: string; periodStart: string; periodEndExclusive: string; totalAmount: string; goodsAmount: string; freightAmount: string; adjustmentAmount: string; stage: string; stageLabel: string; version: number; batch: number; canConfirm: boolean; canWithdraw: boolean; confirmedPaidAmount?: string; pendingPaymentAmount?: string; missingStages?: string[]; content?: StatementView; storeDocument?: StatementView & StatementAmounts; confirmations?: Array<{ id: string; actorName: string; stepLabel: string; action: string; fromStage: string; toStage: string; note: string; createdAt: string; evidenceFiles: EvidenceFile[] }> };
+type Row = { cycle?:string; supplierReviewAmount?:string; workflowVersion?:number;canReturn?:boolean;actionLabel?:string;priceLabel?:string;storeSettlementAmount?:string;paymentRecordId?:string; id: string; storeId:string; supplierId:string; statementNo: string; storeName: string; supplierName: string; periodStart: string; periodEndExclusive: string; totalAmount: string; goodsAmount: string; freightAmount: string; adjustmentAmount: string; stage: string; stageLabel: string; version: number; batch: number; canConfirm: boolean; canWithdraw: boolean; confirmedPaidAmount?: string; pendingPaymentAmount?: string; missingStages?: string[]; content?: StatementView; storeDocument?: StatementView & StatementAmounts; confirmations?: Array<{ id: string; actorName: string; stepLabel: string; action: string; fromStage: string; toStage: string; note: string; createdAt: string; evidenceFiles: EvidenceFile[] }> };
 const money = (value?: string) => Number(value || 0).toFixed(2);
 export default function PeriodicStatements({ user, inbox }: { user: User; inbox: Inbox }) {
   const [params] = useSearchParams();
   const location = useLocation();
   const [filter, setFilter] = useState('all');
   const [search, setSearch] = useState('');
+  const [store, setStore] = useState<string>();
+  const [supplier, setSupplier] = useState<string>();
+  const dialogTop = useRef<HTMLDivElement>(null);
   const [range, setRange] = useState<Parameters<NonNullable<React.ComponentProps<typeof DatePicker.RangePicker>['onChange']>>[0]>(null);
   const data = useRows<Row>('/periodic-statements');
   const todo = new Set(inbox.data?.confirmations.map(row=>row.id) ?? data.rows.filter(row=>row.canConfirm).map(row=>row.id));
@@ -27,7 +30,7 @@ export default function PeriodicStatements({ user, inbox }: { user: User; inbox:
     previous.current = version;
   }, [version,data.reload]);
   function reload() { data.reload(); inbox.refresh(); }
-  function shortcut(next:string) { setFilter(next); setSearch(''); setRange(null); }
+  function shortcut(next:string) { setFilter(next); setSearch(''); setRange(null); setStore(undefined); setSupplier(undefined); }
   useEffect(() => {
     const mode = params.get('filter');
     shortcut(mode === 'todo' || mode === 'follow' ? mode : 'all');
@@ -58,9 +61,18 @@ export default function PeriodicStatements({ user, inbox }: { user: User; inbox:
   const matches = (start:string, end:string, fields:string[], inclusiveEnd=false) =>
     (!from || end > from+'-01' || (inclusiveEnd && end===from+'-01')) && (!to || start.slice(0,7) <= to) &&
     fields.join(' ').toLowerCase().includes(search.trim().toLowerCase());
+  const names = [...data.rows, ...followUps];
+  const options = (kind: 'store' | 'supplier') => [...new Map(names.filter(row=>row[`${kind}Id`]).map(row=>[row[`${kind}Id`],{value:row[`${kind}Id`],label:row[`${kind}Name`]}])).values()].sort((a,b)=>a.label.localeCompare(b.label,'zh-CN'));
+  const stageOptions = [
+    ['SETTLEMENT_PENDING','待采购发起'],['MANAGER_REVIEW','待采购经理审核'],['SUPPLIER_CONFIRM','待供应商确认'],
+    ['PAYMENT_REQUEST','待采购请款'],['FINANCE_REVIEW','待财务确认'],['PAYMENT_READY','待登记出纳付款'],['PAID','已结清'],
+    ['PURCHASE','旧单待采购确认'],['CHEF','旧单待厨政确认'],['COMPANY_FINANCE','旧单待公司财务'],
+    ['STORE_FINANCE','旧单待门店财务'],['DIRECTOR','旧单待总经理'],['APPROVED','旧单确认完成'],['RETURNED','旧单已退回'],
+  ].map(([value,label])=>({value,label}));
+  const partyMatches = (row: {storeId:string;supplierId:string}) => (!store || row.storeId===store) && (!supplier || row.supplierId===supplier);
   const rows = data.rows.filter(row => (filter === 'todo' ? todo.has(row.id) : filter === 'all' || row.stage === filter)
-    && matches(row.periodStart,row.periodEndExclusive,[row.storeName,row.supplierName,row.statementNo]));
-  const followRows = followUps.filter(group => matches(group.periodStart,group.periodEnd,
+    && partyMatches(row) && matches(row.periodStart,row.periodEndExclusive,[row.storeName,row.supplierName,row.statementNo]));
+  const followRows = followUps.filter(group => partyMatches(group) && matches(group.periodStart,group.periodEnd,
     [group.storeName,group.supplierName,...group.orders.map(order=>order.no)],true));
   return <><div className="page-heading"><h1>账期结算确认</h1><Space><Button onClick={reload}>刷新</Button>{canGenerate && <Button disabled={saving} onClick={async () => { setSaving(true); try { const result = await request<{ createdCount: number }>('/periodic-statements/generate', { method: 'POST' }); message.success(`已生成${result.createdCount}张结算单`); reload(); } catch (failure) { setError((failure as Error).message); } finally { setSaving(false); } }}>生成到期结算单</Button>}</Space></div>
     {(data.error || error) && <Alert type="error" title={error || data.error} />}
@@ -68,9 +80,11 @@ export default function PeriodicStatements({ user, inbox }: { user: User; inbox:
     <Space className="filter-bar" wrap>
       <Button type={filter==='todo'?'primary':'default'} onClick={()=>shortcut('todo')}>待我确认（{todo.size}）</Button>
       {(followUps.length>0 || filter==='follow') && <Button type={filter==='follow'?'primary':'default'} onClick={()=>shortcut('follow')}>待跟进收货（{followUps.length}）</Button>}
-      <Select aria-label="账单状态" value={filter} onChange={setFilter} style={{width:130}} options={[
+      <Select aria-label="账单状态与当前环节" value={filter} onChange={setFilter} style={{width:130}} options={[
         {value:'all',label:'全部'},{value:'todo',label:'待我确认'},...(followUps.length || filter==='follow'?[{value:'follow',label:'待跟进收货'}]:[]),
-        {value:'PAID',label:'已结清'},{value:'APPROVED',label:'旧单确认完成'},{value:'RETURNED',label:'已退回'}]} />
+        ...stageOptions]} />
+      <Select aria-label="筛选门店" placeholder="全部门店" allowClear showSearch value={store} onChange={setStore} options={options('store')} style={{width:180}}/>
+      <Select aria-label="筛选供应商" placeholder="全部供应商" allowClear showSearch value={supplier} onChange={setSupplier} options={options('supplier')} style={{width:180}}/>
       <DatePicker.RangePicker picker="month" placeholder={['起始月份','结束月份']} value={range} onChange={setRange} style={{width:245}}/>
       <Input.Search placeholder={filter==='follow'?'门店、供应商或订单号':'门店、供应商或结算单号'} value={search} onChange={event=>setSearch(event.target.value)} allowClear />
       <Button type="link" onClick={()=>shortcut('all')}>重置</Button>
@@ -85,11 +99,13 @@ export default function PeriodicStatements({ user, inbox }: { user: User; inbox:
         </div>)},
       ]}/>
     </> :
-    <Table<Row> rowKey="id" loading={data.loading} dataSource={rows} scroll={{ x: 1100 }} columns={[{ title: '结算单号', dataIndex: 'statementNo', width: 290 }, { title: '门店', dataIndex: 'storeName' }, { title: '供应商', dataIndex: 'supplierName' }, { title: '账期开始', dataIndex: 'periodStart', width: 120 }, { title: '批次', dataIndex: 'batch', width: 75 }, { title: '结算金额', render: (_, row) => `¥${money(row.totalAmount)}`, width: 130 }, { title: '确认状态', render: (_, row) => <Tag color={row.stage === 'APPROVED' || row.stage === 'PAID' ? 'green' : 'gold'}>{row.stageLabel}</Tag>, width: 180 }, { title: '操作', render: (_, row) => <Button type="link" onClick={() => open(row)}>查看确认单</Button>, width: 120 }]} />
+    <Table<Row> key={JSON.stringify([filter,search,store,supplier,from,to])} rowKey="id" loading={data.loading} dataSource={rows} scroll={{ x: 1100 }} columns={[{ title: '结算单号', dataIndex: 'statementNo', width: 290 }, { title: '门店', dataIndex: 'storeName' }, { title: '供应商', dataIndex: 'supplierName' }, { title: '账期开始', dataIndex: 'periodStart', width: 120 }, { title: '批次', dataIndex: 'batch', width: 75 }, { title: '结算金额', render: (_, row) => `¥${money(row.totalAmount)}`, width: 130 }, { title: '确认状态', render: (_, row) => <Tag color={row.stage === 'APPROVED' || row.stage === 'PAID' ? 'green' : 'gold'}>{row.stageLabel}</Tag>, width: 180 }, { title: '操作', render: (_, row) => <Button type="link" onClick={() => open(row)}>查看确认单</Button>, width: 120 }]} />
     }
-    <Modal title={<div className="statement-dialog-title">{selected?.periodStart ? statementTitle(selected) : '账期结算确认'}</div>} open={!!selected} width={920} footer={null} maskClosable={false} onCancel={() => { if (!saving && !uploading) { sequence.current++; setSelected(undefined); setError(''); } }}>
+    <Modal classNames={{wrapper:"statement-scroll-container",body:"statement-dialog-body"}} title={<div className="statement-dialog-title">{selected?.periodStart ? statementTitle(selected) : '账期结算确认'}</div>} open={!!selected} width={920} footer={null} maskClosable={false} onCancel={() => { if (!saving && !uploading) { sequence.current++; setSelected(undefined); setError(''); } }}>
+      <div ref={dialogTop} tabIndex={-1} aria-label="账单顶部" />
+      <div className="statement-back-top"><Button onBlur={event=>{if(!event.relatedTarget)dialogTop.current?.focus({preventScroll:true});}} onClick={()=>{const top=dialogTop.current;const scroller=top?.closest<HTMLElement>('.statement-scroll-container');top?.focus({preventScroll:true});scroller?.scrollTo({top:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});}}>返回顶部</Button></div>
       {error && <Alert type="error" title={error} />}{loading ? <p>正在读取结算单</p> : selected && <>
-        <Descriptions column={2} items={[{ key: 'no', label: '结算单号', children: selected.statementNo }, { key: 'stage', label: '当前环节', children: selected.stageLabel }, { key: 'store', label: '门店', children: selected.storeName }, { key: 'supplier', label: '供应商', children: selected.supplierName }, { key: 'amount', label: '结算金额', children: `¥${money(selected.totalAmount)}` }, { key: 'paid', label: '已付 / 待确认付款', children: `¥${money(selected.confirmedPaidAmount)} / ¥${money(selected.pendingPaymentAmount)}` }]} />
+        <Descriptions column={{xs:1,sm:2}} items={[{ key: 'no', label: '结算单号', children: selected.statementNo }, { key: 'stage', label: '当前环节', children: selected.stageLabel }, { key: 'store', label: '门店', children: selected.storeName }, { key: 'supplier', label: '供应商', children: selected.supplierName }, { key: 'amount', label: '结算金额', children: `¥${money(selected.totalAmount)}` }, { key: 'paid', label: '已付 / 待确认付款', children: `¥${money(selected.confirmedPaidAmount)} / ¥${money(selected.pendingPaymentAmount)}` }]} />
         {selected.supplierReviewAmount!=null && <p>财务审核 · 供应商应付金额 ¥{money(selected.supplierReviewAmount)}</p>}
         {selected.storeSettlementAmount!=null&&<p>门店销售结算金额 ¥{money(selected.storeSettlementAmount)} · 供应商供货结算金额 ¥{money(selected.totalAmount)}</p>}
         <Alert type="info" title="账单确认与付款分别跟踪；冻结金额的修正通过差额补充单处理。" />

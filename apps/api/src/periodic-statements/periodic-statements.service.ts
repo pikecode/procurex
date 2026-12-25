@@ -15,7 +15,7 @@ import { StoreStatementsService } from '../store-statements/store-statements.ser
 import { assignedStoreIds, storeFilter } from '../auth/store-scope.js';
 import { displaySalesUnitName, readUnitDisplayNames, readUnitSnapshot } from '../catalog/transaction-units.js';
 import { lockPricePublication } from '../pricing/price-checkpoint.js';
-import { assertStatementScope, canConfirmStatement, canGenerateStatements, nextStatementStage, shanghaiDay, stageLabels, type StatementActor } from './periodic-policy.js';
+import { visibleStatement, assertStatementScope, canConfirmStatement, canGenerateStatements, nextStatementStage, shanghaiDay, stageLabels, type StatementActor } from './periodic-policy.js';
 const conflict = (message: string): never => { throw new ConflictException({ code: 'STATEMENT_CHANGED', message }); };
 type ContentLine = { settlementItemId: string; supplierOrderId: string; supplierOrderNo: string; goodsAmount: string; freightAmount: string; totalAmount: string; sourceRevision: number; goodsReconciliationAmount?: string; nonDefaultSupplier?: boolean; items: Array<{ id: string; productId: string; productName: string; unitId: string | null; unitName: string; quantity: string; unitPrice: string; amount: string }>; exceptions: unknown[] };
 export type StatementContent = { lines: ContentLine[]; adjustments: Array<{ settlementItemId: string; amount: string; supplierOrderId: string; supplierOrderNo?: string; reason?: string; originalPeriodKey?: string }> };
@@ -246,9 +246,12 @@ export class PeriodicStatementsService implements OnModuleInit, OnModuleDestroy 
     return users.map(user => { const scope = user.scopes[0]; return { id: user.id, displayName: user.displayName, roles: user.roles.map(item => item.role.code), scope: scope ? { type: scope.scopeType, storeId: scope.storeId ?? undefined, supplierId: scope.supplierId ?? undefined, storeGroupIds: scope.storeGroups.map(item => item.groupId), storeIds: [...new Set([...scope.stores.map(item => item.storeId), ...scope.storeGroups.filter(item => item.group.status === 'ACTIVE').flatMap(item => item.group.stores.map(store => store.id))])] } : undefined }; });
   }
   private async notify(tx: Prisma.TransactionClient, doc: PeriodicStatement) {
-    const recipients = (await this.actors(tx)).filter(actor => canConfirmStatement(actor, doc));
+    const completed = doc.stage === 'PAID' || doc.stage === 'APPROVED';
+    const participants = completed ? new Set((await tx.statementConfirmation.findMany({ where: { statementId: doc.id }, select: { actorUserId: true } })).map(row=>row.actorUserId)) : new Set<string>();
+    const recipients = (await this.actors(tx)).filter(actor => canConfirmStatement(actor, doc) || completed && visibleStatement(actor, doc)
+      && (participants.has(actor.id) || actor.roles.some(role=>['SUPPLIER','STORE','STORE_FINANCE'].includes(role))));
     const first = await tx.periodicStatementLine.findFirst({ where: { statementId: doc.id } });
-    await tx.notification.createMany({ data: recipients.map(actor => ({ recipientId: actor.id, eventKey: `statement:${doc.id}:${doc.version}`, title: stageLabels[doc.stage] ?? '账期结算确认', body: `${doc.storeName} · ${doc.supplierName} · ${this.summary(doc, actor).totalAmount}元`, payload: { type: 'PERIODIC_STATEMENT', statementId: doc.id, ...(first ? { supplierOrderId: first.supplierOrderId } : {}) } })), skipDuplicates: true });
+    if (recipients.length) await tx.notification.createMany({ data: recipients.map(actor => ({ recipientId: actor.id, channel: 'IN_APP', eventKey: `statement:${doc.id}:${doc.version}`, title: completed ? (doc.stage==='PAID'?'账期结算已结清':'账期结算确认完成') : stageLabels[doc.stage] ?? '账期结算确认', body: `${doc.storeName} · ${doc.supplierName} · ${this.summary(doc, actor).totalAmount}元`, payload: { inAppOnly: true, type: 'PERIODIC_STATEMENT', statementId: doc.id, ...(first ? { supplierOrderId: first.supplierOrderId } : {}) } })), skipDuplicates: true });
   }
   private audit(tx: Prisma.TransactionClient, actor: StatementActor, id: string, action: string, after: object) {
     return tx.auditLog.create({ data: { actorUserId: actor.actorUserId ?? actor.id, activeScope: { ...(actor.scope ?? {}), effectiveUserId: actor.id }, action, entityType: 'PeriodicStatement', entityId: id, traceId: actor.traceId ?? randomUUID(), after: after as Prisma.InputJsonValue } });

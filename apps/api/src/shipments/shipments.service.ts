@@ -1,3 +1,4 @@
+import { notifyReceiptReview } from '../supplier-orders/receipt-review.js';
 import {orderEvidence,orderEvidenceInclude,type OrderEvidence} from '../common/order-evidence.js';
 import { synchronizePrepaymentSettlement } from '../supplier-prepayments/prepayment-settlement.js';
 import { randomInt } from 'node:crypto';
@@ -357,14 +358,27 @@ export class ShipmentsService {
       const deliveryState = lockedOrder.deliveryState || (created.exceptionStatus === 'SUBMITTED' ? refreshedOrderItems.some(item => remainingNormalShipmentQuantity(item).gt(0)) ? 'IN_PROGRESS' : 'FINISHED' : undefined);
       let nextFulfillmentStatus = resolveSupplierOrderFulfillmentStatus(refreshedOrderItems, deliveryState);
       if (created.exceptionStatus === 'SUBMITTED' && nextFulfillmentStatus === FulfillmentStatus.COMPLETED) nextFulfillmentStatus = FulfillmentStatus.SHIPPED;
+      // A returned exception corrected to exact quantities goes straight to procurement.
+      // Other unfinished batches, quality issues and replenishment plans still block review.
+      const returnedCorrection = !hasException && (currentReceipt?.exceptionStatus === 'RETURNED' || await tx.receipt.count({ where: { isCurrent: false, exceptionStatus: 'RETURNED', shipment: { supplierOrderId: lockedOrder.id, withdrawnAt: null } } }) > 0);
+      const correctedBatches = returnedCorrection
+        ? await tx.shipment.findMany({ where: { supplierOrderId: lockedOrder.id, withdrawnAt: null }, include: {
+          items: true, receipts: { where: { isCurrent: true }, include: { items: true } },
+        } }) : [];
+      const correctedReady = correctedBatches.length > 0 && ['FINISHED', 'DECLINED'].includes(deliveryState ?? '')
+        && correctedBatches.every(batch => batch.receipts.length === 1 && batch.receipts.every(receipt =>
+          (!receipt.exceptionStatus || receipt.exceptionStatus === 'RESOLVED')
+          && batch.items.every(line => receipt.items.some(item => item.shipmentItemId === line.id && item.receivedQuantity.eq(line.quantity)))))
+        && !await tx.replenishmentGap.count({ where: { orderItem: { supplierOrderId: lockedOrder.id }, status: { in: ['PENDING', 'PARTIAL_FILLED'] }, remainingQuantity: { gt: 0 } } });
+      if (correctedReady) nextFulfillmentStatus = FulfillmentStatus.SHIPPED;
       if (nextFulfillmentStatus === FulfillmentStatus.COMPLETED && lockedOrder.firstShippedAt) {
         const repriced = await applyEffectiveOrderPrices(tx, lockedOrder.id, lockedOrder.firstShippedAt, { deferCreditShortfall: true });
         if (repriced.changed && !repriced.fundingHandled) await synchronizeRequestFunding(tx, lockedOrder.requestId, { sourceId: created.id, deferCreditShortfall: true });
       }
-      await tx.supplierOrder.update({
+      const updatedOrder = await tx.supplierOrder.update({
         where: { id: shipment.supplierOrderId },
         data: {
-          ...(correcting ? { receiptReviewState: 'REQUIRED', receiptReviewNote: null } : {}),
+          ...(correctedReady ? { receiptReviewState: 'PENDING', receiptReviewNote: null } : correcting ? { receiptReviewState: 'REQUIRED', receiptReviewNote: null } : {}),
           fulfillmentStatus: nextFulfillmentStatus,
           ...(created.exceptionStatus === 'SUBMITTED' && !lockedOrder.deliveryState ? { deliveryState, deliveryCompletedAt: deliveryState === 'FINISHED' ? new Date() : null } : {}),
           status: nextFulfillmentStatus === FulfillmentStatus.COMPLETED ? SupplierOrderStatus.COMPLETED : nextFulfillmentStatus === FulfillmentStatus.SHIPPED ? SupplierOrderStatus.SHIPPED : SupplierOrderStatus.PARTIAL_SHIPPED,
@@ -372,6 +386,7 @@ export class ShipmentsService {
           version: { increment: 1 },
         },
       });
+      if (correctedReady) await notifyReceiptReview(tx, updatedOrder);
       await synchronizePrepaymentSettlement(tx, lockedOrder.id);
       const fundingRequest = await tx.purchaseRequest.findUniqueOrThrow({ where: { id: lockedOrder.requestId } });
       if (fundingRequest.storedValueOnReceipt) await synchronizeRequestFunding(tx, lockedOrder.requestId, { requireFull: true, sourceId: created.id, deferCreditShortfall: true });
