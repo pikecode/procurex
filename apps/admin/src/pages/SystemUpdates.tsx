@@ -68,6 +68,25 @@ export default function SystemUpdates() {
     });
   }, [rawRows, search, category, scope]);
 
+  const stats = useMemo(() => {
+    const round2 = (n: number) => Math.round(n * 100) / 100;
+    let totalHours = 0;
+    const byCategory: Record<UpdateCategory, number> = { 新增功能: 0, 功能优化: 0, bug修改: 0 };
+    for (const item of rows) {
+      const hours = Number(item.confirmedEffort || 0);
+      if (!Number.isFinite(hours) || hours <= 0) continue;
+      totalHours += hours;
+      if (item.category in byCategory) byCategory[item.category] += hours;
+    }
+    return {
+      count: rows.length,
+      totalHours: round2(totalHours),
+      新增功能: round2(byCategory.新增功能),
+      功能优化: round2(byCategory.功能优化),
+      bug修改: round2(byCategory.bug修改),
+    };
+  }, [rows]);
+
   const toggleExpand = (id: string) => {
     setExpandedIds(current => ({ ...current, [id]: !current[id] }));
   };
@@ -195,6 +214,18 @@ export default function SystemUpdates() {
             { value: '服务端', label: '服务端' },
           ]}
         />
+      </div>
+
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 12, padding: '8px 14px', background: '#fafafa', border: '1px solid #f0f0f0', borderRadius: 8 }}>
+        <Space size={16} wrap>
+          <span>筛选结果：<strong>{stats.count}</strong> 条</span>
+          <span>合计耗时：<strong style={{ fontSize: 16, color: '#1677ff' }}>{stats.totalHours}</strong> 小时</span>
+        </Space>
+        <Space size={12} wrap>
+          <Tag color={categoryColor.新增功能}>新增功能 {stats.新增功能} 小时</Tag>
+          <Tag color={categoryColor.功能优化}>功能优化 {stats.功能优化} 小时</Tag>
+          <Tag color={categoryColor.bug修改}>bug修改 {stats.bug修改} 小时</Tag>
+        </Space>
       </div>
 
       <Table<SystemUpdateItem>

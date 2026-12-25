@@ -1,5 +1,9 @@
 # 修改记录
 
+## 2026-12-25｜系统更新记录增加动态耗时统计（待部署）
+
+- FEAT-SYSTEM-UPDATES-STATS：在后台「系统更新记录」页面增加随筛选条件实时联动的统计条，展示当前条数、合计耗时（小时）及新增功能／功能优化／bug修改分类小计。
+
 ## 2026-12-25｜系统更新记录分列展示、类型规范与全量历史汇总（API 与后台已上线）
 
 - FIX-SYSTEM-UPDATES-COLS / FIX-UPDATE-CATEGORY-LABEL / SYNC-FULL-HISTORY-UPDATES：

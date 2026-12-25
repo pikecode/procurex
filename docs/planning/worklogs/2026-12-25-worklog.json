@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T13:39:56.629Z",
+  "generatedAt": "2026-12-25T13:43:35.345Z",
   "timezone": "Asia/Shanghai",
   "scope": "全部本地已记录任务的当前快照，并非仅当日工时",
   "events": [
@@ -23818,10 +23818,158 @@
       "taskId": "RELEASE-SYSTEM-UPDATES-FINAL",
       "previousHash": "a709b4af4df233a890915c24bc3be43b700db38a0f736e9f8b5ad82ea2b46217",
       "hash": "eacdfe87f3f8331b043078f97cfa8a4d07652c4005569f3a1450048b120b1eff"
+    },
+    {
+      "id": "ae4d00a0-6a42-4be8-a024-29031532e912",
+      "at": "2026-12-25T13:39:56.801Z",
+      "type": "commit",
+      "taskId": null,
+      "taskIds": [
+        "RELEASE-SYSTEM-UPDATES-FINAL"
+      ],
+      "commit": "63f8efa0206d2e222ba954515af8ead386c8fa53",
+      "subject": "docs: record final system updates release",
+      "files": [
+        "docs/2026-11-27-changelog.md"
+      ],
+      "previousHash": "eacdfe87f3f8331b043078f97cfa8a4d07652c4005569f3a1450048b120b1eff",
+      "hash": "4b206ffdd8f13dc032a02164ad9132ea052911bbf6f44ace8621ffd47e3caaf3"
+    },
+    {
+      "id": "f2b63f8d-b3ba-4686-bfe9-b6490fce3be7",
+      "at": "2026-12-25T13:39:56.997Z",
+      "type": "files",
+      "taskId": "RELEASE-SYSTEM-UPDATES-FINAL",
+      "files": [
+        "docs/2026-11-27-changelog.md"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "4b206ffdd8f13dc032a02164ad9132ea052911bbf6f44ace8621ffd47e3caaf3",
+      "hash": "6f9b067124b1947a8e1f7703df49b5a94976dff9ab01c97a0d38429604c5ce19"
+    },
+    {
+      "id": "81715f14-0af1-4cc0-90fa-b0e35cc96fd5",
+      "at": "2026-12-25T13:42:17.781Z",
+      "type": "start",
+      "taskId": "FEAT-SYSTEM-UPDATES-STATS",
+      "title": "系统更新记录增加动态耗时统计",
+      "scheme": "根据当前筛选条件实时统计更新记录条数、总耗时及各类型耗时分布",
+      "previousHash": "6f9b067124b1947a8e1f7703df49b5a94976dff9ab01c97a0d38429604c5ce19",
+      "hash": "a215d9fbd9caf986d85c193913a79c67d7d425f91a2d64a8f3ede5a1e4711b0d"
+    },
+    {
+      "id": "79199111-7aaa-4294-8a8e-6a91d55d5483",
+      "at": "2026-12-25T13:42:18.515Z",
+      "type": "files",
+      "taskId": "FEAT-SYSTEM-UPDATES-STATS",
+      "files": [
+        "apps/admin/src/pages/SystemUpdates.tsx"
+      ],
+      "previousHash": "a215d9fbd9caf986d85c193913a79c67d7d425f91a2d64a8f3ede5a1e4711b0d",
+      "hash": "dff7fd17df88c78188669493ee34ea0e29d02b4693cfb40a9aeed1f67b7e278c"
+    },
+    {
+      "id": "5398a2ac-8bf5-43f7-b609-e7bed736fc14",
+      "at": "2026-12-25T13:42:18.515Z",
+      "type": "files",
+      "taskId": "FEAT-SYSTEM-UPDATES-STATS",
+      "files": [
+        "apps/admin/src/pages/SystemUpdates.tsx"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "dff7fd17df88c78188669493ee34ea0e29d02b4693cfb40a9aeed1f67b7e278c",
+      "hash": "d47ececc16941f474dbe314b8106c10c5a1d07162eae696afde22db91be22b17"
+    },
+    {
+      "id": "5fa32a9c-d102-4578-8975-6df2aac324db",
+      "at": "2026-12-25T13:42:21.283Z",
+      "type": "command-start",
+      "taskId": "FEAT-SYSTEM-UPDATES-STATS",
+      "runId": "332a4ddd-19cf-4dac-8b54-7b9f5e79780c",
+      "pid": 4576,
+      "program": "npm",
+      "previousHash": "d47ececc16941f474dbe314b8106c10c5a1d07162eae696afde22db91be22b17",
+      "hash": "3f396565faaf085788ca1601118c90208706ae977624769f8c9e7336b2fe68a7"
+    },
+    {
+      "id": "cab67893-bed3-4e3d-828d-99b5a4ddde14",
+      "at": "2026-12-25T13:42:28.009Z",
+      "type": "command-end",
+      "taskId": "FEAT-SYSTEM-UPDATES-STATS",
+      "runId": "332a4ddd-19cf-4dac-8b54-7b9f5e79780c",
+      "program": "npm",
+      "durationMs": 6723,
+      "exitCode": 0,
+      "previousHash": "3f396565faaf085788ca1601118c90208706ae977624769f8c9e7336b2fe68a7",
+      "hash": "782b5461078f89c5517a257d4262fce6c25d6f7b1a71980f651083b3571871b7"
+    },
+    {
+      "id": "292b41a2-0d61-46ff-836e-641c51036568",
+      "at": "2026-12-25T13:42:28.212Z",
+      "type": "pause",
+      "taskId": "FEAT-SYSTEM-UPDATES-STATS",
+      "previousHash": "782b5461078f89c5517a257d4262fce6c25d6f7b1a71980f651083b3571871b7",
+      "hash": "a6e6db41ec590492d1b549791066ba0fde1907f2a7fc39d86d00487edc277381"
+    },
+    {
+      "id": "b9a8150a-5a36-49ae-abe7-6334826149fe",
+      "at": "2026-12-25T13:43:34.466Z",
+      "type": "start",
+      "taskId": "RELEASE-SYSTEM-UPDATES-STATS",
+      "title": "发布系统更新记录动态耗时统计",
+      "scheme": "提交动态耗时统计条改动并执行统一发布流水线部署管理后台",
+      "previousHash": "a6e6db41ec590492d1b549791066ba0fde1907f2a7fc39d86d00487edc277381",
+      "hash": "5c1bbb0a83501882abcaff3ab08f6d6b2811addcc5555a5d9a59fb15cf3365ee"
+    },
+    {
+      "id": "9118ee4a-c021-4589-9f3e-5e0d8ec5e63b",
+      "at": "2026-12-25T13:43:34.723Z",
+      "type": "files",
+      "taskId": "RELEASE-SYSTEM-UPDATES-STATS",
+      "files": [
+        "docs/2026-11-27-changelog.md"
+      ],
+      "previousHash": "5c1bbb0a83501882abcaff3ab08f6d6b2811addcc5555a5d9a59fb15cf3365ee",
+      "hash": "5874443f45a53c2deb3aa77917992caa7875f321aec2275ad294a85a3c8cf693"
+    },
+    {
+      "id": "d12581e6-c9cc-4c76-8ca8-651e0e6631bf",
+      "at": "2026-12-25T13:43:34.724Z",
+      "type": "command-start",
+      "taskId": "RELEASE-SYSTEM-UPDATES-STATS",
+      "runId": "75a556d3-b706-44e7-8c77-947b669d91f7",
+      "pid": 5294,
+      "program": "npm",
+      "previousHash": "5874443f45a53c2deb3aa77917992caa7875f321aec2275ad294a85a3c8cf693",
+      "hash": "a0469d24d46adf14be2518d39b887dfc65c717093be3c8eb03184e8eba4a7661"
+    },
+    {
+      "id": "100ab0c6-8ab9-4f0b-955f-d1dce47f5288",
+      "at": "2026-12-25T13:43:35.174Z",
+      "type": "files",
+      "taskId": "RELEASE-SYSTEM-UPDATES-STATS",
+      "files": [
+        "docs/2026-11-27-changelog.md"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "a0469d24d46adf14be2518d39b887dfc65c717093be3c8eb03184e8eba4a7661",
+      "hash": "4ca24cfe8d2e4a42ccf6720933806b7192e57b61c06df5cc43cca0e9ce4e27c3"
+    },
+    {
+      "id": "f1364546-8333-4016-948d-0c2d7e3428a3",
+      "at": "2026-12-25T13:43:35.344Z",
+      "type": "command-end",
+      "taskId": "RELEASE-SYSTEM-UPDATES-STATS",
+      "runId": "75a556d3-b706-44e7-8c77-947b669d91f7",
+      "program": "npm",
+      "durationMs": 624,
+      "exitCode": 0,
+      "previousHash": "4ca24cfe8d2e4a42ccf6720933806b7192e57b61c06df5cc43cca0e9ce4e27c3",
+      "hash": "34fa1463b6dea7f1e843128778028c06ac71477bf7425aa4b4701a669310081c"
     }
   ],
-  "verifiedEvents": 1980,
-  "lastEventHash": "eacdfe87f3f8331b043078f97cfa8a4d07652c4005569f3a1450048b120b1eff",
+  "verifiedEvents": 1993,
+  "lastEventHash": "34fa1463b6dea7f1e843128778028c06ac71477bf7425aa4b4701a669310081c",
   "tasks": [
     {
       "id": "OPS-WORKLOG-1210",
@@ -26888,7 +27036,8 @@
         "docs/2026-11-27-changelog.md"
       ],
       "commits": [
-        "06c620793a84a3fb47e930b51fa4ad273bca0dc3"
+        "06c620793a84a3fb47e930b51fa4ad273bca0dc3",
+        "63f8efa0206d2e222ba954515af8ead386c8fa53"
       ],
       "sessions": [
         {
@@ -26901,6 +27050,50 @@
       "approvalNote": "",
       "reviewer": "",
       "status": "已暂停"
+    },
+    {
+      "id": "FEAT-SYSTEM-UPDATES-STATS",
+      "title": "系统更新记录增加动态耗时统计",
+      "scheme": "根据当前筛选条件实时统计更新记录条数、总耗时及各类型耗时分布",
+      "elapsedMs": 10431,
+      "commandMs": 6723,
+      "files": [
+        "apps/admin/src/pages/SystemUpdates.tsx"
+      ],
+      "commits": [],
+      "sessions": [
+        {
+          "start": "2026-12-25T13:42:17.781Z",
+          "end": "2026-12-25T13:42:28.212Z",
+          "elapsedMs": 10431
+        }
+      ],
+      "approvedMinutes": null,
+      "approvalNote": "",
+      "reviewer": "",
+      "status": "已暂停"
+    },
+    {
+      "id": "RELEASE-SYSTEM-UPDATES-STATS",
+      "title": "发布系统更新记录动态耗时统计",
+      "scheme": "提交动态耗时统计条改动并执行统一发布流水线部署管理后台",
+      "elapsedMs": 879,
+      "commandMs": 624,
+      "files": [
+        "docs/2026-11-27-changelog.md"
+      ],
+      "commits": [],
+      "sessions": [
+        {
+          "start": "2026-12-25T13:43:34.466Z",
+          "end": null,
+          "elapsedMs": 879
+        }
+      ],
+      "approvedMinutes": null,
+      "approvalNote": "",
+      "reviewer": "",
+      "status": "进行中"
     }
   ]
 }
