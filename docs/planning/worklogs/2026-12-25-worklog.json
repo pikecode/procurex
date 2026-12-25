@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T03:26:13.718Z",
+  "generatedAt": "2026-12-25T06:28:39.233Z",
   "timezone": "Asia/Shanghai",
   "scope": "全部本地已记录任务的当前快照，并非仅当日工时",
   "events": [
@@ -22127,10 +22127,279 @@
       "taskId": "OPT-UI-CONSISTENCY-RELEASE",
       "previousHash": "6a9dcfee17fead1afb26941d7ba245bdcd468e57408320ea76326c9a4d2e4919",
       "hash": "88d8a5af3aa73a16c5e39d25c5667da4233f284e64c026462e5312fd9663bc3e"
+    },
+    {
+      "id": "723f5a52-b68d-4e2b-9c48-2b6057c6fc06",
+      "at": "2026-12-25T03:26:13.884Z",
+      "type": "commit",
+      "taskId": null,
+      "taskIds": [
+        "OPT-UI-CONSISTENCY-RELEASE"
+      ],
+      "commit": "f29653b95e0ab12f1799f8b61fd2ffa54c062da5",
+      "subject": "docs: record ui consistency release and mini-program 1.12.2 upload",
+      "files": [
+        "docs/2026-11-27-changelog.md"
+      ],
+      "previousHash": "88d8a5af3aa73a16c5e39d25c5667da4233f284e64c026462e5312fd9663bc3e",
+      "hash": "73e3618567c4e43cae8e71416b94eeaedc883899f75ab051434155c2798dd755"
+    },
+    {
+      "id": "c58716f5-ae04-4f2f-8e7f-3029dd837740",
+      "at": "2026-12-25T03:26:14.085Z",
+      "type": "files",
+      "taskId": "OPT-UI-CONSISTENCY-RELEASE",
+      "files": [
+        "docs/2026-11-27-changelog.md"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "73e3618567c4e43cae8e71416b94eeaedc883899f75ab051434155c2798dd755",
+      "hash": "731d13f8405c283db12216eb20cc1fe8bafb84a26f866f467f43ac1aa3ae87d0"
+    },
+    {
+      "id": "bafa5509-ab03-447d-aa15-047b8abbb1d0",
+      "at": "2026-12-25T06:26:00.558Z",
+      "type": "start",
+      "taskId": "FEAT-ADMIN-UPDATES",
+      "title": "管理后台新增系统更新记录页面",
+      "scheme": "在React管理后台新增面向非技术管理者的系统更新记录与工时概览页面，配置角色权限并同步权限单测",
+      "previousHash": "731d13f8405c283db12216eb20cc1fe8bafb84a26f866f467f43ac1aa3ae87d0",
+      "hash": "6d157020d2be4e674ec49593bff10a0e54eaacf11ec92d2c54b9d1e82d316ce3"
+    },
+    {
+      "id": "9f313859-41cb-46f6-8244-fba521bd58ee",
+      "at": "2026-12-25T06:26:18.661Z",
+      "type": "files",
+      "taskId": "FEAT-ADMIN-UPDATES",
+      "files": [
+        "apps/admin/src/lib/systemUpdates.ts",
+        "apps/admin/src/pages/SystemUpdates.tsx"
+      ],
+      "previousHash": "6d157020d2be4e674ec49593bff10a0e54eaacf11ec92d2c54b9d1e82d316ce3",
+      "hash": "36231749ba586178c4a813fd8e22ab596ef471bde66cd37b92798913de837bc3"
+    },
+    {
+      "id": "91daa049-cc3f-4da0-8bbb-7d3f765c9993",
+      "at": "2026-12-25T06:26:18.661Z",
+      "type": "files",
+      "taskId": "FEAT-ADMIN-UPDATES",
+      "files": [
+        "apps/admin/src/lib/systemUpdates.ts",
+        "apps/admin/src/pages/SystemUpdates.tsx"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "36231749ba586178c4a813fd8e22ab596ef471bde66cd37b92798913de837bc3",
+      "hash": "bdd112193de6c622115203a9840f52b510bbe16fabc19492c08c2c7a745f9f47"
+    },
+    {
+      "id": "6d0d200e-3ba6-4460-875a-8e1a4561a118",
+      "at": "2026-12-25T06:26:30.596Z",
+      "type": "files",
+      "taskId": "FEAT-ADMIN-UPDATES",
+      "files": [
+        "apps/admin/src/lib/access.ts",
+        "apps/admin/src/main.tsx",
+        "tests/unit/admin-access.test.ts"
+      ],
+      "previousHash": "bdd112193de6c622115203a9840f52b510bbe16fabc19492c08c2c7a745f9f47",
+      "hash": "935987e1afe66a7c07332d26cfe2e6951fb125c5320c9ec26372ddbdc594fa7b"
+    },
+    {
+      "id": "b7b46ec7-00c9-484d-81ae-80b7c87fef58",
+      "at": "2026-12-25T06:26:30.597Z",
+      "type": "files",
+      "taskId": "FEAT-ADMIN-UPDATES",
+      "files": [
+        "apps/admin/src/lib/access.ts",
+        "apps/admin/src/main.tsx",
+        "tests/unit/admin-access.test.ts"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "935987e1afe66a7c07332d26cfe2e6951fb125c5320c9ec26372ddbdc594fa7b",
+      "hash": "d960823aa32f76fb26feb078c0b6b4bff295bcc0952e4821af7d1df74869d4c5"
+    },
+    {
+      "id": "66e430b1-8d16-4ce4-ac6f-0fee83154ba5",
+      "at": "2026-12-25T06:26:34.680Z",
+      "type": "files",
+      "taskId": "FEAT-ADMIN-UPDATES",
+      "files": [
+        "docs/2026-11-27-changelog.md"
+      ],
+      "previousHash": "d960823aa32f76fb26feb078c0b6b4bff295bcc0952e4821af7d1df74869d4c5",
+      "hash": "c9c8f6f24d805975d001159b6f0ba02a0c8a9445dff1220bae6c3b45b08435f1"
+    },
+    {
+      "id": "99ab9d64-6c03-4fcd-bd17-681b4c75a9ef",
+      "at": "2026-12-25T06:26:34.681Z",
+      "type": "command-start",
+      "taskId": "FEAT-ADMIN-UPDATES",
+      "runId": "bbeab816-ba16-48cf-a5fe-af6ae7b583b7",
+      "pid": 7910,
+      "program": "npm",
+      "previousHash": "c9c8f6f24d805975d001159b6f0ba02a0c8a9445dff1220bae6c3b45b08435f1",
+      "hash": "b76c9401a91282455a3c411498598ebb2963ab3a491286777d9f092dba1cc983"
+    },
+    {
+      "id": "5b197c99-f506-4e74-bf0c-d4ebd62bf917",
+      "at": "2026-12-25T06:26:35.142Z",
+      "type": "files",
+      "taskId": "FEAT-ADMIN-UPDATES",
+      "files": [
+        "docs/2026-11-27-changelog.md"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "b76c9401a91282455a3c411498598ebb2963ab3a491286777d9f092dba1cc983",
+      "hash": "5d103dd11e52bfbcb3c54458046415db4a26c492bd8c593450ee16fdae523fa6"
+    },
+    {
+      "id": "8de384a4-8579-449c-b668-9e445b5dc511",
+      "at": "2026-12-25T06:26:41.663Z",
+      "type": "command-end",
+      "taskId": "FEAT-ADMIN-UPDATES",
+      "runId": "bbeab816-ba16-48cf-a5fe-af6ae7b583b7",
+      "program": "npm",
+      "durationMs": 6984,
+      "exitCode": 0,
+      "previousHash": "5d103dd11e52bfbcb3c54458046415db4a26c492bd8c593450ee16fdae523fa6",
+      "hash": "3e94e243fdbb37ba9acfe006de6342dc677fd6e618e04df4025098abaa9084bc"
+    },
+    {
+      "id": "65238344-9182-4308-afb6-1d1f5a176a36",
+      "at": "2026-12-25T06:26:41.853Z",
+      "type": "command-start",
+      "taskId": "FEAT-ADMIN-UPDATES",
+      "runId": "8fd25e60-ea2a-491b-b965-6ced31e9e6c5",
+      "pid": 8291,
+      "program": "npm",
+      "previousHash": "3e94e243fdbb37ba9acfe006de6342dc677fd6e618e04df4025098abaa9084bc",
+      "hash": "eb25d738f55260414154fdad66a3c0d5ee0b2481c6f86e192ea0b9cfd598be62"
+    },
+    {
+      "id": "4e9852e1-76d3-48ee-87d0-9b6324ee42c3",
+      "at": "2026-12-25T06:26:48.343Z",
+      "type": "command-end",
+      "taskId": "FEAT-ADMIN-UPDATES",
+      "runId": "8fd25e60-ea2a-491b-b965-6ced31e9e6c5",
+      "program": "npm",
+      "durationMs": 6488,
+      "exitCode": 0,
+      "previousHash": "eb25d738f55260414154fdad66a3c0d5ee0b2481c6f86e192ea0b9cfd598be62",
+      "hash": "2a8f25b48aba7fd7545be8501cf6c2ea75af8590b69ba8a040a27cc470a60c31"
+    },
+    {
+      "id": "ca0bd79a-448b-41be-857f-1f4d56c0ec4b",
+      "at": "2026-12-25T06:26:48.561Z",
+      "type": "command-start",
+      "taskId": "FEAT-ADMIN-UPDATES",
+      "runId": "8e1f5f96-6265-4adc-a2cb-4a8d6c75a173",
+      "pid": 8564,
+      "program": "npm",
+      "previousHash": "2a8f25b48aba7fd7545be8501cf6c2ea75af8590b69ba8a040a27cc470a60c31",
+      "hash": "7fd33632877f073ac689b49b03acb305fca473d30683c5c812d70f099427f86d"
+    },
+    {
+      "id": "6f3f4d37-4c2c-4e33-906f-ccbe076268f4",
+      "at": "2026-12-25T06:26:51.352Z",
+      "type": "command-end",
+      "taskId": "FEAT-ADMIN-UPDATES",
+      "runId": "8e1f5f96-6265-4adc-a2cb-4a8d6c75a173",
+      "program": "npm",
+      "durationMs": 2795,
+      "exitCode": 0,
+      "previousHash": "7fd33632877f073ac689b49b03acb305fca473d30683c5c812d70f099427f86d",
+      "hash": "c31eb828a32a12d7e8d2e7ad799d68ed26a68300683992cdbb6d05e60bbc1147"
+    },
+    {
+      "id": "c8aa48f5-a215-40d0-a311-b74234cb49f5",
+      "at": "2026-12-25T06:26:51.538Z",
+      "type": "command-start",
+      "taskId": "FEAT-ADMIN-UPDATES",
+      "runId": "c94845a1-29ad-443e-87c2-6177aebb612c",
+      "pid": 8929,
+      "program": "npm",
+      "previousHash": "c31eb828a32a12d7e8d2e7ad799d68ed26a68300683992cdbb6d05e60bbc1147",
+      "hash": "daa6b6fd5568394a663dc3b2b2406b2765503d8a649c7925980a3e25cacb31eb"
+    },
+    {
+      "id": "582a1cb6-91c6-4979-a760-dfe7a76e462c",
+      "at": "2026-12-25T06:26:52.151Z",
+      "type": "command-end",
+      "taskId": "FEAT-ADMIN-UPDATES",
+      "runId": "c94845a1-29ad-443e-87c2-6177aebb612c",
+      "program": "npm",
+      "durationMs": 619,
+      "exitCode": 0,
+      "previousHash": "daa6b6fd5568394a663dc3b2b2406b2765503d8a649c7925980a3e25cacb31eb",
+      "hash": "2497174c9f4a01afa4347abb1dba8ca2f9a5d097b3773b1d374fa9c5218337df"
+    },
+    {
+      "id": "87a268f7-600a-4c31-bd1d-b8125824a12a",
+      "at": "2026-12-25T06:26:56.534Z",
+      "type": "pause",
+      "taskId": "FEAT-ADMIN-UPDATES",
+      "previousHash": "2497174c9f4a01afa4347abb1dba8ca2f9a5d097b3773b1d374fa9c5218337df",
+      "hash": "1197c97dd7556224a2b1135b1374c22b5855e3ec439f5f75da5a3b3508f68ef0"
+    },
+    {
+      "id": "6af802a6-2f32-4657-ab2f-186ad639b9d2",
+      "at": "2026-12-25T06:28:38.377Z",
+      "type": "start",
+      "taskId": "FEAT-ADMIN-UPDATES-RELEASE",
+      "title": "管理后台更新记录页面提交部署",
+      "scheme": "提交推送并执行统一发布流水线部署管理后台",
+      "previousHash": "1197c97dd7556224a2b1135b1374c22b5855e3ec439f5f75da5a3b3508f68ef0",
+      "hash": "7f0038dcf55f3b09bcfac5c64b09e6046f2fc6570d0a742424fc5acb6bdb4b0c"
+    },
+    {
+      "id": "346b18e7-50d4-486d-9064-d21c5595b2c3",
+      "at": "2026-12-25T06:28:38.612Z",
+      "type": "files",
+      "taskId": "FEAT-ADMIN-UPDATES-RELEASE",
+      "files": [
+        "docs/2026-11-27-changelog.md"
+      ],
+      "previousHash": "7f0038dcf55f3b09bcfac5c64b09e6046f2fc6570d0a742424fc5acb6bdb4b0c",
+      "hash": "a6ac222229d5c8f6d035ddd9f12fcc7ca30c0844701abdf2cf9845bf89be6f2c"
+    },
+    {
+      "id": "6088ace3-2b21-4006-abcb-a3568f7b6e3e",
+      "at": "2026-12-25T06:28:38.614Z",
+      "type": "command-start",
+      "taskId": "FEAT-ADMIN-UPDATES-RELEASE",
+      "runId": "3de86172-6623-4ea6-af50-7bd5bb6887b5",
+      "pid": 10613,
+      "program": "npm",
+      "previousHash": "a6ac222229d5c8f6d035ddd9f12fcc7ca30c0844701abdf2cf9845bf89be6f2c",
+      "hash": "f32fe70a869b24924095930d4fc53cd2f08bdce35ed04984a14ca772f5f16970"
+    },
+    {
+      "id": "bc2a4f50-7d7f-46d4-8d25-1f0c1c251ed1",
+      "at": "2026-12-25T06:28:39.089Z",
+      "type": "files",
+      "taskId": "FEAT-ADMIN-UPDATES-RELEASE",
+      "files": [
+        "docs/2026-11-27-changelog.md"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "f32fe70a869b24924095930d4fc53cd2f08bdce35ed04984a14ca772f5f16970",
+      "hash": "fffc6d096e06f5c1c61faee4029c05545d00ac72b095b9ca49021bcb904baa6e"
+    },
+    {
+      "id": "a61cef6b-f17c-4ed9-b3ea-36aec98df753",
+      "at": "2026-12-25T06:28:39.232Z",
+      "type": "command-end",
+      "taskId": "FEAT-ADMIN-UPDATES-RELEASE",
+      "runId": "3de86172-6623-4ea6-af50-7bd5bb6887b5",
+      "program": "npm",
+      "durationMs": 623,
+      "exitCode": 0,
+      "previousHash": "fffc6d096e06f5c1c61faee4029c05545d00ac72b095b9ca49021bcb904baa6e",
+      "hash": "723d13cdd74c97e4d60392c6c30a3033aa3291f8cf7e39387e7447bacbcfda45"
     }
   ],
-  "verifiedEvents": 1837,
-  "lastEventHash": "88d8a5af3aa73a16c5e39d25c5667da4233f284e64c026462e5312fd9663bc3e",
+  "verifiedEvents": 1860,
+  "lastEventHash": "723d13cdd74c97e4d60392c6c30a3033aa3291f8cf7e39387e7447bacbcfda45",
   "tasks": [
     {
       "id": "OPS-WORKLOG-1210",
@@ -24908,7 +25177,8 @@
         "releases/miniprogram.json"
       ],
       "commits": [
-        "5ad6167e1741b02e195645dc4ef367910ffe0382"
+        "5ad6167e1741b02e195645dc4ef367910ffe0382",
+        "f29653b95e0ab12f1799f8b61fd2ffa54c062da5"
       ],
       "sessions": [
         {
@@ -24921,6 +25191,55 @@
       "approvalNote": "",
       "reviewer": "",
       "status": "已暂停"
+    },
+    {
+      "id": "FEAT-ADMIN-UPDATES",
+      "title": "管理后台新增系统更新记录页面",
+      "scheme": "在React管理后台新增面向非技术管理者的系统更新记录与工时概览页面，配置角色权限并同步权限单测",
+      "elapsedMs": 55976,
+      "commandMs": 16886,
+      "files": [
+        "apps/admin/src/lib/systemUpdates.ts",
+        "apps/admin/src/pages/SystemUpdates.tsx",
+        "apps/admin/src/lib/access.ts",
+        "apps/admin/src/main.tsx",
+        "tests/unit/admin-access.test.ts",
+        "docs/2026-11-27-changelog.md"
+      ],
+      "commits": [],
+      "sessions": [
+        {
+          "start": "2026-12-25T06:26:00.558Z",
+          "end": "2026-12-25T06:26:56.534Z",
+          "elapsedMs": 55976
+        }
+      ],
+      "approvedMinutes": null,
+      "approvalNote": "",
+      "reviewer": "",
+      "status": "已暂停"
+    },
+    {
+      "id": "FEAT-ADMIN-UPDATES-RELEASE",
+      "title": "管理后台更新记录页面提交部署",
+      "scheme": "提交推送并执行统一发布流水线部署管理后台",
+      "elapsedMs": 856,
+      "commandMs": 623,
+      "files": [
+        "docs/2026-11-27-changelog.md"
+      ],
+      "commits": [],
+      "sessions": [
+        {
+          "start": "2026-12-25T06:28:38.377Z",
+          "end": null,
+          "elapsedMs": 856
+        }
+      ],
+      "approvedMinutes": null,
+      "approvalNote": "",
+      "reviewer": "",
+      "status": "进行中"
     }
   ]
 }

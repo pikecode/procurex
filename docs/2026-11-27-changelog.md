@@ -1,5 +1,10 @@
 # 修改记录
 
+## 2026-12-25｜管理后台新增「系统更新记录」页面（待部署核验）
+
+- FEAT-ADMIN-UPDATES：在 React 管理后台新增 `/system-updates`（「系统更新记录」）页面（`apps/admin/src/pages/SystemUpdates.tsx`、`apps/admin/src/lib/systemUpdates.ts`），面向总经理、管理员、采购经理及总部财务展示通俗易懂的迭代内容、业务效果、上线状态及自动记录耗时（标注待核对）。门店及供应商账号无权访问。
+- 验证：后台类型检查与 Vite 构建通过，后端构建及 358 项单元测试（含 `admin-access.test.ts` 新增权限用例）通过。尚未提交、推送或部署，工时未确认结算。
+
 ## 2026-12-25｜跨端账单入口统一与旧入口盘点（小程序 1.12.2 开发版已上传）
 
 - OPT-UI-CONSISTENCY：盘点管理后台与小程序各角色订单、账期结算单及筛查入口。确认 React 后台已无旧版 `apps/web` 跳转入口（`apps/web` 仅保留在 `start:web:legacy` 应急回退）；小程序中门店（`store`）与供应商（`supplier`）已接入统一新版账期组件 `<periodic-statement-browser>`，而公司财务（`finance`）与区域管理/区域财务（`region`）的账款 Tab 仍直接展示旧版收付款/账单列表。

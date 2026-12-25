@@ -10,13 +10,13 @@ function baseAllowedPages(user: AccessUser): string[] {
   if (user.scope?.type === 'SUPPLIER') return user.roles.includes('SUPPLIER') ? supplierPages : [];
   if (['STORE', 'STORE_FINANCE'].includes(user.scope?.type || '')) return user.roles.some(role => ['STORE', 'STORE_FINANCE'].includes(role)) ? storePages : [];
   const pages = new Set<string>();
-  if (user.roles.includes('ADMIN')) [...companyPages, ...financePages, '/templates', '/prices', '/change-requests', '/discrepancies', '/users', '/commands'].forEach(page => pages.add(page));
-  if (user.roles.includes('PURCHASER')) [...companyPages, '/receipt-reviews', '/templates', '/prices', '/order-prices', '/change-requests'].forEach(page => pages.add(page));
-  if (user.roles.includes('HQ_FINANCE')) [...companyPages, ...financePages].forEach(page => pages.add(page));
+  if (user.roles.includes('ADMIN')) [...companyPages, ...financePages, '/templates', '/prices', '/change-requests', '/discrepancies', '/users', '/commands', '/system-updates'].forEach(page => pages.add(page));
+  if (user.roles.includes('PURCHASER')) [...companyPages, '/receipt-reviews', '/templates', '/prices', '/order-prices', '/change-requests', '/system-updates'].forEach(page => pages.add(page));
+  if (user.roles.includes('HQ_FINANCE')) [...companyPages, ...financePages, '/system-updates'].forEach(page => pages.add(page));
   return [...pages];
 }
 
-export function allowedPages(user: AccessUser): string[] { if (user.roles.includes('GENERAL_MANAGER') && !user.roles.some(role => ['ADMIN', 'PURCHASER', 'HQ_FINANCE'].includes(role))) return user.scope?.type === 'COMPANY' ? ['/reports', '/settlement-ledgers', '/periodic-statements', '/supplier-orders'] : []; const pages = baseAllowedPages(user); return pages.length ? [...pages, '/settlement-ledgers', '/announcements', '/periodic-statements'] : []; }
+export function allowedPages(user: AccessUser): string[] { if (user.roles.includes('GENERAL_MANAGER') && !user.roles.some(role => ['ADMIN', 'PURCHASER', 'HQ_FINANCE'].includes(role))) return user.scope?.type === 'COMPANY' ? ['/reports', '/settlement-ledgers', '/periodic-statements', '/supplier-orders', '/system-updates'] : []; const pages = baseAllowedPages(user); return pages.length ? [...pages, '/settlement-ledgers', '/announcements', '/periodic-statements'] : []; }
 
 export function canAccessPage(user: AccessUser, path: string): boolean {
   const pages = allowedPages(user);

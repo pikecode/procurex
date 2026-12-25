@@ -6,7 +6,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { Alert, App as AntApp, Badge, Button, ConfigProvider, Drawer, Dropdown, Form, Input, Menu, Result, Spin, Tooltip, type MenuProps } from 'antd';
 import zhCN from 'antd/locale/zh_CN';
-import { BarChart3, Building2, ChevronDown, ChevronLeft, Folders, Landmark, Megaphone, Menu as MenuIcon, Package, Settings, ShoppingCart, SlidersHorizontal, Store as StoreIcon } from 'lucide-react';
+import { BarChart3, Building2, ChevronDown, ChevronLeft, Folders, History, Landmark, Megaphone, Menu as MenuIcon, Package, Settings, ShoppingCart, SlidersHorizontal, Store as StoreIcon } from 'lucide-react';
 import { clearSession, getSession, getLoginDiagnostic, hasRole, login, logout, onExpired, restore, type LoginDiagnostic, type User } from './lib/api';
 import './styles.css';
 
@@ -42,6 +42,7 @@ const SettlementDifferences = lazy(() => import('./pages/SettlementDifferences')
 const Reports = lazy(() => import('./pages/Reports'));
 const Commands = lazy(() => import('./pages/Commands'));
 const Users = lazy(() => import('./pages/Users'));
+const SystemUpdates = lazy(() => import('./pages/SystemUpdates'));
 
 function Login({ authenticated }: { authenticated: (user: User) => void }) {
   const [loading, setLoading] = useState(false); const [error, setError] = useState('');
@@ -69,6 +70,7 @@ labels['/reports'] = '业务报表'; labels['/settlement-differences'] = '结算
 labels['/commands'] = '命令诊断';
 labels['/users'] = '用户管理';
 labels['/announcements'] = '公告';
+labels['/system-updates'] = '系统更新记录';
 function Shell({ user, signedOut }: { user: User; signedOut: () => void }) {
   const [collapsed, setCollapsed] = useState(false); const [mobileOpen, setMobileOpen] = useState(false); const [leaving, setLeaving] = useState(false); const [passwordOpen, setPasswordOpen] = useState(false);
   const { message } = AntApp.useApp(); const location = useLocation(); const navigate = useNavigate();
@@ -113,6 +115,7 @@ function Shell({ user, signedOut }: { user: User; signedOut: () => void }) {
   if (canAccessPage(user, '/settlement-ledgers')) items.push({ key: '/settlement-ledgers', label: '账期总览', icon: <BarChart3 size={16} /> });
   if (canAccessPage(user, '/change-requests')) items.push({ key: '/change-requests', label: '资料与供货价审核', icon: <Folders size={16} /> });
   if (canAccessPage(user, '/announcements')) items.push({ key: '/announcements', label: '公告', icon: <Megaphone size={16} /> });
+  if (canAccessPage(user, '/system-updates')) items.push({ key: '/system-updates', label: '系统更新记录', icon: <History size={16} /> });
   const activeGroup = items.find(item => item.children?.some(child => child.key === location.pathname))?.key;
   const displayName = user.displayName || user.username || '管理员';
   const identity = identitySummary(user);
@@ -155,6 +158,7 @@ function Shell({ user, signedOut }: { user: User; signedOut: () => void }) {
       <Route path="/change-requests" element={<ChangeRequests />} />
       <Route path="/commands" element={hasRole(user, 'ADMIN') ? <Commands user={user} /> : <Result status="403" title="无权访问此页面" />} />
       <Route path="/announcements" element={<Announcements key={user.id} user={user} />} />
+      <Route path="/system-updates" element={<SystemUpdates />} />
       <Route path="/users" element={hasRole(user, 'ADMIN') ? <Users /> : <Result status="403" title="无权访问此页面" />} />
       <Route path="/stores" element={<Stores user={user} />} />
       <Route path="/store-orders" element={multiStore && hasRole(user, 'REGION_MANAGER', 'REGION_CHEF') ? <RegionalStoreOrders user={user} /> : <StoreOrders user={user} />} />

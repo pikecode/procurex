@@ -44,4 +44,7 @@ test('procurement review and cash pages retain their role and assigned-store bou
  for(const role of ['ADMIN','PURCHASER','HQ_FINANCE'])assert.equal(canAccessPage({roles:[role],scope:{type:'COMPANY'}},'/cash-orders'),true);
  for(const role of ['STORE','STORE_FINANCE','SUPPLIER'])assert.equal(canAccessPage({roles:[role],scope:{type:role==='SUPPLIER'?'SUPPLIER':'STORE'}},'/cash-orders'),false);
  assert.equal(canAccessPage({roles:['PURCHASE_FOLLOWER'],scope:{type:'MULTI_STORE',storeIds:[]}},'/cash-orders'),false);
+ assert.equal(canAccessPage({roles:['GENERAL_MANAGER'],scope:{type:'COMPANY'}},'/system-updates'),true);
+ for(const role of ['ADMIN','PURCHASER','HQ_FINANCE'])assert.equal(canAccessPage({roles:[role],scope:{type:'COMPANY'}},'/system-updates'),true);
+ for(const role of ['STORE','STORE_FINANCE','SUPPLIER'])assert.equal(canAccessPage({roles:[role],scope:{type:role==='SUPPLIER'?'SUPPLIER':'STORE'}},'/system-updates'),false);
 });
