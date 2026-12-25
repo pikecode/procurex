@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T06:49:11.143Z",
+  "generatedAt": "2026-12-25T06:53:12.784Z",
   "timezone": "Asia/Shanghai",
   "scope": "全部本地已记录任务的当前快照，并非仅当日工时",
   "events": [
@@ -23062,10 +23062,119 @@
       "exitCode": 0,
       "previousHash": "58c9936019b7c8731c864639d5a9ef907a6adf9a2ce0151d39e6ff65b2b74f70",
       "hash": "26fe0c02f5c684b2ff9baf90f492415edc25ddefcf07fd791ba2ca874a4b6ad7"
+    },
+    {
+      "id": "e78421db-2644-4ab8-b572-631a02e585a9",
+      "at": "2026-12-25T06:49:11.326Z",
+      "type": "commit",
+      "taskId": "FEAT-SYSTEM-UPDATES-RELEASE",
+      "taskIds": [
+        "FEAT-SYSTEM-UPDATES-CRUD",
+        "FEAT-SYSTEM-UPDATES-RELEASE"
+      ],
+      "commit": "b987043ebed110ac3b98f2c092f7d79ff99f34ac",
+      "subject": "feat: persist system updates in database with direct CRUD and compact table UI",
+      "files": [
+        "apps/admin/src/lib/systemUpdates.ts",
+        "apps/admin/src/pages/SystemUpdates.tsx",
+        "apps/api/src/app.module.ts",
+        "apps/api/src/system-updates/system-updates.controller.ts",
+        "apps/api/src/system-updates/system-updates.module.ts",
+        "apps/api/src/system-updates/system-updates.service.ts",
+        "database/migrations/20261225150000_system_update_records/migration.sql",
+        "database/schema.prisma",
+        "docs/2026-11-27-changelog.md"
+      ],
+      "previousHash": "26fe0c02f5c684b2ff9baf90f492415edc25ddefcf07fd791ba2ca874a4b6ad7",
+      "hash": "4c5661a85430d5a58cf157bfa07679fea93be35b0b90843e74f4c2ed3e85a719"
+    },
+    {
+      "id": "bfdee3f9-532b-4fbc-ad99-82aef90c90ad",
+      "at": "2026-12-25T06:49:44.779Z",
+      "type": "files",
+      "taskId": "FEAT-SYSTEM-UPDATES-RELEASE",
+      "files": [
+        "infra/deploy/Dockerfile.runtime",
+        "scripts/release/remote.mjs"
+      ],
+      "previousHash": "4c5661a85430d5a58cf157bfa07679fea93be35b0b90843e74f4c2ed3e85a719",
+      "hash": "4ff7182f017abe338f2f0649ec3c145b2605fe056f27c97a2ac2f4dc76a9fc94"
+    },
+    {
+      "id": "77909437-e0ab-4848-a936-302cdd7ae8d5",
+      "at": "2026-12-25T06:49:44.790Z",
+      "type": "commit",
+      "taskId": "FEAT-SYSTEM-UPDATES-RELEASE",
+      "taskIds": [
+        "FEAT-SYSTEM-UPDATES-RELEASE"
+      ],
+      "commit": "ecd0c9027a5f36c803466f02995471e4c517ccaf",
+      "subject": "fix: regenerate prisma client during API runtime image build",
+      "files": [
+        "infra/deploy/Dockerfile.runtime",
+        "scripts/release/remote.mjs"
+      ],
+      "previousHash": "4ff7182f017abe338f2f0649ec3c145b2605fe056f27c97a2ac2f4dc76a9fc94",
+      "hash": "8450759c2aec47a036e1ba3bc6c8f84def1a3850370ac7a7ab63574e8ff39fd9"
+    },
+    {
+      "id": "39a27cca-b790-4fa4-9a2f-744fef573055",
+      "at": "2026-12-25T06:49:45.266Z",
+      "type": "files",
+      "taskId": "FEAT-SYSTEM-UPDATES-RELEASE",
+      "files": [
+        "infra/deploy/Dockerfile.runtime",
+        "scripts/release/remote.mjs"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "8450759c2aec47a036e1ba3bc6c8f84def1a3850370ac7a7ab63574e8ff39fd9",
+      "hash": "2a3d238bb1db7f937a61c2da62aa58dfb49f737675dd3abb72fd4b7cc88809cb"
+    },
+    {
+      "id": "a262efad-cad8-4b50-8c34-c41ad2ad0b87",
+      "at": "2026-12-25T06:49:56.657Z",
+      "type": "command-start",
+      "taskId": "FEAT-SYSTEM-UPDATES-RELEASE",
+      "runId": "78dbedfd-2f48-449f-83cb-c954c592b627",
+      "pid": 36743,
+      "program": "node",
+      "previousHash": "2a3d238bb1db7f937a61c2da62aa58dfb49f737675dd3abb72fd4b7cc88809cb",
+      "hash": "93a443d75f9b93d4326e1bcfbbb5b24635db57a8ce99e5334f69cb34800d7664"
+    },
+    {
+      "id": "f9b29b38-8542-4268-8a20-ff2fc50ffabc",
+      "at": "2026-12-25T06:52:56.993Z",
+      "type": "command-end",
+      "taskId": "FEAT-SYSTEM-UPDATES-RELEASE",
+      "runId": "78dbedfd-2f48-449f-83cb-c954c592b627",
+      "program": "node",
+      "durationMs": 180160,
+      "exitCode": 0,
+      "previousHash": "93a443d75f9b93d4326e1bcfbbb5b24635db57a8ce99e5334f69cb34800d7664",
+      "hash": "bcb97f8bea1e96b13620893d0a6ede2e3574b1b8c4bb140f57ba4cd020e24bd4"
+    },
+    {
+      "id": "39243f84-b7dc-460c-b85d-c7821aa413a5",
+      "at": "2026-12-25T06:53:12.774Z",
+      "type": "files",
+      "taskId": "FEAT-SYSTEM-UPDATES-RELEASE",
+      "files": [
+        "docs/2026-11-27-changelog.md"
+      ],
+      "previousHash": "bcb97f8bea1e96b13620893d0a6ede2e3574b1b8c4bb140f57ba4cd020e24bd4",
+      "hash": "8431f53c3c1adf3186322214ce6fd0bde09ec5ed14b3ffcf284b17c2b7c44792"
+    },
+    {
+      "id": "a1ec1e54-985e-459a-9420-3e7f0e5ef71d",
+      "at": "2026-12-25T06:53:12.776Z",
+      "type": "pause",
+      "taskId": "FEAT-SYSTEM-UPDATES-RELEASE",
+      "previousHash": "8431f53c3c1adf3186322214ce6fd0bde09ec5ed14b3ffcf284b17c2b7c44792",
+      "hash": "9a3ce2d3102f9889825d324bafcd7256b7e26940a08d1eeea0a711fa56a693e9"
     }
   ],
-  "verifiedEvents": 1916,
-  "lastEventHash": "26fe0c02f5c684b2ff9baf90f492415edc25ddefcf07fd791ba2ca874a4b6ad7",
+  "verifiedEvents": 1924,
+  "lastEventHash": "9a3ce2d3102f9889825d324bafcd7256b7e26940a08d1eeea0a711fa56a693e9",
   "tasks": [
     {
       "id": "OPS-WORKLOG-1210",
@@ -25958,7 +26067,9 @@
         "apps/admin/src/pages/SystemUpdates.tsx",
         "docs/2026-11-27-changelog.md"
       ],
-      "commits": [],
+      "commits": [
+        "b987043ebed110ac3b98f2c092f7d79ff99f34ac"
+      ],
       "sessions": [
         {
           "start": "2026-12-25T06:41:49.564Z",
@@ -25980,23 +26091,28 @@
       "id": "FEAT-SYSTEM-UPDATES-RELEASE",
       "title": "系统更新记录动态化生产迁移与发布",
       "scheme": "先对生产库执行新建表迁移并同步校验基线，再通过统一发布流水线部署API与管理后台",
-      "elapsedMs": 861,
-      "commandMs": 621,
+      "elapsedMs": 242495,
+      "commandMs": 180781,
       "files": [
-        "docs/2026-11-27-changelog.md"
+        "docs/2026-11-27-changelog.md",
+        "infra/deploy/Dockerfile.runtime",
+        "scripts/release/remote.mjs"
       ],
-      "commits": [],
+      "commits": [
+        "b987043ebed110ac3b98f2c092f7d79ff99f34ac",
+        "ecd0c9027a5f36c803466f02995471e4c517ccaf"
+      ],
       "sessions": [
         {
           "start": "2026-12-25T06:49:10.281Z",
-          "end": null,
-          "elapsedMs": 861
+          "end": "2026-12-25T06:53:12.776Z",
+          "elapsedMs": 242495
         }
       ],
       "approvedMinutes": null,
       "approvalNote": "",
       "reviewer": "",
-      "status": "进行中"
+      "status": "已暂停"
     }
   ]
 }
