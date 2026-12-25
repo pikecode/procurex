@@ -30,6 +30,7 @@ import { SupplierOrdersModule } from './supplier-orders/supplier-orders.module.j
 import { SupplierStoreStatementsModule } from './supplier-store-statements/supplier-store-statements.module.js';
 import { SupplierStatementsModule } from './supplier-statements/supplier-statements.module.js';
 import { SuppliersModule } from './suppliers/suppliers.module.js';
+import { SystemUpdatesModule } from './system-updates/system-updates.module.js';
 import { TemplatesModule } from './templates/templates.module.js';
 import { UsersModule } from './users/users.module.js';
 
@@ -66,6 +67,7 @@ import { UsersModule } from './users/users.module.js';
     StoreStatementsModule,
     SupplierStatementsModule,
     SupplierStoreStatementsModule,
+    SystemUpdatesModule,
   ],
   controllers: [HealthController],
 })

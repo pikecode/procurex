@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T06:39:30.136Z",
+  "generatedAt": "2026-12-25T06:49:11.143Z",
   "timezone": "Asia/Shanghai",
   "scope": "全部本地已记录任务的当前快照，并非仅当日工时",
   "events": [
@@ -22698,10 +22698,374 @@
       "taskId": "FIX-ADMIN-UPDATES-DISPLAY",
       "previousHash": "502628ed0df980a5bdb556dfbed7f28b1c6c1038049b3452947ecd26acf8a465",
       "hash": "97ed863f715ef0d5ab230619f655ccd49c099df9543c12ffb5fe3483cfd6cc85"
+    },
+    {
+      "id": "50806647-977b-4ac2-99f5-025dd7a4fcba",
+      "at": "2026-12-25T06:39:30.290Z",
+      "type": "commit",
+      "taskId": null,
+      "taskIds": [
+        "FIX-ADMIN-UPDATES-DISPLAY"
+      ],
+      "commit": "21992873f62b49211f741c645a02f63f1de8b98c",
+      "subject": "docs: record admin system updates display fix deployment",
+      "files": [
+        "docs/2026-11-27-changelog.md"
+      ],
+      "previousHash": "97ed863f715ef0d5ab230619f655ccd49c099df9543c12ffb5fe3483cfd6cc85",
+      "hash": "4c8e8ca6b3b2981d6cc65e53cbe4ec70aba44bb8c56c43570c687f5457657f53"
+    },
+    {
+      "id": "20a04eee-82a9-4247-87e4-4b24bfa909bc",
+      "at": "2026-12-25T06:39:30.536Z",
+      "type": "files",
+      "taskId": "FIX-ADMIN-UPDATES-DISPLAY",
+      "files": [
+        "docs/2026-11-27-changelog.md"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "4c8e8ca6b3b2981d6cc65e53cbe4ec70aba44bb8c56c43570c687f5457657f53",
+      "hash": "4f89bb521d64aa2781a46b687df95319820f143865e24295ee0a5af9855227f1"
+    },
+    {
+      "id": "02b2c102-eeba-4da6-8e75-3cf5b5f00814",
+      "at": "2026-12-25T06:41:49.564Z",
+      "type": "start",
+      "taskId": "FEAT-SYSTEM-UPDATES-CRUD",
+      "title": "系统更新记录动态化与增删改",
+      "scheme": "新增SystemUpdateRecord数据模型与迁移，提供无需审核的增删改查API及管理后台直接录入编辑功能",
+      "previousHash": "4f89bb521d64aa2781a46b687df95319820f143865e24295ee0a5af9855227f1",
+      "hash": "274ed6e599caedce35f72eece63aa2039f86b95a7125749dd33a1f1f2228f29a"
+    },
+    {
+      "id": "709db641-3ca6-4c1d-99c7-91812a61a917",
+      "at": "2026-12-25T06:41:56.624Z",
+      "type": "files",
+      "taskId": "FEAT-SYSTEM-UPDATES-CRUD",
+      "files": [
+        "database/migrations/20261225150000_system_update_records/migration.sql",
+        "database/schema.prisma"
+      ],
+      "previousHash": "274ed6e599caedce35f72eece63aa2039f86b95a7125749dd33a1f1f2228f29a",
+      "hash": "a28186a485b5d641afe378919d90c9da63197a927172e5ccf59e3467d9beb681"
+    },
+    {
+      "id": "d2a5dda6-c4ce-4ecc-969a-24185b1d6af7",
+      "at": "2026-12-25T06:41:56.625Z",
+      "type": "files",
+      "taskId": "FEAT-SYSTEM-UPDATES-CRUD",
+      "files": [
+        "database/migrations/20261225150000_system_update_records",
+        "database/migrations/20261225150000_system_update_records/migration.sql",
+        "database/schema.prisma"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "a28186a485b5d641afe378919d90c9da63197a927172e5ccf59e3467d9beb681",
+      "hash": "470e49a2baa13d3b5b5fb9a77aaac7afc08d7f6c817dff400958b6d8f3656494"
+    },
+    {
+      "id": "b09c7033-aef3-4a0a-8442-db2109d6485b",
+      "at": "2026-12-25T06:42:14.611Z",
+      "type": "files",
+      "taskId": "FEAT-SYSTEM-UPDATES-CRUD",
+      "files": [
+        "apps/api/src/app.module.ts",
+        "apps/api/src/system-updates/system-updates.controller.ts",
+        "apps/api/src/system-updates/system-updates.module.ts",
+        "apps/api/src/system-updates/system-updates.service.ts"
+      ],
+      "previousHash": "470e49a2baa13d3b5b5fb9a77aaac7afc08d7f6c817dff400958b6d8f3656494",
+      "hash": "f7230ea303bb2cb3f75f110b9a975ddb357dad5e4cc0d1bde01dc5e586b7e134"
+    },
+    {
+      "id": "4ea0578a-2f0f-4f38-9c2d-1d83446a3b69",
+      "at": "2026-12-25T06:42:14.611Z",
+      "type": "files",
+      "taskId": "FEAT-SYSTEM-UPDATES-CRUD",
+      "files": [
+        "apps/api/src/app.module.ts",
+        "apps/api/src/system-updates",
+        "apps/api/src/system-updates/system-updates.controller.ts",
+        "apps/api/src/system-updates/system-updates.module.ts",
+        "apps/api/src/system-updates/system-updates.service.ts"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "f7230ea303bb2cb3f75f110b9a975ddb357dad5e4cc0d1bde01dc5e586b7e134",
+      "hash": "1a532b7771022ef39947cb550c17981f60068a12f6c26c409b053bf6ef717672"
+    },
+    {
+      "id": "758f79a8-4e5b-4a89-97b5-26cb6bc1a9d6",
+      "at": "2026-12-25T06:42:29.088Z",
+      "type": "files",
+      "taskId": "FEAT-SYSTEM-UPDATES-CRUD",
+      "files": [
+        "apps/admin/src/lib/systemUpdates.ts",
+        "apps/admin/src/pages/SystemUpdates.tsx"
+      ],
+      "previousHash": "1a532b7771022ef39947cb550c17981f60068a12f6c26c409b053bf6ef717672",
+      "hash": "c6b441a2c3c76cf6e5a8f9cbe7b93d9a6d03454764047e8c4022e3d19ecf1182"
+    },
+    {
+      "id": "383796ef-d783-49d0-9015-cf0ca9b420f6",
+      "at": "2026-12-25T06:42:29.089Z",
+      "type": "files",
+      "taskId": "FEAT-SYSTEM-UPDATES-CRUD",
+      "files": [
+        "apps/admin/src/lib/systemUpdates.ts",
+        "apps/admin/src/pages/SystemUpdates.tsx"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "c6b441a2c3c76cf6e5a8f9cbe7b93d9a6d03454764047e8c4022e3d19ecf1182",
+      "hash": "93439a2563b5cae06664d4490ef9bc47122db0f0036f81652ebd3f3ded3b64d1"
+    },
+    {
+      "id": "d64c3c8e-2f18-4378-91ce-e4a4c7917951",
+      "at": "2026-12-25T06:42:33.352Z",
+      "type": "files",
+      "taskId": "FEAT-SYSTEM-UPDATES-CRUD",
+      "files": [
+        "docs/2026-11-27-changelog.md"
+      ],
+      "previousHash": "93439a2563b5cae06664d4490ef9bc47122db0f0036f81652ebd3f3ded3b64d1",
+      "hash": "915b96f0252cb92ad720c4f80d43be8d2568369ed8741ca9837bcef80abd8719"
+    },
+    {
+      "id": "b0ec2cfe-4665-487e-9f89-10c08f797b33",
+      "at": "2026-12-25T06:42:33.353Z",
+      "type": "command-start",
+      "taskId": "FEAT-SYSTEM-UPDATES-CRUD",
+      "runId": "f770aee4-0b97-4d5e-83ec-029875a1f304",
+      "pid": 28324,
+      "program": "npm",
+      "previousHash": "915b96f0252cb92ad720c4f80d43be8d2568369ed8741ca9837bcef80abd8719",
+      "hash": "d2350a83760f58a2e462f80c01283779fbae58952823aa3387f49452ae44d71c"
+    },
+    {
+      "id": "99d5cf56-6ead-4eff-ba15-985ed4d627de",
+      "at": "2026-12-25T06:42:33.762Z",
+      "type": "files",
+      "taskId": "FEAT-SYSTEM-UPDATES-CRUD",
+      "files": [
+        "docs/2026-11-27-changelog.md"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "d2350a83760f58a2e462f80c01283779fbae58952823aa3387f49452ae44d71c",
+      "hash": "1dc9e4d1c91ad0c5f6a537a78493dba2621c37cae3d7cea6c1b487c572be6bd5"
+    },
+    {
+      "id": "f8c8be71-9335-4610-be5b-e8f2f42ba8e5",
+      "at": "2026-12-25T06:42:39.743Z",
+      "type": "command-end",
+      "taskId": "FEAT-SYSTEM-UPDATES-CRUD",
+      "runId": "f770aee4-0b97-4d5e-83ec-029875a1f304",
+      "program": "npm",
+      "durationMs": 6388,
+      "exitCode": 0,
+      "previousHash": "1dc9e4d1c91ad0c5f6a537a78493dba2621c37cae3d7cea6c1b487c572be6bd5",
+      "hash": "319fa243c5fc86ae1538d05bee45e6cb9f7290b060d54fa26ec832eb6c65fad9"
+    },
+    {
+      "id": "a75f7af8-feff-416c-91d5-101f334007d1",
+      "at": "2026-12-25T06:42:39.938Z",
+      "type": "command-start",
+      "taskId": "FEAT-SYSTEM-UPDATES-CRUD",
+      "runId": "f319a263-6316-4f87-8646-c51d9efc87fc",
+      "pid": 28572,
+      "program": "npm",
+      "previousHash": "319fa243c5fc86ae1538d05bee45e6cb9f7290b060d54fa26ec832eb6c65fad9",
+      "hash": "61a9a510b4ff1956f49cca774838b74ca838ef31be512b36c4ec9ce47caad50d"
+    },
+    {
+      "id": "b35424e3-691f-4a12-b23b-9ac0f6998e86",
+      "at": "2026-12-25T06:42:46.431Z",
+      "type": "command-end",
+      "taskId": "FEAT-SYSTEM-UPDATES-CRUD",
+      "runId": "f319a263-6316-4f87-8646-c51d9efc87fc",
+      "program": "npm",
+      "durationMs": 6496,
+      "exitCode": 0,
+      "previousHash": "61a9a510b4ff1956f49cca774838b74ca838ef31be512b36c4ec9ce47caad50d",
+      "hash": "965637e9cd881f061dfa5be8edf8141bfb3c5066fc73624fe7b5f348cc0d9210"
+    },
+    {
+      "id": "cafc0b25-9246-4783-ac65-c9771eeff88b",
+      "at": "2026-12-25T06:42:46.619Z",
+      "type": "command-start",
+      "taskId": "FEAT-SYSTEM-UPDATES-CRUD",
+      "runId": "166368ba-8993-48cc-ae7c-cab189d15f2b",
+      "pid": 28980,
+      "program": "npm",
+      "previousHash": "965637e9cd881f061dfa5be8edf8141bfb3c5066fc73624fe7b5f348cc0d9210",
+      "hash": "467bbb556df28fc84c79f2691bc23c470e8ddecdff71ca5160aab50ebbefab5c"
+    },
+    {
+      "id": "689a5f11-89f4-4503-a9fc-39a987c20a00",
+      "at": "2026-12-25T06:42:49.474Z",
+      "type": "command-end",
+      "taskId": "FEAT-SYSTEM-UPDATES-CRUD",
+      "runId": "166368ba-8993-48cc-ae7c-cab189d15f2b",
+      "program": "npm",
+      "durationMs": 2859,
+      "exitCode": 0,
+      "previousHash": "467bbb556df28fc84c79f2691bc23c470e8ddecdff71ca5160aab50ebbefab5c",
+      "hash": "ff441cba709c2706f03ef308868bb60bdeb4959b27c5798584119a02b9116860"
+    },
+    {
+      "id": "6235dda6-e405-4b62-b6c1-1b419a2d78f1",
+      "at": "2026-12-25T06:42:49.657Z",
+      "type": "command-start",
+      "taskId": "FEAT-SYSTEM-UPDATES-CRUD",
+      "runId": "7652d64e-4ee7-4134-8040-e58afd696d2e",
+      "pid": 29372,
+      "program": "npm",
+      "previousHash": "ff441cba709c2706f03ef308868bb60bdeb4959b27c5798584119a02b9116860",
+      "hash": "2f60ab619c4256fe2641fcc0c29c809da58a6652a5d475d74b792e3a0d3aeb80"
+    },
+    {
+      "id": "3b8ac5ac-3026-4d83-853f-3f8d0627432f",
+      "at": "2026-12-25T06:42:50.266Z",
+      "type": "command-end",
+      "taskId": "FEAT-SYSTEM-UPDATES-CRUD",
+      "runId": "7652d64e-4ee7-4134-8040-e58afd696d2e",
+      "program": "npm",
+      "durationMs": 616,
+      "exitCode": 0,
+      "previousHash": "2f60ab619c4256fe2641fcc0c29c809da58a6652a5d475d74b792e3a0d3aeb80",
+      "hash": "ec967f0f782b673e69dbc2ae3a7c7214ef0bd4bb0ba44b2da4769a8d40a75e58"
+    },
+    {
+      "id": "c0e57524-2885-48b4-bfc1-d301acdba9d1",
+      "at": "2026-12-25T06:47:50.266Z",
+      "type": "pause",
+      "taskId": "FEAT-SYSTEM-UPDATES-CRUD",
+      "recordedAt": "2026-12-25T06:47:56.946Z",
+      "reason": "5分钟无文件活动且无运行中计时命令，自动暂停；不代表人工空闲鉴定",
+      "previousHash": "ec967f0f782b673e69dbc2ae3a7c7214ef0bd4bb0ba44b2da4769a8d40a75e58",
+      "hash": "f1413475d8185b28c8221db5326a26c631cf70465d5821c32085cdf546d1b596"
+    },
+    {
+      "id": "ce22ea98-d358-474d-8f60-b0ca77cf2dea",
+      "at": "2026-12-25T06:48:22.519Z",
+      "type": "start",
+      "taskId": "FEAT-SYSTEM-UPDATES-CRUD",
+      "title": "系统更新记录动态化与增删改",
+      "scheme": "精简系统更新记录页面为纯表格布局，保留日期版本、类型、耗时及可展开收起的内容列",
+      "previousHash": "f1413475d8185b28c8221db5326a26c631cf70465d5821c32085cdf546d1b596",
+      "hash": "64c74bc28f369d6280bda10eb1c8e3fe712f9a2d21bef55d497a5467daddf3ea"
+    },
+    {
+      "id": "9b624056-3abb-4f1c-81e3-f5437915d019",
+      "at": "2026-12-25T06:48:23.254Z",
+      "type": "files",
+      "taskId": "FEAT-SYSTEM-UPDATES-CRUD",
+      "files": [
+        "apps/admin/src/pages/SystemUpdates.tsx"
+      ],
+      "previousHash": "64c74bc28f369d6280bda10eb1c8e3fe712f9a2d21bef55d497a5467daddf3ea",
+      "hash": "9fc4eb522a7837cdb191d3ca0583d327fec93f47abfbb247fa8f540d64722f6d"
+    },
+    {
+      "id": "abb6f0ac-2f15-409a-a897-d2145a7f609e",
+      "at": "2026-12-25T06:48:23.255Z",
+      "type": "files",
+      "taskId": "FEAT-SYSTEM-UPDATES-CRUD",
+      "files": [
+        "apps/admin/src/pages/SystemUpdates.tsx"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "9fc4eb522a7837cdb191d3ca0583d327fec93f47abfbb247fa8f540d64722f6d",
+      "hash": "f83015d7ee1b9b8ff42bd1baef7f10e0dcc5d03a3aa512d25784456f461db498"
+    },
+    {
+      "id": "094db030-fb73-4e29-8b89-307908ef1ecc",
+      "at": "2026-12-25T06:48:25.760Z",
+      "type": "command-start",
+      "taskId": "FEAT-SYSTEM-UPDATES-CRUD",
+      "runId": "1f31800d-6adf-4111-a2f6-09ba3e0d5c22",
+      "pid": 33829,
+      "program": "npm",
+      "previousHash": "f83015d7ee1b9b8ff42bd1baef7f10e0dcc5d03a3aa512d25784456f461db498",
+      "hash": "fe3727c86e23951bceb61c6b6e4a6af4141725aa8030152654acaf4a01ef2406"
+    },
+    {
+      "id": "997c5f67-6034-4370-8764-d95f0f347e70",
+      "at": "2026-12-25T06:48:32.380Z",
+      "type": "command-end",
+      "taskId": "FEAT-SYSTEM-UPDATES-CRUD",
+      "runId": "1f31800d-6adf-4111-a2f6-09ba3e0d5c22",
+      "program": "npm",
+      "durationMs": 6619,
+      "exitCode": 0,
+      "previousHash": "fe3727c86e23951bceb61c6b6e4a6af4141725aa8030152654acaf4a01ef2406",
+      "hash": "adba492269a2c96921c18130904523f11862da6f01df12bce4987ba1ee7542f7"
+    },
+    {
+      "id": "b178ca50-ed78-456b-b6de-eca439513dcc",
+      "at": "2026-12-25T06:48:32.561Z",
+      "type": "pause",
+      "taskId": "FEAT-SYSTEM-UPDATES-CRUD",
+      "previousHash": "adba492269a2c96921c18130904523f11862da6f01df12bce4987ba1ee7542f7",
+      "hash": "af2a86fb16a5c3de1549d0293aea4a6ff8f50bf16050fe66c5d8b964c6cdca75"
+    },
+    {
+      "id": "d2e7e0c2-eb4c-4e48-afcd-949975a3e019",
+      "at": "2026-12-25T06:49:10.281Z",
+      "type": "start",
+      "taskId": "FEAT-SYSTEM-UPDATES-RELEASE",
+      "title": "系统更新记录动态化生产迁移与发布",
+      "scheme": "先对生产库执行新建表迁移并同步校验基线，再通过统一发布流水线部署API与管理后台",
+      "previousHash": "af2a86fb16a5c3de1549d0293aea4a6ff8f50bf16050fe66c5d8b964c6cdca75",
+      "hash": "65b7b3395907f72e38e2023a650fb59738e268e147cf139643c997d70ea471d9"
+    },
+    {
+      "id": "c3f9d4c1-cdab-41c5-ac0d-dd769197a743",
+      "at": "2026-12-25T06:49:10.524Z",
+      "type": "files",
+      "taskId": "FEAT-SYSTEM-UPDATES-RELEASE",
+      "files": [
+        "docs/2026-11-27-changelog.md"
+      ],
+      "previousHash": "65b7b3395907f72e38e2023a650fb59738e268e147cf139643c997d70ea471d9",
+      "hash": "429d3f00689be4a4b5bd69191a8a11fe8e97acde0333baa6988460ca002cbd8f"
+    },
+    {
+      "id": "f2ea9925-e564-488d-8ada-d011b60b0fcf",
+      "at": "2026-12-25T06:49:10.525Z",
+      "type": "command-start",
+      "taskId": "FEAT-SYSTEM-UPDATES-RELEASE",
+      "runId": "4bdc60d5-9daf-4a24-a8c1-89388d640b5f",
+      "pid": 35012,
+      "program": "npm",
+      "previousHash": "429d3f00689be4a4b5bd69191a8a11fe8e97acde0333baa6988460ca002cbd8f",
+      "hash": "ba0a84b8eb3617f4c7a9d6f4dbb0a10915aafc0b36f5695cba04cadf30d11a1b"
+    },
+    {
+      "id": "cba9bfd9-2153-4145-86df-e7742031278f",
+      "at": "2026-12-25T06:49:11.007Z",
+      "type": "files",
+      "taskId": "FEAT-SYSTEM-UPDATES-RELEASE",
+      "files": [
+        "docs/2026-11-27-changelog.md"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "ba0a84b8eb3617f4c7a9d6f4dbb0a10915aafc0b36f5695cba04cadf30d11a1b",
+      "hash": "58c9936019b7c8731c864639d5a9ef907a6adf9a2ce0151d39e6ff65b2b74f70"
+    },
+    {
+      "id": "8607ba4a-975a-4019-9956-92687a18010c",
+      "at": "2026-12-25T06:49:11.142Z",
+      "type": "command-end",
+      "taskId": "FEAT-SYSTEM-UPDATES-RELEASE",
+      "runId": "4bdc60d5-9daf-4a24-a8c1-89388d640b5f",
+      "program": "npm",
+      "durationMs": 621,
+      "exitCode": 0,
+      "previousHash": "58c9936019b7c8731c864639d5a9ef907a6adf9a2ce0151d39e6ff65b2b74f70",
+      "hash": "26fe0c02f5c684b2ff9baf90f492415edc25ddefcf07fd791ba2ca874a4b6ad7"
     }
   ],
-  "verifiedEvents": 1885,
-  "lastEventHash": "97ed863f715ef0d5ab230619f655ccd49c099df9543c12ffb5fe3483cfd6cc85",
+  "verifiedEvents": 1916,
+  "lastEventHash": "26fe0c02f5c684b2ff9baf90f492415edc25ddefcf07fd791ba2ca874a4b6ad7",
   "tasks": [
     {
       "id": "OPS-WORKLOG-1210",
@@ -25560,7 +25924,8 @@
         "docs/2026-11-27-changelog.md"
       ],
       "commits": [
-        "ebc71b8bc8f7d3440f7999589e38499d853c52e1"
+        "ebc71b8bc8f7d3440f7999589e38499d853c52e1",
+        "21992873f62b49211f741c645a02f63f1de8b98c"
       ],
       "sessions": [
         {
@@ -25573,6 +25938,65 @@
       "approvalNote": "",
       "reviewer": "",
       "status": "已暂停"
+    },
+    {
+      "id": "FEAT-SYSTEM-UPDATES-CRUD",
+      "title": "系统更新记录动态化与增删改",
+      "scheme": "精简系统更新记录页面为纯表格布局，保留日期版本、类型、耗时及可展开收起的内容列",
+      "elapsedMs": 370744,
+      "commandMs": 22978,
+      "files": [
+        "database/migrations/20261225150000_system_update_records/migration.sql",
+        "database/schema.prisma",
+        "database/migrations/20261225150000_system_update_records",
+        "apps/api/src/app.module.ts",
+        "apps/api/src/system-updates/system-updates.controller.ts",
+        "apps/api/src/system-updates/system-updates.module.ts",
+        "apps/api/src/system-updates/system-updates.service.ts",
+        "apps/api/src/system-updates",
+        "apps/admin/src/lib/systemUpdates.ts",
+        "apps/admin/src/pages/SystemUpdates.tsx",
+        "docs/2026-11-27-changelog.md"
+      ],
+      "commits": [],
+      "sessions": [
+        {
+          "start": "2026-12-25T06:41:49.564Z",
+          "end": "2026-12-25T06:47:50.266Z",
+          "elapsedMs": 360702
+        },
+        {
+          "start": "2026-12-25T06:48:22.519Z",
+          "end": "2026-12-25T06:48:32.561Z",
+          "elapsedMs": 10042
+        }
+      ],
+      "approvedMinutes": null,
+      "approvalNote": "",
+      "reviewer": "",
+      "status": "已暂停"
+    },
+    {
+      "id": "FEAT-SYSTEM-UPDATES-RELEASE",
+      "title": "系统更新记录动态化生产迁移与发布",
+      "scheme": "先对生产库执行新建表迁移并同步校验基线，再通过统一发布流水线部署API与管理后台",
+      "elapsedMs": 861,
+      "commandMs": 621,
+      "files": [
+        "docs/2026-11-27-changelog.md"
+      ],
+      "commits": [],
+      "sessions": [
+        {
+          "start": "2026-12-25T06:49:10.281Z",
+          "end": null,
+          "elapsedMs": 861
+        }
+      ],
+      "approvedMinutes": null,
+      "approvalNote": "",
+      "reviewer": "",
+      "status": "进行中"
     }
   ]
 }

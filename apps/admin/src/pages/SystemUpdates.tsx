@@ -1,7 +1,24 @@
 import { useMemo, useState } from 'react';
-import { Alert, Card, Col, Input, Row, Select, Space, Statistic, Table, Tag, Typography } from 'antd';
-import { Search } from 'lucide-react';
-import { SYSTEM_UPDATES, type SystemUpdateItem, type UpdateCategory, type UpdateScope } from '../lib/systemUpdates';
+import {
+  Alert,
+  App,
+  Button,
+  Col,
+  Form,
+  Input,
+  Modal,
+  Popconfirm,
+  Row,
+  Select,
+  Space,
+  Table,
+  Tag,
+  Typography,
+} from 'antd';
+import { Pencil, Plus, RotateCcw, Search, Trash2 } from 'lucide-react';
+import { request } from '../lib/api';
+import { useRows } from '../lib/useRows';
+import type { SystemUpdateItem, UpdateCategory, UpdateScope } from '../lib/systemUpdates';
 
 const categoryColor: Record<UpdateCategory, string> = {
   新增功能: 'blue',
@@ -9,70 +26,145 @@ const categoryColor: Record<UpdateCategory, string> = {
   问题修复: 'orange',
 };
 
+type FormValues = {
+  date: string;
+  version: string;
+  title: string;
+  category: UpdateCategory;
+  scopes: UpdateScope[];
+  summary: string;
+  highlightsText: string;
+  releaseStatus: string;
+  confirmedEffort?: string;
+};
+
+function todayBeijing(): string {
+  return new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
+}
+
 export default function SystemUpdates() {
+  const { rows: rawRows, loading, error, reload } = useRows<SystemUpdateItem>('/system-updates');
+  const { message } = App.useApp();
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState<UpdateCategory | ''>('');
   const [scope, setScope] = useState<UpdateScope | ''>('');
+  const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
+  const [editing, setEditing] = useState<SystemUpdateItem | null>(null);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [form] = Form.useForm<FormValues>();
 
   const rows = useMemo(() => {
     const keyword = search.trim().toLowerCase();
-    return SYSTEM_UPDATES.filter(item => {
+    return rawRows.filter(item => {
       if (category && item.category !== category) return false;
       if (scope && !item.scopes.includes(scope)) return false;
       if (!keyword) return true;
-      return [item.title, item.summary, item.version, item.releaseStatus, ...item.highlights]
+      return [item.title, item.summary, item.version, item.releaseStatus, item.confirmedEffort || '', ...item.highlights]
         .join(' ')
         .toLowerCase()
         .includes(keyword);
     });
-  }, [search, category, scope]);
+  }, [rawRows, search, category, scope]);
 
-  const releasedCount = useMemo(
-    () => rows.filter(item => item.releaseStatus.includes('已上线')).length,
-    [rows],
-  );
+  const toggleExpand = (id: string) => {
+    setExpandedIds(current => ({ ...current, [id]: !current[id] }));
+  };
+
+  const openCreate = () => {
+    setEditing(null);
+    form.setFieldsValue({
+      date: todayBeijing(),
+      version: '',
+      title: '',
+      category: '功能优化',
+      scopes: ['网页后台'],
+      summary: '',
+      highlightsText: '',
+      releaseStatus: '后台已上线',
+      confirmedEffort: '',
+    });
+    setModalOpen(true);
+  };
+
+  const openEdit = (item: SystemUpdateItem) => {
+    setEditing(item);
+    form.setFieldsValue({
+      date: item.date,
+      version: item.version,
+      title: item.title,
+      category: item.category,
+      scopes: item.scopes,
+      summary: item.summary,
+      highlightsText: item.highlights.join('\n'),
+      releaseStatus: item.releaseStatus,
+      confirmedEffort: item.confirmedEffort || '',
+    });
+    setModalOpen(true);
+  };
+
+  const handleSave = async () => {
+    const values = await form.validateFields();
+    const highlights = (values.highlightsText || '')
+      .split('\n')
+      .map(line => line.trim())
+      .filter(Boolean);
+    const payload = {
+      date: values.date.trim(),
+      version: values.version.trim(),
+      title: values.title.trim(),
+      category: values.category,
+      scopes: values.scopes,
+      summary: values.summary.trim(),
+      highlights,
+      releaseStatus: values.releaseStatus.trim(),
+      confirmedEffort: values.confirmedEffort?.trim() || null,
+    };
+    setSaving(true);
+    try {
+      if (editing) {
+        await request(`/system-updates/${editing.id}`, { method: 'PATCH', body: payload });
+        message.success('更新记录已修改');
+      } else {
+        await request('/system-updates', { method: 'POST', body: payload });
+        message.success('已新增更新记录');
+      }
+      setModalOpen(false);
+      reload();
+    } catch (failure) {
+      message.error((failure as Error).message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    try {
+      await request(`/system-updates/${id}`, { method: 'DELETE' });
+      message.success('已删除该记录');
+      reload();
+    } catch (failure) {
+      message.error((failure as Error).message);
+    }
+  };
 
   return (
     <section className="list-page">
       <div className="page-heading">
-        <div>
-          <h1>系统更新记录</h1>
-          <Typography.Text type="secondary">
-            面向管理与业务视角的系统迭代、问题修复及上线进度台账
-          </Typography.Text>
+        <h1>系统更新记录</h1>
+        <div className="actions">
+          <Button icon={<RotateCcw size={16} />} onClick={reload} loading={loading}>刷新</Button>
+          <Button type="primary" icon={<Plus size={16} />} onClick={openCreate}>新增记录</Button>
         </div>
       </div>
 
-      <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
-        <Col xs={24} sm={8}>
-          <Card size="small">
-            <Statistic title="当前展示批次" value={rows.length} suffix="次更新" />
-          </Card>
-        </Col>
-        <Col xs={24} sm={8}>
-          <Card size="small">
-            <Statistic title="最近更新日期" value={rows[0]?.date || '-'} />
-          </Card>
-        </Col>
-        <Col xs={24} sm={8}>
-          <Card size="small">
-            <Statistic title="服务端 / 后台已上线" value={releasedCount} suffix="项" />
-          </Card>
-        </Col>
-      </Row>
-
-      <Alert
-        type="info"
-        showIcon
-        style={{ marginBottom: 16 }}
-        title="发布状态说明：网页后台与服务端更新上线后即时生效；微信小程序开发版需经真机体验与微信审核发布后，方对全部用户生效。"
-      />
+      {error && <Alert type="error" showIcon style={{ marginBottom: 12 }} title={error} action={<Button size="small" onClick={reload}>重试</Button>} />}
 
       <div className="filter-bar">
         <Input
           className="search-input"
           aria-label="搜索更新记录"
-          placeholder="搜索功能名称、效果说明或版本"
+          placeholder="搜索功能名称、内容或版本"
           prefix={<Search size={16} />}
           value={search}
           allowClear
@@ -106,9 +198,11 @@ export default function SystemUpdates() {
 
       <Table<SystemUpdateItem>
         rowKey="id"
+        size="small"
+        loading={loading}
         dataSource={rows}
-        pagination={{ pageSize: 10, showSizeChanger: true, showTotal: total => `共 ${total} 条更新` }}
-        scroll={{ x: 900 }}
+        pagination={{ pageSize: 10, showSizeChanger: true, showTotal: total => `共 ${total} 条` }}
+        scroll={{ x: 860 }}
         columns={[
           {
             title: '日期与版本',
@@ -125,51 +219,140 @@ export default function SystemUpdates() {
           {
             title: '类型',
             dataIndex: 'category',
-            width: 100,
+            width: 96,
             render: (value: UpdateCategory) => <Tag color={categoryColor[value]}>{value}</Tag>,
           },
           {
-            title: '更新内容与业务效果',
+            title: '耗时',
+            dataIndex: 'confirmedEffort',
+            width: 130,
+            render: (value: string | null) => value || <Typography.Text type="secondary">-</Typography.Text>,
+          },
+          {
+            title: '内容',
             width: 460,
-            render: (_, row) => (
-              <Space direction="vertical" size={4}>
-                <strong>{row.title}</strong>
-                <Typography.Text type="secondary">{row.summary}</Typography.Text>
-                <ul style={{ margin: '4px 0 0', paddingLeft: 18 }}>
-                  {row.highlights.map((point, index) => (
-                    <li key={index} style={{ fontSize: 13 }}>{point}</li>
-                  ))}
-                </ul>
-              </Space>
-            ),
+            render: (_, row) => {
+              const expanded = Boolean(expandedIds[row.id]);
+              return (
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
+                    <strong>{row.title}</strong>
+                    <Button
+                      type="link"
+                      size="small"
+                      style={{ padding: 0, height: 'auto', flexShrink: 0 }}
+                      onClick={() => toggleExpand(row.id)}
+                    >
+                      {expanded ? '收起' : '查看更多'}
+                    </Button>
+                  </div>
+                  {expanded && (
+                    <div style={{ marginTop: 6 }}>
+                      <Typography.Text type="secondary" style={{ display: 'block', marginBottom: 4 }}>
+                        {row.summary}
+                      </Typography.Text>
+                      {row.highlights.length > 0 && (
+                        <ul style={{ margin: '4px 0 6px', paddingLeft: 18 }}>
+                          {row.highlights.map((point, index) => (
+                            <li key={index} style={{ fontSize: 13 }}>{point}</li>
+                          ))}
+                        </ul>
+                      )}
+                      <Space wrap size={[4, 4]}>
+                        {row.scopes.map(item => (
+                          <Tag key={item}>{item}</Tag>
+                        ))}
+                        <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                          {row.releaseStatus}
+                        </Typography.Text>
+                      </Space>
+                    </div>
+                  )}
+                </div>
+              );
+            },
           },
           {
-            title: '涉及端',
-            width: 150,
+            title: '操作',
+            width: 120,
+            fixed: 'right',
             render: (_, row) => (
-              <Space wrap size={[4, 4]}>
-                {row.scopes.map(item => (
-                  <Tag key={item}>{item}</Tag>
-                ))}
-              </Space>
-            ),
-          },
-          {
-            title: '当前上线状态',
-            width: 210,
-            render: (_, row) => (
-              <Space direction="vertical" size={2}>
-                <span>{row.releaseStatus}</span>
-                {row.confirmedEffort ? (
-                  <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                    核定投入：{row.confirmedEffort}
-                  </Typography.Text>
-                ) : null}
+              <Space size={4}>
+                <Button type="link" size="small" icon={<Pencil size={14} />} onClick={() => openEdit(row)}>编辑</Button>
+                <Popconfirm title="确认删除这条更新记录？" onConfirm={() => handleDelete(row.id)}>
+                  <Button type="link" size="small" danger icon={<Trash2 size={14} />}>删除</Button>
+                </Popconfirm>
               </Space>
             ),
           },
         ]}
       />
+
+      <Modal
+        title={editing ? '编辑更新记录' : '新增更新记录'}
+        open={modalOpen}
+        onCancel={() => !saving && setModalOpen(false)}
+        onOk={handleSave}
+        confirmLoading={saving}
+        okText="保存"
+        width={640}
+      >
+        <Form form={form} layout="vertical">
+          <Row gutter={12}>
+            <Col span={12}>
+              <Form.Item name="date" label="更新日期" rules={[{ required: true, message: '请填写日期' }, { pattern: /^\d{4}-\d{2}-\d{2}$/, message: '格式为 YYYY-MM-DD' }]}>
+                <Input type="date" />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item name="category" label="更新类型" rules={[{ required: true, message: '请选择类型' }]}>
+                <Select options={[
+                  { value: '新增功能', label: '新增功能' },
+                  { value: '功能优化', label: '功能优化' },
+                  { value: '问题修复', label: '问题修复' },
+                ]} />
+              </Form.Item>
+            </Col>
+          </Row>
+          <Row gutter={12}>
+            <Col span={12}>
+              <Form.Item name="version" label="版本说明" rules={[{ required: true, message: '请填写版本说明' }]}>
+                <Input placeholder="例如：后台已上线 · 小程序 1.12.2" />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item name="scopes" label="涉及终端" rules={[{ required: true, message: '请选择至少一个终端' }]}>
+                <Select mode="multiple" options={[
+                  { value: '网页后台', label: '网页后台' },
+                  { value: '微信小程序', label: '微信小程序' },
+                  { value: '服务端', label: '服务端' },
+                ]} />
+              </Form.Item>
+            </Col>
+          </Row>
+          <Form.Item name="title" label="标题（业务大白话）" rules={[{ required: true, message: '请填写标题' }]}>
+            <Input placeholder="例如：优化订单加载速度，减少手机端网络超时提示" />
+          </Form.Item>
+          <Form.Item name="summary" label="解决的问题与整体效果" rules={[{ required: true, message: '请填写说明' }]}>
+            <Input.TextArea rows={2} placeholder="简要说明优化前遇到了什么问题，改完后有什么效果" />
+          </Form.Item>
+          <Form.Item name="highlightsText" label="具体改动要点（每行一条，选填）">
+            <Input.TextArea rows={3} placeholder="每行填写一条具体改动，系统会自动展示为要点列表" />
+          </Form.Item>
+          <Row gutter={12}>
+            <Col span={12}>
+              <Form.Item name="releaseStatus" label="当前上线状态" rules={[{ required: true, message: '请填写上线状态' }]}>
+                <Input placeholder="例如：网页后台已上线 / 小程序开发版已上传" />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item name="confirmedEffort" label="耗时（选填，由你自行记录）">
+                <Input placeholder="例如：3 小时 / 0.5 人天" />
+              </Form.Item>
+            </Col>
+          </Row>
+        </Form>
+      </Modal>
     </section>
   );
 }

@@ -1647,3 +1647,22 @@ model TemplateConfigurationNotice {
   createdAt DateTime @default(now()) @db.Timestamptz(6)
   @@unique([templateId, productId])
 }
+
+model SystemUpdateRecord {
+  id String @id @default(uuid()) @db.Uuid
+  date String @db.VarChar(10)
+  version String @db.VarChar(120)
+  title String @db.VarChar(200)
+  category String @db.VarChar(32)
+  scopes Json @db.JsonB
+  summary String @db.Text
+  highlights Json @db.JsonB
+  releaseStatus String @db.VarChar(200)
+  confirmedEffort String? @db.VarChar(120)
+  createdById String? @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  @@index([date, createdAt])
+  @@map("system_update_records")
+}
