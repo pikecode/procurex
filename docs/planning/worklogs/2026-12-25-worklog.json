@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T02:08:50.795Z",
+  "generatedAt": "2026-12-25T02:13:13.128Z",
   "timezone": "Asia/Shanghai",
   "scope": "全部本地已记录任务的当前快照，并非仅当日工时",
   "events": [
@@ -21705,10 +21705,104 @@
       "taskId": "OPT-LIST-PAGINATION-RELEASE",
       "previousHash": "b33836c19d5169d6f4c9600133f457db015e937a35c9b1001d53d008872d11fc",
       "hash": "87300e0a43c746d827bc18be9c502e7796292d3d7680f366ef9bb679cead3be4"
+    },
+    {
+      "id": "e4de12b8-a599-4c70-aec3-b22470d7c579",
+      "at": "2026-12-25T02:08:50.950Z",
+      "type": "commit",
+      "taskId": null,
+      "taskIds": [
+        "OPT-LIST-PAGINATION-RELEASE"
+      ],
+      "commit": "628ea1a9cab449b6a4efe7a7171da2ea63d2c6f0",
+      "subject": "docs: record list pagination release and mini-program 1.12.1 upload",
+      "files": [
+        "docs/2026-11-27-changelog.md"
+      ],
+      "previousHash": "87300e0a43c746d827bc18be9c502e7796292d3d7680f366ef9bb679cead3be4",
+      "hash": "3d48ebf1c0eaad92e6cc3563bfde2b7cac7423c47e9ede8ac6847af088df61cf"
+    },
+    {
+      "id": "7d4d3153-9c9c-47b5-a648-aa1e29a769a4",
+      "at": "2026-12-25T02:08:51.068Z",
+      "type": "files",
+      "taskId": "OPT-LIST-PAGINATION-RELEASE",
+      "files": [
+        "docs/2026-11-27-changelog.md"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "3d48ebf1c0eaad92e6cc3563bfde2b7cac7423c47e9ede8ac6847af088df61cf",
+      "hash": "4368fe76fffb4733e3eadb9b592c16327a071d42bf8eee5d9a7f88e2010fe69f"
+    },
+    {
+      "id": "1023cdc1-d44d-47ea-b194-3f2b0f1addb4",
+      "at": "2026-12-25T02:13:09.062Z",
+      "type": "start",
+      "taskId": "OPT-LIST-PAGINATION-DOC",
+      "title": "列表分页优化汇报文档整理",
+      "scheme": "整理高频大列表分页优化的技术方案、改动清单、验证与部署回执及自动工时记录",
+      "previousHash": "4368fe76fffb4733e3eadb9b592c16327a071d42bf8eee5d9a7f88e2010fe69f",
+      "hash": "9cbd36948b9b9f882840db96470bad2e113d50bc4e6955e6f308fceb43100889"
+    },
+    {
+      "id": "d667f170-1e6a-4f65-a019-1559ae99f13a",
+      "at": "2026-12-25T02:13:09.281Z",
+      "type": "files",
+      "taskId": "OPT-LIST-PAGINATION-DOC",
+      "files": [
+        "docs/planning/2026-12-01-index.md",
+        "docs/planning/2026-12-25-list-pagination-optimization.md"
+      ],
+      "previousHash": "9cbd36948b9b9f882840db96470bad2e113d50bc4e6955e6f308fceb43100889",
+      "hash": "ffa6ad90b44635b694fdc265ea14553058da5e4ae96b4e6221c2496512ba9894"
+    },
+    {
+      "id": "0314a300-b2c6-48bd-a757-142636a98229",
+      "at": "2026-12-25T02:13:09.754Z",
+      "type": "files",
+      "taskId": "OPT-LIST-PAGINATION-DOC",
+      "files": [
+        "docs/planning/2026-12-01-index.md",
+        "docs/planning/2026-12-25-list-pagination-optimization.md"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "ffa6ad90b44635b694fdc265ea14553058da5e4ae96b4e6221c2496512ba9894",
+      "hash": "dd736509ccdbf42c15daabd94999af60cc6b7bed099831636560450ef612e7a1"
+    },
+    {
+      "id": "c7bb6c2c-dd72-44bd-96b6-f81cc189b4d9",
+      "at": "2026-12-25T02:13:12.333Z",
+      "type": "command-start",
+      "taskId": "OPT-LIST-PAGINATION-DOC",
+      "runId": "3d2ffb94-4fa6-4632-b80d-482f8a525247",
+      "pid": 92415,
+      "program": "npm",
+      "previousHash": "dd736509ccdbf42c15daabd94999af60cc6b7bed099831636560450ef612e7a1",
+      "hash": "d6a24da3ec3274801ad58e62a8d1863aa6fb74dccf724ed6de4675e43852dfdc"
+    },
+    {
+      "id": "69a75956-eef7-4735-bb2a-1c870601621f",
+      "at": "2026-12-25T02:13:12.943Z",
+      "type": "command-end",
+      "taskId": "OPT-LIST-PAGINATION-DOC",
+      "runId": "3d2ffb94-4fa6-4632-b80d-482f8a525247",
+      "program": "npm",
+      "durationMs": 622,
+      "exitCode": 0,
+      "previousHash": "d6a24da3ec3274801ad58e62a8d1863aa6fb74dccf724ed6de4675e43852dfdc",
+      "hash": "a729f984a5a5be740eb8a126d10c77603c3c0f6a3248a707dc6127a0c9b31e92"
+    },
+    {
+      "id": "5bd22a02-789a-4ed2-b076-223adf5854d0",
+      "at": "2026-12-25T02:13:13.119Z",
+      "type": "pause",
+      "taskId": "OPT-LIST-PAGINATION-DOC",
+      "previousHash": "a729f984a5a5be740eb8a126d10c77603c3c0f6a3248a707dc6127a0c9b31e92",
+      "hash": "96228356a9969b5b958ede576a21b01ae8455c2c4858d63dbd49e2c0da804e1c"
     }
   ],
-  "verifiedEvents": 1802,
-  "lastEventHash": "87300e0a43c746d827bc18be9c502e7796292d3d7680f366ef9bb679cead3be4",
+  "verifiedEvents": 1810,
+  "lastEventHash": "96228356a9969b5b958ede576a21b01ae8455c2c4858d63dbd49e2c0da804e1c",
   "tasks": [
     {
       "id": "OPS-WORKLOG-1210",
@@ -24405,13 +24499,37 @@
         "docs/2026-11-27-changelog.md"
       ],
       "commits": [
-        "fce074028e4ff8e195b987ba3505acd1e220a5c5"
+        "fce074028e4ff8e195b987ba3505acd1e220a5c5",
+        "628ea1a9cab449b6a4efe7a7171da2ea63d2c6f0"
       ],
       "sessions": [
         {
           "start": "2026-12-25T02:05:21.294Z",
           "end": "2026-12-25T02:08:50.786Z",
           "elapsedMs": 209492
+        }
+      ],
+      "approvedMinutes": null,
+      "approvalNote": "",
+      "reviewer": "",
+      "status": "已暂停"
+    },
+    {
+      "id": "OPT-LIST-PAGINATION-DOC",
+      "title": "列表分页优化汇报文档整理",
+      "scheme": "整理高频大列表分页优化的技术方案、改动清单、验证与部署回执及自动工时记录",
+      "elapsedMs": 4057,
+      "commandMs": 622,
+      "files": [
+        "docs/planning/2026-12-01-index.md",
+        "docs/planning/2026-12-25-list-pagination-optimization.md"
+      ],
+      "commits": [],
+      "sessions": [
+        {
+          "start": "2026-12-25T02:13:09.062Z",
+          "end": "2026-12-25T02:13:13.119Z",
+          "elapsedMs": 4057
         }
       ],
       "approvedMinutes": null,
