@@ -5,7 +5,7 @@ const books = { company: 'store-statements', direct: 'direct-statements' };
 
 Page({
   openReports() { if (!this.busy()) wx.navigateTo({ url: '/pages/reports/index' }); },
-  data: { user: {}, roleText: '', canConfirm: false, activeView: 'orders', stores: [], storeOptions: [], storeIndex: 0,
+  data: { user: {}, roleText: '', canConfirm: false, activeView: 'orders', legacyBills: false, stores: [], storeOptions: [], storeIndex: 0,
     search: '', rows: [], visibleRows: [], tasks: [], selected: null, selectedKind: '', book: 'company',
     range: view.monthRange(), report: null, loading: false, detailing: false, saving: false, error: '', pendingCommand: null },
   onShow() {
@@ -13,7 +13,7 @@ Page({
     if (!user) return;
     const role = user.roles.includes('PURCHASE_FOLLOWER') ? 'PURCHASE_FOLLOWER' : user.roles.includes('REGION_FINANCE') ? 'REGION_FINANCE' : user.roles.includes('STORE_FINANCE') ? 'STORE_FINANCE' : 'REGION_MANAGER';
     if (this.data.user.id !== user.id || JSON.stringify(this.data.user.scope) !== JSON.stringify(user.scope) || JSON.stringify(this.data.user.roles) !== JSON.stringify(user.roles)) this.setData({ stores: [], storeOptions: [], storeIndex: 0, search: '', rows: [], visibleRows: [], tasks: [],
-      selected: null, report: null, range: view.monthRange(), book: 'company', activeView: role === 'PURCHASE_FOLLOWER' ? 'tasks' : ['REGION_FINANCE', 'STORE_FINANCE'].includes(role) ? 'books' : 'orders' });
+      selected: null, report: null, range: view.monthRange(), book: 'company', legacyBills: false, activeView: role === 'PURCHASE_FOLLOWER' ? 'tasks' : ['REGION_FINANCE', 'STORE_FINANCE'].includes(role) ? 'books' : 'orders' });
     this.setData({ user, roleText: roles[role], canFinanceReview: role === 'REGION_FINANCE', canStatementReview: ['REGION_FINANCE', 'STORE_FINANCE'].includes(role), canConfirm: role === 'PURCHASE_FOLLOWER', selected: null, detailing: false });
     this.syncCommand();
     return this.loadWork();
@@ -28,6 +28,7 @@ Page({
     const allowed = this.data.canConfirm && pending && /^\/purchase-requests\/[^/]+\/(confirm|reject)$/.test(pending.path);
     this.setData({ pendingCommand: allowed ? pending : null, blockedCommand: Boolean(pending && !allowed) });
   },
+  toggleLegacyBills() { this.setData({ legacyBills: !this.data.legacyBills }); },
   async changeView(event) {
     const next = event.currentTarget.dataset.view;
     if (this.busy() || !['tasks', 'orders', 'books', 'reports', 'mine'].includes(next) || next === 'tasks' && !this.data.canConfirm) return;

@@ -2,6 +2,7 @@
   "navigationBarTitleText": "授权门店",
   "usingComponents": {
     "evidence-files": "../../components/evidence/index",
-    "document-no": "../../components/document-no/index"
+    "document-no": "../../components/document-no/index",
+    "periodic-statement-browser": "../../components/periodic-statement-browser/index"
   }
 }

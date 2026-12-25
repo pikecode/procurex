@@ -3,7 +3,7 @@ const view = require('../../utils/store-view');
 
 Page({
   openReports() { if (!this.busy()) wx.navigateTo({ url: '/pages/reports/index' }); },
-  data: { user: {}, activeView: 'tasks', book: 'payments', loading: false, error: '', search: '',
+  data: { user: {}, activeView: 'tasks', book: 'payments', legacyBills: false, loading: false, error: '', search: '',
     payments: [], storeStatements: [], supplierStatements: [], visibleRecords: [], tasks: [],
     selected: null, selectedKind: '', detailLoading: false, reviewing: false, evidenceLoading: false,
     reviewMode: '', reason: '', pendingCommand: null, storeNames: {}, supplierNames: {},
@@ -12,7 +12,7 @@ Page({
   onShow() {
     const user = api.openWorkspace('finance');
     if (!user) return;
-    if (this.data.user.id !== user.id) this.setData({ activeView: 'tasks', book: 'payments', selected: null,
+    if (this.data.user.id !== user.id) this.setData({ activeView: 'tasks', book: 'payments', legacyBills: false, selected: null,
       payments: [], storeStatements: [], supplierStatements: [], visibleRecords: [], tasks: [], search: '', pendingCommand: null });
     this.setData({ user });
     this.syncCommand();
@@ -36,6 +36,7 @@ Page({
     this.detailSequence = (this.detailSequence || 0) + 1;
     this.setData({ book, selected: null, detailLoading: false, error: '' }); this.refreshRecords();
   },
+  toggleLegacyBills() { this.setData({ legacyBills: !this.data.legacyBills }); },
   onSearch(event) { this.setData({ search: event.detail.value }); this.refreshRecords(); },
   openFinanceReview() { if (!this.busy()) wx.navigateTo({ url: '/pages/finance-review/index' }); },
   openAccounts() { if (!this.busy()) wx.navigateTo({ url: '/pages/finance-accounts/index' }); },
