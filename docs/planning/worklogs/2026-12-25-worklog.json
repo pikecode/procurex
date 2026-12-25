@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T12:56:39.032Z",
+  "generatedAt": "2026-12-25T13:00:02.137Z",
   "timezone": "Asia/Shanghai",
   "scope": "全部本地已记录任务的当前快照，并非仅当日工时",
   "events": [
@@ -23349,10 +23349,70 @@
       "exitCode": 0,
       "previousHash": "1774c7541891abadb804ddb23a10d2d89911483c6c39d8eb30c44e27e771104a",
       "hash": "0e79e9d8b0ac9a723eb83529264576e6086faba956d904b06972cc69b2fc2823"
+    },
+    {
+      "id": "47daf0ae-97fe-440b-bdc5-839660491258",
+      "at": "2026-12-25T12:56:39.214Z",
+      "type": "commit",
+      "taskId": "FIX-EFFORT-HOURS",
+      "taskIds": [
+        "FIX-EFFORT-HOURS"
+      ],
+      "commit": "1708e930d14463a1a84eb50e5606bc8ac45a0200",
+      "subject": "fix: enforce numeric hours for system update effort",
+      "files": [
+        "apps/admin/src/pages/SystemUpdates.tsx",
+        "apps/api/src/system-updates/system-updates.controller.ts",
+        "docs/2026-11-27-changelog.md"
+      ],
+      "previousHash": "0e79e9d8b0ac9a723eb83529264576e6086faba956d904b06972cc69b2fc2823",
+      "hash": "d429f9c275612517cca2bfa4ca3e6a6f28ea32106a4af987b8cc431b062641b1"
+    },
+    {
+      "id": "3db3f71d-5adc-420d-b619-aa9bca4b8546",
+      "at": "2026-12-25T12:56:53.286Z",
+      "type": "command-start",
+      "taskId": "FIX-EFFORT-HOURS",
+      "runId": "ceffacdf-0752-418c-9c2b-03365ecab856",
+      "pid": 83165,
+      "program": "node",
+      "previousHash": "d429f9c275612517cca2bfa4ca3e6a6f28ea32106a4af987b8cc431b062641b1",
+      "hash": "6bd99ed1bc3b4ee4624831d1a20f9cd16e596e631f7568bbfb11304180cd7bf6"
+    },
+    {
+      "id": "ad009997-929f-41b4-98b1-c4a0e921b4ff",
+      "at": "2026-12-25T12:59:53.962Z",
+      "type": "command-end",
+      "taskId": "FIX-EFFORT-HOURS",
+      "runId": "ceffacdf-0752-418c-9c2b-03365ecab856",
+      "program": "node",
+      "durationMs": 180645,
+      "exitCode": 0,
+      "previousHash": "6bd99ed1bc3b4ee4624831d1a20f9cd16e596e631f7568bbfb11304180cd7bf6",
+      "hash": "a76701e350a8dc0fdbaf8ab43d809976cd8e0bc503b7bff4f7c97467f3614ad7"
+    },
+    {
+      "id": "52946bae-1a67-4d79-95db-42b3edbceafb",
+      "at": "2026-12-25T13:00:02.126Z",
+      "type": "files",
+      "taskId": "FIX-EFFORT-HOURS",
+      "files": [
+        "docs/2026-11-27-changelog.md"
+      ],
+      "previousHash": "a76701e350a8dc0fdbaf8ab43d809976cd8e0bc503b7bff4f7c97467f3614ad7",
+      "hash": "0f7c78ada7c419926bc7772d521bee57343f173efbbaa944bdabc75300df03e2"
+    },
+    {
+      "id": "f12dfb89-887d-4928-88d2-e96e7afa0b8c",
+      "at": "2026-12-25T13:00:02.128Z",
+      "type": "pause",
+      "taskId": "FIX-EFFORT-HOURS",
+      "previousHash": "0f7c78ada7c419926bc7772d521bee57343f173efbbaa944bdabc75300df03e2",
+      "hash": "d8a7cbe0a9f9e5196496f4d194bfcfd7718558c99ec651eb4b1049c04c869e24"
     }
   ],
-  "verifiedEvents": 1939,
-  "lastEventHash": "0e79e9d8b0ac9a723eb83529264576e6086faba956d904b06972cc69b2fc2823",
+  "verifiedEvents": 1944,
+  "lastEventHash": "d8a7cbe0a9f9e5196496f4d194bfcfd7718558c99ec651eb4b1049c04c869e24",
   "tasks": [
     {
       "id": "OPS-WORKLOG-1210",
@@ -26297,25 +26357,27 @@
       "id": "FIX-EFFORT-HOURS",
       "title": "规范系统更新记录耗时为数字（小时）",
       "scheme": "将系统更新记录的耗时字段校验与前端输入/展示统一为数字（单位：小时），并同步更新已有记录",
-      "elapsedMs": 28147,
-      "commandMs": 16351,
+      "elapsedMs": 231244,
+      "commandMs": 196996,
       "files": [
         "apps/admin/src/pages/SystemUpdates.tsx",
         "apps/api/src/system-updates/system-updates.controller.ts",
         "docs/2026-11-27-changelog.md"
       ],
-      "commits": [],
+      "commits": [
+        "1708e930d14463a1a84eb50e5606bc8ac45a0200"
+      ],
       "sessions": [
         {
           "start": "2026-12-25T12:56:10.884Z",
-          "end": null,
-          "elapsedMs": 28147
+          "end": "2026-12-25T13:00:02.128Z",
+          "elapsedMs": 231244
         }
       ],
       "approvedMinutes": null,
       "approvalNote": "",
       "reviewer": "",
-      "status": "进行中"
+      "status": "已暂停"
     }
   ]
 }
