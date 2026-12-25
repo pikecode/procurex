@@ -7,7 +7,7 @@ RUN sed -i 's|http://deb.debian.org/debian-security|http://mirrors.aliyun.com/de
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
-RUN rm -rf /app/dist
+RUN npx prisma generate && rm -rf /app/dist
 COPY deploy-api/ /app/dist/
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=3100
 USER node
