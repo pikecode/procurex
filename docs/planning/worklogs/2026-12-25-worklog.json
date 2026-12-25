@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T02:05:29.832Z",
+  "generatedAt": "2026-12-25T02:08:50.795Z",
   "timezone": "Asia/Shanghai",
   "scope": "全部本地已记录任务的当前快照，并非仅当日工时",
   "events": [
@@ -21630,10 +21630,85 @@
       "exitCode": 0,
       "previousHash": "0f916baa9ea5948cfe956d29dc70391ba6c843b6160932c369ab870e817daf7e",
       "hash": "6a84b27faca2a4601bb85bd734264b04e99c2934b67860c08f5ea2696bb96cd2"
+    },
+    {
+      "id": "b6b20975-f9cc-4fed-bb86-f192409b2b9a",
+      "at": "2026-12-25T02:05:30.022Z",
+      "type": "commit",
+      "taskId": "OPT-LIST-PAGINATION-RELEASE",
+      "taskIds": [
+        "OPT-LIST-PAGINATION",
+        "OPT-LIST-PAGINATION-RELEASE"
+      ],
+      "commit": "fce074028e4ff8e195b987ba3505acd1e220a5c5",
+      "subject": "feat: add server pagination and lightweight list queries for orders and requests",
+      "files": [
+        "apps/admin/src/components/ListPage.tsx",
+        "apps/admin/src/lib/usePagedRows.ts",
+        "apps/admin/src/pages/PurchaseWorkspace.tsx",
+        "apps/admin/src/pages/SupplierOrders.tsx",
+        "apps/api/src/common/pagination.ts",
+        "apps/api/src/purchase-requests/purchase-requests.controller.ts",
+        "apps/api/src/purchase-requests/purchase-requests.service.ts",
+        "apps/api/src/supplier-orders/supplier-orders.controller.ts",
+        "apps/api/src/supplier-orders/supplier-orders.service.ts",
+        "apps/miniprogram/components/order-center/index.js",
+        "apps/miniprogram/pages/purchaser/index.js",
+        "apps/miniprogram/pages/store/index.js",
+        "apps/miniprogram/pages/supplier/index.js",
+        "docs/2026-11-27-changelog.md",
+        "releases/miniprogram.json",
+        "scripts/test-miniprogram-pages.mjs",
+        "tests/unit/pagination.test.ts"
+      ],
+      "previousHash": "6a84b27faca2a4601bb85bd734264b04e99c2934b67860c08f5ea2696bb96cd2",
+      "hash": "24df1a115e6b74c0ef3bdd6399a616302220a47adba032ed0995809ff3eb94fd"
+    },
+    {
+      "id": "eae8edfd-8db1-46c1-8c94-7087e2b0226e",
+      "at": "2026-12-25T02:05:48.437Z",
+      "type": "command-start",
+      "taskId": "OPT-LIST-PAGINATION-RELEASE",
+      "runId": "335629b5-5fc4-46cc-bd4b-aead4932d859",
+      "pid": 81758,
+      "program": "node",
+      "previousHash": "24df1a115e6b74c0ef3bdd6399a616302220a47adba032ed0995809ff3eb94fd",
+      "hash": "24dcc7bdbcf436785a6bcc35add0edc3e86a5803631edd5c500ceb7b269f1bbb"
+    },
+    {
+      "id": "5b00c279-3882-4ee4-9804-180263898c33",
+      "at": "2026-12-25T02:08:40.551Z",
+      "type": "command-end",
+      "taskId": "OPT-LIST-PAGINATION-RELEASE",
+      "runId": "335629b5-5fc4-46cc-bd4b-aead4932d859",
+      "program": "node",
+      "durationMs": 172093,
+      "exitCode": 0,
+      "previousHash": "24dcc7bdbcf436785a6bcc35add0edc3e86a5803631edd5c500ceb7b269f1bbb",
+      "hash": "192b863b4e9d7128c1b99db756294ffea04dab3f67d6888692abb75f8e7084a6"
+    },
+    {
+      "id": "6a9820fb-3088-4856-bfa3-8040ad35c3a6",
+      "at": "2026-12-25T02:08:50.785Z",
+      "type": "files",
+      "taskId": "OPT-LIST-PAGINATION-RELEASE",
+      "files": [
+        "docs/2026-11-27-changelog.md"
+      ],
+      "previousHash": "192b863b4e9d7128c1b99db756294ffea04dab3f67d6888692abb75f8e7084a6",
+      "hash": "b33836c19d5169d6f4c9600133f457db015e937a35c9b1001d53d008872d11fc"
+    },
+    {
+      "id": "8132b423-9493-468e-a5ab-de94d7ab722c",
+      "at": "2026-12-25T02:08:50.786Z",
+      "type": "pause",
+      "taskId": "OPT-LIST-PAGINATION-RELEASE",
+      "previousHash": "b33836c19d5169d6f4c9600133f457db015e937a35c9b1001d53d008872d11fc",
+      "hash": "87300e0a43c746d827bc18be9c502e7796292d3d7680f366ef9bb679cead3be4"
     }
   ],
-  "verifiedEvents": 1797,
-  "lastEventHash": "6a84b27faca2a4601bb85bd734264b04e99c2934b67860c08f5ea2696bb96cd2",
+  "verifiedEvents": 1802,
+  "lastEventHash": "87300e0a43c746d827bc18be9c502e7796292d3d7680f366ef9bb679cead3be4",
   "tasks": [
     {
       "id": "OPS-WORKLOG-1210",
@@ -24304,7 +24379,9 @@
         "scripts/test-miniprogram-pages.mjs",
         "tests/unit/pagination.test.ts"
       ],
-      "commits": [],
+      "commits": [
+        "fce074028e4ff8e195b987ba3505acd1e220a5c5"
+      ],
       "sessions": [
         {
           "start": "2026-12-25T01:57:53.973Z",
@@ -24321,24 +24398,26 @@
       "id": "OPT-LIST-PAGINATION-RELEASE",
       "title": "列表分页改造提交部署与小程序上传",
       "scheme": "递增小程序版本、更新修改记录、提交推送并执行统一发布流水线",
-      "elapsedMs": 8538,
-      "commandMs": 622,
+      "elapsedMs": 209492,
+      "commandMs": 172715,
       "files": [
         "releases/miniprogram.json",
         "docs/2026-11-27-changelog.md"
       ],
-      "commits": [],
+      "commits": [
+        "fce074028e4ff8e195b987ba3505acd1e220a5c5"
+      ],
       "sessions": [
         {
           "start": "2026-12-25T02:05:21.294Z",
-          "end": null,
-          "elapsedMs": 8538
+          "end": "2026-12-25T02:08:50.786Z",
+          "elapsedMs": 209492
         }
       ],
       "approvedMinutes": null,
       "approvalNote": "",
       "reviewer": "",
-      "status": "进行中"
+      "status": "已暂停"
     }
   ]
 }
