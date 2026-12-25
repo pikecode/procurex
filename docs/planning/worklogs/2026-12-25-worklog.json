@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T03:25:27.874Z",
+  "generatedAt": "2026-12-25T03:26:13.718Z",
   "timezone": "Asia/Shanghai",
   "scope": "全部本地已记录任务的当前快照，并非仅当日工时",
   "events": [
@@ -22061,10 +22061,76 @@
       "exitCode": 0,
       "previousHash": "e689b448bbd66c65276f118150716d1b63d33c15f8f02d9378772f70fa15b711",
       "hash": "011499fd304035682dcff9b1c6fdeeb251bcd6c32a3e97473310a132251a9b85"
+    },
+    {
+      "id": "a2bb6573-1ef3-41a3-b37d-cb89792a6441",
+      "at": "2026-12-25T03:25:28.048Z",
+      "type": "commit",
+      "taskId": "OPT-UI-CONSISTENCY-RELEASE",
+      "taskIds": [
+        "OPT-UI-CONSISTENCY",
+        "OPT-UI-CONSISTENCY-RELEASE"
+      ],
+      "commit": "5ad6167e1741b02e195645dc4ef367910ffe0382",
+      "subject": "feat: unify periodic statement browser in finance and region miniprogram views",
+      "files": [
+        "apps/miniprogram/pages/finance/index.js",
+        "apps/miniprogram/pages/finance/index.json",
+        "apps/miniprogram/pages/finance/index.wxml",
+        "apps/miniprogram/pages/region/index.js",
+        "apps/miniprogram/pages/region/index.json",
+        "apps/miniprogram/pages/region/index.wxml",
+        "docs/2026-11-27-changelog.md",
+        "releases/miniprogram.json"
+      ],
+      "previousHash": "011499fd304035682dcff9b1c6fdeeb251bcd6c32a3e97473310a132251a9b85",
+      "hash": "7d3684b81c66b118da5f594214b8c45f30954db26646a23103bdf3df57d809be"
+    },
+    {
+      "id": "2aa8c233-8e1a-41fc-ac0d-bcd3c99d0d4a",
+      "at": "2026-12-25T03:25:42.259Z",
+      "type": "command-start",
+      "taskId": "OPT-UI-CONSISTENCY-RELEASE",
+      "runId": "0d204b75-0de6-490f-9e20-6c84f1c6ef28",
+      "pid": 42733,
+      "program": "node",
+      "previousHash": "7d3684b81c66b118da5f594214b8c45f30954db26646a23103bdf3df57d809be",
+      "hash": "7b330f6068166756e35802b8b573cbd90463b51a7f95a6b41416a47aa5544082"
+    },
+    {
+      "id": "d9b8e2c0-0aa8-4bee-9fbb-e2b964b7e09c",
+      "at": "2026-12-25T03:25:57.879Z",
+      "type": "command-end",
+      "taskId": "OPT-UI-CONSISTENCY-RELEASE",
+      "runId": "0d204b75-0de6-490f-9e20-6c84f1c6ef28",
+      "program": "node",
+      "durationMs": 15613,
+      "exitCode": 0,
+      "previousHash": "7b330f6068166756e35802b8b573cbd90463b51a7f95a6b41416a47aa5544082",
+      "hash": "47dbb3a19022ec122366408c5ba450ddfddf2cabde83eed8f72a67736cdbbba0"
+    },
+    {
+      "id": "e9776aac-11c7-490a-bc23-e26d7670e45c",
+      "at": "2026-12-25T03:26:13.708Z",
+      "type": "files",
+      "taskId": "OPT-UI-CONSISTENCY-RELEASE",
+      "files": [
+        "docs/2026-11-27-changelog.md"
+      ],
+      "previousHash": "47dbb3a19022ec122366408c5ba450ddfddf2cabde83eed8f72a67736cdbbba0",
+      "hash": "6a9dcfee17fead1afb26941d7ba245bdcd468e57408320ea76326c9a4d2e4919"
+    },
+    {
+      "id": "b9601a34-f56d-455b-b441-917ba77a08c8",
+      "at": "2026-12-25T03:26:13.710Z",
+      "type": "pause",
+      "taskId": "OPT-UI-CONSISTENCY-RELEASE",
+      "previousHash": "6a9dcfee17fead1afb26941d7ba245bdcd468e57408320ea76326c9a4d2e4919",
+      "hash": "88d8a5af3aa73a16c5e39d25c5667da4233f284e64c026462e5312fd9663bc3e"
     }
   ],
-  "verifiedEvents": 1832,
-  "lastEventHash": "011499fd304035682dcff9b1c6fdeeb251bcd6c32a3e97473310a132251a9b85",
+  "verifiedEvents": 1837,
+  "lastEventHash": "88d8a5af3aa73a16c5e39d25c5667da4233f284e64c026462e5312fd9663bc3e",
   "tasks": [
     {
       "id": "OPS-WORKLOG-1210",
@@ -24816,7 +24882,9 @@
         "apps/miniprogram/pages/region/index.wxml",
         "docs/2026-11-27-changelog.md"
       ],
-      "commits": [],
+      "commits": [
+        "5ad6167e1741b02e195645dc4ef367910ffe0382"
+      ],
       "sessions": [
         {
           "start": "2026-12-25T02:49:10.125Z",
@@ -24833,24 +24901,26 @@
       "id": "OPT-UI-CONSISTENCY-RELEASE",
       "title": "跨端账单入口统一提交与小程序上传",
       "scheme": "递增小程序版本至1.12.2、更新修改记录、提交推送并执行统一发布流水线",
-      "elapsedMs": 6593,
-      "commandMs": 632,
+      "elapsedMs": 52429,
+      "commandMs": 16245,
       "files": [
         "docs/2026-11-27-changelog.md",
         "releases/miniprogram.json"
       ],
-      "commits": [],
+      "commits": [
+        "5ad6167e1741b02e195645dc4ef367910ffe0382"
+      ],
       "sessions": [
         {
           "start": "2026-12-25T03:25:21.281Z",
-          "end": null,
-          "elapsedMs": 6593
+          "end": "2026-12-25T03:26:13.710Z",
+          "elapsedMs": 52429
         }
       ],
       "approvedMinutes": null,
       "approvalNote": "",
       "reviewer": "",
-      "status": "进行中"
+      "status": "已暂停"
     }
   ]
 }

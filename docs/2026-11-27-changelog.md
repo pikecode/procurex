@@ -1,10 +1,10 @@
 # 修改记录
 
-## 2026-12-25｜跨端账单入口统一与旧入口盘点（待上传核验）
+## 2026-12-25｜跨端账单入口统一与旧入口盘点（小程序 1.12.2 开发版已上传）
 
 - OPT-UI-CONSISTENCY：盘点管理后台与小程序各角色订单、账期结算单及筛查入口。确认 React 后台已无旧版 `apps/web` 跳转入口（`apps/web` 仅保留在 `start:web:legacy` 应急回退）；小程序中门店（`store`）与供应商（`supplier`）已接入统一新版账期组件 `<periodic-statement-browser>`，而公司财务（`finance`）与区域管理/区域财务（`region`）的账款 Tab 仍直接展示旧版收付款/账单列表。
 - 改造：为小程序 `apps/miniprogram/pages/finance/index.*` 与 `apps/miniprogram/pages/region/index.*` 的账款（`books`）视图接入 `<periodic-statement-browser>`，并将原旧版收付款/门店/供应商账单列表收拢至 `toggleLegacyBills`「查看其他及历史记录」折叠区，与门店、供应商工作台保持完全一致的账期查询、筛查及跳转体验。
-- 验证：385 项小程序逻辑测试、`npm run mini:check`、`npm run mini:compile`（WCC 35 / WCSC 39）通过。尚未提交、推送或上传小程序，工时未确认结算。
+- 验证与发布：385 项小程序逻辑测试、`npm run mini:check`、`npm run mini:compile`（WCC 35 / WCSC 39）及 `npm run docs:check` 通过。发布流水线 `20261225-ui-consistency`（来源 `5ad6167`）执行 `SUCCEEDED`：小程序 `1.12.2` 开发版上传成功（868,256 字节，未设体验版、未提审或正式发布）。工时未确认结算。
 
 ## 2026-12-25｜高频大列表服务端分页与字段瘦身（API/后台已部署，小程序 1.12.1 开发版已上传）
 
