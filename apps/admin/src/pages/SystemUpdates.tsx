@@ -24,7 +24,7 @@ import type { SystemUpdateItem, UpdateCategory, UpdateScope } from '../lib/syste
 const categoryColor: Record<UpdateCategory, string> = {
   新增功能: 'blue',
   功能优化: 'green',
-  问题修复: 'orange',
+  bug修改: 'orange',
 };
 
 type FormValues = {
@@ -180,7 +180,7 @@ export default function SystemUpdates() {
           options={[
             { value: '新增功能', label: '新增功能' },
             { value: '功能优化', label: '功能优化' },
-            { value: '问题修复', label: '问题修复' },
+            { value: 'bug修改', label: 'bug修改' },
           ]}
         />
         <Select
@@ -206,16 +206,16 @@ export default function SystemUpdates() {
         scroll={{ x: 860 }}
         columns={[
           {
-            title: '日期与版本',
-            width: 170,
-            render: (_, row) => (
-              <Space direction="vertical" size={2}>
-                <strong>{row.date}</strong>
-                <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                  {row.version}
-                </Typography.Text>
-              </Space>
-            ),
+            title: '日期',
+            dataIndex: 'date',
+            width: 115,
+            render: (value: string) => <strong>{value}</strong>,
+          },
+          {
+            title: '版本',
+            dataIndex: 'version',
+            width: 165,
+            render: (value: string) => <Typography.Text type="secondary">{value}</Typography.Text>,
           },
           {
             title: '类型',
@@ -310,7 +310,7 @@ export default function SystemUpdates() {
                 <Select options={[
                   { value: '新增功能', label: '新增功能' },
                   { value: '功能优化', label: '功能优化' },
-                  { value: '问题修复', label: '问题修复' },
+                  { value: 'bug修改', label: 'bug修改' },
                 ]} />
               </Form.Item>
             </Col>

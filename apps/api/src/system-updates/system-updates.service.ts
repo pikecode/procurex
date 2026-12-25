@@ -2,7 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { DatabaseService } from '../database/database.service.js';
 
-export type UpdateCategory = '新增功能' | '功能优化' | '问题修复';
+export type UpdateCategory = '新增功能' | '功能优化' | 'bug修改';
 export type UpdateScope = '网页后台' | '微信小程序' | '服务端';
 
 export type SystemUpdateView = {
@@ -79,7 +79,7 @@ const INITIAL_UPDATES: UpsertSystemUpdateInput[] = [
     date: '2026-12-22',
     version: '后台已上线 · 小程序 1.11.1',
     title: '修复采购工作台频繁提示“网络连接失败”及传输压缩优化',
-    category: '问题修复',
+    category: 'bug修改',
     scopes: ['微信小程序', '网页后台'],
     summary: '排查并修复采购账号加载工作台时待办错误误报和重复请求问题，并启用服务端数据压缩以大幅减小传输体积。',
     highlights: [

@@ -13,7 +13,7 @@ import {
   type UpsertSystemUpdateInput,
 } from './system-updates.service.js';
 
-const CATEGORIES: UpdateCategory[] = ['新增功能', '功能优化', '问题修复'];
+const CATEGORIES: UpdateCategory[] = ['新增功能', '功能优化', 'bug修改'];
 const SCOPES: UpdateScope[] = ['网页后台', '微信小程序', '服务端'];
 
 type UpsertBody = {
