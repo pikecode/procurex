@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T06:28:39.233Z",
+  "generatedAt": "2026-12-25T06:32:28.588Z",
   "timezone": "Asia/Shanghai",
   "scope": "全部本地已记录任务的当前快照，并非仅当日工时",
   "events": [
@@ -22396,10 +22396,120 @@
       "exitCode": 0,
       "previousHash": "fffc6d096e06f5c1c61faee4029c05545d00ac72b095b9ca49021bcb904baa6e",
       "hash": "723d13cdd74c97e4d60392c6c30a3033aa3291f8cf7e39387e7447bacbcfda45"
+    },
+    {
+      "id": "549be4a3-9b24-45a7-ac08-65a7e47b74c3",
+      "at": "2026-12-25T06:28:39.411Z",
+      "type": "commit",
+      "taskId": "FEAT-ADMIN-UPDATES-RELEASE",
+      "taskIds": [
+        "FEAT-ADMIN-UPDATES",
+        "FEAT-ADMIN-UPDATES-RELEASE"
+      ],
+      "commit": "6766fc1ebced7b235ac1cc3b0f32047b1ddeabb9",
+      "subject": "feat: add system updates page in admin console",
+      "files": [
+        "apps/admin/src/lib/access.ts",
+        "apps/admin/src/lib/systemUpdates.ts",
+        "apps/admin/src/main.tsx",
+        "apps/admin/src/pages/SystemUpdates.tsx",
+        "docs/2026-11-27-changelog.md",
+        "tests/unit/admin-access.test.ts"
+      ],
+      "previousHash": "723d13cdd74c97e4d60392c6c30a3033aa3291f8cf7e39387e7447bacbcfda45",
+      "hash": "0274f05484e960703987b0772cdb396e8c7d8ceba2189ccbaf07bd035a955f75"
+    },
+    {
+      "id": "d7712df8-9f10-4b29-b449-8cb3c79a38f7",
+      "at": "2026-12-25T06:28:53.501Z",
+      "type": "command-start",
+      "taskId": "FEAT-ADMIN-UPDATES-RELEASE",
+      "runId": "29708048-81fd-4e58-bf90-0bc4e4db0d3f",
+      "pid": 11111,
+      "program": "node",
+      "previousHash": "0274f05484e960703987b0772cdb396e8c7d8ceba2189ccbaf07bd035a955f75",
+      "hash": "4b469f8e809fbf958ef88e11fc3a0c1e14999f9ec20335f10036ac33afbdf837"
+    },
+    {
+      "id": "7e59f74f-5785-4e1f-9d51-d315a4e920c4",
+      "at": "2026-12-25T06:29:15.016Z",
+      "type": "command-end",
+      "taskId": "FEAT-ADMIN-UPDATES-RELEASE",
+      "runId": "29708048-81fd-4e58-bf90-0bc4e4db0d3f",
+      "program": "node",
+      "durationMs": 21595,
+      "exitCode": 1,
+      "previousHash": "4b469f8e809fbf958ef88e11fc3a0c1e14999f9ec20335f10036ac33afbdf837",
+      "hash": "f32084012370e09db758bf84c57474d00da82ad19d401dd2a0b087ea86bf53aa"
+    },
+    {
+      "id": "2c75189a-6f09-44ee-9618-f02f3c6b3896",
+      "at": "2026-12-25T06:29:37.233Z",
+      "type": "command-start",
+      "taskId": "FEAT-ADMIN-UPDATES-RELEASE",
+      "runId": "c462e552-e6ed-4c9d-b4af-41e88b963a48",
+      "pid": 12683,
+      "program": "node",
+      "previousHash": "f32084012370e09db758bf84c57474d00da82ad19d401dd2a0b087ea86bf53aa",
+      "hash": "dd3503d99439cdfcbcdc02c11553b8a2bf2ad7c8e8f00a14a16b05eb9e8def2e"
+    },
+    {
+      "id": "c2cfb407-1eb5-41ee-a9f1-d6022b5b4fd7",
+      "at": "2026-12-25T06:29:58.651Z",
+      "type": "command-end",
+      "taskId": "FEAT-ADMIN-UPDATES-RELEASE",
+      "runId": "c462e552-e6ed-4c9d-b4af-41e88b963a48",
+      "program": "node",
+      "durationMs": 21510,
+      "exitCode": 1,
+      "previousHash": "dd3503d99439cdfcbcdc02c11553b8a2bf2ad7c8e8f00a14a16b05eb9e8def2e",
+      "hash": "f2fda84d3a3626fbd2c3162e4318af5dce1f06cd5680892ddd701a1ef698a699"
+    },
+    {
+      "id": "92edcafa-433c-4a50-9080-8d1dee2807f2",
+      "at": "2026-12-25T06:30:45.908Z",
+      "type": "command-start",
+      "taskId": "FEAT-ADMIN-UPDATES-RELEASE",
+      "runId": "72ac0b7f-2c62-413d-a0b9-71a670b47c75",
+      "pid": 14936,
+      "program": "node",
+      "previousHash": "f2fda84d3a3626fbd2c3162e4318af5dce1f06cd5680892ddd701a1ef698a699",
+      "hash": "576d9cad09cd3ee57757a731141d751625f62d7c9f969696be35a27d75000ed2"
+    },
+    {
+      "id": "ec295f90-a478-4e81-b7c1-62bffa490429",
+      "at": "2026-12-25T06:32:18.584Z",
+      "type": "command-end",
+      "taskId": "FEAT-ADMIN-UPDATES-RELEASE",
+      "runId": "72ac0b7f-2c62-413d-a0b9-71a670b47c75",
+      "program": "node",
+      "durationMs": 92670,
+      "exitCode": 0,
+      "previousHash": "576d9cad09cd3ee57757a731141d751625f62d7c9f969696be35a27d75000ed2",
+      "hash": "a7927018e61e22e828ed7307457610207463f8186be5dfe89947d83b95d44b3a"
+    },
+    {
+      "id": "3fbd6670-0fb3-4e81-a899-9b088a45bbc7",
+      "at": "2026-12-25T06:32:28.578Z",
+      "type": "files",
+      "taskId": "FEAT-ADMIN-UPDATES-RELEASE",
+      "files": [
+        "docs/2026-11-27-changelog.md"
+      ],
+      "previousHash": "a7927018e61e22e828ed7307457610207463f8186be5dfe89947d83b95d44b3a",
+      "hash": "3713db268a71a009ff4eea69fcc3da08ce28b4a9969018caa3359fd3cbe7b974"
+    },
+    {
+      "id": "3eb4697b-f7ac-46d0-bff0-d6022b2a924c",
+      "at": "2026-12-25T06:32:28.579Z",
+      "type": "pause",
+      "taskId": "FEAT-ADMIN-UPDATES-RELEASE",
+      "previousHash": "3713db268a71a009ff4eea69fcc3da08ce28b4a9969018caa3359fd3cbe7b974",
+      "hash": "3e1146f9d1c22095a54238bd447f1f3dcc58e07320f4926158156a3f87b5f28e"
     }
   ],
-  "verifiedEvents": 1860,
-  "lastEventHash": "723d13cdd74c97e4d60392c6c30a3033aa3291f8cf7e39387e7447bacbcfda45",
+  "verifiedEvents": 1869,
+  "lastEventHash": "3e1146f9d1c22095a54238bd447f1f3dcc58e07320f4926158156a3f87b5f28e",
   "tasks": [
     {
       "id": "OPS-WORKLOG-1210",
@@ -25206,7 +25316,9 @@
         "tests/unit/admin-access.test.ts",
         "docs/2026-11-27-changelog.md"
       ],
-      "commits": [],
+      "commits": [
+        "6766fc1ebced7b235ac1cc3b0f32047b1ddeabb9"
+      ],
       "sessions": [
         {
           "start": "2026-12-25T06:26:00.558Z",
@@ -25223,23 +25335,25 @@
       "id": "FEAT-ADMIN-UPDATES-RELEASE",
       "title": "管理后台更新记录页面提交部署",
       "scheme": "提交推送并执行统一发布流水线部署管理后台",
-      "elapsedMs": 856,
-      "commandMs": 623,
+      "elapsedMs": 230202,
+      "commandMs": 136398,
       "files": [
         "docs/2026-11-27-changelog.md"
       ],
-      "commits": [],
+      "commits": [
+        "6766fc1ebced7b235ac1cc3b0f32047b1ddeabb9"
+      ],
       "sessions": [
         {
           "start": "2026-12-25T06:28:38.377Z",
-          "end": null,
-          "elapsedMs": 856
+          "end": "2026-12-25T06:32:28.579Z",
+          "elapsedMs": 230202
         }
       ],
       "approvedMinutes": null,
       "approvalNote": "",
       "reviewer": "",
-      "status": "进行中"
+      "status": "已暂停"
     }
   ]
 }
