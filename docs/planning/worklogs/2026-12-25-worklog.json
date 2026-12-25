@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T13:36:35.424Z",
+  "generatedAt": "2026-12-25T13:39:56.629Z",
   "timezone": "Asia/Shanghai",
   "scope": "全部本地已记录任务的当前快照，并非仅当日工时",
   "events": [
@@ -23755,10 +23755,73 @@
       "exitCode": 0,
       "previousHash": "c7cbcf336a43c11fff00d61244bf599d6a7343ea8eda1fa8602763983cde136d",
       "hash": "6ace763765300424e020b96e73850af16d4d5eba6a5d6caa5d4b8bf83d9b1ea0"
+    },
+    {
+      "id": "3240f079-f49c-4764-9440-c2f18efcbdc8",
+      "at": "2026-12-25T13:36:35.612Z",
+      "type": "commit",
+      "taskId": "RELEASE-SYSTEM-UPDATES-FINAL",
+      "taskIds": [
+        "FIX-UPDATE-CATEGORY-LABEL",
+        "RELEASE-SYSTEM-UPDATES-FINAL"
+      ],
+      "commit": "06c620793a84a3fb47e930b51fa4ad273bca0dc3",
+      "subject": "feat: split date/version columns and normalize bug category in system updates",
+      "files": [
+        "apps/admin/src/lib/systemUpdates.ts",
+        "apps/admin/src/pages/SystemUpdates.tsx",
+        "apps/api/src/system-updates/system-updates.controller.ts",
+        "apps/api/src/system-updates/system-updates.service.ts",
+        "docs/2026-11-27-changelog.md"
+      ],
+      "previousHash": "6ace763765300424e020b96e73850af16d4d5eba6a5d6caa5d4b8bf83d9b1ea0",
+      "hash": "9e1400699bf04770c89dbbee8bbf8e5b14489e41885d77294cefb39a5ca7f66e"
+    },
+    {
+      "id": "287889ef-82dd-4d06-ad1c-f5de360bc23c",
+      "at": "2026-12-25T13:36:48.911Z",
+      "type": "command-start",
+      "taskId": "RELEASE-SYSTEM-UPDATES-FINAL",
+      "runId": "e4dfefc1-f516-45c0-a7c4-46c023fffd27",
+      "pid": 1501,
+      "program": "node",
+      "previousHash": "9e1400699bf04770c89dbbee8bbf8e5b14489e41885d77294cefb39a5ca7f66e",
+      "hash": "26f0285afb2448cb264f490cb2478cb5046a83dfa7d1784bee825a7d2592a8f0"
+    },
+    {
+      "id": "2eecb3bf-6bf9-4023-9e0e-54985a1573bf",
+      "at": "2026-12-25T13:39:47.045Z",
+      "type": "command-end",
+      "taskId": "RELEASE-SYSTEM-UPDATES-FINAL",
+      "runId": "e4dfefc1-f516-45c0-a7c4-46c023fffd27",
+      "program": "node",
+      "durationMs": 177990,
+      "exitCode": 0,
+      "previousHash": "26f0285afb2448cb264f490cb2478cb5046a83dfa7d1784bee825a7d2592a8f0",
+      "hash": "613e6943c32adb6a41d265a07a62c081570688cba98a30fe1f88edd899582fbc"
+    },
+    {
+      "id": "64a248ac-c331-473d-ba0c-22aa4318fd54",
+      "at": "2026-12-25T13:39:56.619Z",
+      "type": "files",
+      "taskId": "RELEASE-SYSTEM-UPDATES-FINAL",
+      "files": [
+        "docs/2026-11-27-changelog.md"
+      ],
+      "previousHash": "613e6943c32adb6a41d265a07a62c081570688cba98a30fe1f88edd899582fbc",
+      "hash": "a709b4af4df233a890915c24bc3be43b700db38a0f736e9f8b5ad82ea2b46217"
+    },
+    {
+      "id": "4c57d2a7-394f-4dae-9f0a-7d3dab591b5f",
+      "at": "2026-12-25T13:39:56.621Z",
+      "type": "pause",
+      "taskId": "RELEASE-SYSTEM-UPDATES-FINAL",
+      "previousHash": "a709b4af4df233a890915c24bc3be43b700db38a0f736e9f8b5ad82ea2b46217",
+      "hash": "eacdfe87f3f8331b043078f97cfa8a4d07652c4005569f3a1450048b120b1eff"
     }
   ],
-  "verifiedEvents": 1975,
-  "lastEventHash": "6ace763765300424e020b96e73850af16d4d5eba6a5d6caa5d4b8bf83d9b1ea0",
+  "verifiedEvents": 1980,
+  "lastEventHash": "eacdfe87f3f8331b043078f97cfa8a4d07652c4005569f3a1450048b120b1eff",
   "tasks": [
     {
       "id": "OPS-WORKLOG-1210",
@@ -26760,7 +26823,9 @@
         "apps/api/src/system-updates/system-updates.controller.ts",
         "apps/api/src/system-updates/system-updates.service.ts"
       ],
-      "commits": [],
+      "commits": [
+        "06c620793a84a3fb47e930b51fa4ad273bca0dc3"
+      ],
       "sessions": [
         {
           "start": "2026-12-25T13:23:15.741Z",
@@ -26817,23 +26882,25 @@
       "id": "RELEASE-SYSTEM-UPDATES-FINAL",
       "title": "发布更新记录表格分列与历史汇总",
       "scheme": "关闭本地预览进程，提交日期/版本分列与bug修改枚举改动并发布至生产API与管理后台",
-      "elapsedMs": 21618,
-      "commandMs": 16401,
+      "elapsedMs": 222816,
+      "commandMs": 194391,
       "files": [
         "docs/2026-11-27-changelog.md"
       ],
-      "commits": [],
+      "commits": [
+        "06c620793a84a3fb47e930b51fa4ad273bca0dc3"
+      ],
       "sessions": [
         {
           "start": "2026-12-25T13:36:13.805Z",
-          "end": null,
-          "elapsedMs": 21618
+          "end": "2026-12-25T13:39:56.621Z",
+          "elapsedMs": 222816
         }
       ],
       "approvedMinutes": null,
       "approvalNote": "",
       "reviewer": "",
-      "status": "进行中"
+      "status": "已暂停"
     }
   ]
 }
