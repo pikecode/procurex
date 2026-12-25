@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T06:32:28.588Z",
+  "generatedAt": "2026-12-25T06:37:37.712Z",
   "timezone": "Asia/Shanghai",
   "scope": "全部本地已记录任务的当前快照，并非仅当日工时",
   "events": [
@@ -22506,10 +22506,142 @@
       "taskId": "FEAT-ADMIN-UPDATES-RELEASE",
       "previousHash": "3713db268a71a009ff4eea69fcc3da08ce28b4a9969018caa3359fd3cbe7b974",
       "hash": "3e1146f9d1c22095a54238bd447f1f3dcc58e07320f4926158156a3f87b5f28e"
+    },
+    {
+      "id": "5c6c7bdd-d0a6-403d-a4b3-6383cc747723",
+      "at": "2026-12-25T06:32:28.755Z",
+      "type": "commit",
+      "taskId": null,
+      "taskIds": [
+        "FEAT-ADMIN-UPDATES-RELEASE"
+      ],
+      "commit": "27c08124fc1d147274b9ca8c282a6bb2dc9db1e7",
+      "subject": "docs: record admin system updates release",
+      "files": [
+        "docs/2026-11-27-changelog.md"
+      ],
+      "previousHash": "3e1146f9d1c22095a54238bd447f1f3dcc58e07320f4926158156a3f87b5f28e",
+      "hash": "fbe9b98243c91689da11d75e561c5b3ba89c4072016e932a94e1910cf826ce63"
+    },
+    {
+      "id": "95521ddd-1f53-473f-b5ba-c84a53b9f089",
+      "at": "2026-12-25T06:32:28.961Z",
+      "type": "files",
+      "taskId": "FEAT-ADMIN-UPDATES-RELEASE",
+      "files": [
+        "docs/2026-11-27-changelog.md"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "fbe9b98243c91689da11d75e561c5b3ba89c4072016e932a94e1910cf826ce63",
+      "hash": "7c11114417789041e131a1fceae8e0c9c681919b0414502aed6cf54ed878ae0f"
+    },
+    {
+      "id": "e7a98099-b7d9-49e9-9cca-c50f47f12ee5",
+      "at": "2026-12-25T06:37:19.440Z",
+      "type": "start",
+      "taskId": "FIX-ADMIN-UPDATES-DISPLAY",
+      "title": "纠正系统更新记录页面时间展示",
+      "scheme": "移除面向管理者的页面中易引起误解的AI执行分钟数，仅保留业务效果、上线状态及可选的人工核定投入说明",
+      "previousHash": "7c11114417789041e131a1fceae8e0c9c681919b0414502aed6cf54ed878ae0f",
+      "hash": "2e7e15549c8fef6173b60ce218e7b9f68515e8ffff4db751e762008a2e64d107"
+    },
+    {
+      "id": "b3f79f74-6221-4cb4-b708-0d7c18014e16",
+      "at": "2026-12-25T06:37:20.128Z",
+      "type": "files",
+      "taskId": "FIX-ADMIN-UPDATES-DISPLAY",
+      "files": [
+        "apps/admin/src/lib/systemUpdates.ts",
+        "apps/admin/src/pages/SystemUpdates.tsx"
+      ],
+      "previousHash": "2e7e15549c8fef6173b60ce218e7b9f68515e8ffff4db751e762008a2e64d107",
+      "hash": "cb60b3ef680c569daa261bd8d0f6ba53653152c2b36a5575c944397fccde866a"
+    },
+    {
+      "id": "30144792-c8f5-402e-a8d0-d1204a38d1df",
+      "at": "2026-12-25T06:37:20.128Z",
+      "type": "files",
+      "taskId": "FIX-ADMIN-UPDATES-DISPLAY",
+      "files": [
+        "apps/admin/src/lib/systemUpdates.ts",
+        "apps/admin/src/pages/SystemUpdates.tsx"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "cb60b3ef680c569daa261bd8d0f6ba53653152c2b36a5575c944397fccde866a",
+      "hash": "1a7f13fcebf52045084d8d159b12f7e047741bcc6f448997a0ec925e7479e837"
+    },
+    {
+      "id": "359862c7-fbe0-426c-b51a-283f3a47c0d7",
+      "at": "2026-12-25T06:37:30.103Z",
+      "type": "files",
+      "taskId": "FIX-ADMIN-UPDATES-DISPLAY",
+      "files": [
+        "docs/2026-11-27-changelog.md"
+      ],
+      "previousHash": "1a7f13fcebf52045084d8d159b12f7e047741bcc6f448997a0ec925e7479e837",
+      "hash": "423440fb0857b46dbd72a7b71692394d396ddc74f8b8327405b8bed34a8f1860"
+    },
+    {
+      "id": "43a64d9e-8d0d-4b50-a77d-416b6685a449",
+      "at": "2026-12-25T06:37:30.104Z",
+      "type": "command-start",
+      "taskId": "FIX-ADMIN-UPDATES-DISPLAY",
+      "runId": "548dc9ac-99f8-48cb-aafe-a9cef90cc23f",
+      "pid": 22906,
+      "program": "npm",
+      "previousHash": "423440fb0857b46dbd72a7b71692394d396ddc74f8b8327405b8bed34a8f1860",
+      "hash": "db7d35bdadc701af572d503dd34df4f7d326015513a818b485158f70221fe937"
+    },
+    {
+      "id": "8c76a55f-ea50-4187-be0e-25e92ba41617",
+      "at": "2026-12-25T06:37:30.509Z",
+      "type": "files",
+      "taskId": "FIX-ADMIN-UPDATES-DISPLAY",
+      "files": [
+        "docs/2026-11-27-changelog.md"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "db7d35bdadc701af572d503dd34df4f7d326015513a818b485158f70221fe937",
+      "hash": "c1c91191995d4289764e06bf3be0b4aa059aeb0ed6592a66df7d742c75c97b92"
+    },
+    {
+      "id": "542eb8a4-1fe3-44ec-9ea7-41157acd2542",
+      "at": "2026-12-25T06:37:36.833Z",
+      "type": "command-end",
+      "taskId": "FIX-ADMIN-UPDATES-DISPLAY",
+      "runId": "548dc9ac-99f8-48cb-aafe-a9cef90cc23f",
+      "program": "npm",
+      "durationMs": 6732,
+      "exitCode": 0,
+      "previousHash": "c1c91191995d4289764e06bf3be0b4aa059aeb0ed6592a66df7d742c75c97b92",
+      "hash": "819505369e0e9a12c9831ec2ab8fc8f9dae7ddf1cfbea6756ad747c1165e73cc"
+    },
+    {
+      "id": "46043d7c-582d-4d3a-a116-14d97c77c66e",
+      "at": "2026-12-25T06:37:37.027Z",
+      "type": "command-start",
+      "taskId": "FIX-ADMIN-UPDATES-DISPLAY",
+      "runId": "84a72319-c21a-41b0-9d9f-90f95c9ae776",
+      "pid": 23338,
+      "program": "npm",
+      "previousHash": "819505369e0e9a12c9831ec2ab8fc8f9dae7ddf1cfbea6756ad747c1165e73cc",
+      "hash": "8ebd8f5cc71abe73c86fa2dcb77e9072bb566b3c252755555b4df4a518fd52f4"
+    },
+    {
+      "id": "f250da8a-ee55-4555-b13d-f89583ba800a",
+      "at": "2026-12-25T06:37:37.711Z",
+      "type": "command-end",
+      "taskId": "FIX-ADMIN-UPDATES-DISPLAY",
+      "runId": "84a72319-c21a-41b0-9d9f-90f95c9ae776",
+      "program": "npm",
+      "durationMs": 691,
+      "exitCode": 0,
+      "previousHash": "8ebd8f5cc71abe73c86fa2dcb77e9072bb566b3c252755555b4df4a518fd52f4",
+      "hash": "dee89279350bf6c858babfcaab87e02eacbc7e1e357da366016221fce83907f1"
     }
   ],
-  "verifiedEvents": 1869,
-  "lastEventHash": "3e1146f9d1c22095a54238bd447f1f3dcc58e07320f4926158156a3f87b5f28e",
+  "verifiedEvents": 1880,
+  "lastEventHash": "dee89279350bf6c858babfcaab87e02eacbc7e1e357da366016221fce83907f1",
   "tasks": [
     {
       "id": "OPS-WORKLOG-1210",
@@ -25341,7 +25473,8 @@
         "docs/2026-11-27-changelog.md"
       ],
       "commits": [
-        "6766fc1ebced7b235ac1cc3b0f32047b1ddeabb9"
+        "6766fc1ebced7b235ac1cc3b0f32047b1ddeabb9",
+        "27c08124fc1d147274b9ca8c282a6bb2dc9db1e7"
       ],
       "sessions": [
         {
@@ -25354,6 +25487,30 @@
       "approvalNote": "",
       "reviewer": "",
       "status": "已暂停"
+    },
+    {
+      "id": "FIX-ADMIN-UPDATES-DISPLAY",
+      "title": "纠正系统更新记录页面时间展示",
+      "scheme": "移除面向管理者的页面中易引起误解的AI执行分钟数，仅保留业务效果、上线状态及可选的人工核定投入说明",
+      "elapsedMs": 18271,
+      "commandMs": 7423,
+      "files": [
+        "apps/admin/src/lib/systemUpdates.ts",
+        "apps/admin/src/pages/SystemUpdates.tsx",
+        "docs/2026-11-27-changelog.md"
+      ],
+      "commits": [],
+      "sessions": [
+        {
+          "start": "2026-12-25T06:37:19.440Z",
+          "end": null,
+          "elapsedMs": 18271
+        }
+      ],
+      "approvedMinutes": null,
+      "approvalNote": "",
+      "reviewer": "",
+      "status": "进行中"
     }
   ]
 }

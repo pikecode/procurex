@@ -27,8 +27,8 @@ export default function SystemUpdates() {
     });
   }, [search, category, scope]);
 
-  const recordedMinutes = useMemo(
-    () => rows.reduce((sum, item) => sum + item.durationMinutes, 0),
+  const releasedCount = useMemo(
+    () => rows.filter(item => item.releaseStatus.includes('已上线')).length,
     [rows],
   );
 
@@ -56,11 +56,7 @@ export default function SystemUpdates() {
         </Col>
         <Col xs={24} sm={8}>
           <Card size="small">
-            <Statistic
-              title="自动记录工时（待核对）"
-              value={recordedMinutes.toFixed(2)}
-              suffix="分钟"
-            />
+            <Statistic title="服务端 / 后台已上线" value={releasedCount} suffix="项" />
           </Card>
         </Col>
       </Row>
@@ -69,7 +65,7 @@ export default function SystemUpdates() {
         type="info"
         showIcon
         style={{ marginBottom: 16 }}
-        title="工时与发布说明：列表中“记录工时”来自开发协作自动观测台账，尚未确认结算；微信小程序开发版需经真机体验与提审后方可对全员生效。"
+        title="发布状态说明：网页后台与服务端更新上线后即时生效；微信小程序开发版需经真机体验与微信审核发布后，方对全部用户生效。"
       />
 
       <div className="filter-bar">
@@ -112,7 +108,7 @@ export default function SystemUpdates() {
         rowKey="id"
         dataSource={rows}
         pagination={{ pageSize: 10, showSizeChanger: true, showTotal: total => `共 ${total} 条更新` }}
-        scroll={{ x: 960 }}
+        scroll={{ x: 900 }}
         columns={[
           {
             title: '日期与版本',
@@ -134,7 +130,7 @@ export default function SystemUpdates() {
           },
           {
             title: '更新内容与业务效果',
-            width: 440,
+            width: 460,
             render: (_, row) => (
               <Space direction="vertical" size={4}>
                 <strong>{row.title}</strong>
@@ -160,18 +156,15 @@ export default function SystemUpdates() {
           },
           {
             title: '当前上线状态',
-            dataIndex: 'releaseStatus',
-            width: 190,
-          },
-          {
-            title: '记录工时',
-            width: 130,
+            width: 210,
             render: (_, row) => (
               <Space direction="vertical" size={2}>
-                <span>{row.durationMinutes > 0 ? `${row.durationMinutes.toFixed(2)} 分钟` : '未单列'}</span>
-                <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                  {row.settlementStatus}
-                </Typography.Text>
+                <span>{row.releaseStatus}</span>
+                {row.confirmedEffort ? (
+                  <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                    核定投入：{row.confirmedEffort}
+                  </Typography.Text>
+                ) : null}
               </Space>
             ),
           },

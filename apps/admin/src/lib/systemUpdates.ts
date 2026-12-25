@@ -11,12 +11,12 @@ export type SystemUpdateItem = {
   summary: string;
   highlights: string[];
   releaseStatus: string;
-  durationMinutes: number;
-  settlementStatus: '待人工核对' | '已核对';
+  /** 由负责人综合调研、设计、开发、测试后人工确认的投入说明（未确认时不展示机器执行时长） */
+  confirmedEffort?: string;
 };
 
 /**
- * 面向非技术管理者的系统更新记录（内容与时间来源：项目修改记录与自动工时台账）。
+ * 面向管理与业务视角的系统更新记录。
  */
 export const SYSTEM_UPDATES: SystemUpdateItem[] = [
   {
@@ -32,8 +32,6 @@ export const SYSTEM_UPDATES: SystemUpdateItem[] = [
       '原旧版收付款、门店及供应商账单收拢至「查看其他及历史记录」折叠区，方便查阅且不干扰主界面。',
     ],
     releaseStatus: '小程序 1.12.2 开发版已上传（待真机体验与提审）',
-    durationMinutes: 1.87,
-    settlementStatus: '待人工核对',
   },
   {
     id: '2026-12-25-list-pagination',
@@ -49,8 +47,6 @@ export const SYSTEM_UPDATES: SystemUpdateItem[] = [
       '小程序采购待办改用专用待办查询，不再全量拉取历史已完成订单。',
     ],
     releaseStatus: '网页后台与服务端已上线 · 小程序已合并至 1.12.2 开发版',
-    durationMinutes: 6.91,
-    settlementStatus: '待人工核对',
   },
   {
     id: '2026-12-25-1224-workflow',
@@ -67,8 +63,6 @@ export const SYSTEM_UPDATES: SystemUpdateItem[] = [
       '网页与小程序账期结算单补齐按门店、供应商、起止月份及审批环节筛选，并区分同名主体。',
     ],
     releaseStatus: '网页后台与服务端已上线 · 小程序已合并至 1.12.2 开发版',
-    durationMinutes: 27.67,
-    settlementStatus: '待人工核对',
   },
   {
     id: '2026-12-22-network-repair',
@@ -84,8 +78,6 @@ export const SYSTEM_UPDATES: SystemUpdateItem[] = [
       '网关启用 JSON 响应压缩，订单列表传输体积显著下降。',
     ],
     releaseStatus: '网页后台已上线 · 小程序已合并至 1.12.2 开发版',
-    durationMinutes: 0,
-    settlementStatus: '待人工核对',
   },
   {
     id: '2026-12-21-statement-export',
@@ -101,7 +93,5 @@ export const SYSTEM_UPDATES: SystemUpdateItem[] = [
       '修复同一修订空备注覆盖历史文字的情况，补充商品改价标记展示。',
     ],
     releaseStatus: '网页后台与服务端已上线',
-    durationMinutes: 0,
-    settlementStatus: '待人工核对',
   },
 ];
