@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T01:02:38.634Z",
+  "generatedAt": "2026-12-25T01:08:38.542Z",
   "timezone": "Asia/Shanghai",
   "scope": "全部本地已记录任务的当前快照，并非仅当日工时",
   "events": [
@@ -20897,10 +20897,206 @@
       "source": "filesystem-event",
       "previousHash": "f85aa1ff0160ab38ff7e0d52e601f79448e126baa13c1de074d6e407f609add6",
       "hash": "a58303dfa54ca60ed36bf0f4a23605c031638f5673ecfc4d2b0fd19c2114a780"
+    },
+    {
+      "id": "c50a6f78-d1b0-4f29-bdbb-84bfd7fc2f55",
+      "at": "2026-12-25T01:02:52.955Z",
+      "type": "commit",
+      "taskId": "REQ-1224-RELEASE",
+      "taskIds": [
+        "REQ-1224-VIEW",
+        "REQ-1224-VERIFY",
+        "REQ-1224-CASH",
+        "REQ-1224-RECEIPT",
+        "REQ-1224-RELEASE"
+      ],
+      "commit": "195b86d87073ab9b486a5a9641f81a01b79f18d6",
+      "subject": "feat: complete 1224 procurement workflow fixes",
+      "files": [
+        "apps/admin/src/components/BillingInbox.tsx",
+        "apps/admin/src/components/OrderEvidence.tsx",
+        "apps/admin/src/components/StatementDocument.css",
+        "apps/admin/src/lib/access.ts",
+        "apps/admin/src/lib/ledgerExport.ts",
+        "apps/admin/src/lib/pdfExport.ts",
+        "apps/admin/src/main.tsx",
+        "apps/admin/src/pages/CashOrders.tsx",
+        "apps/admin/src/pages/PeriodicStatements.tsx",
+        "apps/admin/src/pages/SupplierOrders.tsx",
+        "apps/api/src/files/files.service.ts",
+        "apps/api/src/notifications/wechat-subscriptions.service.ts",
+        "apps/api/src/periodic-statements/billing-inbox.ts",
+        "apps/api/src/periodic-statements/periodic-statements.service.ts",
+        "apps/api/src/shipments/shipments.service.ts",
+        "apps/api/src/supplier-orders/cash-orders.controller.ts",
+        "apps/api/src/supplier-orders/delivery-workflow.ts",
+        "apps/api/src/supplier-orders/receipt-review.ts",
+        "apps/api/src/supplier-orders/supplier-orders.module.ts",
+        "apps/api/src/supplier-orders/supplier-orders.service.ts",
+        "apps/miniprogram/components/order-evidence/index.wxml",
+        "apps/miniprogram/components/order-evidence/index.wxss",
+        "apps/miniprogram/components/periodic-statement-browser/index.js",
+        "apps/miniprogram/components/periodic-statement-browser/index.wxml",
+        "apps/miniprogram/pages/statement-confirmations/index.js",
+        "apps/miniprogram/pages/statement-confirmations/index.wxml",
+        "apps/miniprogram/pages/statement-confirmations/index.wxss",
+        "apps/miniprogram/utils/statement-browser.js",
+        "docs/2026-11-27-changelog.md",
+        "docs/planning/2026-12-01-index.md",
+        "docs/planning/2026-12-25-1224-implementation.md",
+        "docs/planning/2026-12-25-1224-requirements-analysis.md",
+        "releases/miniprogram.json",
+        "scripts/check-1224-requirements.mjs",
+        "scripts/test-statement-confirmations.mjs",
+        "tests/integration/batch-delivery.test.ts",
+        "tests/integration/billing-workflow-v2-http.test.ts",
+        "tests/integration/billing-workflow-v2.test.ts",
+        "tests/integration/cash-reimbursement.test.ts",
+        "tests/integration/progress-notifications.test.ts",
+        "tests/unit/admin-access.test.ts",
+        "tests/unit/file-assigned-store-scope.test.ts",
+        "tests/unit/wechat-subscriptions.test.ts"
+      ],
+      "previousHash": "a58303dfa54ca60ed36bf0f4a23605c031638f5673ecfc4d2b0fd19c2114a780",
+      "hash": "c4964f61637b7f6c86d12aaad789bb63031497448c6b1742233211e36fd146a7"
+    },
+    {
+      "id": "7b1ce144-1f11-47c3-ab28-a3565fe8cbb7",
+      "at": "2026-12-25T01:03:19.650Z",
+      "type": "stop",
+      "taskId": "REQ-1224-RELEASE",
+      "previousHash": "c4964f61637b7f6c86d12aaad789bb63031497448c6b1742233211e36fd146a7",
+      "hash": "db49a25455ea80ab57cc842b0fa98f13bbad662083cd96070fbddf0f6a46b5de"
+    },
+    {
+      "id": "47ac8877-92d6-47dc-9b81-6575ebe27efd",
+      "at": "2026-12-25T01:03:20.013Z",
+      "type": "start",
+      "taskId": "REQ-1224-DEPLOY",
+      "title": "1224 后台 API 部署及小程序上传",
+      "scheme": "执行统一发布流水线，先构建与完整备份核验，再切换 API／后台并上传小程序开发版",
+      "previousHash": "db49a25455ea80ab57cc842b0fa98f13bbad662083cd96070fbddf0f6a46b5de",
+      "hash": "4d064d840812ab28405a4ddbabfdd775f037381330daf24314a0bb5827ac1532"
+    },
+    {
+      "id": "927b6374-0257-44ff-b9e4-108fa6bc9878",
+      "at": "2026-12-25T01:03:20.197Z",
+      "type": "command-start",
+      "taskId": "REQ-1224-DEPLOY",
+      "runId": "28f9fffa-1f0d-44a5-a175-bbd95de03288",
+      "pid": 41198,
+      "program": "npm",
+      "previousHash": "4d064d840812ab28405a4ddbabfdd775f037381330daf24314a0bb5827ac1532",
+      "hash": "d90abefaffe696fbd3d92079a636d62e67a17afa0fd0a120b801bb3d1465942b"
+    },
+    {
+      "id": "91078050-e919-4594-9b13-e5a6592bbd92",
+      "at": "2026-12-25T01:07:10.849Z",
+      "type": "command-end",
+      "taskId": "REQ-1224-DEPLOY",
+      "runId": "28f9fffa-1f0d-44a5-a175-bbd95de03288",
+      "program": "npm",
+      "durationMs": 230633,
+      "exitCode": 0,
+      "previousHash": "d90abefaffe696fbd3d92079a636d62e67a17afa0fd0a120b801bb3d1465942b",
+      "hash": "e3b76dd45b564947ef9a4e856cc8952955fb92d67f2ec96e9bdace9125d43161"
+    },
+    {
+      "id": "2438039c-664e-4bcb-9cec-5274119059ec",
+      "at": "2026-12-25T01:08:05.747Z",
+      "type": "files",
+      "taskId": "REQ-1224-DEPLOY",
+      "files": [
+        "docs/2026-11-27-changelog.md",
+        "docs/operations/2026-10-10-server-deployment.md",
+        "docs/operations/2026-11-28-version-management.md",
+        "docs/planning/2026-12-25-1224-implementation.md"
+      ],
+      "previousHash": "e3b76dd45b564947ef9a4e856cc8952955fb92d67f2ec96e9bdace9125d43161",
+      "hash": "9cb4b93569a01964701a21c31d6d302e3b275cb54bb8da3a453230ab9a9b0192"
+    },
+    {
+      "id": "aa45a6f0-9347-48d5-a74a-5770cd8e713f",
+      "at": "2026-12-25T01:08:05.747Z",
+      "type": "files",
+      "taskId": "REQ-1224-DEPLOY",
+      "files": [
+        "docs/2026-11-27-changelog.md",
+        "docs/operations/2026-10-10-server-deployment.md",
+        "docs/operations/2026-11-28-version-management.md",
+        "docs/planning/2026-12-25-1224-implementation.md"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "9cb4b93569a01964701a21c31d6d302e3b275cb54bb8da3a453230ab9a9b0192",
+      "hash": "186ea689a5f11e856bfe94e4e8bfa47c7828fd95673324e80e9bf5e56ee9514a"
+    },
+    {
+      "id": "4ac8e745-311a-41f2-ad75-de603adb317e",
+      "at": "2026-12-25T01:08:16.435Z",
+      "type": "files",
+      "taskId": "REQ-1224-DEPLOY",
+      "files": [
+        "docs/operations/2026-11-28-version-management.md"
+      ],
+      "previousHash": "186ea689a5f11e856bfe94e4e8bfa47c7828fd95673324e80e9bf5e56ee9514a",
+      "hash": "86938f96457353f508eadd192da140623d4df2f4d8bf8f8bb440c57d34c45f4d"
+    },
+    {
+      "id": "48322693-0767-43b5-9654-9ffb7d4fdfbf",
+      "at": "2026-12-25T01:08:16.435Z",
+      "type": "files",
+      "taskId": "REQ-1224-DEPLOY",
+      "files": [
+        "docs/operations/2026-11-28-version-management.md"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "86938f96457353f508eadd192da140623d4df2f4d8bf8f8bb440c57d34c45f4d",
+      "hash": "e9737a5738362b473c4004dcc27a394a351f83b50d434fc211c150da7672d84a"
+    },
+    {
+      "id": "30aa1180-7b3a-4423-8d56-e9a75d092702",
+      "at": "2026-12-25T01:08:20.456Z",
+      "type": "command-start",
+      "taskId": "REQ-1224-DEPLOY",
+      "runId": "3254893f-aa2a-4668-8360-b13632405ddf",
+      "pid": 45810,
+      "program": "npm",
+      "previousHash": "e9737a5738362b473c4004dcc27a394a351f83b50d434fc211c150da7672d84a",
+      "hash": "8659e567253aa3eb93003aeba53dcf305e28675c1a15b1972b33a5afb9f99575"
+    },
+    {
+      "id": "038ecfc9-e76a-4894-838f-33b9b227d0b0",
+      "at": "2026-12-25T01:08:21.055Z",
+      "type": "command-end",
+      "taskId": "REQ-1224-DEPLOY",
+      "runId": "3254893f-aa2a-4668-8360-b13632405ddf",
+      "program": "npm",
+      "durationMs": 605,
+      "exitCode": 0,
+      "previousHash": "8659e567253aa3eb93003aeba53dcf305e28675c1a15b1972b33a5afb9f99575",
+      "hash": "8e30c2358fd1481faaa8f7804526f544f013660037fa5430f762c568a93a3f5b"
+    },
+    {
+      "id": "787c6b5d-6532-4069-9e86-613ed06b57d2",
+      "at": "2026-12-25T01:08:38.180Z",
+      "type": "stop",
+      "taskId": "REQ-1224-DEPLOY",
+      "previousHash": "8e30c2358fd1481faaa8f7804526f544f013660037fa5430f762c568a93a3f5b",
+      "hash": "8ed7587b8a426e67b111a5b49ed6dddac53424a988fced33fb31d502f1bd0c1c"
+    },
+    {
+      "id": "5cda5783-77c0-4fda-9483-85481a3eba5f",
+      "at": "2026-12-25T01:08:38.533Z",
+      "type": "start",
+      "taskId": "REQ-1224-RELEASE-RECORD",
+      "title": "1224发布结果归档",
+      "scheme": "记录生产流水线、备份核验与小程序开发版回执并提交推送发布文档",
+      "previousHash": "8ed7587b8a426e67b111a5b49ed6dddac53424a988fced33fb31d502f1bd0c1c",
+      "hash": "ab9e7a8d6b265f574db20a26a09c19eb8fec5eee4ed53ab7e651eaa83cc88eaf"
     }
   ],
-  "verifiedEvents": 1739,
-  "lastEventHash": "a58303dfa54ca60ed36bf0f4a23605c031638f5673ecfc4d2b0fd19c2114a780",
+  "verifiedEvents": 1752,
+  "lastEventHash": "ab9e7a8d6b265f574db20a26a09c19eb8fec5eee4ed53ab7e651eaa83cc88eaf",
   "tasks": [
     {
       "id": "OPS-WORKLOG-1210",
@@ -23320,7 +23516,9 @@
         "apps/admin/src/main.tsx",
         "apps/admin/src/pages/SupplierOrders.tsx"
       ],
-      "commits": [],
+      "commits": [
+        "195b86d87073ab9b486a5a9641f81a01b79f18d6"
+      ],
       "sessions": [
         {
           "start": "2026-12-25T00:12:04.612Z",
@@ -23353,7 +23551,9 @@
         "tests/unit/file-assigned-store-scope.test.ts",
         "apps/api/src/shipments/shipments.service.ts"
       ],
-      "commits": [],
+      "commits": [
+        "195b86d87073ab9b486a5a9641f81a01b79f18d6"
+      ],
       "sessions": [
         {
           "start": "2026-12-25T00:14:22.368Z",
@@ -23416,7 +23616,9 @@
         "apps/miniprogram/pages/statement-confirmations/index.wxss",
         "scripts/test-statement-confirmations.mjs"
       ],
-      "commits": [],
+      "commits": [
+        "195b86d87073ab9b486a5a9641f81a01b79f18d6"
+      ],
       "sessions": [
         {
           "start": "2026-12-25T00:20:01.315Z",
@@ -23456,7 +23658,9 @@
         "docs/planning/2026-12-25-1224-implementation.md",
         "docs/planning/2026-12-25-1224-requirements-analysis.md"
       ],
-      "commits": [],
+      "commits": [
+        "195b86d87073ab9b486a5a9641f81a01b79f18d6"
+      ],
       "sessions": [
         {
           "start": "2026-12-25T00:23:22.140Z",
@@ -23473,17 +23677,64 @@
       "id": "REQ-1224-RELEASE",
       "title": "1224 小程序版本配置与发布提交",
       "scheme": "递增小程序开发版版本，按本轮工作清单独立提交并推送 1224 业务修复",
-      "elapsedMs": 1684,
+      "elapsedMs": 42701,
       "commandMs": 0,
       "files": [
         "releases/miniprogram.json"
       ],
-      "commits": [],
+      "commits": [
+        "195b86d87073ab9b486a5a9641f81a01b79f18d6"
+      ],
       "sessions": [
         {
           "start": "2026-12-25T01:02:36.949Z",
+          "end": "2026-12-25T01:03:19.650Z",
+          "elapsedMs": 42701
+        }
+      ],
+      "approvedMinutes": null,
+      "approvalNote": "",
+      "reviewer": "",
+      "status": "已结束"
+    },
+    {
+      "id": "REQ-1224-DEPLOY",
+      "title": "1224 后台 API 部署及小程序上传",
+      "scheme": "执行统一发布流水线，先构建与完整备份核验，再切换 API／后台并上传小程序开发版",
+      "elapsedMs": 318167,
+      "commandMs": 231238,
+      "files": [
+        "docs/2026-11-27-changelog.md",
+        "docs/operations/2026-10-10-server-deployment.md",
+        "docs/operations/2026-11-28-version-management.md",
+        "docs/planning/2026-12-25-1224-implementation.md"
+      ],
+      "commits": [],
+      "sessions": [
+        {
+          "start": "2026-12-25T01:03:20.013Z",
+          "end": "2026-12-25T01:08:38.180Z",
+          "elapsedMs": 318167
+        }
+      ],
+      "approvedMinutes": null,
+      "approvalNote": "",
+      "reviewer": "",
+      "status": "已结束"
+    },
+    {
+      "id": "REQ-1224-RELEASE-RECORD",
+      "title": "1224发布结果归档",
+      "scheme": "记录生产流水线、备份核验与小程序开发版回执并提交推送发布文档",
+      "elapsedMs": 8,
+      "commandMs": 0,
+      "files": [],
+      "commits": [],
+      "sessions": [
+        {
+          "start": "2026-12-25T01:08:38.533Z",
           "end": null,
-          "elapsedMs": 1684
+          "elapsedMs": 8
         }
       ],
       "approvedMinutes": null,
