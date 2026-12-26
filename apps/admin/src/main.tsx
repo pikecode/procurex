@@ -115,7 +115,6 @@ function Shell({ user, signedOut }: { user: User; signedOut: () => void }) {
   if (canAccessPage(user, '/settlement-ledgers')) items.push({ key: '/settlement-ledgers', label: '账期总览', icon: <BarChart3 size={16} /> });
   if (canAccessPage(user, '/change-requests')) items.push({ key: '/change-requests', label: '资料与供货价审核', icon: <Folders size={16} /> });
   if (canAccessPage(user, '/announcements')) items.push({ key: '/announcements', label: '公告', icon: <Megaphone size={16} /> });
-  if (canAccessPage(user, '/system-updates')) items.push({ key: '/system-updates', label: '系统更新记录', icon: <History size={16} /> });
   const activeGroup = items.find(item => item.children?.some(child => child.key === location.pathname))?.key;
   const displayName = user.displayName || user.username || '管理员';
   const identity = identitySummary(user);
@@ -123,6 +122,7 @@ function Shell({ user, signedOut }: { user: User; signedOut: () => void }) {
   // 原来并排成两个同权重图标按钮，误触退出的代价和改密码一样高。
   const userMenu: MenuProps['items'] = [
     { type: 'group', label: <div className="user-card"><strong>{displayName}</strong>{user.username ? <span>登录账号 {user.username}</span> : null}{identity ? <span>{identity}</span> : null}</div> },
+    ...(canAccessPage(user, '/system-updates') ? [{ key: 'system-updates', label: '系统更新记录', icon: <History size={15} /> }] : []),
     { key: 'password', label: '修改密码' },
     { key: 'logout', label: leaving ? '正在退出…' : '退出登录', danger: true },
   ];
@@ -130,6 +130,7 @@ function Shell({ user, signedOut }: { user: User; signedOut: () => void }) {
     if (key === 'logout') {
       setLeaving(true); logout().catch(failure => message.warning((failure as Error).message)).finally(() => { signedOut(); setLeaving(false); });
     } else if (key === 'password') setPasswordOpen(true);
+    else if (key === 'system-updates') navigate('/system-updates');
   };
   const [openKeys, setOpenKeys] = useState<string[]>([]);
   useEffect(() => { setOpenKeys(activeGroup ? [activeGroup] : []); }, [activeGroup]);

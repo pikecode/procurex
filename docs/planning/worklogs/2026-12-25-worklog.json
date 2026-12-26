@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T13:49:33.540Z",
+  "generatedAt": "2026-12-25T13:49:33.923Z",
   "timezone": "Asia/Shanghai",
   "scope": "全部本地已记录任务的当前快照，并非仅当日工时",
   "events": [
@@ -24026,10 +24026,38 @@
       "taskId": "RELEASE-SYSTEM-UPDATES-STATS",
       "previousHash": "51c27a6e3448536f0b0cbc726b55402654f7482330aa9aff75a12c231c68374b",
       "hash": "f2583ffd0e0fcda4c59a3e9a6d82104403db317a8ba2612bd2a3958fe32d2831"
+    },
+    {
+      "id": "80ea3e91-f971-4ace-b0ab-4cff0bdb5dc8",
+      "at": "2026-12-25T13:49:33.714Z",
+      "type": "commit",
+      "taskId": null,
+      "taskIds": [
+        "RELEASE-SYSTEM-UPDATES-STATS"
+      ],
+      "commit": "59cc4e73249b2452d67d81980447aab77ae0ad7d",
+      "subject": "docs: record dynamic effort stats release",
+      "files": [
+        "docs/2026-11-27-changelog.md"
+      ],
+      "previousHash": "f2583ffd0e0fcda4c59a3e9a6d82104403db317a8ba2612bd2a3958fe32d2831",
+      "hash": "93e08aae15f036ed0d40b18086e2a67d5746d283ac6a2d11e0dc887122cdbfcf"
+    },
+    {
+      "id": "a1bdebbf-641d-4d32-a88a-d119fe9f80b0",
+      "at": "2026-12-25T13:49:33.922Z",
+      "type": "files",
+      "taskId": "RELEASE-SYSTEM-UPDATES-STATS",
+      "files": [
+        "docs/2026-11-27-changelog.md"
+      ],
+      "source": "filesystem-event",
+      "previousHash": "93e08aae15f036ed0d40b18086e2a67d5746d283ac6a2d11e0dc887122cdbfcf",
+      "hash": "f19f7fc7c00d9a98daa83fe01b5e6680f011b2e9f6e3fe4b80e866ccb2c8c52a"
     }
   ],
-  "verifiedEvents": 1998,
-  "lastEventHash": "f2583ffd0e0fcda4c59a3e9a6d82104403db317a8ba2612bd2a3958fe32d2831",
+  "verifiedEvents": 2000,
+  "lastEventHash": "f19f7fc7c00d9a98daa83fe01b5e6680f011b2e9f6e3fe4b80e866ccb2c8c52a",
   "tasks": [
     {
       "id": "OPS-WORKLOG-1210",
@@ -27145,7 +27173,8 @@
         "docs/2026-11-27-changelog.md"
       ],
       "commits": [
-        "bc9bab603576f5c0373949a250c78197460af23d"
+        "bc9bab603576f5c0373949a250c78197460af23d",
+        "59cc4e73249b2452d67d81980447aab77ae0ad7d"
       ],
       "sessions": [
         {

@@ -91,7 +91,7 @@ function parseUpsertBody(body: UpsertBody): UpsertSystemUpdateInput {
 
 @Controller('system-updates')
 @UseGuards(AuthGuard, RolesGuard, BusinessScopeGuard)
-@RequireRoles('ADMIN', 'GENERAL_MANAGER', 'PURCHASER', 'HQ_FINANCE')
+@RequireRoles('ADMIN')
 export class SystemUpdatesController {
   constructor(private readonly service: SystemUpdatesService) {}
 
