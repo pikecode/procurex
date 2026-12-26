@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-26T00:46:14.991Z",
+  "generatedAt": "2026-12-26T00:49:55.406Z",
   "timezone": "Asia/Shanghai",
   "scope": "全部本地已记录任务的当前快照，并非仅当日工时",
   "events": [
@@ -24311,10 +24311,74 @@
       "exitCode": 0,
       "previousHash": "ff29bb9b0dbc088be033a5e46e8896439b2d60bd282b9dcd61e5116d0d3f8544",
       "hash": "a85fafc7f907a013ced6c6c666a4befc535ff33bf659d74085b395c1649cfc8d"
+    },
+    {
+      "id": "de7089d2-89e2-434c-a503-7c38f6f485be",
+      "at": "2026-12-26T00:46:15.212Z",
+      "type": "commit",
+      "taskId": "RELEASE-UPDATES-MENU-ADMIN",
+      "taskIds": [
+        "RESTRICT-UPDATES-TO-ADMIN",
+        "MOVE-UPDATES-TO-USER-MENU",
+        "RELEASE-UPDATES-MENU-ADMIN"
+      ],
+      "commit": "0e6bf44a0bb52811af2cab26bb7292034292d9ed",
+      "subject": "feat: move system updates to user dropdown and restrict to ADMIN",
+      "files": [
+        "apps/admin/src/lib/access.ts",
+        "apps/admin/src/main.tsx",
+        "apps/api/src/system-updates/system-updates.controller.ts",
+        "docs/2026-11-27-changelog.md",
+        "tests/unit/admin-access.test.ts"
+      ],
+      "previousHash": "a85fafc7f907a013ced6c6c666a4befc535ff33bf659d74085b395c1649cfc8d",
+      "hash": "beb1ec9647cf28c13b295905e2109b214f1c7550b175365f310aa618f7d53dbf"
+    },
+    {
+      "id": "9278a4dc-fc41-4e3c-ad04-d2025e5b3432",
+      "at": "2026-12-26T00:46:27.912Z",
+      "type": "command-start",
+      "taskId": "RELEASE-UPDATES-MENU-ADMIN",
+      "runId": "7d0b03b2-88dc-4769-9ec3-3ad828571b65",
+      "pid": 34303,
+      "program": "node",
+      "previousHash": "beb1ec9647cf28c13b295905e2109b214f1c7550b175365f310aa618f7d53dbf",
+      "hash": "8f726be0dd3d16e328dff0435a98ca7ffe5abd1d66cb53ca8a0d3c1b971d191c"
+    },
+    {
+      "id": "12fa4fde-279f-4d79-aa48-338d9e7d9e16",
+      "at": "2026-12-26T00:49:45.470Z",
+      "type": "command-end",
+      "taskId": "RELEASE-UPDATES-MENU-ADMIN",
+      "runId": "7d0b03b2-88dc-4769-9ec3-3ad828571b65",
+      "program": "node",
+      "durationMs": 197566,
+      "exitCode": 0,
+      "previousHash": "8f726be0dd3d16e328dff0435a98ca7ffe5abd1d66cb53ca8a0d3c1b971d191c",
+      "hash": "d9e75a36abaa32b1532f76276f5e66183420c0fbf14b137d33470e6b2a1f968b"
+    },
+    {
+      "id": "a794aba3-cf89-4cf3-9790-df2d4480cc65",
+      "at": "2026-12-26T00:49:55.395Z",
+      "type": "files",
+      "taskId": "RELEASE-UPDATES-MENU-ADMIN",
+      "files": [
+        "docs/2026-11-27-changelog.md"
+      ],
+      "previousHash": "d9e75a36abaa32b1532f76276f5e66183420c0fbf14b137d33470e6b2a1f968b",
+      "hash": "136ac96a8f3c4121ead9d1529fcf080d24378750e9db307166f0eda0928a4261"
+    },
+    {
+      "id": "11845ab7-b7f9-4bd1-bed7-28d6f6e16291",
+      "at": "2026-12-26T00:49:55.396Z",
+      "type": "pause",
+      "taskId": "RELEASE-UPDATES-MENU-ADMIN",
+      "previousHash": "136ac96a8f3c4121ead9d1529fcf080d24378750e9db307166f0eda0928a4261",
+      "hash": "4c778ef82a6e00756016541d6e1f1af742ddc13e88e4ef461cb74e0cb2a90ef8"
     }
   ],
-  "verifiedEvents": 2023,
-  "lastEventHash": "a85fafc7f907a013ced6c6c666a4befc535ff33bf659d74085b395c1649cfc8d",
+  "verifiedEvents": 2028,
+  "lastEventHash": "4c778ef82a6e00756016541d6e1f1af742ddc13e88e4ef461cb74e0cb2a90ef8",
   "tasks": [
     {
       "id": "OPS-WORKLOG-1210",
@@ -27454,7 +27518,9 @@
       "files": [
         "apps/admin/src/main.tsx"
       ],
-      "commits": [],
+      "commits": [
+        "0e6bf44a0bb52811af2cab26bb7292034292d9ed"
+      ],
       "sessions": [
         {
           "start": "2026-12-26T00:44:30.416Z",
@@ -27478,7 +27544,9 @@
         "apps/api/src/system-updates/system-updates.controller.ts",
         "tests/unit/admin-access.test.ts"
       ],
-      "commits": [],
+      "commits": [
+        "0e6bf44a0bb52811af2cab26bb7292034292d9ed"
+      ],
       "sessions": [
         {
           "start": "2026-12-26T00:45:19.255Z",
@@ -27495,23 +27563,25 @@
       "id": "RELEASE-UPDATES-MENU-ADMIN",
       "title": "发布更新记录入口调整与仅管理员权限",
       "scheme": "提交右上角入口与仅管理员权限改动并执行统一发布流水线部署API与管理后台",
-      "elapsedMs": 956,
-      "commandMs": 686,
+      "elapsedMs": 221364,
+      "commandMs": 198252,
       "files": [
         "docs/2026-11-27-changelog.md"
       ],
-      "commits": [],
+      "commits": [
+        "0e6bf44a0bb52811af2cab26bb7292034292d9ed"
+      ],
       "sessions": [
         {
           "start": "2026-12-26T00:46:14.032Z",
-          "end": null,
-          "elapsedMs": 956
+          "end": "2026-12-26T00:49:55.396Z",
+          "elapsedMs": 221364
         }
       ],
       "approvedMinutes": null,
       "approvalNote": "",
       "reviewer": "",
-      "status": "进行中"
+      "status": "已暂停"
     }
   ]
 }
